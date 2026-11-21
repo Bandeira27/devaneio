@@ -210,8 +210,15 @@ Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
   eventos, com o `Rng` só por parâmetro e `rng_draws` coerente. Cada efeito delega a uma ação pura que já existe
   (`deal_damage`, `reveal_facts`, `activate_beat`...), sem reimplementar; `change_resource` e `set_resource` são ações
   novas (skill `add-engine-action`).
-- **Quem dispara e quando:** `game/commands/`, que orquestra o turno. O `engine` só oferece o interpretador, e o diretor
-  consome o resultado.
+- **Quem dispara e quando:** `execute`, em `game/commands/execute.py`, por onde passa todo comando (inclusive o texto
+  livre e o servidor). Depois do comando, ele roda `apply_rules` sobre os eventos novos e só então `advance_beats` e
+  `reveal_facts`, como já faz hoje. O `engine` só oferece o interpretador; o diretor (`direct`, `pass_turn`) não muda.
+  - **"fim" é igual aos outros:** as regras veem os eventos de `pass_turn` (o `damage` das reações hostis e o
+    `end_turn`). Hoje "fim" não reavalia marcos depois do diretor; isso só passa a acontecer quando as regras mudaram o
+    estado, para que uma campanha sem regras jogue exatamente como antes.
+  - **Ciclo de vida não dispara regras:** iniciar, pausar, retomar e encerrar a mesa, e a abertura da partida
+    (`game/lifecycle.py`, `game/session.py`), ficam de fora. O valor inicial de um recurso vem do `default`. Dá para
+    abrir depois sem quebrar nada.
 - **Frases:** função em `game`, usada pelo editor, pela prévia e pelo copiloto.
 - **Contrato:** modelos novos regeneram `contract/` e os tipos TS (skill `change-contract`).
 - **Onde o autor escreve a regra:** em `RuleSystem` quando vale para o sistema todo ("estresse sobe ao fim do turno") e
@@ -279,6 +286,10 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
    "regras" colidir com "sistema de regras", cede o termo do sistema.
 8. **Avisos dentro de `not`:** o aviso de autoria só vale em condições sem `not`. Perde um aviso em casos raros, mas nunca
    avisa errado, e dá para refinar depois.
+
+9. **Quem dispara as regras** (2026-11-20, depois da releitura da fatia 0, que achou o texto anterior em desacordo com
+   o código): `execute`, igual para todo comando, "fim" incluído; o ciclo de vida da mesa não dispara. Detalhes em
+   "Onde vive e quem executa".
 
 ## Perguntas em aberto
 
