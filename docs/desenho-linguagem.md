@@ -94,7 +94,12 @@ já faz com os atributos, então `resource_at_least` lê `state.resources` e a `
 **Recursão é novidade.** `any`/`all`/`not` aninham, e três coisas dependem disso: as varreduras que hoje assumem lista
 plana (`_condition_errors` em `schema/campaign_validation.py` e `conditions_of` em `game/authoring.py`) passam a
 descer, senão uma referência errada dentro de um `any` escapa da conferência; o aninhamento tem profundidade máxima,
-como as expressões; e o gerador de tipos TypeScript precisa de um teste curto com `$ref` recursivo antes da fatia 3.
+como as expressões; e o gerador de tipos TypeScript precisava aguentar `$ref` recursivo. Aguenta: o teste da fatia 0
+(`backend/tests/test_contract_typescript.py`) leva modelos no formato acima por `render`, json2ts e tsc, e prova que a
+recursão compila e que `who: "actor"` fora de regra é erro de tipo também no TS. Duas consequências para a fatia 3: os
+combinadores de cada união são classes próprias, com nomes distintos (o `of` aceita uniões diferentes, e nome repetido
+faria o Pydantic desambiguar os `$defs` com nomes ruins no TS); e o TS não ganha um alias nomeado para a união, que
+aparece por extenso em cada campo.
 Em `not`, avisos como o de `npc_down` perdem o sentido e precisam de decisão própria.
 
 ### 4. Efeitos
@@ -235,7 +240,7 @@ Se um dia faltar poder, a saída é uma primitiva nova escrita pelo projeto, nã
    `schema/common.py` e o `iter_formulas`.
 2. **Expressões maiores** (peça 2), com a recusa de dado em condição.
 3. **Condições novas e combinadores** (peça 3), valendo também nos marcos e nos fatos. Inclui as duas uniões, a
-   recursão nas varreduras e o teste de geração TS com `$ref` recursivo (feito antes, para decidir se a fatia cabe).
+   recursão nas varreduras. O teste de geração TS com `$ref` recursivo foi feito antes, na fatia 0, e passou.
 4. **Regras** `on`/`when`/`do` com o grafo de ciclos (peças 4 e 5): o grosso do trabalho. Inclui `rule_runner.py`, a
    ordem de avaliação e o evento `rule_limit` com a chave na narração.
 5. **Frases e editor por blocos** (a tela nova, que só faz sentido depois das peças anteriores).

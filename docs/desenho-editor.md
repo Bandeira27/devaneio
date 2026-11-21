@@ -107,5 +107,5 @@ deixa o personagem antigo órfão. Um link de retorno por jogador, gerado pelo a
 
 ## Fora do editor
 
-Editar sistemas de regras e pacotes de narração, importar anexos, versionar e migrar conteúdo, edição colaborativa e
-desfazer além de descartar as alterações.
+Editar pacotes de narração, importar anexos, versionar e migrar conteúdo, edição colaborativa e
+desfazer além de descartar as alterações. Editar sistemas de regras entrou pelo [épico do editor](epico-editor.md).

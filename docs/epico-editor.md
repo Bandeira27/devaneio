@@ -1,6 +1,6 @@
 # Épico: o autor no controle da campanha
 
-**Estado: proposto em 2026-11-20, nenhuma fatia começou.** O desenho técnico está em
+**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20.** O desenho técnico está em
 [`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar, em que ordem e quando está pronto.
 
 ## Objetivo
@@ -28,8 +28,8 @@ das regras, e a tela do editor por blocos com navegação revista. Tudo declarat
 anexos, edição colaborativa.
 
 **Autorização:** o dono pediu este épico em 2026-11-20. Ele inclui "editar sistemas de regras", que o
-[desenho do editor](desenho-editor.md) lista em "Fora do editor", e a regra 9 do `AGENTS.md` deve ser atualizada quando a
-primeira fatia começar.
+[desenho do editor](desenho-editor.md) deixava em "Fora do editor"; desde a fatia 0 o desenho do editor e a regra 9 do
+`AGENTS.md` registram a autorização.
 
 ## Fatias
 
