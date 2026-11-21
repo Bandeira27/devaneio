@@ -1,0 +1,281 @@
+# Desenho: a linguagem de regras do autor (rascunho)
+
+**Estado: rascunho para discussão.** Nada aqui está implementado nem autorizado além da conversa. Segue a decisão 1 do
+[rumo de extensibilidade](rumo-extensibilidade.md): regras são dados, a extensão é uma linguagem **declarativa** nossa,
+sem script livre e sem sandbox de código. Este texto detalha essa linguagem para o autor poder criar, por exemplo, um
+atributo novo e dizer como ele se relaciona com o mundo.
+
+## O que o autor ganha
+
+Hoje o autor define atributos, habilidades e armas, mas o motor só conhece hp como recurso, quatro tipos de condição e
+nenhum efeito além dos que o próprio motor dispara. Com a linguagem, ele passa a poder:
+
+1. **Criar recursos**: estresse, mana, fé, moedas, o que a mesa quiser, cada um com mínimo, máximo e valor inicial.
+2. **Escrever regras "quando... então..."**: ao entrar numa caverna, cada personagem ganha 1 de estresse; ao chegar a 10,
+   o personagem perde a ação.
+3. **Ligar o recurso ao resto**: usá-lo em fórmulas (`2d6 + FOR - ESTRESSE / 3`), em condições de marcos e de fatos, e
+   mostrá-lo ou escondê-lo de quem não deve ver.
+
+## Princípios
+
+- **É dado.** Tudo é JSON, validado por JSON Schema em `contract/`. O arquivo é a única fonte da verdade, e o editor lê e
+  escreve o mesmo arquivo.
+- **Escrita por blocos, leitura em frases.** O editor monta a regra por escolhas guiadas (nada de digitar sintaxe), e uma
+  função só transforma a mesma estrutura numa frase em português: "Quando o grupo entrar em Caverna, cada personagem
+  ganha 1 de Estresse." A frase serve ao editor, à prévia e ao copiloto.
+- **Termina sempre.** Não há laço, recursão nem função do usuário. O custo de uma regra é limitado por construção.
+- **Determinístico e puro.** Efeito recebe estado e devolve estado novo mais `Event`. Aleatoriedade só pelo `Rng`.
+- **Erros em português, na carga.** Referência a recurso que não existe, tipo errado e ciclo de regras aparecem ao
+  validar, não no meio da partida.
+- **O LLM não escreve regra.** Ele continua só propondo ações da lista permitida. Regras são do autor.
+
+## As cinco peças
+
+### 1. Recursos
+
+```json
+{
+  "id": "STRESS",
+  "name": "Estresse",
+  "min": 0,
+  "max": 10,
+  "default": 0,
+  "visible_to": "owner"
+}
+```
+
+Um recurso é um número com limites que cada personagem (e cada NPC, se o autor quiser) carrega. O id é em maiúsculas,
+como os atributos, e **divide o mesmo espaço de nomes** com eles: assim uma fórmula cita `FOR` ou `STRESS` do mesmo jeito.
+`visible_to` diz quem vê o valor: `all`, `owner` (só o próprio jogador e o anfitrião) ou `host`.
+
+Hoje nada confere colisão **entre** as listas (`validate_rules` só vê duplicata dentro de cada uma), então a carga passa a
+recusar recurso com o mesmo id de um atributo. O padrão do id (`AttrId`) sobe para `schema/common.py`, porque o
+`schema` precisa dele para citar recursos e não pode importá-lo de `rules`.
+
+O estado ganha `resources: dict[id, int]` no personagem e no NPC. O hp continua campo próprio por ora (ver Decisões).
+
+### 2. Expressões, um pouco maiores
+
+A gramática atual (`+ - *`, dados, atributos, parênteses) cresce só no necessário, sempre devolvendo inteiro:
+
+```
+expr  := ... (o que já existe) ...
+       | expr "/" expr                  divisão inteira, para baixo; divisor zero é erro de carga se constante
+       | FUNC "(" expr ("," expr)* ")"  min, max, clamp
+       | "if" cond "then" expr "else" expr
+cond  := expr ("<" | "<=" | ">" | ">=" | "==") expr
+```
+
+Sem texto, sem lista, sem variável do usuário, sem laço. As funções são um conjunto fechado, escrito pelo projeto.
+
+**Dado não vale em fórmula de condição:** condição só observa, nunca rola. A carga recusa `d6` ali. A profundidade
+de aninhamento de uma expressão também tem teto.
+
+### 3. Condições, abertas e combináveis
+
+As cinco atuais continuam. Entram os comparadores sobre recursos e atributos, e três combinadores:
+
+```json
+{ "kind": "resource_at_least", "who": "actor", "resource": "STRESS", "value": 10 }
+{ "kind": "any", "of": [ { "kind": "at_location", "location_id": "caverna" }, { "kind": "turn_at_least", "turn": 20 } ] }
+```
+
+`all` (o padrão de uma lista), `any` e `not`. As listas de hoje (`activate_when`, `complete_when`, `reveal_when`)
+passam a aceitar as novas, sem mudar o que já está escrito.
+
+**Duas uniões, não uma.** `who: "actor"` ("quem causou o evento") só faz sentido numa regra, que tem evento de origem;
+um marco ou um fato não tem. Por isso há `Condition` (marcos e fatos, sem `who: actor`, lê só o estado) e
+`RuleCondition` (regras, com o evento de origem). A conferência recusa `actor` fora de regra, e o editor oferece só o
+que vale em cada lugar.
+
+**`holds` continua lendo só o estado.** O estado materializa todos os recursos na criação do personagem e do NPC, como
+já faz com os atributos, então `resource_at_least` lê `state.resources` e a `RuleSystem` não entra em `holds`.
+
+**Recursão é novidade.** `any`/`all`/`not` aninham, e três coisas dependem disso: as varreduras que hoje assumem lista
+plana (`_condition_errors` em `schema/campaign_validation.py` e `conditions_of` em `game/authoring.py`) passam a
+descer, senão uma referência errada dentro de um `any` escapa da conferência; o aninhamento tem profundidade máxima,
+como as expressões; e o gerador de tipos TypeScript precisa de um teste curto com `$ref` recursivo antes da fatia 3.
+Em `not`, avisos como o de `npc_down` perdem o sentido e precisam de decisão própria.
+
+### 4. Efeitos
+
+Um efeito é uma **primitiva do motor** com argumentos, nunca código. Conjunto inicial, o mesmo que o motor já sabe fazer
+mais os recursos:
+
+| Efeito               | Faz                                                        |
+| -------------------- | ---------------------------------------------------------- |
+| `change_resource`    | soma ou subtrai (por expressão) e respeita mínimo e máximo |
+| `set_resource`       | define o valor                                             |
+| `damage`, `heal`     | as primitivas de hp que já existem                         |
+| `reveal_fact`        | revela um fato (o motor continua sendo quem decide)        |
+| `activate_beat`      | ativa ou conclui um marco                                  |
+| `change_disposition` | muda a disposição de um NPC                                |
+| `add_item`           | dá ou tira um item do inventário                           |
+
+O alvo é escolhido de uma lista fechada: `actor` (quem causou o evento), `each_character`, `npc` (com id) ou
+`npcs_here`. Efeito novo exige código do projeto, revisado, como o rumo já prevê.
+
+### 5. Regras: gatilho, condição e efeitos
+
+```json
+{
+  "id": "medo-do-escuro",
+  "name": "Medo do escuro",
+  "on": { "event": "move", "to_location_id": "caverna" },
+  "when": [],
+  "do": [
+    {
+      "effect": "change_resource",
+      "target": "each_character",
+      "resource": "STRESS",
+      "by": "1"
+    }
+  ]
+}
+```
+
+`on` é um tipo de evento do log que o motor já gera (`move`, `check`, `damage`, `heal`, `beat_done`, `fact_revealed`,
+`end_turn`...), com filtros simples por campo. `when` são condições (peça 3). `do` é a lista de efeitos, executada em
+ordem. Uma regra também pode escutar `resource_changed`, e é assim que "ao chegar a 10" se escreve:
+
+```json
+{
+  "id": "estafa",
+  "on": { "event": "resource_changed", "resource": "STRESS" },
+  "when": [
+    {
+      "kind": "resource_at_least",
+      "who": "actor",
+      "resource": "STRESS",
+      "value": 10
+    }
+  ],
+  "do": [
+    {
+      "effect": "change_resource",
+      "target": "actor",
+      "resource": "STRESS",
+      "by": "-5"
+    },
+    { "effect": "damage", "target": "actor", "amount": "1d4" }
+  ]
+}
+```
+
+## Garantias de segurança e de término
+
+- **Sem laço.** Uma regra roda quando um evento acontece; os efeitos dela geram eventos, que podem disparar outras
+  regras. Cada regra dispara **no máximo uma vez por evento de origem**. Não há limite de desenho para o número de
+  regras, de efeitos ou de saltos: quem trata o risco é o editor (ver "Ciclos vistos na autoria"). Resta uma **trava de
+  segurança do motor**, alta (proposta: 100 passos por ação), que só existe para um servidor compartilhado nunca travar
+  se algo escapar da análise. Ao estourar, o motor para, registra um evento `rule_limit` e o anfitrião vê o aviso.
+  `rule_limit` é um `kind` do contrato, com chave no pacote de narração.
+- **Ordem determinística.** As regras que casam com um evento são avaliadas na ordem da lista (sistema primeiro, depois
+  campanha), e a cascata anda em largura. A mesma partida dá sempre o mesmo resultado.
+- **Ciclos vistos na autoria, com tratativa obrigatória.** O validador monta o grafo "esta regra produz eventos que
+  disparam aquela" e acusa o ciclo (`estafa` mexe em `STRESS`, que dispara `estafa`), com o caminho em português. O
+  editor não deixa gravar até o autor tratar: ou muda a regra, ou **confirma que termina** e diz por quê (no exemplo,
+  porque `estafa` baixa `STRESS` e a condição deixa de valer). A confirmação fica na própria regra (`cycle_ack`, um
+  texto), o motor a ignora, e ela vale só para aquele ciclo: se a regra mudar e o ciclo for outro, volta a ser exigida.
+- **Limites de tamanho** só onde o risco é de máquina, não de jogo: o tamanho do arquivo (como já se faz com os
+  arquivos de sistema) e a profundidade de aninhamento de uma expressão ou condição, que protege o parser da recursão.
+- **Pureza.** Cada efeito segue a regra 2: recebe estado, devolve estado novo e `Event`, sem mutar a entrada e sem I/O.
+- **Nada do autor executa.** O interpretador é do projeto; o arquivo só descreve. Segue valendo a regra 05.
+
+## Onde vive e quem executa
+
+Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
+
+- **Modelos** (`Resource`, `Rule`, gatilho, união de efeitos, condições novas) e o padrão de id `AttrId`: em `schema`,
+  a camada mais baixa, porque a campanha também os usa. As fórmulas são `str` ali, e quem cita recurso guarda só o id.
+- **Conferência de sintaxe e referências:** em `rules/validation.py` (o sistema) e na conferência cruzada
+  `validate_campaign_against_rules` (a campanha contra o sistema, onde hoje já se confere `weapon_id` e atributos de
+  NPC). Os ids da própria campanha (locais, NPCs, marcos) seguem em `schema/campaign_validation.py`. Os avisos de
+  autoria ficam em `game/authoring.py`.
+- **Um só percurso de fórmulas.** Os campos antigos validam a sintaxe no Pydantic e os novos, na carga: dois caminhos de
+  erro para a mesma coisa. Para não virar isso, um único `iter_formulas(sistema, campanha)` percorre toda fórmula
+  (regra, efeito, condição), e testes provam que a carga recusa fórmula inválida de cada tipo.
+- **Toda carga confere.** Um `load_campaign` sozinho não parseia fórmula; todo caminho de carga em `game/` roda a
+  conferência cruzada, e o motor converte `ExpressionError` em `EngineError`, para o erro nunca aparecer no meio da
+  partida.
+- **`extends`:** `rules/extends.py` lista à mão as listas do sistema (`LIST_KEYS`) e os campos de `RuleSystemExtension`.
+  `resources` e `rules` entram nos dois, e `contract/rules_extension.schema.json` muda.
+- **Interpretador de regras:** módulo próprio no `engine` (`rule_runner.py`), não dentro do diretor, que não ganha uma
+  segunda responsabilidade (rule 09). Assinatura: `apply_rules(state, campaign, rules, events, rng)` devolve estado novo e
+  eventos, com o `Rng` só por parâmetro e `rng_draws` coerente. Cada efeito delega a uma ação pura que já existe
+  (`deal_damage`, `reveal_facts`, `activate_beat`...), sem reimplementar; `change_resource` e `set_resource` são ações
+  novas (skill `add-engine-action`).
+- **Quem dispara e quando:** `game/commands/`, que orquestra o turno. O `engine` só oferece o interpretador, e o diretor
+  consome o resultado.
+- **Frases:** função em `game`, usada pelo editor, pela prévia e pelo copiloto.
+- **Contrato:** modelos novos regeneram `contract/` e os tipos TS (skill `change-contract`).
+- **Onde o autor escreve a regra:** em `RuleSystem` quando vale para o sistema todo ("estresse sobe ao fim do turno") e
+  em `Campaign` quando cita o mundo ("ao entrar na caverna"). O modelo é o mesmo.
+
+## O que fica de fora (de propósito)
+
+Laços, funções definidas pelo autor, variáveis livres, texto e listas como valor, qualquer I/O, e o LLM escrevendo regras.
+Se um dia faltar poder, a saída é uma primitiva nova escrita pelo projeto, não um passo na direção de uma linguagem geral.
+
+## Efeitos nas outras partes
+
+- **Visibilidade.** Recurso com `visible_to` entra no filtro por papel de `server/policy.py` e nas chaves de evento. Um
+  efeito que revela fato segue a regra 4 de [visibilidade](desenho-visibilidade-revelacoes.md): só o motor revela.
+- **LLM e copiloto.** O contexto público passa a incluir os recursos visíveis e as frases das regras públicas; as regras
+  privadas entram só quando o anfitrião ativa os segredos. A lista de ações que o LLM pode propor não muda.
+- **Narração.** Cada efeito gera um `Event` com `kind` próprio, e o pacote de narração ganha chaves novas (o validador
+  de autoria já avisa quando falta).
+- **Partidas salvas.** O hash do sistema e da campanha já avisa quando o conteúdo muda. Recurso novo com `default` vale
+  para quem já está jogando; regra nova passa a valer dali em diante.
+
+## Fatias possíveis (cada uma útil sozinha)
+
+1. **Recursos** (peça 1) com `change_resource`/`set_resource` por comando do anfitrião e uso em fórmulas: já dá
+   estresse. Inclui o `extends` (`LIST_KEYS`, `RuleSystemExtension`), a colisão de nomes com atributos, `AttrId` em
+   `schema/common.py` e o `iter_formulas`.
+2. **Expressões maiores** (peça 2), com a recusa de dado em condição.
+3. **Condições novas e combinadores** (peça 3), valendo também nos marcos e nos fatos. Inclui as duas uniões, a
+   recursão nas varreduras e o teste de geração TS com `$ref` recursivo (feito antes, para decidir se a fatia cabe).
+4. **Regras** `on`/`when`/`do` com o grafo de ciclos (peças 4 e 5): o grosso do trabalho. Inclui `rule_runner.py`, a
+   ordem de avaliação e o evento `rule_limit` com a chave na narração.
+5. **Frases e editor por blocos** (a tela nova, que só faz sentido depois das peças anteriores).
+
+## Decisões
+
+Tomadas com o dono em 2026-11-20, ainda sem implementação.
+
+1. **O hp continua campo próprio.** Unificá-lo com os recursos mexe em `Character`, `NpcState`, no contrato e em todo o
+   servidor, e só compensa se o hp atrapalhar de verdade (por exemplo, `damage` virando caso especial em toda regra).
+   No editor, "perder hp" e "perder estresse" podem parecer iguais para o autor. Se a dor aparecer, a unificação vira
+   uma fatia própria, com os testes das primeiras já em pé.
+2. **Regras em dois lugares, apresentadas como uma lista só.** No arquivo, a regra de sistema vale para toda campanha
+   daquele sistema e a de campanha cita locais e NPCs que só existem nela (o modelo é o mesmo). No editor, o autor vê uma
+   lista de regras e o escopo é um campo ("vale para: este sistema / esta campanha"), escolhido sozinho pelo que a regra
+   cita: citou um local, é da campanha. Alternativa mais simples, se preferir: começar só com regras de campanha e
+   acrescentar as de sistema numa fatia seguinte, sem quebrar nada.
+3. **Condição temporária é recurso com duração, até prova em contrário.** "Envenenado por 3 turnos" é um recurso
+   `POISON` com valor 3, e uma regra em `end_turn` o reduz em 1 e aplica o dano. Uma peça própria só se justifica se
+   surgirem casos que o recurso não expressa (empilhar durações diferentes, por exemplo). Fica fora das primeiras fatias.
+4. **NPC também tem recurso**, com o mesmo modelo: o valor inicial vem do `default` ou do que o NPC declarar.
+5. **Camadas: a fórmula é texto em `schema`, conferida pela camada de cima** (revisão do `architecture-guardian`).
+   Mover `expression` para baixo (`schema > expression > rng`, porque ela importa `rng` e este é irmão de `schema`)
+   exigiria editar o contrato de camadas, decisão do dono, para ganhar só a mensagem de erro com o caminho do campo.
+   Pôr os modelos de regra em `rules` impediria `Campaign.rules` e contradiria a decisão 2. O custo aceito: um erro de
+   fórmula em regra aparece na carga e no editor, não no Pydantic. O hp como campo próprio (decisão 1) mantém dois
+   mecanismos paralelos (`damage`/`heal` e `change_resource`), custo já aceito.
+
+6. **Sem limites de desenho para a cascata; o editor trata o risco.** Não há teto para número de regras, de efeitos
+   por regra nem de saltos. O que protege é a análise de ciclos na autoria, que bloqueia a gravação até o autor tratar
+   (muda a regra ou confirma que termina e explica). Um ciclo nem sempre é um laço (`estafa` termina), por isso a
+   decisão é do autor, não do sistema. Fica uma **trava de segurança do motor**, alta e só para o servidor nunca travar:
+   a análise estática não enxerga tudo, porque as condições dependem de valores. Ela não é um limite de desenho e o
+   autor só a encontra se algo escapar.
+7. **Nome na tela:** `resources` e `rules` fixados no contrato, que é caro de mudar. O texto da tela segue livre. Se
+   "regras" colidir com "sistema de regras", cede o termo do sistema.
+8. **Avisos dentro de `not`:** o aviso de autoria só vale em condições sem `not`. Perde um aviso em casos raros, mas nunca
+   avisa errado, e dá para refinar depois.
+
+## Perguntas em aberto
+
+Nenhuma por ora. Os números da trava de segurança (100 passos) e do teto de aninhamento são de partida e se medem com a
+fatia 4 pronta (`performance-analyst`).
