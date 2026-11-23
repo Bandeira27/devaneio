@@ -4,8 +4,9 @@ import { DvKeyValue, type KeyValueItem } from '@shared/ui/key-value/key-value';
 import { DvPips } from '@shared/ui/pips/pips';
 
 /**
- * A ficha do personagem: pontos de vida, atributos e inventário (os itens que são armas aparecem pelo nome da arma).
- * Serve à folha "Ficha" e ao painel fixo da mesa larga. Só mostra: não tem estado, teclado nem movimento próprio
+ * A ficha do personagem: pontos de vida, atributos, recursos e inventário (os itens que são armas aparecem pelo nome
+ * da arma). Recursos aparecem pelo nome, com o valor e o máximo ("3 de 10"), e só os que vieram no personagem: o
+ * servidor já tirou os que quem olha não pode ver. Serve à folha "Ficha" e ao painel fixo da mesa larga. Só mostra: não tem estado, teclado nem movimento próprio
  * (os pontos de vida animam em `dv-pips`).
  */
 @Component({
@@ -27,6 +28,9 @@ export class CharacterCard {
         label: a.name,
         value: String(character.attributes[a.id] ?? '—'),
       })),
+      ...rules.resources
+        .filter((r) => r.id in character.resources)
+        .map((r) => ({ label: r.name, value: `${character.resources[r.id]} de ${r.max}` })),
       {
         label: 'Inventário',
         value:

@@ -8,8 +8,8 @@ import { CharacterCard } from './character-card';
   template: `<dv-character-card [character]="character" [rules]="rules" />`,
 })
 class Host {
-  readonly rules = rulesView();
-  readonly character = {
+  rules = rulesView();
+  character = {
     id: 'bia',
     name: 'Bia',
     attributes: { FOR: 3, AGI: 1 },
@@ -21,6 +21,26 @@ class Host {
 }
 
 describe('CharacterCard', () => {
+  it('mostra os recursos que vieram no personagem, pelo nome, com valor e máximo', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.rules = {
+      ...rulesView(),
+      resources: [
+        { id: 'STRESS', name: 'Estresse', description: '', min: 0, max: 10, visible_to: 'owner' },
+        { id: 'FE', name: 'Fé', description: '', min: 0, max: 5, visible_to: 'all' },
+      ],
+    };
+    fixture.componentInstance.character = {
+      ...fixture.componentInstance.character,
+      resources: { STRESS: 3 },
+    };
+    await fixture.whenStable();
+    const pairs = (fixture.nativeElement as HTMLElement).querySelector('dv-key-value')?.textContent;
+    expect(pairs).toMatch(/Estresse\s*3 de 10/);
+    expect(pairs).not.toContain('Fé'); // não veio no personagem: o servidor não deixou ver
+    expect(pairs).not.toContain('STRESS');
+  });
+
   it('mostra os atributos pelo nome, os pontos de vida e o inventário com o nome das armas', async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
