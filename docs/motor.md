@@ -25,6 +25,7 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 | `change_resource` / `set_resource`              | campanha, regras    | `resource_changed` (nenhum se nada muda)          |
 | `give_item` / `take_item`                       | —                   | `item_gained` / `item_lost` (nenhum se nada muda) |
 | `change_disposition`                            | campanha            | `disposition_changed` (só o anfitrião vê)         |
+| `apply_rules`                                   | campanha, regras    | os eventos dos efeitos; `rule_limit` na trava     |
 | `activate_beat` / `complete_beat` / `fail_beat` | campanha            | `beat_activated` / `beat_done` / `beat_failed`    |
 | `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara)   |
 | `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                          |

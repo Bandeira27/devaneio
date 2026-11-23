@@ -304,6 +304,15 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     que a decisão 8: só sai para a queda obrigatória, fora de `not` e de `any` (num ramo de `any` o local que prende pode
     estar no mesmo ramo).
 
+11. **Regras, como entraram na fatia 4** (2026-11-23). Efeitos de item e de disposição ganharam ações próprias no motor
+    (`give_item`, `take_item`, `change_disposition`; a disposição é só do anfitrião). As regras veem também os eventos
+    dos marcos e fatos, em laço (`game/commands/settle.py`), numa só trava por ação. O `actor` é quem o evento afeta
+    (no dano, quem recebeu). A fórmula de um efeito usa os números do alvo. Recurso que o grupo não vê fica fora do
+    gatilho, do `when` e das fórmulas, e a mudança dele não dispara regra. `rule_limit` é só do anfitrião. O gatilho
+    usa os `kind` reais do log (`turn_end`, `reveal`), e o filtro de teste é `passed`, não o grau. `cycle_ack` é
+    `{cycle, reason}`; confirmação de um ciclo que não existe mais também é erro. A análise de ciclos olha o efeito
+    direto de cada regra: o marco que um recurso faz ativar depende de valores, e a trava segura o que escapar.
+
 ## Perguntas em aberto
 
 Nenhuma por ora. Os números da trava de segurança (100 passos) e do teto de aninhamento são de partida e se medem com a

@@ -63,6 +63,66 @@ Um recurso é um número com limites que cada personagem e cada NPC carrega: est
   (o inicial do NPC na campanha, senão o `default`), recurso removido sai da ficha e valor fora dos limites atuais vai
   para o limite mais perto.
 
+## Regras "quando... então..."
+
+Uma regra escuta um evento, confere condições e aplica efeitos, em ordem. Fica no sistema (`rules`, vale para toda
+campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`, roda depois das do sistema).
+
+```json
+{
+  "id": "estafa",
+  "name": "Estafa",
+  "on": {
+    "event": "resource_changed",
+    "resource": "STRESS",
+    "direction": "up"
+  },
+  "when": [
+    {
+      "kind": "resource_at_least",
+      "who": "actor",
+      "resource": "STRESS",
+      "value": 10
+    }
+  ],
+  "do": [
+    {
+      "effect": "change_resource",
+      "target": "actor",
+      "resource": "STRESS",
+      "by": "-5"
+    },
+    { "effect": "damage", "target": "actor", "amount": "1d4" }
+  ],
+  "cycle_ack": {
+    "cycle": ["estafa"],
+    "reason": "baixa o Estresse e a condição deixa de valer"
+  }
+}
+```
+
+- **Gatilho (`on`):** `move` (`to_location_id`, `from_location_id`), `check` (`skill_id`, `passed`), `damage`, `heal`,
+  `resource_changed` (`resource`, `direction`: `up`/`down`), `turn_end`, `beat_activated`/`beat_done`/`beat_failed`
+  (`beat_id`), `reveal` (`fact_id`), `item_gained`/`item_lost` (`item`). Filtro ausente aceita qualquer valor.
+- **Actor:** quem o evento afeta (quem testou, recebeu dano ou cura, carrega o recurso ou o item). `move`, `turn_end`,
+  marcos e fatos não têm actor, e regra sobre eles não usa `who: actor` nem `target: actor`.
+- **Condições (`when`):** as de marcos e fatos, mais `who: actor` nos comparadores de recurso; `any`, `all` e `not`.
+- **Efeitos (`do`):** `change_resource` (`by`), `set_resource` (`to`), `damage` e `heal` (`amount`),
+  `change_disposition` (`by`), `give_item`/`take_item` (`item`), `reveal_fact` (`fact_id`) e
+  `activate_beat`/`complete_beat`/`fail_beat` (`beat_id`). O alvo é `actor`, `each_character`, `npc` (com `npc_id`) ou
+  `npcs_here`. As fórmulas usam os números de cada alvo e podem rolar dado. Efeito que não se aplica (curar quem está
+  cheio, dar item a NPC, revelar o já revelado) é pulado sem parar a regra.
+- **Sigilo:** recurso que o grupo não vê não entra no gatilho, no `when` nem em fórmula (o efeito o revelaria); pode ser
+  alvo de `change_resource`/`set_resource`, e essa mudança não dispara regra nenhuma.
+- **Quando rodam:** depois de cada comando, sobre os eventos novos; o que um efeito gera entra no fim da fila. Marcos e
+  fatos se acomodam em seguida, e as regras veem também os eventos deles, até nada mais mudar. Cada regra dispara no
+  máximo uma vez por evento de origem. No `fim`, marcos só se repassam se uma regra mudou algo. Iniciar, pausar ou
+  encerrar a mesa não dispara regra.
+- **Ciclos:** a carga acusa regras que se disparam em roda (`estafa` sobe e baixa o Estresse) e só aceita com
+  `cycle_ack` numa delas: os ids do ciclo e o motivo de ele terminar. Se o ciclo mudar, a confirmação volta a ser
+  pedida. Se algo escapar, a trava do motor para a cascata em 100 disparos numa ação e avisa só o anfitrião
+  (`rule_limit`).
+
 ## Sistema e narração do autor
 
 A campanha pede `rules_id` e `narration_id` (padrões `default` e `pt-br`). O id é procurado em `sistemas/` e
