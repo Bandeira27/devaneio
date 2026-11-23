@@ -49,4 +49,6 @@ def cmd_set_resource(
 
 
 def _is_int(text: str) -> bool:
-    return text.lstrip("+-").isdigit()
+    """Inteiro com no máximo um sinal na frente (``+3``, ``-3``, ``3``); ``+-3`` não é."""
+    digits = text[1:] if text[:1] in ("+", "-") else text
+    return digits.isascii() and digits.isdigit()

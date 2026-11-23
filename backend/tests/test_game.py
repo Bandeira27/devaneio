@@ -632,3 +632,28 @@ def test_sheet_shows_every_resource_without_a_table_and_only_public_ones_at_a_ta
     _, at_table = run(replace(stressed, table=table), "ficha aria")
     assert "Recursos: Fé 1/5\n" in at_table
     assert "Estresse" not in at_table
+
+
+@pytest.mark.parametrize("amount", ["--3", "+-3", "²", "3.0", "+"])
+def test_change_resource_refuses_what_is_not_a_signed_integer(stressed, amount):
+    with pytest.raises(CommandError, match=r"uso: mudar <alvo> <RECURSO> <\+N\|-N>"):
+        execute(stressed, f"mudar aria STRESS {amount}")
+
+
+@pytest.mark.parametrize("value", ["--1", "¹"])
+def test_set_resource_refuses_what_is_not_an_integer(stressed, value):
+    with pytest.raises(CommandError, match=r"uso: definir <alvo> <RECURSO> <N>"):
+        execute(stressed, f"definir aria STRESS {value}")
+
+
+def test_the_host_sets_an_npc_resource(stressed):
+    session, text = run(stressed, "definir ferreiro FE 4")
+    assert text.startswith("Fé de Bram: 1 → 4 (+3)")
+    assert session.state.npcs["ferreiro"].resources["FE"] == 4
+
+
+def test_a_change_that_hits_the_limit_leaves_the_session_as_it_was(stressed):
+    at_max, _ = run(stressed, "definir aria FE 5")
+    session, text = run(at_max, "mudar aria FE +1")
+    assert text.startswith("Fé de Aria já está em 5 (máximo); nada muda")
+    assert session.state == at_max.state
