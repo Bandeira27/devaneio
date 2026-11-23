@@ -2,6 +2,7 @@ import pytest
 
 from devaneio.engine import EngineError, apply_damage, deal_damage, initial_state, resolve_check
 from devaneio.rng import Rng
+from devaneio.rules import RuleSystem
 from devaneio.schema import Character, GameState, NpcState, validate_against_campaign
 
 SEED = 99
@@ -187,3 +188,40 @@ def test_state_after_damage_roundtrips(state, campaign, rules):
     again = GameState.model_validate_json(result.state.model_dump_json())
     assert again == result.state
     assert validate_against_campaign(again, campaign) == []
+
+
+def test_weapon_damage_reads_the_attackers_resources(campaign, rules_data):
+    rules_data["resources"] = [{"id": "FURIA", "name": "Fúria", "max": 9, "default": 1}]
+    rules_data["weapons"][0]["damage"] = "1 + FOR + FURIA"  # punhos
+    rules = RuleSystem.model_validate(rules_data)
+    hero = Character(
+        id="aria",
+        name="Aria",
+        attributes={"FOR": 2, "AGI": 3, "MEN": 1, "PRE": 2},
+        hp=10,
+        max_hp=10,
+        resources={"FURIA": 4},
+    )
+    state = initial_state(campaign, rules, SEED, [hero])
+    by_hero = deal_damage(
+        state,
+        campaign,
+        rules,
+        attacker_kind="character",
+        attacker_id="aria",
+        weapon_id="punhos",
+        target_kind="npc",
+        target_id="sacerdote",
+    )
+    by_npc = deal_damage(
+        state,
+        campaign,
+        rules,
+        attacker_kind="npc",
+        attacker_id="sacerdote",
+        weapon_id="punhos",
+        target_kind="character",
+        target_id="aria",
+    )
+    assert by_hero.amount == 1 + 2 + 4
+    assert by_npc.amount == 1 + 3 + 1  # FOR 3 do sacerdote, Fúria no default

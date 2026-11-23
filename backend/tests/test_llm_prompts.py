@@ -220,9 +220,18 @@ def test_without_secrets_the_model_sees_only_public_resources_even_of_the_actor(
     assert ctx["grupo"][0]["recursos"] == {"Fé": "2/5"}
     assert ctx["npcs_aqui"][0]["recursos"] == {"Fé": "2/5"}
     assert "Estresse" not in json.dumps(ctx, ensure_ascii=False)
+    assert "Segredo" not in json.dumps(ctx, ensure_ascii=False)
 
 
 def test_with_secrets_the_model_sees_every_resource(with_resources, rules):
     campaign, state = with_resources
     ctx = build_context(campaign, rules, state, "aria", include_private=True)
     assert ctx["personagem"]["recursos"] == {"Fé": "2/5", "Estresse": "4/10", "Segredo": "1/3"}
+
+
+def test_with_secrets_others_and_npcs_show_every_resource_too(with_resources, rules):
+    campaign, state = with_resources
+    ctx = build_context(campaign, rules, state, "aria", include_private=True)
+    every = {"Fé": "2/5", "Estresse": "4/10", "Segredo": "1/3"}
+    assert ctx["grupo"][0]["recursos"] == every
+    assert ctx["npcs_aqui"][0]["recursos"] == every

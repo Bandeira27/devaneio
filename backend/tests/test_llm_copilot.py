@@ -150,6 +150,7 @@ def test_an_npc_without_state_is_unknown_not_fallen(campaign, rules, state):
     assert npc["de_pe"] is None
     assert npc["hp"] is None
     assert npc["hostil"] is None
+    assert npc["recursos"] is None
     assert npc["local"] == "vila"
 
 

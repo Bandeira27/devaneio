@@ -10,6 +10,7 @@ from devaneio.engine import (
     rest,
 )
 from devaneio.rng import Rng
+from devaneio.rules import RuleSystem
 from devaneio.schema import GameState, validate_against_campaign
 
 SEED = 14
@@ -125,3 +126,17 @@ def test_rest_refused_cases(state, campaign, rules):
         rest(at_ruins, campaign, rules)
     cleared = hurt(at_ruins, campaign, "sacerdote", 99, kind="npc")
     assert rest(cleared, campaign, rules).state.characters["aria"].hp > 7
+
+
+def test_the_rest_formula_reads_each_characters_resources(campaign, rules_data):
+    rules_data["resources"] = [{"id": "FOLEGO", "name": "Fôlego", "max": 9, "default": 2}]
+    rules_data["rest"]["heal"] = "FOLEGO"
+    rules = RuleSystem.model_validate(rules_data)
+    s = initial_state(campaign, rules, SEED)
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    s = add_character(s, campaign, rules, character_id="zed", name="Zed").state
+    s.characters["zed"].resources["FOLEGO"] = 5
+    s = hurt(hurt(s, campaign, "aria", 8), campaign, "zed", 8)  # ambos 2/10
+    r = rest(s, campaign, rules)
+    assert r.healed == {"aria": (2, 4), "zed": (2, 7)}
+    assert r.state.rng_draws == s.rng_draws

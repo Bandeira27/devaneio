@@ -356,3 +356,31 @@ def test_a_resource_change_is_narrated_with_its_name_and_direction(campaign_data
     assert "Fé" in text
     assert "Aria" in text
     assert "#" not in text
+
+
+def test_a_resource_change_is_narrated_with_the_value_it_reached(campaign_data, rules, pack):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5, "default": 3}]
+    campaign = Campaign.model_validate(campaign_data)
+    s = add_character(
+        initial_state(campaign, rules, 5), campaign, rules, character_id="aria", name="Aria"
+    ).state
+    s = change_resource(
+        s, campaign, rules, target_kind="character", target_id="aria", resource_id="FE", by=-2
+    ).state
+    text = Narrator(campaign, rules, pack).narrate(s.events[-1], len(s.events) - 1, s)
+    assert text.startswith("Fé de Aria ")
+    assert text.endswith(" 1.")  # as duas variantes terminam no valor de depois
+
+
+def test_a_resource_gone_from_the_content_is_narrated_by_its_id(campaign_data, rules, pack):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    campaign = Campaign.model_validate(campaign_data)
+    s = add_character(
+        initial_state(campaign, rules, 5), campaign, rules, character_id="aria", name="Aria"
+    ).state
+    s = change_resource(
+        s, campaign, rules, target_kind="character", target_id="aria", resource_id="FE", by=1
+    ).state
+    without = campaign.model_copy(update={"resources": []})
+    text = Narrator(without, rules, pack).narrate(s.events[-1], len(s.events) - 1, s)
+    assert text.startswith("FE de Aria ")

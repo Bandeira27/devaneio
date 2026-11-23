@@ -1,6 +1,7 @@
 """Recursos na mesa: quem vê o valor e as mudanças de cada um, e quem pode mudá-los."""
 
 import json
+from dataclasses import replace
 from itertools import count
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from conftest import make_storage, open_for_play
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import CommandRequest, CreateTableRequest, JoinRequest
-from devaneio.server.turns import hidden_from_everyone
+from devaneio.server.turns import hidden_for, hidden_from_everyone
 
 TOKENS = count(1)
 RESOURCES = [
@@ -122,3 +123,25 @@ def test_players_do_not_get_even_the_name_of_a_host_only_resource(desk):
     assert [r.id for r in host.resources] == ["FE", "STRESS", "SEGREDO"]
     assert [r.id for r in player.resources] == ["FE", "STRESS"]
     assert player.resources[1].visible_to == "owner"
+
+
+def test_an_npc_owner_resource_is_hidden_from_every_player_like_a_host_one(desk):
+    desk.cmd(desk.host, "mudar ferreiro STRESS +3")
+    assert "Estresse de Bram: 0 → 3 (+3)" in desk.resource_texts(desk.host)
+    assert "Estresse de Bram: 0 → 3 (+3)" not in desk.resource_texts(desk.bia)
+    assert "Estresse de Bram: 0 → 3 (+3)" not in desk.resource_texts(desk.caio)
+
+
+def test_a_public_change_on_an_npc_out_of_sight_stays_hidden(desk):
+    desk.cmd(desk.host, "mudar sacerdote FE +1")  # o sacerdote está nas ruínas, o grupo na vila
+    assert "Fé de Irmão Vael: 0 → 1 (+1)" in desk.resource_texts(desk.host)
+    assert "Fé de Irmão Vael: 0 → 1 (+1)" not in desk.resource_texts(desk.bia)
+
+
+def test_a_change_of_a_resource_no_longer_declared_is_hidden_even_from_its_owner(desk):
+    session = desk.service.load_session(desk.id)
+    without = replace(session, campaign=session.campaign.model_copy(update={"resources": []}))
+    changes = {i for i, e in enumerate(session.state.events) if e.kind == "resource_changed"}
+    assert len(changes) == 3
+    assert changes <= hidden_for("player", without, own=frozenset({"bia"}))
+    assert hidden_for("host", without, own=frozenset()) == frozenset()
