@@ -27,7 +27,7 @@ from devaneio.game import (
     start_game,
 )
 from devaneio.rules import declared_resources
-from devaneio.schema import Campaign
+from devaneio.schema import Campaign, can_see
 
 from .auth import hash_secret, new_invite, new_token
 from .catalog import Catalog
@@ -411,9 +411,12 @@ class TableService:
         anfitrião vê.
         """
         session, _, _, player = self._open(table_id, token)
-        declared = declared_resources(session.rules, session.campaign)
-        if player.role != "host":
-            declared = [r for r in declared if r.visible_to != "host"]
+        host = player.role == "host"
+        declared = [
+            r
+            for r in declared_resources(session.rules, session.campaign)
+            if can_see(r, host=host, owner=True)  # visível a quem pede em algum personagem
+        ]
         return RulesView.of(session.rules, declared)
 
     # --- apoio -------------------------------------------------------------------

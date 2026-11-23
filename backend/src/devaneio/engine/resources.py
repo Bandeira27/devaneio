@@ -1,8 +1,8 @@
 """Mudar ou definir o valor de um recurso (estresse, mana, moedas) de um personagem ou NPC.
 
 O valor fica sempre nos limites do recurso. ``change_resource`` soma e para no limite;
-``set_resource`` recusa valor fora dele. Quando nada muda (já no limite), não há evento: o
-estado volta igual e o texto diz por quê.
+``set_resource`` recusa valor fora dele. Quando nada muda (já no limite, ou ``set`` no valor
+atual), não há evento: o estado volta igual e o texto diz por quê.
 """
 
 from __future__ import annotations

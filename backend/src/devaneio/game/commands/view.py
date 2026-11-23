@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from devaneio.engine import GameStatus, game_status, npc_ids_at
 from devaneio.rules import declared_resources
-from devaneio.schema import BeatStatus, Character, GameState
+from devaneio.schema import BeatStatus, Character, GameState, can_see
 
 from ..session import Session
 from .actors import resolve_actor
@@ -78,7 +78,7 @@ def cmd_sheet(session: Session, actor: str | None, args: list[str]) -> tuple[Gam
     shown = [
         r
         for r in declared_resources(session.rules, session.campaign)
-        if session.table is None or r.visible_to == "all"
+        if can_see(r, host=session.table is None, owner=False)  # sem mesa, quem lê conduz
     ]
     values = ", ".join(f"{r.name} {character.resources[r.id]}/{r.max}" for r in shown)
     resources = f"\nRecursos: {values}" if values else ""
