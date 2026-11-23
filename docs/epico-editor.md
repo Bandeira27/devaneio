@@ -1,6 +1,6 @@
 # Épico: o autor no controle da campanha
 
-**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatia 1 (recursos) em 2026-11-23.** O desenho técnico está em
+**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatia 1 (recursos) e fatia 2 (expressões) em 2026-11-23.** O desenho técnico está em
 [`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar, em que ordem e quando está pronto.
 
 ## Objetivo
