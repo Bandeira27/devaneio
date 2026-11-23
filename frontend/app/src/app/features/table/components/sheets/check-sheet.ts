@@ -47,7 +47,7 @@ export class CheckSheet {
     this.data.rules.skills.map((s) => ({
       value: s.id,
       label: s.name,
-      detail: `Rola ${humanizeFormula(s.formula, this.data.rules.attributes)}`,
+      detail: `Rola ${humanizeFormula(s.formula, [...this.data.rules.attributes, ...this.data.rules.resources])}`,
     })),
   );
   protected readonly difficulties = computed<ChoiceOption[]>(() =>

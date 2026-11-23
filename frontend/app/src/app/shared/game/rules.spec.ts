@@ -226,6 +226,9 @@ describe('humanizeFormula', () => {
 
   it('palavra que não é atributo fica como está', () => {
     expect(humanizeFormula('2d6 + XYZ', attributes)).toBe('2d6 + XYZ');
+    expect(humanizeFormula('2d6 - STRESS', [{ id: 'STRESS', name: 'Estresse' }])).toBe(
+      '2d6 - Estresse',
+    );
   });
 });
 

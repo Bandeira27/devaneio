@@ -116,7 +116,7 @@ export function attackTargets(
 }
 
 /**
- * A nota de "como foi resolvido" em palavras de quem joga: atributos pelo nome ("FOR" vira "Força"), "hp" vira "vida",
+ * A nota de "como foi resolvido" em palavras de quem joga: atributos e recursos pelo nome ("FOR" vira "Força"), "hp" vira "vida",
  * os dados entre colchetes viram "2d6: 3 e 4" e a seta vira "para" (ou só uma vírgula antes do "total").
  */
 export function plainNote(
@@ -135,7 +135,10 @@ export function plainNote(
     .replace(/\s*→\s*/g, ' para ');
 }
 
-/** Troca os códigos de atributo de uma fórmula pelos nomes ("2d6 + FOR" vira "2d6 + Força"); o resto fica como está. */
+/**
+ * Troca os códigos de atributo e de recurso de uma fórmula pelos nomes ("2d6 + FOR" vira "2d6 + Força"); o resto fica
+ * como está. Quem chama passa os dois catálogos juntos.
+ */
 export function humanizeFormula(
   formula: string,
   attributes: readonly { id: string; name: string }[],

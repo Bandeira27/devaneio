@@ -125,7 +125,8 @@ export class TableStore implements OnDestroy {
   readonly feedItems = computed(() => {
     const released = this.released();
     const items = this.allItems().filter((item) => released.has(item.key));
-    const attributes = this.rules()?.attributes ?? [];
+    const rules = this.rules();
+    const attributes = rules === null ? [] : [...rules.attributes, ...rules.resources];
     return attributes.length === 0
       ? items
       : items.map((item) =>
