@@ -21,7 +21,7 @@ class Host {
 }
 
 describe('CharacterCard', () => {
-  it('mostra os recursos que vieram no personagem, pelo nome, com valor e máximo', async () => {
+  it('mostra os recursos que vieram no personagem, pelo nome, com valor e máximo, antes dos atributos', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.componentInstance.rules = {
       ...rulesView(),
@@ -39,6 +39,7 @@ describe('CharacterCard', () => {
     expect(pairs).toMatch(/Estresse\s*3 de 10/);
     expect(pairs).not.toContain('Fé'); // não veio no personagem: o servidor não deixou ver
     expect(pairs).not.toContain('STRESS');
+    expect(pairs?.indexOf('Estresse')).toBeLessThan(pairs?.indexOf('Força') ?? -1); // antes dos atributos
   });
 
   it('mostra os atributos pelo nome, os pontos de vida e o inventário com o nome das armas', async () => {

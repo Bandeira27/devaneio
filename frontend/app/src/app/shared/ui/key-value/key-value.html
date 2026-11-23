@@ -1,5 +1,5 @@
 <dl>
-  @for (item of items(); track item.label) {
+  @for (item of items(); track $index) {
     <div class="row">
       <dt>{{ item.label }}</dt>
       <dd>{{ item.value }}</dd>
