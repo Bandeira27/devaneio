@@ -64,24 +64,23 @@ def initial_state(
 def sync_resources(state: GameState, campaign: Campaign, rules: RuleSystem) -> GameState:
     """O estado de uma partida salva com os recursos que o conteúdo declara agora.
 
-    Recurso novo entra no ``default`` para quem já está jogando; recurso que saiu do conteúdo sai
-    da ficha; valor fora dos limites atuais vai para o limite mais perto. Sem evento: é a partida se
+    Recurso novo entra para quem já está jogando no valor em que entraria numa partida nova: o
+    inicial que o NPC declara na campanha, senão o ``default``. Recurso que saiu do conteúdo sai da
+    ficha; valor fora dos limites atuais vai para o limite mais perto. Sem evento: é a partida se
     ajustando ao conteúdo, não algo que aconteceu nela. Não muta a entrada.
     """
     declared = declared_resources(rules, campaign)
+    npc_starts = {n.id: n.resources for n in campaign.npcs}
 
-    def synced(values: dict[str, int]) -> dict[str, int]:
-        return {r.id: min(r.max, max(r.min, values.get(r.id, r.default))) for r in declared}
-
-    return state.model_copy(
-        update={
-            "characters": {
-                k: c.model_copy(update={"resources": synced(c.resources)})
-                for k, c in state.characters.items()
-            },
-            "npcs": {
-                k: n.model_copy(update={"resources": synced(n.resources)})
-                for k, n in state.npcs.items()
-            },
+    def synced(values: dict[str, int], start: dict[str, int]) -> dict[str, int]:
+        return {
+            r.id: min(r.max, max(r.min, values.get(r.id, start.get(r.id, r.default))))
+            for r in declared
         }
-    )
+
+    new_state = state.model_copy(deep=True)
+    for character in new_state.characters.values():
+        character.resources = synced(character.resources, {})
+    for npc_id, npc in new_state.npcs.items():
+        npc.resources = synced(npc.resources, npc_starts.get(npc_id, {}))
+    return new_state

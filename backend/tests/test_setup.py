@@ -95,3 +95,30 @@ def test_sync_resources_adds_drops_and_clamps_without_mutating(campaign, rules_d
     assert synced.characters["aria"].resources == {"STRESS": 10, "MANA": 2}
     assert synced.npcs["ferreiro"].resources == {"STRESS": 0, "MANA": 2}
     assert old.characters["aria"].resources == {"ANTIGO": 3, "STRESS": 15}
+
+
+def test_sync_gives_an_npc_the_starting_value_the_campaign_declares(campaign_data, rules):
+    old = initial_state(Campaign.model_validate(campaign_data), rules, 1)
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5, "default": 1}]
+    campaign_data["npcs"][1]["resources"] = {"FE": 4}
+    synced = sync_resources(old, Campaign.model_validate(campaign_data), rules)
+    assert synced.npcs["sacerdote"].resources == {"FE": 4}
+    assert synced.npcs["ferreiro"].resources == {"FE": 1}
+
+
+def test_sync_clamps_npc_values_to_the_new_limits(campaign_data, rules):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    old = initial_state(Campaign.model_validate(campaign_data), rules, 1)
+    old.npcs["ferreiro"].resources["FE"] = 5
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "min": -3, "max": 2}]
+    synced = sync_resources(old, Campaign.model_validate(campaign_data), rules)
+    assert synced.npcs["ferreiro"].resources == {"FE": 2}
+
+
+def test_sync_shares_nothing_with_the_saved_state(campaign, rules, hero):
+    old = initial_state(campaign, rules, 1, [hero])
+    synced = sync_resources(old, campaign, rules)
+    synced.characters["aria"].attributes["FOR"] = 5
+    synced.npcs["ferreiro"].attributes["FOR"] = 5
+    assert old.characters["aria"].attributes["FOR"] == 2
+    assert old.npcs["ferreiro"].attributes["FOR"] == 2
