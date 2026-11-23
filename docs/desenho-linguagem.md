@@ -199,7 +199,9 @@ Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
   autoria ficam em `game/authoring.py`.
 - **Um só percurso de fórmulas.** Os campos antigos validam a sintaxe no Pydantic e os novos, na carga: dois caminhos de
   erro para a mesma coisa. Para não virar isso, um único `iter_formulas(sistema, campanha)` percorre toda fórmula
-  (regra, efeito, condição), e testes provam que a carga recusa fórmula inválida de cada tipo.
+  (regra, efeito, condição), e testes provam que a carga recusa fórmula inválida de cada tipo. Na fatia 1 ele existe
+  como `iter_formulas(sistema)` em `rules/validation.py`, chamado por `validate_rules`: a campanha ainda não tem
+  fórmula. O parâmetro `campanha` entra quando ela ganhar fórmulas (expressões em condições e regras, fatias 2 a 4).
 - **Toda carga confere.** Um `load_campaign` sozinho não parseia fórmula; todo caminho de carga em `game/` roda a
   conferência cruzada, e o motor converte `ExpressionError` em `EngineError`, para o erro nunca aparecer no meio da
   partida.
