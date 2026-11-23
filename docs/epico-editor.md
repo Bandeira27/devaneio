@@ -1,6 +1,6 @@
 # Épico: o autor no controle da campanha
 
-**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatia 1 (recursos) e fatia 2 (expressões) em 2026-11-23.** O desenho técnico está em
+**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatias 1 (recursos), 2 (expressões) e 3 (condições) em 2026-11-23.** O desenho técnico está em
 [`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar, em que ordem e quando está pronto.
 
 ## Objetivo
@@ -42,9 +42,10 @@ o que se edita.
    do anfitrião; uso em fórmulas; visibilidade por papel. Inclui `extends`, a colisão de nomes com atributos e o
    `iter_formulas`. Já dá estresse.
 2. **Expressões maiores:** divisão inteira, `min`/`max`/`clamp`, `if`, comparações; dado proibido em condição.
-3. **Condições combináveis:** `any`/`all`/`not`, comparadores de recurso, as duas uniões (`Condition` e `RuleCondition`),
-   recursão nas varreduras de conferência e de autoria.
-4. **Regras** `on`/`when`/`do`: o interpretador (`rule_runner.py`), a ordem de avaliação, a análise de ciclos com tratativa
+3. **Condições combináveis:** `any`/`all`/`not`, comparadores de recurso, recursão nas varreduras de conferência e de
+   autoria. A união `RuleCondition` (com `who: actor`) passou para a fatia 4, junto com o modelo de regra que a usa
+   (decisão do dono, 2026-11-23).
+4. **Regras** `on`/`when`/`do`, com a união `RuleCondition`: o interpretador (`rule_runner.py`), a ordem de avaliação, a análise de ciclos com tratativa
    obrigatória no editor (`cycle_ack`), a trava de segurança do motor e o evento `rule_limit`. É o grosso do trabalho.
 5. **Frases:** a função que transforma uma regra em português, usada pelo editor, pela prévia e pelo copiloto.
 6. **Editor por blocos e navegação nova.** A tela que monta regras por escolhas guiadas e a revisão da barra lateral, com

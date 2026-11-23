@@ -100,7 +100,7 @@ recursão compila e que `who: "actor"` fora de regra é erro de tipo também no 
 combinadores de cada união são classes próprias, com nomes distintos (o `of` aceita uniões diferentes, e nome repetido
 faria o Pydantic desambiguar os `$defs` com nomes ruins no TS); e o TS não ganha um alias nomeado para a união, que
 aparece por extenso em cada campo.
-Em `not`, avisos como o de `npc_down` perdem o sentido e precisam de decisão própria.
+Em `not`, avisos como o de `npc_down` perdem o sentido: ver a decisão 8.
 
 ### 4. Efeitos
 
@@ -248,8 +248,9 @@ Se um dia faltar poder, a saída é uma primitiva nova escrita pelo projeto, nã
    estresse. Inclui o `extends` (`LIST_KEYS`, `RuleSystemExtension`), a colisão de nomes com atributos, `AttrId` em
    `schema/common.py` e o `iter_formulas`.
 2. **Expressões maiores** (peça 2), com a recusa de dado em condição.
-3. **Condições novas e combinadores** (peça 3), valendo também nos marcos e nos fatos. Inclui as duas uniões, a
-   recursão nas varreduras. O teste de geração TS com `$ref` recursivo foi feito antes, na fatia 0, e passou.
+3. **Condições novas e combinadores** (peça 3), valendo também nos marcos e nos fatos. Inclui a recursão nas
+   varreduras (um só percurso, `schema/conditions.py`). O teste de geração TS com `$ref` recursivo foi feito antes, na
+   fatia 0, e passou. `RuleCondition` ficou para a fatia 4, com a regra que a usa.
 4. **Regras** `on`/`when`/`do` com o grafo de ciclos (peças 4 e 5): o grosso do trabalho. Inclui `rule_runner.py`, a
    ordem de avaliação e o evento `rule_limit` com a chave na narração.
 5. **Frases e editor por blocos** (a tela nova, que só faz sentido depois das peças anteriores).
@@ -292,6 +293,16 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
 9. **Quem dispara as regras** (2026-11-20, depois da releitura da fatia 0, que achou o texto anterior em desacordo com
    o código): `execute`, igual para todo comando, "fim" incluído; o ciclo de vida da mesa não dispara. Detalhes em
    "Onde vive e quem executa".
+
+10. **Condições de recurso em marcos e fatos** (2026-11-23, fatia 3): `resource_at_least` e `resource_at_most`, com
+    `who` sendo algum personagem, todos (só com ao menos um) ou um NPC por `npc_id`. Só recurso que todos veem: o marco
+    ativado ou o fato revelado contariam o valor. `RuleCondition` (com `who: actor`) entra na fatia 4, com a regra.
+    Para a fatia 4 não refazer nada: o mesmo `walk_conditions` (`schema/conditions.py`) passa a descer também nos
+    combinadores de regra, e a avaliação de `RuleCondition` resolve só `actor` e delega as folhas comuns e o limite
+    (`holds`, `_passes`). Comparadores sobre **atributos**, citados na peça 3, não entraram: o dono escolheu só os de
+    recurso, e os de atributo ficam em aberto até alguém precisar. O aviso de `npc_down` ficou ainda mais conservador
+    que a decisão 8: só sai para a queda obrigatória, fora de `not` e de `any` (num ramo de `any` o local que prende pode
+    estar no mesmo ramo).
 
 ## Perguntas em aberto
 
