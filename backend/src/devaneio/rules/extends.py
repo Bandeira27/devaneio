@@ -16,6 +16,7 @@ from typing import Any, Literal
 from pydantic import model_validator
 
 from devaneio.schema.common import Id, StrictModel
+from devaneio.schema.resources import Resource
 
 from .schema import (
     Attribute,
@@ -28,7 +29,7 @@ from .schema import (
 )
 from .validation import builtin_rules_json, load_rules
 
-LIST_KEYS = ("attributes", "difficulties", "skills", "weapons", "modifiers")
+LIST_KEYS = ("attributes", "difficulties", "skills", "weapons", "modifiers", "resources")
 BLOCK_KEYS = ("outcomes", "combat", "dispositions", "rest")
 
 
@@ -81,6 +82,7 @@ class RuleSystemExtension(StrictModel):
     skills: list[Skill] | None = None
     weapons: list[Weapon] | None = None
     modifiers: list[Modifier] | None = None
+    resources: list[Resource] | None = None
     outcomes: OutcomesPatch | None = None
     combat: CombatPatch | None = None
     dispositions: DispositionsPatch | None = None

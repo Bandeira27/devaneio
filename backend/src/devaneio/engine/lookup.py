@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from devaneio.schema import Campaign, GameState
 
+from .attributes import formula_values
 from .errors import EngineError
 
 KINDS = ("character", "npc")
@@ -37,12 +38,15 @@ def npc_ids_at(state: GameState, location_id: str) -> frozenset[str]:
 def combatant(
     state: GameState, campaign: Campaign, kind: str, who_id: str
 ) -> tuple[str, dict[str, int], int]:
-    """(nome, atributos, hp). Nome de NPC vem da campanha; o resto, do estado."""
+    """(nome, valores das fórmulas, hp). Nome de NPC vem da campanha; o resto, do estado.
+
+    Os valores das fórmulas são os atributos e os recursos juntos (``formula_values``).
+    """
     if kind == "character":
         char = state.characters.get(who_id)
         if char is None:
             raise EngineError(f"personagem '{who_id}' não está no estado")
-        return char.name, char.attributes, char.hp
+        return char.name, formula_values(char.attributes, char.resources), char.hp
     if kind == "npc":
         npc = state.npcs.get(who_id)
         if npc is None:
@@ -50,5 +54,5 @@ def combatant(
         static = next((n for n in campaign.npcs if n.id == who_id), None)
         if static is None:
             raise EngineError(f"npc '{who_id}' não existe na campanha")
-        return static.name, npc.attributes, npc.hp
+        return static.name, formula_values(npc.attributes, npc.resources), npc.hp
     raise EngineError(f"tipo de alvo desconhecido: {kind!r} (use {KINDS})")

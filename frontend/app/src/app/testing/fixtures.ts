@@ -113,6 +113,7 @@ const npc = (id: string, name: string, over: Partial<Campaign['npcs'][number]> =
   attributes: {},
   disposition: 0,
   weapon_id: null,
+  resources: {},
   ...over,
 });
 const beatDef = (id: string, title: string, over: Partial<Campaign['beats'][number]> = {}) => ({
@@ -140,6 +141,7 @@ export const hostCampaign: Campaign = {
   rules_id: 'r',
   narration_id: 'n',
   start_location_id: 'vila',
+  resources: [],
   locations: [
     loc('vila', 'Vila', { description: 'Casas.', private_notes: ['túnel sob a forja'] }),
     loc('floresta', 'Floresta'),
@@ -165,7 +167,15 @@ export function hostState(over: Partial<GameState> = {}): GameState {
     rng_draws: 0,
     current_location_id: 'vila',
     characters: {
-      bia: { id: 'bia', name: 'Bia', attributes: {}, hp: 5, max_hp: 10, inventory: [] },
+      bia: {
+        id: 'bia',
+        name: 'Bia',
+        attributes: {},
+        hp: 5,
+        max_hp: 10,
+        resources: {},
+        inventory: [],
+      },
     } as unknown as GameState['characters'],
     npcs: {
       ferreiro: {
@@ -173,10 +183,19 @@ export function hostState(over: Partial<GameState> = {}): GameState {
         hp: 6,
         max_hp: 8,
         attributes: {},
+        resources: {},
         disposition: 2,
         location_id: 'vila',
       },
-      monge: { alive: false, hp: 0, max_hp: 6, attributes: {}, disposition: -3, location_id: null },
+      monge: {
+        alive: false,
+        hp: 0,
+        max_hp: 6,
+        attributes: {},
+        resources: {},
+        disposition: -3,
+        location_id: null,
+      },
     },
     beats: { chegada: 'active', altar: 'pending' },
     revealed_facts: { culto: 3 },

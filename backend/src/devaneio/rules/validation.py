@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Mapping
 from importlib import resources
-from typing import Any
+from typing import Any, Protocol
 
-from devaneio.schema.campaign import Campaign
-from devaneio.schema.game_state import GameState
+from devaneio.schema import Campaign, GameState
 
 from .expression import identifiers, parse
-from .schema import Attribute, RuleSystem
+from .resources import declared_resources
+from .schema import RuleSystem
 
 
 class RulesIntegrityError(ValueError):
@@ -32,22 +32,19 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     errors += _duplicates("skills", (x.id for x in rules.skills))
     errors += _duplicates("weapons", (x.id for x in rules.weapons))
     errors += _duplicates("modifiers", (x.id for x in rules.modifiers))
+    errors += _duplicates("resources", (x.id for x in rules.resources))
 
     attr_ids = {x.id for x in rules.attributes}
+    errors += _collisions("resources", (x.id for x in rules.resources), attr_ids, "um atributo")
+    known = attr_ids | {x.id for x in rules.resources}
+    for where, formula in iter_formulas(rules):
+        for name in sorted(identifiers(parse(formula)) - known):
+            errors.append(f"{where}: fórmula usa '{name}', que não é atributo nem recurso")
 
-    def check_formula(where: str, formula: str) -> None:
-        for name in sorted(identifiers(parse(formula)) - attr_ids):
-            errors.append(f"{where}: fórmula usa atributo '{name}', que não existe")
-
-    for skill in rules.skills:
-        check_formula(f"skill '{skill.id}'", skill.formula)
     skill_ids = {x.id for x in rules.skills}
     for weapon in rules.weapons:
-        check_formula(f"weapon '{weapon.id}'", weapon.damage)
         if weapon.skill not in skill_ids:
             errors.append(f"weapon '{weapon.id}': habilidade '{weapon.skill}' não existe")
-    check_formula("max_hp", rules.max_hp)
-    check_formula("rest.heal", rules.rest.heal)
 
     if rules.combat.attack_difficulty not in {x.id for x in rules.difficulties}:
         errors.append(f"combat.attack_difficulty '{rules.combat.attack_difficulty}' não existe")
@@ -55,6 +52,20 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     if rules.combat.default_weapon is not None and rules.combat.default_weapon not in weapon_ids:
         errors.append(f"combat.default_weapon '{rules.combat.default_weapon}' não existe")
     return errors
+
+
+def iter_formulas(rules: RuleSystem) -> Iterator[tuple[str, str]]:
+    """Toda fórmula do sistema, com onde ela está: ``(lugar, texto)``.
+
+    O único percurso de fórmulas: quem confere identificadores (ou, adiante, outra coisa) passa por
+    aqui, e campo de fórmula novo entra só neste lugar.
+    """
+    for skill in rules.skills:
+        yield f"skill '{skill.id}'", skill.formula
+    for weapon in rules.weapons:
+        yield f"weapon '{weapon.id}'", weapon.damage
+    yield "max_hp", rules.max_hp
+    yield "rest.heal", rules.rest.heal
 
 
 def load_rules(data: Any) -> RuleSystem:
@@ -83,16 +94,34 @@ def load_builtin_rules(rules_id: str = "default") -> RuleSystem:
 
 
 def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> list[str]:
-    """A campanha pede este sistema e os atributos parciais dos NPCs existem nele."""
+    """A campanha pede este sistema, e o que os NPCs e os recursos dela citam existe nele.
+
+    Recurso da campanha não pode repetir o id de um atributo nem de um recurso do sistema.
+    """
     errors: list[str] = []
     if campaign.rules_id != rules.id:
         errors.append(
             f"campanha pede o sistema '{campaign.rules_id}', mas o sistema é '{rules.id}'"
         )
     declared = {a.id: a for a in rules.attributes}
+    errors += _collisions(
+        "resources", (x.id for x in campaign.resources), set(declared), "um atributo do sistema"
+    )
+    errors += _collisions(
+        "resources",
+        (x.id for x in campaign.resources),
+        {x.id for x in rules.resources},
+        "um recurso do sistema",
+    )
+    resources = {r.id: r for r in declared_resources(rules, campaign)}
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
-        errors += _attribute_errors(f"npc '{npc.id}'", npc.attributes, declared, partial=True)
+        errors += _bounded_errors(
+            f"npc '{npc.id}'", "atributo", npc.attributes, declared, partial=True
+        )
+        errors += _bounded_errors(
+            f"npc '{npc.id}'", "recurso", npc.resources, resources, partial=True
+        )
         if npc.weapon_id is not None and npc.weapon_id not in weapon_ids:
             errors.append(f"npc '{npc.id}': arma '{npc.weapon_id}' não existe no sistema")
         elif npc.weapon_id is None and rules.combat.default_weapon is None:
@@ -102,31 +131,51 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
     return errors
 
 
-def validate_state_against_rules(state: GameState, rules: RuleSystem) -> list[str]:
-    """Personagens e NPCs têm exatamente os atributos declarados, dentro dos limites."""
+def validate_state_against_rules(
+    state: GameState, rules: RuleSystem, campaign: Campaign
+) -> list[str]:
+    """Personagens e NPCs têm exatamente os atributos e recursos declarados, dentro dos limites."""
     errors: list[str] = []
     declared = {a.id: a for a in rules.attributes}
+    resources = {r.id: r for r in declared_resources(rules, campaign)}
     for char_id, char in state.characters.items():
-        errors += _attribute_errors(f"personagem '{char_id}'", char.attributes, declared)
+        errors += _bounded_errors(f"personagem '{char_id}'", "atributo", char.attributes, declared)
+        errors += _bounded_errors(f"personagem '{char_id}'", "recurso", char.resources, resources)
     for npc_id, npc in state.npcs.items():
-        errors += _attribute_errors(f"npc '{npc_id}'", npc.attributes, declared)
+        errors += _bounded_errors(f"npc '{npc_id}'", "atributo", npc.attributes, declared)
+        errors += _bounded_errors(f"npc '{npc_id}'", "recurso", npc.resources, resources)
     return errors
 
 
-def _attribute_errors(
-    who: str, attributes: dict[str, int], declared: dict[str, Attribute], partial: bool = False
+class _Bounded(Protocol):
+    """Atributo ou recurso: o que tem limites e pode faltar ou sobrar numa ficha."""
+
+    min: int
+    max: int
+
+
+def _bounded_errors(
+    who: str,
+    noun: str,
+    values: dict[str, int],
+    declared: Mapping[str, _Bounded],
+    partial: bool = False,
 ) -> list[str]:
     errors: list[str] = []
     if not partial:
-        for name in sorted(set(declared) - set(attributes)):
-            errors.append(f"{who} não tem o atributo '{name}'")
-    for name in sorted(set(attributes) - set(declared)):
-        errors.append(f"{who} tem atributo '{name}', que o sistema não declara")
-    for name, value in attributes.items():
-        attr = declared.get(name)
-        if attr is not None and not attr.min <= value <= attr.max:
-            errors.append(f"{who}: {name} = {value} fora de [{attr.min}, {attr.max}]")
+        for name in sorted(set(declared) - set(values)):
+            errors.append(f"{who} não tem o {noun} '{name}'")
+    for name in sorted(set(values) - set(declared)):
+        errors.append(f"{who} tem {noun} '{name}', que não foi declarado")
+    for name, value in values.items():
+        item = declared.get(name)
+        if item is not None and not item.min <= value <= item.max:
+            errors.append(f"{who}: {name} = {value} fora de [{item.min}, {item.max}]")
     return errors
+
+
+def _collisions(collection: str, ids: Iterable[str], taken: set[str], what: str) -> list[str]:
+    return [f"{collection}: id '{i}' é também {what}" for i in ids if i in taken]
 
 
 def _duplicates(collection: str, ids: Iterable[str]) -> list[str]:
@@ -137,6 +186,7 @@ def _duplicates(collection: str, ids: Iterable[str]) -> list[str]:
 __all__ = [
     "RulesIntegrityError",
     "builtin_rules_json",
+    "iter_formulas",
     "load_builtin_rules",
     "load_rules",
     "validate_campaign_against_rules",

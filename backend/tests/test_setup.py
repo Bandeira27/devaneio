@@ -1,9 +1,9 @@
 import pytest
 
-from devaneio.engine import EngineError, initial_state
+from devaneio.engine import EngineError, initial_state, sync_resources
 from devaneio.rng import Rng
 from devaneio.rules import RuleSystem, validate_state_against_rules
-from devaneio.schema import BeatStatus, Character, validate_against_campaign
+from devaneio.schema import BeatStatus, Campaign, Character, validate_against_campaign
 
 
 @pytest.fixture
@@ -20,7 +20,7 @@ def hero() -> Character:
 def test_initial_state_is_coherent(campaign, rules, hero):
     state = initial_state(campaign, rules, 42, [hero])
     assert validate_against_campaign(state, campaign) == []
-    assert validate_state_against_rules(state, rules) == []
+    assert validate_state_against_rules(state, rules, campaign) == []
     assert state.turn == 0
     assert state.rng_draws == 0
     assert state.rng_seed == 42
@@ -65,3 +65,33 @@ def test_max_hp_below_one_is_an_error(campaign, rules_data):
     rules = RuleSystem.model_validate(rules_data)
     with pytest.raises(EngineError, match="max_hp de 'ferreiro' deu -3"):
         initial_state(campaign, rules, 1)
+
+
+def test_npcs_carry_every_resource_with_campaign_values_over_defaults(campaign_data, rules_data):
+    rules_data["resources"] = [{"id": "STRESS", "name": "Estresse", "max": 10, "default": 1}]
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    campaign_data["npcs"][1]["resources"] = {"FE": 4}
+    campaign = Campaign.model_validate(campaign_data)
+    state = initial_state(campaign, RuleSystem.model_validate(rules_data), 1)
+    assert state.npcs["ferreiro"].resources == {"STRESS": 1, "FE": 0}
+    assert state.npcs["sacerdote"].resources == {"STRESS": 1, "FE": 4}
+
+
+def test_max_hp_formula_can_read_a_resource(campaign, rules_data):
+    rules_data["resources"] = [{"id": "VIGOR", "name": "Vigor", "max": 9, "default": 5}]
+    rules_data["max_hp"] = "VIGOR + FOR"
+    state = initial_state(campaign, RuleSystem.model_validate(rules_data), 1)
+    assert state.npcs["ferreiro"].max_hp == 7  # 5 + FOR 2
+
+
+def test_sync_resources_adds_drops_and_clamps_without_mutating(campaign, rules_data, hero):
+    old = initial_state(campaign, RuleSystem.model_validate(rules_data), 1, [hero])
+    old.characters["aria"].resources = {"ANTIGO": 3, "STRESS": 15}
+    rules_data["resources"] = [
+        {"id": "STRESS", "name": "Estresse", "max": 10},
+        {"id": "MANA", "name": "Mana", "max": 6, "default": 2},
+    ]
+    synced = sync_resources(old, campaign, RuleSystem.model_validate(rules_data))
+    assert synced.characters["aria"].resources == {"STRESS": 10, "MANA": 2}
+    assert synced.npcs["ferreiro"].resources == {"STRESS": 0, "MANA": 2}
+    assert old.characters["aria"].resources == {"ANTIGO": 3, "STRESS": 15}

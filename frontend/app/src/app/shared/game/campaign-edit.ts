@@ -20,6 +20,7 @@ export function emptyCampaign(id: string, title: string): Campaign {
     rules_id: 'default',
     narration_id: 'pt-br',
     start_location_id: 'inicio',
+    resources: [],
     locations: [location('inicio', 'Início')],
     factions: [],
     npcs: [],
@@ -50,6 +51,7 @@ export function npc(id: string, name: string): Npc {
     attributes: {},
     disposition: 0,
     weapon_id: null,
+    resources: {},
   };
 }
 

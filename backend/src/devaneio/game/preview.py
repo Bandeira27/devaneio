@@ -13,7 +13,7 @@ from typing import Any
 from devaneio.engine import initial_state
 from devaneio.llm.copilot import MAX_CONTEXT_CHARS, build_copilot_context
 from devaneio.llm.prompts import build_context
-from devaneio.rules import RuleSystem
+from devaneio.rules import RuleSystem, declared_resources
 from devaneio.schema import Campaign, Character, GameState
 
 PREVIEW_SEED = 0
@@ -43,6 +43,7 @@ def preview_contexts(campaign: Campaign, rules: RuleSystem) -> PreviewContexts:
         attributes={a.id: a.default for a in rules.attributes},
         hp=1,
         max_hp=1,
+        resources={r.id: r.default for r in declared_resources(rules, campaign)},
     )
     state = initial_state(campaign, rules, PREVIEW_SEED, [hero])
     copilot = build_copilot_context(campaign, rules, state)

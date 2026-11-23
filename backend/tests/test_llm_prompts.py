@@ -12,9 +12,9 @@ from devaneio.schema import BeatStatus, Event, FactDef
 def state(campaign, rules):
     s = initial_state(campaign, rules, 3)
     s = add_character(
-        s, rules, character_id="aria", name="Aria", inventory=["espada", "tocha"]
+        s, campaign, rules, character_id="aria", name="Aria", inventory=["espada", "tocha"]
     ).state
-    return add_character(s, rules, character_id="zed", name="Zed").state
+    return add_character(s, campaign, rules, character_id="zed", name="Zed").state
 
 
 def test_context_at_the_village(campaign, rules, state):

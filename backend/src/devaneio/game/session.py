@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from devaneio.engine import advance_beats, initial_state, reveal_facts
+from devaneio.engine import advance_beats, initial_state, reveal_facts, sync_resources
 from devaneio.llm import ChatClient, LlmConfig, OpenAiCompatClient
 from devaneio.narration import NarrationPack, Narrator
 from devaneio.rules import RuleSystem, validate_state_against_rules
@@ -112,15 +112,16 @@ def open_save(data: SaveFile, campaign_path: Path, *, label: str) -> Session:
     não combina com a campanha ou com as regras.
     """
     campaign, rules, pack = load_campaign_content(campaign_path)
-    errors = validate_against_campaign(data.state, campaign) + validate_state_against_rules(
-        data.state, rules
+    state = sync_resources(data.state, campaign, rules)
+    errors = validate_against_campaign(state, campaign) + validate_state_against_rules(
+        state, rules, campaign
     )
     if errors:
         raise GameError(joined(f"partida '{label}' incoerente com a campanha/regras", errors))
     return Session(
         campaign,
         rules,
-        data.state,
+        state,
         campaign_path,
         Narrator(campaign, rules, pack),
         table=data.table,

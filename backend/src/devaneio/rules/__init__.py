@@ -8,6 +8,7 @@ from .extends import (
     load_rules_extending,
     merge_rules,
 )
+from .resources import declared_resources
 from .schema import (
     Attribute,
     CheckOutcome,
@@ -24,6 +25,7 @@ from .schema import (
 from .validation import (
     RulesIntegrityError,
     builtin_rules_json,
+    iter_formulas,
     load_builtin_rules,
     load_rules,
     validate_campaign_against_rules,
@@ -51,8 +53,10 @@ __all__ = [
     "Weapon",
     "builtin_rules_dict",
     "builtin_rules_json",
+    "declared_resources",
     "evaluate",
     "identifiers",
+    "iter_formulas",
     "load_builtin_rules",
     "load_rules",
     "load_rules_extending",

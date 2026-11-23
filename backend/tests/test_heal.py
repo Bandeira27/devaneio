@@ -18,8 +18,10 @@ SEED = 14
 @pytest.fixture
 def state(campaign, rules) -> GameState:
     s = initial_state(campaign, rules, SEED)
-    s = add_character(s, rules, character_id="aria", name="Aria", attributes={"FOR": 3}).state
-    return add_character(s, rules, character_id="zed", name="Zed").state  # FOR 2, hp 10
+    s = add_character(
+        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+    ).state
+    return add_character(s, campaign, rules, character_id="zed", name="Zed").state  # FOR 2, hp 10
 
 
 def hurt(state, campaign, who, amount, kind="character"):

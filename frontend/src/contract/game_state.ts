@@ -55,6 +55,9 @@ export interface Character {
   };
   hp: number;
   max_hp: number;
+  resources: {
+    [k: string]: number;
+  };
   inventory: string[];
 }
 /**
@@ -71,6 +74,9 @@ export interface NpcState {
   hp: number;
   max_hp: number;
   attributes: {
+    [k: string]: number;
+  };
+  resources: {
     [k: string]: number;
   };
   disposition: number;

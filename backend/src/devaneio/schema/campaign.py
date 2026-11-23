@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from .common import Id, StrictModel
+from .resources import Resource
 
 
 class Location(StrictModel):
@@ -44,6 +45,8 @@ class Npc(StrictModel):
     disposition: int = 0
     # Arma com que ataca; sem ela, usa combat.default_weapon do sistema.
     weapon_id: Id | None = None
+    # Parcial: valor inicial de recursos; os ausentes começam no default do recurso.
+    resources: dict[str, int] = {}
 
 
 # Condições declarativas avaliadas pelo diretor; todas as de uma lista precisam valer.
@@ -137,6 +140,8 @@ class Campaign(StrictModel):
     # Pacote de narração (a voz do narrador); o embutido padrão é o pt-br.
     narration_id: Id = "pt-br"
     start_location_id: Id
+    # Acrescentam-se aos recursos do sistema de regras; id repetido com eles é erro de carga.
+    resources: list[Resource] = []
     # Listas, não dicts: o parser de JSON achata chave repetida, e id duplicado precisa ser detectado.
     locations: list[Location] = []
     factions: list[Faction] = []

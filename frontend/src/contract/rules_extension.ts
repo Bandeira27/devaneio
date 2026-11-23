@@ -23,6 +23,7 @@ export interface RuleSystemExtension {
   skills?: Skill[] | null;
   weapons?: Weapon[] | null;
   modifiers?: Modifier[] | null;
+  resources?: Resource[] | null;
   outcomes?: OutcomesPatch | null;
   combat?: CombatPatch | null;
   dispositions?: DispositionsPatch | null;
@@ -80,6 +81,21 @@ export interface Modifier {
   id: string;
   name: string;
   value: number;
+}
+/**
+ * Um recurso declarado pelo sistema de regras ou pela campanha.
+ *
+ * O id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.
+ * O valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.
+ */
+export interface Resource {
+  id: string;
+  name: string;
+  description?: string;
+  min?: number;
+  max: number;
+  default?: number;
+  visible_to?: "all" | "owner" | "host";
 }
 /**
  * O que um sistema filho muda nos graus de resultado.

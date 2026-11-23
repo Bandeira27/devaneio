@@ -10,7 +10,15 @@ import {
   turnStatusOf,
 } from './table.derived';
 
-const bia: Character = { id: 'bia', name: 'Bia', attributes: {}, hp: 8, max_hp: 10, inventory: [] };
+const bia: Character = {
+  id: 'bia',
+  name: 'Bia',
+  attributes: {},
+  hp: 8,
+  max_hp: 10,
+  resources: {},
+  inventory: [],
+};
 
 function mesa(over: Partial<TableView> = {}): TableView {
   const view = tableView({
@@ -94,6 +102,7 @@ describe('turnStatusOf', () => {
     attributes: {},
     hp: 7,
     max_hp: 10,
+    resources: {},
     inventory: [],
   };
   const com = (over: Partial<TableView>): TableView => {

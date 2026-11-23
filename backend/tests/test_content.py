@@ -2,7 +2,14 @@ import json
 
 import pytest
 
-from devaneio.game import GameError, load_campaign_content, load_game, new_game, save_game
+from devaneio.game import (
+    GameError,
+    execute,
+    load_campaign_content,
+    load_game,
+    new_game,
+    save_game,
+)
 from devaneio.game.content import MAX_CONTENT_BYTES
 from devaneio.narration import builtin_pack_dict
 from devaneio.rules import builtin_rules_dict
@@ -310,3 +317,18 @@ def test_a_catalog_with_a_broken_system_names_the_campaign_file(folder):
     write(folder, "narracoes", "meu-estilo", good_pack())
     with pytest.raises(CatalogError, match=r"campanha 'campanha\.json' inválida.*JSON inválido"):
         Catalog(folder)
+
+
+def test_a_resource_added_to_the_system_reaches_a_game_already_running(folder):
+    session, save = start(folder)
+    session = execute(session, 'entrar aria "Aria"')[0]
+    save_game(session)
+    write(
+        folder,
+        "sistemas",
+        "meu-sistema",
+        good_rules(resources=[{"id": "MANA", "name": "Mana", "max": 6, "default": 2}]),
+    )
+    reopened = load_game(save)
+    assert reopened.state.characters["aria"].resources == {"MANA": 2}
+    assert reopened.state.npcs["ferreiro"].resources == {"MANA": 2}

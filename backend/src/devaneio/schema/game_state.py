@@ -26,6 +26,8 @@ class Character(StrictModel):
     attributes: dict[str, int] = {}
     hp: int
     max_hp: int = Field(ge=0)
+    # Todos os recursos do sistema e da campanha, materializados na criação do personagem.
+    resources: dict[str, int] = {}
     inventory: list[str] = []
 
     @model_validator(mode="after")
@@ -47,6 +49,7 @@ class NpcState(StrictModel):
     max_hp: int = Field(ge=0)
     # Resolvidos na criação do estado (campanha + padrões do sistema): o motor age só sobre estado e regras.
     attributes: dict[str, int] = {}
+    resources: dict[str, int] = {}
     # Sem limites: os limiares (hostil, neutro, aliado...) virão do sistema de regras.
     disposition: int = 0
     location_id: Id | None = None

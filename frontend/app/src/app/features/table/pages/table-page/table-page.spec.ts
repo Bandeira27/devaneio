@@ -39,8 +39,24 @@ function withCharacter(over: Partial<TableView> = {}): TableView {
     ...table.state,
     turn: 2,
     characters: {
-      bia: { id: 'bia', name: 'Bia', attributes: {}, hp: 8, max_hp: 10, inventory: [] },
-      zed: { id: 'zed', name: 'Zed', attributes: {}, hp: 0, max_hp: 10, inventory: [] },
+      bia: {
+        id: 'bia',
+        name: 'Bia',
+        attributes: {},
+        hp: 8,
+        max_hp: 10,
+        resources: {},
+        inventory: [],
+      },
+      zed: {
+        id: 'zed',
+        name: 'Zed',
+        attributes: {},
+        hp: 0,
+        max_hp: 10,
+        resources: {},
+        inventory: [],
+      },
     },
   };
   return table;

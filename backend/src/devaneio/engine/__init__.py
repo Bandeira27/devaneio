@@ -18,7 +18,7 @@ from .heal import HealResult, RestResult, heal, rest
 from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .reveal import RevealResult, reveal_fact, reveal_facts
-from .setup import initial_state
+from .setup import initial_state, sync_resources
 from .status import GameStatus, game_status
 from .turns import end_turn
 
@@ -62,5 +62,6 @@ __all__ = [
     "rest",
     "reveal_fact",
     "reveal_facts",
+    "sync_resources",
     "tension",
 ]

@@ -15,6 +15,7 @@ class Host {
     attributes: { FOR: 3, AGI: 1 },
     hp: 6,
     max_hp: 10,
+    resources: {},
     inventory: ['punhos', 'item-sem-arma'],
   };
 }

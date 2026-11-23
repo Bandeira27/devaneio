@@ -56,13 +56,16 @@ def test_duplicate_ids_are_reported(rules_data, collection):
     [
         (
             lambda d: d["skills"][0].__setitem__("formula", "2d6 + SOR"),
-            "skill 'lutar': fórmula usa atributo 'SOR'",
+            "skill 'lutar': fórmula usa 'SOR', que não é atributo nem recurso",
         ),
         (
             lambda d: d["weapons"][0].__setitem__("damage", "1d4 + XIS"),
-            "weapon 'punhos': fórmula usa atributo 'XIS'",
+            "weapon 'punhos': fórmula usa 'XIS', que não é atributo nem recurso",
         ),
-        (lambda d: d.__setitem__("max_hp", "6 + VIG * 2"), "max_hp: fórmula usa atributo 'VIG'"),
+        (
+            lambda d: d.__setitem__("max_hp", "6 + VIG * 2"),
+            "max_hp: fórmula usa 'VIG', que não é atributo nem recurso",
+        ),
     ],
     ids=["skill", "weapon", "max_hp"],
 )
@@ -100,7 +103,7 @@ def test_npc_weapon_is_checked_against_rules(campaign_data, rules_data):
 
 def test_rest_formula_is_checked(rules_data):
     rules_data["rest"]["heal"] = "1d6 + VIG"
-    assert errors_of(rules_data) == ["rest.heal: fórmula usa atributo 'VIG', que não existe"]
+    assert errors_of(rules_data) == ["rest.heal: fórmula usa 'VIG', que não é atributo nem recurso"]
 
 
 def test_weapon_skill_must_exist(rules_data):
@@ -174,15 +177,15 @@ def _hero(**attributes) -> Character:
 
 def test_state_matching_rules_has_no_errors(campaign, rules):
     state = initial_state(campaign, rules, 1, [_hero(FOR=2, AGI=3, MEN=1, PRE=2)])
-    assert validate_state_against_rules(state, rules) == []
+    assert validate_state_against_rules(state, rules, campaign) == []
 
 
 def test_state_against_rules_reports_each_problem(campaign, rules):
     state = initial_state(campaign, rules, 1, [_hero(FOR=9, AGI=3, PRE=2, XIS=1)])
-    errors = validate_state_against_rules(state, rules)
+    errors = validate_state_against_rules(state, rules, campaign)
     assert errors == [
         "personagem 'aria' não tem o atributo 'MEN'",
-        "personagem 'aria' tem atributo 'XIS', que o sistema não declara",
+        "personagem 'aria' tem atributo 'XIS', que não foi declarado",
         "personagem 'aria': FOR = 9 fora de [1, 5]",
     ]
 
@@ -190,7 +193,9 @@ def test_state_against_rules_reports_each_problem(campaign, rules):
 def test_npc_attributes_in_state_are_checked_too(campaign, rules):
     state = initial_state(campaign, rules, 1)
     state.npcs["ferreiro"].attributes["FOR"] = 0
-    assert validate_state_against_rules(state, rules) == ["npc 'ferreiro': FOR = 0 fora de [1, 5]"]
+    assert validate_state_against_rules(state, rules, campaign) == [
+        "npc 'ferreiro': FOR = 0 fora de [1, 5]"
+    ]
 
 
 def test_campaign_matching_rules_has_no_errors(campaign, rules):
@@ -206,7 +211,7 @@ def test_campaign_against_rules_reports_each_problem(campaign_data, rules):
     errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
     assert errors == [
         "campanha pede o sistema 'outro', mas o sistema é 'default'",
-        "npc 'sacerdote' tem atributo 'XIS', que o sistema não declara",
+        "npc 'sacerdote' tem atributo 'XIS', que não foi declarado",
         "npc 'sacerdote': FOR = 7 fora de [1, 5]",
     ]
 
@@ -295,7 +300,7 @@ def test_an_extension_with_a_broken_formula_or_unknown_field_is_rejected():
 
 def test_the_merged_system_is_checked_like_any_other():
     child = extension(skills=[{"id": "magia", "name": "Magia", "formula": "2d6 + SORTE"}])
-    with pytest.raises(RulesIntegrityError, match="atributo 'SORTE'"):
+    with pytest.raises(RulesIntegrityError, match="usa 'SORTE', que não é atributo nem recurso"):
         load_rules_extending(child, builtin_rules_dict)
 
 
@@ -346,3 +351,81 @@ def test_a_block_with_an_unknown_field_in_the_extension_is_rejected():
 def test_merge_rules_drops_extends_and_creates_a_block_missing_in_the_parent():
     merged = merge_rules({"id": "p"}, {"extends": "p", "id": "f", "rest": {"heal": "1"}})
     assert merged == {"id": "f", "rest": {"heal": "1"}}
+
+
+# --- recursos ---------------------------------------------------------------------------
+
+STRESS = {"id": "STRESS", "name": "Estresse", "max": 10, "visible_to": "owner"}
+
+
+def test_a_resource_can_be_used_in_a_formula(rules_data):
+    rules_data["resources"] = [STRESS]
+    rules_data["skills"][0]["formula"] = "2d6 + FOR - STRESS"
+    assert errors_of(rules_data) == []
+
+
+def test_a_resource_with_the_id_of_an_attribute_is_refused(rules_data):
+    rules_data["resources"] = [{"id": "FOR", "name": "Força extra", "max": 3}]
+    assert errors_of(rules_data) == ["resources: id 'FOR' é também um atributo"]
+
+
+def test_a_repeated_resource_is_reported(rules_data):
+    rules_data["resources"] = [STRESS, STRESS]
+    assert errors_of(rules_data) == ["resources: id duplicado 'STRESS' (2 vezes)"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"default": 11},
+        {"min": 2},  # default 0 abaixo do mínimo
+        {"id": "stress"},  # minúsculas se confundem com dados
+        {"visible_to": "todos"},
+    ],
+)
+def test_resource_fields_are_checked_on_load(rules_data, bad):
+    rules_data["resources"] = [{**STRESS, **bad}]
+    with pytest.raises(ValidationError):
+        RuleSystem.model_validate(rules_data)
+
+
+def test_an_extension_adds_resources(rules):
+    child = extension(resources=[STRESS])
+    extended = load_rules_extending(child, builtin_rules_dict)
+    assert [r.id for r in extended.resources] == ["STRESS"]
+
+
+def test_a_campaign_resource_cannot_repeat_a_system_attribute_or_resource(
+    campaign_data, rules_data
+):
+    rules_data["resources"] = [STRESS]
+    rules = RuleSystem.model_validate(rules_data)
+    campaign_data["resources"] = [
+        {"id": "FOR", "name": "Força", "max": 3},
+        {"id": "STRESS", "name": "Estresse", "max": 5},
+    ]
+    errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
+    assert errors == [
+        "resources: id 'FOR' é também um atributo do sistema",
+        "resources: id 'STRESS' é também um recurso do sistema",
+    ]
+
+
+def test_npc_resources_must_be_declared_and_within_limits(campaign_data, rules):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    campaign_data["npcs"][1]["resources"] = {"FE": 9, "OURO": 1}
+    errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
+    assert errors == [
+        "npc 'sacerdote' tem recurso 'OURO', que não foi declarado",
+        "npc 'sacerdote': FE = 9 fora de [0, 5]",
+    ]
+
+
+def test_state_without_a_declared_resource_is_reported(campaign, rules_data):
+    rules_data["resources"] = [STRESS]
+    rules = RuleSystem.model_validate(rules_data)
+    state = initial_state(campaign, rules, 1)
+    state.npcs["ferreiro"].resources = {}
+    assert validate_state_against_rules(state, rules, campaign) == [
+        "npc 'ferreiro' não tem o recurso 'STRESS'"
+    ]

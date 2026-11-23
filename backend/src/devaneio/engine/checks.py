@@ -18,6 +18,7 @@ from devaneio.rules import (
 )
 from devaneio.schema import Campaign, Event, GameState
 
+from .attributes import formula_values
 from .errors import EngineError
 from .lookup import combatant, npc_locations
 
@@ -83,7 +84,7 @@ def resolve_check(
         actor_kind="character",
         actor_id=character_id,
         actor_name=character.name,
-        attributes=character.attributes,
+        attributes=formula_values(character.attributes, character.resources),
         skill_id=skill_id,
         difficulty_id=difficulty_id,
         modifier_id=modifier_id,
@@ -124,7 +125,7 @@ def _resolve(
     actor_kind: str,
     actor_id: str,
     actor_name: str,
-    attributes: Mapping[str, int],
+    attributes: Mapping[str, int],  # atributos e recursos (formula_values)
     skill_id: str,
     difficulty_id: str,
     modifier_id: str | None,

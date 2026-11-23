@@ -9,7 +9,7 @@ from fakes import ScriptedClient
 @pytest.fixture
 def state(campaign, rules):
     return add_character(
-        initial_state(campaign, rules, 1), rules, character_id="aria", name="Aria"
+        initial_state(campaign, rules, 1), campaign, rules, character_id="aria", name="Aria"
     ).state
 
 

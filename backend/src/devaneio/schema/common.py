@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 ID_PATTERN = r"^[a-z0-9][a-z0-9_-]*$"
 ID_REGEX = re.compile(ID_PATTERN)  # use com ``fullmatch``: ``$`` aceitaria um ``\n`` no fim
 Id = Annotated[str, StringConstraints(pattern=ID_PATTERN)]
+# Atributos e recursos em maiúsculas para não se confundirem com dados (``d6``) nas fórmulas. Os dois
+# dividem o mesmo espaço de nomes: uma fórmula cita ``FOR`` ou ``STRESS`` do mesmo jeito.
+AttrId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*$")]
 
 
 class StrictModel(BaseModel):

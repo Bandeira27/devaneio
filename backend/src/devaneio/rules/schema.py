@@ -8,14 +8,12 @@ campo, pelo Pydantic); os identificadores são conferidos contra os atributos de
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
-from devaneio.schema.common import Id, StrictModel
+from devaneio.schema.common import AttrId, Id, StrictModel
+from devaneio.schema.resources import Resource
 
 from .expression import ExpressionError, parse
-
-# Atributos em maiúsculas para não se confundirem com dados (``d6``) nas fórmulas.
-AttrId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*$")]
 
 
 def _check_syntax(text: str) -> str:
@@ -149,6 +147,8 @@ class RuleSystem(StrictModel):
     skills: list[Skill] = Field(min_length=1)
     weapons: list[Weapon] = []
     modifiers: list[Modifier] = []
+    # Valem para toda campanha deste sistema; a campanha pode acrescentar os seus.
+    resources: list[Resource] = []
     outcomes: Outcomes
     combat: Combat
     dispositions: Dispositions

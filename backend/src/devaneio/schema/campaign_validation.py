@@ -40,6 +40,7 @@ def validate_campaign(campaign: Campaign) -> list[str]:
     errors += _duplicates("factions", (x.id for x in campaign.factions))
     errors += _duplicates("npcs", (x.id for x in campaign.npcs))
     errors += _duplicates("beats", (x.id for x in campaign.beats))
+    errors += _duplicates("resources", (x.id for x in campaign.resources))
 
     location_ids = {x.id for x in campaign.locations}
     faction_ids = {x.id for x in campaign.factions}

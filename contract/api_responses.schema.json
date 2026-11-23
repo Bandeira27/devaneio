@@ -354,6 +354,13 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "type": "string"
         },
+        "resources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Resource"
+          },
+          "type": "array"
+        },
         "locations": {
           "default": [],
           "items": {
@@ -398,6 +405,7 @@
         "rules_id",
         "narration_id",
         "start_location_id",
+        "resources",
         "locations",
         "factions",
         "npcs",
@@ -503,6 +511,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "type": "object"
+        },
         "inventory": {
           "default": [],
           "items": {
@@ -517,6 +532,7 @@
         "attributes",
         "hp",
         "max_hp",
+        "resources",
         "inventory"
       ],
       "title": "Character",
@@ -1585,6 +1601,13 @@
             }
           ],
           "default": null
+        },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "type": "object"
         }
       },
       "required": [
@@ -1596,7 +1619,8 @@
         "private_notes",
         "attributes",
         "disposition",
-        "weapon_id"
+        "weapon_id",
+        "resources"
       ],
       "title": "Npc",
       "type": "object"
@@ -1662,6 +1686,13 @@
           "default": {},
           "type": "object"
         },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "type": "object"
+        },
         "disposition": {
           "default": 0,
           "type": "integer"
@@ -1684,6 +1715,7 @@
         "hp",
         "max_hp",
         "attributes",
+        "resources",
         "disposition",
         "location_id"
       ],
@@ -1844,6 +1876,54 @@
         "copilot_limit"
       ],
       "title": "PreviewView",
+      "type": "object"
+    },
+    "Resource": {
+      "additionalProperties": false,
+      "description": "Um recurso declarado pelo sistema de regras ou pela campanha.\n\nO id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.\nO valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "min": {
+          "default": 0,
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "default": {
+          "type": "integer",
+          "default": 0
+        },
+        "visible_to": {
+          "default": "all",
+          "enum": [
+            "all",
+            "owner",
+            "host"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "min",
+        "max",
+        "default",
+        "visible_to"
+      ],
+      "title": "Resource",
       "type": "object"
     },
     "RulesView": {

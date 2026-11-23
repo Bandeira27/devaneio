@@ -59,7 +59,16 @@ function rules(
 }
 
 function character(over: Partial<Character> = {}): Character {
-  return { id: 'aria', name: 'Aria', attributes: {}, hp: 10, max_hp: 10, inventory: [], ...over };
+  return {
+    id: 'aria',
+    name: 'Aria',
+    attributes: {},
+    hp: 10,
+    max_hp: 10,
+    resources: {},
+    inventory: [],
+    ...over,
+  };
 }
 
 describe('atributos', () => {

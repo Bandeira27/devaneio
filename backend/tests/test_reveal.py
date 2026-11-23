@@ -168,7 +168,7 @@ def test_a_real_passed_check_reveals_a_check_passed_fact(campaign, rules, state)
     skill = rules.skills[0].id
     cond = CheckPassed(kind="check_passed", skill_id=skill)
     campaign = campaign_with(campaign, FactDef(id="pista", text="Achou.", reveal_when=[cond]))
-    state = add_character(state, rules, character_id="aria", name="Aria").state
+    state = add_character(state, campaign, rules, character_id="aria", name="Aria").state
     outcomes = {}
     for seed in range(60):
         result = resolve_check(

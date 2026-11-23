@@ -30,7 +30,9 @@ SEED = 21
 @pytest.fixture
 def state(campaign, rules):
     s = initial_state(campaign, rules, SEED)
-    return add_character(s, rules, character_id="aria", name="Aria", attributes={"FOR": 3}).state
+    return add_character(
+        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+    ).state
 
 
 def at(state, campaign, *path):
@@ -192,7 +194,7 @@ def test_every_hostile_outcome_shows_up_over_seeds(campaign, rules):
     hits = misses = 0
     for seed in range(30):
         s = initial_state(campaign, rules, seed)
-        s = add_character(s, rules, character_id="aria", name="Aria").state
+        s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
         s = at(s, campaign, "floresta", "ruinas")
         result = direct(s, campaign, rules)
         if result.state.characters["aria"].hp < 10:

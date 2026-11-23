@@ -16,6 +16,7 @@ const BIA: Character = {
   attributes: {},
   hp: 10,
   max_hp: 10,
+  resources: {},
   inventory: [],
 };
 

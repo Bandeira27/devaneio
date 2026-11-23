@@ -16,11 +16,27 @@ export interface Campaign {
   rules_id?: string;
   narration_id?: string;
   start_location_id: string;
+  resources?: Resource[];
   locations?: Location[];
   factions?: Faction[];
   npcs?: Npc[];
   beats?: Beat[];
   facts?: FactDef[];
+}
+/**
+ * Um recurso declarado pelo sistema de regras ou pela campanha.
+ *
+ * O id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.
+ * O valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.
+ */
+export interface Resource {
+  id: string;
+  name: string;
+  description?: string;
+  min?: number;
+  max: number;
+  default?: number;
+  visible_to?: "all" | "owner" | "host";
 }
 /**
  * Um local da campanha, ligado a outros por `connections`.
@@ -57,6 +73,9 @@ export interface Npc {
   };
   disposition?: number;
   weapon_id?: string | null;
+  resources?: {
+    [k: string]: number;
+  };
 }
 /**
  * Marco da trama. ``requires`` lista marcos que precisam estar concluídos antes.

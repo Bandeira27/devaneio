@@ -60,7 +60,15 @@ describe('Personagem', () => {
     table.state = {
       ...table.state,
       characters: {
-        aria: { id: 'aria', name: 'Aria', attributes: {}, hp: 1, max_hp: 1, inventory: [] },
+        aria: {
+          id: 'aria',
+          name: 'Aria',
+          attributes: {},
+          hp: 1,
+          max_hp: 1,
+          resources: {},
+          inventory: [],
+        },
       },
     };
     const { http, type, submit } = await open(table, ['ferreiro']);

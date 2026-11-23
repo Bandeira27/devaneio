@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from devaneio.rng import Rng
-from devaneio.rules import ExpressionError, RuleSystem, evaluate, parse
-from devaneio.schema import Character, Event, GameState
+from devaneio.rules import ExpressionError, RuleSystem, declared_resources, evaluate, parse
+from devaneio.schema import Campaign, Character, Event, GameState
 
-from .attributes import resolve_attributes
+from .attributes import formula_values, resolve_attributes, resolve_resources
 from .errors import EngineError
 
 
@@ -26,6 +26,7 @@ class AddCharacterResult:
 
 def add_character(
     state: GameState,
+    campaign: Campaign,
     rules: RuleSystem,
     *,
     character_id: str,
@@ -35,16 +36,19 @@ def add_character(
 ) -> AddCharacterResult:
     """Cria um personagem com atributos completos e hp pela fórmula do sistema.
 
-    Atributos parciais completados pelos defaults do sistema (só mín/máx limitam); hp = max_hp
-    pela fórmula do sistema, consumindo o Rng do estado se ela tiver dados.
+    Atributos parciais completados pelos defaults do sistema (só mín/máx limitam); recursos do
+    sistema e da campanha no ``default`` de cada um; hp = max_hp pela fórmula do sistema,
+    consumindo o Rng do estado se ela tiver dados.
     """
     if character_id in state.characters:
         raise EngineError(f"personagem '{character_id}' já existe")
-    full = resolve_attributes(rules, attributes or {}, f"personagem '{character_id}'")
+    who = f"personagem '{character_id}'"
+    full = resolve_attributes(rules, attributes or {}, who)
+    resources = resolve_resources(declared_resources(rules, campaign), {}, who)
 
     rng = Rng(state.rng_seed, state.rng_draws)
     try:
-        max_hp = evaluate(parse(rules.max_hp), full, rng).total
+        max_hp = evaluate(parse(rules.max_hp), formula_values(full, resources), rng).total
     except ExpressionError as exc:
         raise EngineError(f"max_hp de '{character_id}': {exc}") from exc
     if max_hp < 1:
@@ -57,6 +61,7 @@ def add_character(
             attributes=full,
             hp=max_hp,
             max_hp=max_hp,
+            resources=resources,
             inventory=list(inventory),
         )
     except ValidationError as exc:

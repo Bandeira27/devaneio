@@ -3,7 +3,7 @@ import pytest
 from devaneio.engine import EngineError, classify_outcome, initial_state, npc_check, resolve_check
 from devaneio.engine.checks import OUTCOME_LABELS
 from devaneio.rng import Rng
-from devaneio.rules import CheckOutcome, Outcomes
+from devaneio.rules import CheckOutcome, Outcomes, RuleSystem
 from devaneio.schema import Character, GameState, validate_against_campaign
 
 SEED = 2024
@@ -172,3 +172,25 @@ def test_character_check_reports_actor(state, rules):
 def test_attack_flag_is_recorded_in_the_event_and_defaults_to_false(state, rules):
     assert check(state, rules).state.events[-1].data["attack"] is False
     assert check(state, rules, attack=True).state.events[-1].data["attack"] is True
+
+
+def test_a_skill_formula_reads_the_actors_resources(campaign, rules_data):
+    rules_data["resources"] = [{"id": "SORTE", "name": "Sorte", "max": 9, "default": 4}]
+    rules_data["skills"][0]["formula"] = "SORTE + FOR"
+    rules = RuleSystem.model_validate(rules_data)
+    hero = Character(
+        id="aria",
+        name="Aria",
+        attributes={"FOR": 2, "AGI": 3, "MEN": 1, "PRE": 2},
+        hp=10,
+        max_hp=10,
+        resources={"SORTE": 4},
+    )
+    state = initial_state(campaign, rules, SEED, [hero])
+    assert check(state, rules).total == 6
+    assert (
+        npc_check(
+            state, campaign, rules, npc_id="ferreiro", skill_id="lutar", difficulty_id="normal"
+        ).total
+        == 6
+    )

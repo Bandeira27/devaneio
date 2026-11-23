@@ -43,6 +43,7 @@ def cmd_join(session: Session, _actor: str | None, args: list[str]) -> tuple[Gam
         attributes[key] = int(value)
     result = add_character(
         session.state,
+        session.campaign,
         session.rules,
         character_id=char_id,
         name=name,

@@ -37,6 +37,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "type": "object"
+        },
         "inventory": {
           "default": [],
           "items": {
@@ -51,6 +58,7 @@
         "attributes",
         "hp",
         "max_hp",
+        "resources",
         "inventory"
       ],
       "title": "Character",
@@ -108,6 +116,13 @@
           "default": {},
           "type": "object"
         },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "type": "object"
+        },
         "disposition": {
           "default": 0,
           "type": "integer"
@@ -130,6 +145,7 @@
         "hp",
         "max_hp",
         "attributes",
+        "resources",
         "disposition",
         "location_id"
       ],

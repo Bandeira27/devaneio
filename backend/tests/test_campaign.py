@@ -208,3 +208,9 @@ def test_narration_id_defaults_to_the_builtin_pack(campaign_data):
     assert Campaign.model_validate(campaign_data).narration_id == "pt-br"
     campaign_data["narration_id"] = "meu-estilo"
     assert Campaign.model_validate(campaign_data).narration_id == "meu-estilo"
+
+
+def test_a_repeated_campaign_resource_is_reported(campaign_data):
+    fe = {"id": "FE", "name": "Fé", "max": 5}
+    campaign_data["resources"] = [fe, fe]
+    assert "resources: id duplicado 'FE' (2 vezes)" in errors_of(campaign_data)

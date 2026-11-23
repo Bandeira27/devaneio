@@ -13,6 +13,7 @@ from devaneio.rng import Rng
 from devaneio.rules import ExpressionError, RuleSystem, evaluate, parse
 from devaneio.schema import Campaign, Character, Event, GameState, NpcState
 
+from .attributes import formula_values
 from .damage import TargetKind
 from .errors import EngineError
 from .lookup import combatant, npc_locations
@@ -99,7 +100,7 @@ def rest(state: GameState, campaign: Campaign, rules: RuleSystem) -> RestResult:
     details: dict[str, dict[str, Any]] = {}
     for char in hurt:
         try:
-            rolled = evaluate(formula, char.attributes, rng)
+            rolled = evaluate(formula, formula_values(char.attributes, char.resources), rng)
         except ExpressionError as exc:
             raise EngineError(f"rest.heal de '{char.id}': {exc}") from exc
         before, after = _raise_hp(new_state, "character", char.id, max(0, rolled.total))

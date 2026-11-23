@@ -13,8 +13,8 @@ from devaneio.schema import BeatStatus
 @pytest.fixture
 def state(campaign, rules):
     s = initial_state(campaign, rules, 1)
-    s = add_character(s, rules, character_id="aria", name="Aria").state
-    return add_character(s, rules, character_id="zed", name="Zed").state
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    return add_character(s, campaign, rules, character_id="zed", name="Zed").state
 
 
 def down(state, campaign, who):

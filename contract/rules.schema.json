@@ -151,6 +151,50 @@
       "title": "Outcomes",
       "type": "object"
     },
+    "Resource": {
+      "additionalProperties": false,
+      "description": "Um recurso declarado pelo sistema de regras ou pela campanha.\n\nO id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.\nO valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "min": {
+          "default": 0,
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "default": {
+          "type": "integer",
+          "default": 0
+        },
+        "visible_to": {
+          "default": "all",
+          "enum": [
+            "all",
+            "owner",
+            "host"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "max"
+      ],
+      "title": "Resource",
+      "type": "object"
+    },
     "Rest": {
       "additionalProperties": false,
       "description": "Quanto o descanso cura.",
@@ -278,6 +322,13 @@
       "default": [],
       "items": {
         "$ref": "#/$defs/Modifier"
+      },
+      "type": "array"
+    },
+    "resources": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Resource"
       },
       "type": "array"
     },

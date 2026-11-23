@@ -27,7 +27,7 @@ from fakes import ScriptedClient
 @pytest.fixture
 def state(campaign, rules):
     s = initial_state(campaign, rules, 3)
-    return add_character(s, rules, character_id="aria", name="Aria").state
+    return add_character(s, campaign, rules, character_id="aria", name="Aria").state
 
 
 def ctx(campaign, rules, state):

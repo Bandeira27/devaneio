@@ -37,6 +37,7 @@ function table(over: Partial<TableView> = {}): TableView {
         attributes: { FOR: 3 },
         hp: 8,
         max_hp: 10,
+        resources: {},
         inventory: [],
       },
     },
