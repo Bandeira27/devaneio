@@ -1,0 +1,377 @@
+"""O interpretador das regras "quando... então...": eventos novos entram, efeitos saem.
+
+Puro como as outras ações: recebe o estado, devolve estado novo e os textos, sem I/O; os dados de
+uma fórmula saem do ``Rng`` do estado. Quem dispara é ``game`` (depois de cada comando); aqui só se
+interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``change_resource``...).
+
+- **Ordem:** os eventos novos em ordem, e para cada um as regras na ordem da lista (sistema, depois
+  campanha); o que um efeito gera entra no fim da fila (em largura). Mesma partida, mesmo resultado.
+- **Uma vez por origem:** cada regra dispara no máximo uma vez por evento de origem (o do comando ou
+  o de um marco ou fato), por mais que a cascata volte a ela.
+- **Trava:** passou de ``MAX_STEPS`` disparos numa ação, o motor para e registra ``rule_limit``. Não
+  é limite de desenho (a carga acusa os ciclos); só garante que a mesa nunca trava.
+- **Efeito que não se aplica é pulado:** curar quem está cheio, revelar o já revelado, dar item a
+  NPC. A regra segue com os outros efeitos.
+- **Mudança de recurso que o grupo não vê não dispara regra:** o efeito, que todos veem, a revelaria.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from devaneio.rng import Rng
+from devaneio.rules import ExpressionError, RuleSystem, declared_resources, evaluate, parse
+from devaneio.schema import (
+    EVENTS_WITH_ACTOR,
+    BeatEffect,
+    Campaign,
+    ChangeDisposition,
+    ChangeResource,
+    DamageEffect,
+    Effect,
+    Event,
+    GameState,
+    HealEffect,
+    ItemEffect,
+    RevealFact,
+    Rule,
+    SetResource,
+    can_see,
+)
+from devaneio.schema.rule import (
+    OnBeat,
+    OnCheck,
+    OnItem,
+    OnMove,
+    OnResourceChanged,
+    OnReveal,
+    Trigger,
+)
+
+from .attributes import formula_values
+from .beats import activate_beat, complete_beat, fail_beat
+from .conditions import PASSED, rule_holds
+from .damage import TargetKind, apply_damage
+from .disposition import change_disposition
+from .errors import EngineError
+from .heal import heal
+from .inventory import give_item, take_item
+from .lookup import npc_ids_at
+from .resources import change_resource, set_resource
+from .reveal import reveal_fact
+
+# Disparos de regra numa ação, no máximo. Alto de propósito: só existe para a mesa nunca travar.
+MAX_STEPS = 100
+
+_BEAT_ACTIONS = {
+    "activate_beat": activate_beat,
+    "complete_beat": complete_beat,
+    "fail_beat": fail_beat,
+}
+
+
+class _Outcome(Protocol):
+    """O resultado de uma ação do motor: o estado novo e a linha mecânica."""
+
+    @property
+    def state(self) -> GameState: ...
+
+    @property
+    def text(self) -> str: ...
+
+
+@dataclass
+class RuleBudget:
+    """O que uma ação já gastou de regras: os disparos e quem já disparou por qual origem.
+
+    Atravessa as voltas de ``game`` (regras, marcos e fatos, regras de novo) numa mesma ação.
+    """
+
+    steps: int = 0
+    fired: set[tuple[int, str]] = field(default_factory=set)
+    limited: bool = False
+
+
+# Quem: ``(tipo, id)`` de um personagem ou NPC.
+Who = tuple[TargetKind, str]
+
+
+@dataclass(frozen=True)
+class RuleRun:
+    """O estado depois das regras e os textos dos efeitos, na ordem."""
+
+    state: GameState
+    texts: tuple[str, ...]
+
+
+def all_rules(rules: RuleSystem, campaign: Campaign) -> list[Rule]:
+    """As regras que valem na partida, na ordem de avaliação: sistema, depois campanha."""
+    return [*rules.rules, *campaign.rules]
+
+
+def apply_rules(
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    *,
+    since: int,
+    budget: RuleBudget,
+) -> RuleRun:
+    """Aplica as regras aos eventos do log a partir de ``since`` (e aos que elas gerarem).
+
+    ``budget`` é de quem chama e guarda o que esta ação já gastou; ao passar de ``MAX_STEPS``, o
+    estado ganha um evento ``rule_limit`` e ``budget.limited`` fica verdadeiro.
+    """
+    ordered = all_rules(rules, campaign)
+    if not ordered or budget.limited:
+        return RuleRun(state, ())
+    public = {
+        r.id for r in declared_resources(rules, campaign) if can_see(r, host=False, owner=False)
+    }
+    texts: list[str] = []
+    # Cada evento novo é a sua própria origem; o que a cascata gera herda a origem de quem a gerou.
+    queue = [(index, index) for index in range(since, len(state.events))]
+    position = 0
+    while position < len(queue):
+        index, origin = queue[position]
+        position += 1
+        event = state.events[index]
+        for rule in ordered:
+            if (origin, rule.id) in budget.fired or not _matches(rule.on, event, public):
+                continue
+            actor = _actor(event)
+            if not all(rule_holds(c, state, actor) for c in rule.when):
+                continue
+            budget.fired.add((origin, rule.id))
+            budget.steps += 1
+            if budget.steps > MAX_STEPS:
+                budget.limited = True
+                state = _limit(state, rule)
+                texts.append(state.events[-1].text)
+                return RuleRun(state, tuple(texts))
+            before = len(state.events)
+            for effect in rule.do:
+                state, effect_texts = _apply(effect, state, campaign, rules, actor)
+                texts += effect_texts
+            queue += [(new, origin) for new in range(before, len(state.events))]
+    return RuleRun(state, tuple(texts))
+
+
+def _matches(trigger: Trigger, event: Event, public: set[str]) -> bool:
+    """O evento é do tipo do gatilho e passa nos filtros dele."""
+    if event.kind != trigger.event:
+        return False
+    data = event.data
+    if isinstance(trigger, OnMove):
+        return _fits(trigger.to_location_id, data.get("to_location_id")) and _fits(
+            trigger.from_location_id, data.get("from_location_id")
+        )
+    if isinstance(trigger, OnCheck):
+        passed = data.get("outcome") in PASSED
+        return _fits(trigger.skill_id, data.get("skill_id")) and _fits(trigger.passed, passed)
+    if isinstance(trigger, OnResourceChanged):
+        resource = data.get("resource_id")
+        direction = "up" if int(data.get("delta", 0)) > 0 else "down"
+        return (
+            resource in public
+            and _fits(trigger.resource, resource)
+            and _fits(trigger.direction, direction)
+        )
+    if isinstance(trigger, OnBeat):
+        return _fits(trigger.beat_id, data.get("beat_id"))
+    if isinstance(trigger, OnReveal):
+        return _fits(trigger.fact_id, data.get("fact_id"))
+    if isinstance(trigger, OnItem):
+        return _fits(trigger.item, data.get("item"))
+    return True
+
+
+def _fits(wanted: object, found: object) -> bool:
+    """Filtro ausente aceita qualquer valor; presente, só o igual."""
+    return wanted is None or wanted == found
+
+
+def _actor(event: Event) -> Who | None:
+    """Quem o evento afeta: quem testou, quem recebeu, quem carrega o recurso ou o item."""
+    if event.kind not in EVENTS_WITH_ACTOR:
+        return None
+    keys = ("actor_kind", "actor_id") if event.kind == "check" else ("target_kind", "target_id")
+    kind, who = event.data.get(keys[0]), event.data.get(keys[1])
+    if who is None:
+        return None
+    if kind == "character":
+        return ("character", str(who))
+    if kind == "npc":
+        return ("npc", str(who))
+    return None
+
+
+def _targets(effect: Effect, state: GameState, actor: Who | None) -> list[Who]:
+    """Em quem o efeito age, na ordem do estado; vazio quando não há em quem agir."""
+    target = getattr(effect, "target", None)
+    if target == "actor":
+        return [actor] if actor is not None else []
+    if target == "each_character":
+        return [("character", c) for c in state.characters]
+    if target == "npc":
+        return [("npc", str(getattr(effect, "npc_id", "")))]
+    if target == "npcs_here":
+        here = npc_ids_at(state, state.current_location_id)
+        return [("npc", n) for n in state.npcs if n in here and state.npcs[n].alive]
+    return []
+
+
+def _apply(
+    effect: Effect,
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    actor: Who | None,
+) -> tuple[GameState, list[str]]:
+    """Um efeito, em cada alvo; o que não se aplica num alvo é pulado sem parar os outros."""
+    if isinstance(effect, RevealFact):
+        return _try(state, lambda: reveal_fact(state, campaign, fact_id=effect.fact_id))
+    if isinstance(effect, BeatEffect):
+        action = _BEAT_ACTIONS[effect.effect]
+        return _try(state, lambda: action(state, campaign, beat_id=effect.beat_id))
+    texts: list[str] = []
+    for target in _targets(effect, state, actor):
+        state, more = _apply_to(effect, state, campaign, rules, target)
+        texts += more
+    return state, texts
+
+
+def _apply_to(
+    effect: Effect,
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    target: Who,
+) -> tuple[GameState, list[str]]:
+    """Um efeito num alvo; as fórmulas usam os números do alvo e o ``Rng`` do estado."""
+    target_kind, who = target
+    if isinstance(effect, ItemEffect):
+        if target_kind != "character":
+            return state, []  # NPC não tem inventário
+        action = give_item if effect.effect == "give_item" else take_item
+        return _try(state, lambda: action(state, character_id=who, item=effect.item))
+    formula = _formula_of(effect)
+    if formula is None:
+        return state, []
+    rolled = _roll(formula, state, target_kind, who)
+    if rolled is None:
+        return state, []
+    value, state = rolled
+    if isinstance(effect, ChangeResource):
+        return _try(
+            state,
+            lambda: change_resource(
+                state,
+                campaign,
+                rules,
+                target_kind=target_kind,
+                target_id=who,
+                resource_id=effect.resource,
+                by=value,
+            ),
+        )
+    if isinstance(effect, SetResource):
+        resource = next(r for r in declared_resources(rules, campaign) if r.id == effect.resource)
+        bounded = min(resource.max, max(resource.min, value))
+        return _try(
+            state,
+            lambda: set_resource(
+                state,
+                campaign,
+                rules,
+                target_kind=target_kind,
+                target_id=who,
+                resource_id=effect.resource,
+                value=bounded,
+            ),
+        )
+    if isinstance(effect, DamageEffect):
+        return _try(
+            state,
+            lambda: apply_damage(
+                state,
+                campaign,
+                target_kind=target_kind,
+                target_id=who,
+                amount=max(0, value),
+                source=effect.source,
+            ),
+        )
+    if isinstance(effect, HealEffect):
+        return _try(
+            state,
+            lambda: heal(
+                state,
+                campaign,
+                target_kind=target_kind,
+                target_id=who,
+                amount=value,
+                source=effect.source,
+            ),
+        )
+    if isinstance(effect, ChangeDisposition) and target_kind == "npc":
+        return _try(state, lambda: change_disposition(state, campaign, npc_id=who, by=value))
+    return state, []
+
+
+def _formula_of(effect: Effect) -> str | None:
+    if isinstance(effect, (ChangeResource, ChangeDisposition)):
+        return effect.by
+    if isinstance(effect, SetResource):
+        return effect.to
+    if isinstance(effect, (DamageEffect, HealEffect)):
+        return effect.amount
+    return None
+
+
+def _roll(
+    formula: str, state: GameState, kind: TargetKind, who: str
+) -> tuple[int, GameState] | None:
+    """O valor da fórmula com os números do alvo; ``None`` se o alvo não existe ou falta um nome."""
+    holder = state.characters.get(who) if kind == "character" else state.npcs.get(who)
+    if holder is None:
+        return None
+    rng = Rng(state.rng_seed, state.rng_draws)
+    try:
+        total = evaluate(
+            parse(formula), formula_values(holder.attributes, holder.resources), rng
+        ).total
+    except ExpressionError:
+        return None
+    return total, state.model_copy(update={"rng_draws": rng.draws})
+
+
+def _try(state: GameState, action: Callable[[], _Outcome]) -> tuple[GameState, list[str]]:
+    """Roda a ação; se ela recusa (``EngineError``), o efeito é pulado e o estado fica como estava."""
+    try:
+        result = action()
+    except EngineError:
+        return state, []
+    if result.state is state:  # nada mudou (recurso no limite, item que não estava lá)
+        return state, []
+    return result.state, [result.text]
+
+
+def _limit(state: GameState, rule: Rule) -> GameState:
+    """O evento que avisa o anfitrião de que a trava parou a cascata."""
+    text = (
+        f"As regras pararam aqui: passaram de {MAX_STEPS} disparos numa só ação (a última foi "
+        f"'{rule.id}'). Confira os ciclos entre as regras."
+    )
+    new_state = state.model_copy(deep=True)
+    new_state.events.append(
+        Event(
+            turn=state.turn,
+            kind="rule_limit",
+            text=text,
+            data={"rule_id": rule.id, "steps": MAX_STEPS},
+        )
+    )
+    return new_state

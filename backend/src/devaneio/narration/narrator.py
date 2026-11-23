@@ -158,6 +158,8 @@ class Narrator:
             return "melhora" if int(d.get("delta", 0)) > 0 else "piora", {
                 "npc": self._name(state, "npc", d.get("target_id")),
             }
+        if kind == "rule_limit":
+            return "", {"regra": str(d.get("rule_id", ""))}
         if kind == "reveal":
             fact = next((f for f in self.campaign.facts if f.id == d.get("fact_id")), None)
             return "", {"fato": fact.text if fact else ""}

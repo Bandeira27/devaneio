@@ -10,6 +10,7 @@ import pytest
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
 from devaneio.engine import change_disposition
 from devaneio.game import CommandError, execute, new_game
+from devaneio.schema import Event
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import (
     CampaignView,
@@ -311,3 +312,12 @@ def test_a_disposition_change_is_only_for_the_host(session):
     assert index not in hidden_for("host", moved, own=frozenset())
     assert index in hidden_for("player", moved, own=frozenset({"bia"}))
     assert index in hidden_from_everyone(moved)
+
+
+def test_the_rule_limit_warning_is_only_for_the_host(session):
+    warned = session.state.model_copy(deep=True)
+    warned.events.append(Event(turn=0, kind="rule_limit", text="As regras pararam aqui", data={}))
+    moved = replace(session, state=warned)
+    index = len(warned.events) - 1
+    assert index not in hidden_for("host", moved, own=frozenset())
+    assert index in hidden_for("player", moved, own=frozenset({"bia"}))

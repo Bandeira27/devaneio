@@ -64,8 +64,9 @@ PARTICIPANT_KEYS = (
 )
 
 
-# Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil).
-HOST_ONLY_KINDS = frozenset({"disposition_changed"})
+# Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil), e
+# ``rule_limit`` é aviso técnico de que uma regra da campanha entrou em laço.
+HOST_ONLY_KINDS = frozenset({"disposition_changed", "rule_limit"})
 
 
 def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:

@@ -16,6 +16,12 @@ from devaneio.schema import (
     NpcDown,
     ResourceAtLeast,
     ResourceAtMost,
+    RuleAllOf,
+    RuleAnyOf,
+    RuleCondition,
+    RuleNot,
+    RuleResourceAtLeast,
+    RuleResourceAtMost,
     TurnAtLeast,
 )
 
@@ -50,7 +56,10 @@ def holds(condition: Condition, state: GameState) -> bool:
     raise EngineError(f"condição desconhecida: {condition!r}")
 
 
-def _resource_holds(condition: ResourceAtLeast | ResourceAtMost, state: GameState) -> bool:
+def _resource_holds(
+    condition: ResourceAtLeast | ResourceAtMost | RuleResourceAtLeast | RuleResourceAtMost,
+    state: GameState,
+) -> bool:
     """O recurso de quem ``who`` aponta passa no limite.
 
     ``every_character`` sem personagem nenhum não vale (senão um marco dispararia na mesa vazia);
@@ -65,12 +74,15 @@ def _resource_holds(condition: ResourceAtLeast | ResourceAtMost, state: GameStat
     return bool(holders) and all(_passes(condition, r) for r in holders)
 
 
-def _passes(condition: ResourceAtLeast | ResourceAtMost, values: dict[str, int]) -> bool:
+def _passes(
+    condition: ResourceAtLeast | ResourceAtMost | RuleResourceAtLeast | RuleResourceAtMost,
+    values: dict[str, int],
+) -> bool:
     """Os recursos de alguém passam no limite da condição (quem não tem o recurso não passa)."""
     value = values.get(condition.resource)
     if value is None:
         return False
-    if isinstance(condition, ResourceAtLeast):
+    if isinstance(condition, (ResourceAtLeast, RuleResourceAtLeast)):
         return value >= condition.value
     return value <= condition.value
 
@@ -95,3 +107,26 @@ def _check_passed(condition: CheckPassed, state: GameState) -> bool:
         ):
             return True
     return False
+
+
+def rule_holds(condition: RuleCondition, state: GameState, actor: tuple[str, str] | None) -> bool:
+    """Uma condição de regra vale, com ``actor`` = ``(tipo, id)`` de quem o evento afeta.
+
+    Só resolve o que é de regra (os combinadores dela e ``who: actor``); o resto delega a ``holds``
+    e ``_passes``, para não haver dois avaliadores. Sem actor, a condição de actor não vale.
+    """
+    if isinstance(condition, RuleAnyOf):
+        return any(rule_holds(c, state, actor) for c in condition.of)
+    if isinstance(condition, RuleAllOf):
+        return all(rule_holds(c, state, actor) for c in condition.of)
+    if isinstance(condition, RuleNot):
+        return not rule_holds(condition.condition, state, actor)
+    if isinstance(condition, (RuleResourceAtLeast, RuleResourceAtMost)):
+        if condition.who != "actor":
+            return _resource_holds(condition, state)
+        if actor is None:
+            return False
+        kind, who_id = actor
+        holder = state.characters.get(who_id) if kind == "character" else state.npcs.get(who_id)
+        return holder is not None and _passes(condition, holder.resources)
+    return holds(condition, state)

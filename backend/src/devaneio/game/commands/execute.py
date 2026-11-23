@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from devaneio.engine import EngineError, GameStatus, advance_beats, game_status, reveal_facts
+from devaneio.engine import EngineError, GameStatus, game_status
 from devaneio.schema import GameState
 
 from ..session import Session
@@ -24,6 +24,7 @@ from .actions import (
 from .errors import READ_ONLY, CommandError, GameOverError
 from .parsing import parse_line, split_actor
 from .resources import cmd_change_resource, cmd_set_resource
+from .settle import settle
 from .view import cmd_beats, cmd_facts, cmd_help, cmd_log, cmd_look, cmd_sheet
 
 Handler = Callable[[Session, "str | None", list[str]], "tuple[GameState, str]"]
@@ -75,11 +76,13 @@ def execute(session: Session, line: str) -> tuple[Session, str]:
     try:
         new_state, text = handler(session, actor, args)
         waiting = session.table is not None and session.table.phase == "lobby"
-        # Na sala de espera a história ainda não começou: criar personagem não dispara a abertura.
-        if new_state is not session.state and name != "fim" and not waiting:
-            new_state, beat_texts = advance_beats(new_state, session.campaign)
-            new_state, reveal_texts = reveal_facts(new_state, session.campaign)
-            text = "\n".join([text, *beat_texts, *reveal_texts])
+        # Na sala de espera a história ainda não começou: criar personagem não dispara nada.
+        # No "fim", o diretor já passou pelos marcos; eles só correm de novo se uma regra mudar algo.
+        if new_state is not session.state and not waiting:
+            new_state, story_texts = settle(
+                session, new_state, since=len(session.state.events), story=name != "fim"
+            )
+            text = "\n".join([text, *story_texts])
     except EngineError as exc:
         raise CommandError(str(exc)) from None
     return replace(session, state=new_state), text

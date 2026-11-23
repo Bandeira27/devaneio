@@ -1,0 +1,268 @@
+"""O interpretador das regras: gatilhos, condições, efeitos, ordem, uma vez por origem e a trava."""
+
+import pytest
+
+from devaneio.engine import (
+    MAX_STEPS,
+    RuleBudget,
+    add_character,
+    apply_rules,
+    change_resource,
+    initial_state,
+    move,
+    resolve_check,
+)
+from devaneio.rules import RuleSystem
+from devaneio.schema import Campaign, GameState
+
+SEED = 99
+STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
+SECRET = {"id": "SEGREDO", "name": "Segredo", "max": 5, "visible_to": "host"}
+
+
+def raise_(target="each_character", by="1", resource="STRESS", **extra):
+    return {"effect": "change_resource", "target": target, "resource": resource, "by": by, **extra}
+
+
+def rule(rule_id, on, *effects, when=()):
+    return {"id": rule_id, "name": rule_id, "on": on, "when": list(when), "do": list(effects)}
+
+
+@pytest.fixture
+def world(campaign_data, rules_data):
+    """Uma função que monta (campanha, sistema, estado com Aria e Zed) com as regras dadas."""
+
+    def build(*campaign_rules, system_rules=()):
+        rules_data["resources"] = [STRESS, SECRET]
+        rules_data["rules"] = list(system_rules)
+        campaign_data["rules"] = list(campaign_rules)
+        campaign = Campaign.model_validate(campaign_data)
+        rules = RuleSystem.model_validate(rules_data)
+        state = initial_state(campaign, rules, SEED)
+        state = add_character(
+            state, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+        ).state
+        state = add_character(state, campaign, rules, character_id="zed", name="Zed").state
+        return campaign, rules, state
+
+    return build
+
+
+def run(campaign, rules, state, since):
+    budget = RuleBudget()
+    return apply_rules(state, campaign, rules, since=since, budget=budget), budget
+
+
+def go(campaign, state, place):
+    return move(state, campaign, to_location_id=place).state
+
+
+def stress(state: GameState, who: str) -> int:
+    return state.characters[who].resources["STRESS"]
+
+
+def test_a_matching_rule_applies_its_effect_and_the_input_stays_intact(world):
+    campaign, rules, state = world(
+        rule("medo", {"event": "move", "to_location_id": "floresta"}, raise_())
+    )
+    moved = go(campaign, state, "floresta")
+    result, budget = run(campaign, rules, moved, len(state.events))
+    assert stress(moved, "aria") == 0
+    assert stress(result.state, "aria") == 1
+    assert stress(result.state, "zed") == 1
+    assert result.texts == ("Estresse de Aria: 0 → 1 (+1)", "Estresse de Zed: 0 → 1 (+1)")
+    assert budget.steps == 1
+
+
+def test_a_filter_that_does_not_match_does_nothing(world):
+    campaign, rules, state = world(
+        rule("medo", {"event": "move", "to_location_id": "ruinas"}, raise_())
+    )
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert result.state is moved
+    assert result.texts == ()
+
+
+def test_conditions_gate_the_rule_and_actor_is_who_the_event_affects(world):
+    estafa = rule(
+        "estafa",
+        {"event": "resource_changed", "resource": "STRESS", "direction": "up"},
+        raise_(target="actor", by="-5"),
+        {"effect": "damage", "target": "actor", "amount": "1"},
+        when=[{"kind": "resource_at_least", "who": "actor", "resource": "STRESS", "value": 10}],
+    )
+    campaign, rules, state = world(estafa)
+    calm = change_resource(
+        state,
+        campaign,
+        rules,
+        target_kind="character",
+        target_id="aria",
+        resource_id="STRESS",
+        by=3,
+    ).state
+    result, _ = run(campaign, rules, calm, len(state.events))
+    assert result.state is calm  # 3 não chega a 10
+    tense = change_resource(
+        state,
+        campaign,
+        rules,
+        target_kind="character",
+        target_id="aria",
+        resource_id="STRESS",
+        by=10,
+    ).state
+    result, budget = run(campaign, rules, tense, len(state.events))
+    assert stress(result.state, "aria") == 5
+    assert result.state.characters["aria"].hp == tense.characters["aria"].hp - 1
+    assert stress(result.state, "zed") == 0
+    assert (
+        budget.steps == 1
+    )  # a descida dispara de novo o evento, mas a regra já disparou por esta origem
+
+
+def test_a_rule_fires_once_per_origin_even_in_a_cycle(world):
+    loop = rule("laco", {"event": "resource_changed", "resource": "STRESS"}, raise_(target="actor"))
+    campaign, rules, state = world(loop)
+    start = change_resource(
+        state,
+        campaign,
+        rules,
+        target_kind="character",
+        target_id="aria",
+        resource_id="STRESS",
+        by=1,
+    ).state
+    result, budget = run(campaign, rules, start, len(state.events))
+    assert stress(result.state, "aria") == 2
+    assert budget.steps == 1
+
+
+def test_system_rules_run_before_campaign_rules(world):
+    system = rule(
+        "sistema",
+        {"event": "move"},
+        {"effect": "give_item", "target": "each_character", "item": "mapa"},
+    )
+    campaign_rule = rule(
+        "campanha",
+        {"event": "move"},
+        {"effect": "take_item", "target": "each_character", "item": "mapa"},
+    )
+    campaign, rules, state = world(campaign_rule, system_rules=[system])
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["item_gained", "item_gained", "item_lost", "item_lost"]
+    assert result.state.characters["aria"].inventory == []
+
+
+def test_formulas_use_each_targets_numbers_and_the_state_rng(world):
+    campaign, rules, state = world(rule("forca", {"event": "move"}, raise_(by="FOR")))
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert stress(result.state, "aria") == 3  # FOR 3
+    assert stress(result.state, "zed") == 2  # FOR 2 (padrão)
+    assert result.state.rng_draws == moved.rng_draws
+    campaign, rules, state = world(rule("sorte", {"event": "move"}, raise_(by="1d4")))
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert result.state.rng_draws == moved.rng_draws + 2  # um dado por personagem
+    again, _ = run(campaign, rules, moved, len(state.events))
+    assert again.state == result.state  # reprodutível
+
+
+def test_a_private_resource_change_fires_no_rule(world):
+    watcher = rule(
+        "olho",
+        {"event": "resource_changed"},
+        {"effect": "give_item", "target": "actor", "item": "pista"},
+    )
+    campaign, rules, state = world(watcher)
+    secret = change_resource(
+        state,
+        campaign,
+        rules,
+        target_kind="character",
+        target_id="aria",
+        resource_id="SEGREDO",
+        by=1,
+    ).state
+    result, _ = run(campaign, rules, secret, len(state.events))
+    assert result.state is secret
+
+
+def test_effects_that_do_not_apply_are_skipped_without_stopping_the_rule(world):
+    mixed = rule(
+        "misto",
+        {"event": "move"},
+        {"effect": "heal", "target": "each_character", "amount": "2"},  # todos com hp cheio: pula
+        {"effect": "give_item", "target": "npcs_here", "item": "x"},  # NPC não tem inventário: pula
+        {"effect": "reveal_fact", "fact_id": "ferreiro-segredo"},
+        {"effect": "reveal_fact", "fact_id": "ferreiro-segredo"},  # já revelado: pula
+        raise_(),
+    )
+    campaign, rules, state = world(mixed)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["reveal", "resource_changed", "resource_changed"]
+
+
+def test_npc_targets_and_disposition(world):
+    calm = rule(
+        "calma",
+        {"event": "move", "to_location_id": "floresta"},
+        {"effect": "change_disposition", "target": "npc", "npc_id": "ferreiro", "by": "2"},
+        {
+            "effect": "change_disposition",
+            "target": "each_character",
+            "by": "2",
+        },  # personagem não tem disposição
+        raise_(target="npc", npc_id="sacerdote"),
+    )
+    campaign, rules, state = world(calm)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert result.state.npcs["ferreiro"].disposition == moved.npcs["ferreiro"].disposition + 2
+    assert result.state.npcs["sacerdote"].resources["STRESS"] == 1
+
+
+def test_checks_trigger_by_skill_and_pass(world):
+    praise = rule(
+        "elogio",
+        {"event": "check", "skill_id": "lutar", "passed": True},
+        {"effect": "give_item", "target": "actor", "item": "medalha"},
+    )
+    campaign, rules, state = world(praise)
+    for _ in range(30):  # roda testes até sair um sucesso e uma falha
+        checked = resolve_check(
+            state, rules, character_id="aria", skill_id="lutar", difficulty_id="normal"
+        ).state
+        result, _ = run(campaign, rules, checked, len(state.events))
+        passed = checked.events[-1].data["outcome"] in ("success", "critical_success")
+        assert ("medalha" in result.state.characters["aria"].inventory) is passed
+        state = checked
+
+
+def test_the_safety_lock_stops_a_long_cascade_and_tells_the_host(world):
+    many = [
+        rule(
+            f"r{i}",
+            {"event": "move"},
+            {"effect": "give_item", "target": "each_character", "item": "x"},
+        )
+        for i in range(MAX_STEPS + 5)
+    ]
+    campaign, rules, state = world(*many)
+    moved = go(campaign, state, "floresta")
+    result, budget = run(campaign, rules, moved, len(state.events))
+    assert budget.limited
+    assert budget.steps == MAX_STEPS + 1
+    last = result.state.events[-1]
+    assert last.kind == "rule_limit"
+    assert last.data == {"rule_id": f"r{MAX_STEPS}", "steps": MAX_STEPS}
+    assert result.texts[-1].startswith(f"As regras pararam aqui: passaram de {MAX_STEPS} disparos")
+    spent = apply_rules(result.state, campaign, rules, since=len(state.events), budget=budget)
+    assert spent.state is result.state  # orçamento esgotado: nada mais roda nesta ação

@@ -111,6 +111,7 @@
     "item_lost": ["#alvo# fica sem #item#.", "#item# não está mais com #alvo#."],
     "disposition_changed.melhora": ["O humor de #npc# com o grupo melhora."],
     "disposition_changed.piora": ["O humor de #npc# com o grupo piora."],
+    "rule_limit": ["As regras pararam aqui: a regra '#regra#' entrou numa cascata longa demais."],
     "reveal": [
       "Algo vem à tona: #fato#",
       "Uma verdade se mostra: #fato#"
