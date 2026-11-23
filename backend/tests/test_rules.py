@@ -358,10 +358,19 @@ def test_merge_rules_drops_extends_and_creates_a_block_missing_in_the_parent():
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 10, "visible_to": "owner"}
 
 
-def test_a_resource_can_be_used_in_a_formula(rules_data):
-    rules_data["resources"] = [STRESS]
+def test_a_resource_everyone_sees_can_be_used_in_a_formula(rules_data):
+    rules_data["resources"] = [{**STRESS, "visible_to": "all"}]
     rules_data["skills"][0]["formula"] = "2d6 + FOR - STRESS"
     assert errors_of(rules_data) == []
+
+
+@pytest.mark.parametrize("visible_to", ["owner", "host"])
+def test_a_resource_not_everyone_sees_is_refused_in_a_formula(rules_data, visible_to):
+    rules_data["resources"] = [{**STRESS, "visible_to": visible_to}]
+    rules_data["rest"]["heal"] = "1d6 + STRESS"
+    assert errors_of(rules_data) == [
+        "rest.heal: fórmula usa 'STRESS', que nem todos veem; o resultado o revelaria"
+    ]
 
 
 def test_a_resource_with_the_id_of_an_attribute_is_refused(rules_data):
@@ -375,17 +384,17 @@ def test_a_repeated_resource_is_reported(rules_data):
 
 
 @pytest.mark.parametrize(
-    "bad",
+    ("bad", "message"),
     [
-        {"default": 11},
-        {"min": 2},  # default 0 abaixo do mínimo
-        {"id": "stress"},  # minúsculas se confundem com dados
-        {"visible_to": "todos"},
+        ({"default": 11}, r"default \(11\) fora do intervalo \[0, 10\]"),
+        ({"min": 2}, r"default \(0\) fora do intervalo \[2, 10\]"),
+        ({"id": "stress"}, r"resources\.0\.id"),  # minúsculas se confundem com dados
+        ({"visible_to": "todos"}, r"resources\.0\.visible_to"),
     ],
 )
-def test_resource_fields_are_checked_on_load(rules_data, bad):
+def test_resource_fields_are_checked_on_load(rules_data, bad, message):
     rules_data["resources"] = [{**STRESS, **bad}]
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match=message):
         RuleSystem.model_validate(rules_data)
 
 
@@ -429,3 +438,22 @@ def test_state_without_a_declared_resource_is_reported(campaign, rules_data):
     assert validate_state_against_rules(state, rules, campaign) == [
         "npc 'ferreiro' não tem o recurso 'STRESS'"
     ]
+
+
+def test_an_extension_replaces_a_parent_resource_by_id_and_keeps_the_others():
+    parent = {
+        **builtin_rules_dict("default"),
+        "resources": [STRESS, {"id": "MANA", "name": "Mana", "max": 6}],
+    }
+    child = extension(resources=[{"id": "STRESS", "name": "Tensão", "max": 4}])
+    extended = load_rules_extending(child, lambda _: parent)
+    assert [r.id for r in extended.resources] == ["STRESS", "MANA"]
+    assert extended.resources[0].name == "Tensão"
+    assert extended.resources[0].max == 4
+    assert extended.resources[0].visible_to == "all"  # o filho troca o recurso inteiro
+
+
+def test_an_extension_resource_colliding_with_a_parent_attribute_is_refused():
+    child = extension(resources=[{"id": "FOR", "name": "Força extra", "max": 3}])
+    with pytest.raises(RulesIntegrityError, match=r"resources: id 'FOR' é também um atributo"):
+        load_rules_extending(child, builtin_rules_dict)

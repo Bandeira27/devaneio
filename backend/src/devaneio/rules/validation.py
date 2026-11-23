@@ -7,7 +7,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from importlib import resources
 from typing import Any, Protocol
 
-from devaneio.schema import Campaign, GameState
+from devaneio.schema import Campaign, GameState, can_see
 
 from .expression import identifiers, parse
 from .resources import declared_resources
@@ -37,9 +37,17 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     attr_ids = {x.id for x in rules.attributes}
     errors += _collisions("resources", (x.id for x in rules.resources), attr_ids, "um atributo")
     known = attr_ids | {x.id for x in rules.resources}
+    # O resultado de uma fórmula chega a todos (total do teste, dano, hp): recurso que nem todos
+    # veem se revelaria pela conta.
+    private = {x.id for x in rules.resources if not can_see(x, host=False, owner=False)}
     for where, formula in iter_formulas(rules):
-        for name in sorted(identifiers(parse(formula)) - known):
+        names = identifiers(parse(formula))
+        for name in sorted(names - known):
             errors.append(f"{where}: fórmula usa '{name}', que não é atributo nem recurso")
+        for name in sorted(names & private):
+            errors.append(
+                f"{where}: fórmula usa '{name}', que nem todos veem; o resultado o revelaria"
+            )
 
     skill_ids = {x.id for x in rules.skills}
     for weapon in rules.weapons:

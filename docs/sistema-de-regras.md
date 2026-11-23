@@ -43,9 +43,11 @@ Um recurso é um número com limites que cada personagem e cada NPC carrega: est
   A carga recusa recurso com o id de um atributo, ou de campanha com o id de um recurso do sistema.
 - **Limites:** o valor fica sempre em [`min`, `max`]. `min` padrão 0, `default` padrão 0; `max` é obrigatório.
 - **Quem vê:** `visible_to` é `all` (padrão), `owner` (o jogador do personagem e o anfitrião) ou `host`. Recurso de
-  NPC não tem dono: `owner` ali vale como `host`.
-- **Partida em andamento:** ao abrir uma partida salva, recurso novo entra no `default`, recurso removido sai da ficha
-  e valor fora dos limites atuais vai para o limite mais perto.
+  NPC não tem dono: `owner` ali vale como `host`. Recurso que não é `all` não pode entrar em fórmula: o total do teste, o
+  dano e o hp chegam a todos, e a conta o revelaria.
+- **Partida em andamento:** ao abrir uma partida salva, recurso novo entra no valor em que entraria numa partida nova
+  (o inicial do NPC na campanha, senão o `default`), recurso removido sai da ficha e valor fora dos limites atuais vai
+  para o limite mais perto.
 
 ## Sistema e narração do autor
 
