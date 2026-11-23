@@ -11,11 +11,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from devaneio.rules import RuleSystem
-from devaneio.schema import Campaign, GameState, Npc, NpcState
+from devaneio.rules import RuleSystem, declared_resources
+from devaneio.schema import Campaign, GameState, Npc, NpcState, Resource
 
 from .client import ChatClient
 from .errors import LlmError
+from .prompts import resource_values
 from .text import clean_multiline
 
 RECENT_EVENTS = 15
@@ -47,6 +48,10 @@ Regras:
   dizer que só o anfitrião decide. Tipos: at_location = o grupo está nesse local; npc_down = esse NPC caiu;
   beat_done = esse marco foi concluído; turn_at_least = chegou a esse turno; check_passed = algum
   personagem passou num teste dessa habilidade (se tiver local, só vale o teste feito nesse local).
+- Recursos ("recursos"): números com limites que personagens e NPCs carregam (estresse, mana...).
+  "quem_ve" diz quem pode saber o valor: all = todos; owner = só o jogador do personagem e o anfitrião;
+  host = só o anfitrião. Trate os de owner e host como segredo diante dos outros jogadores. O anfitrião
+  muda um recurso com os comandos "mudar" e "definir".
 - Use só o que está no contexto. Não invente fatos, NPCs, locais nem resultados de testes.
 - Quando citar um segredo, marque-o como segredo ("[segredo]") para o anfitrião não repetir por engano
   aos jogadores.
@@ -70,11 +75,18 @@ def build_copilot_context(
     }
     here = next((loc for loc in campaign.locations if loc.id == state.current_location_id), None)
     npc_states = state.npcs
+    declared = declared_resources(rules, campaign)
     return {
         "turno": state.turn,
         "local_atual": here.name if here else state.current_location_id,
         "grupo": [
-            {"id": c.id, "nome": c.name, "hp": f"{c.hp}/{c.max_hp}", "inventario": c.inventory}
+            {
+                "id": c.id,
+                "nome": c.name,
+                "hp": f"{c.hp}/{c.max_hp}",
+                "recursos": resource_values(declared, c.resources, private=True),
+                "inventario": c.inventory,
+            }
             for c in state.characters.values()
         ],
         "campanha": {"titulo": campaign.title, "premissa": campaign.premise},
@@ -98,7 +110,11 @@ def build_copilot_context(
             }
             for f in campaign.factions
         ],
-        "npcs": [_npc_entry(n, npc_states.get(n.id), rules) for n in campaign.npcs],
+        "recursos": [
+            {"id": r.id, "nome": r.name, "min": r.min, "max": r.max, "quem_ve": r.visible_to}
+            for r in declared
+        ],
+        "npcs": [_npc_entry(n, npc_states.get(n.id), rules, declared) for n in campaign.npcs],
         "marcos": [
             {
                 "id": b.id,
@@ -127,7 +143,9 @@ def build_copilot_context(
     }
 
 
-def _npc_entry(npc: Npc, st: NpcState | None, rules: RuleSystem) -> dict[str, Any]:
+def _npc_entry(
+    npc: Npc, st: NpcState | None, rules: RuleSystem, declared: list[Resource]
+) -> dict[str, Any]:
     """Os campos vivos de um NPC, ou vazios se ele ainda não tem estado.
 
     Sem estado (NPC novo numa campanha editada depois da partida), os campos vivos são ``None``
@@ -142,6 +160,7 @@ def _npc_entry(npc: Npc, st: NpcState | None, rules: RuleSystem) -> dict[str, An
         "de_pe": None if st is None else st.alive and st.hp > 0,
         "hp": None if st is None else f"{st.hp}/{st.max_hp}",
         "hostil": None if st is None else st.disposition < rules.dispositions.hostile_below,
+        "recursos": None if st is None else resource_values(declared, st.resources, private=True),
         "notas_privadas": npc.private_notes,
     }
 

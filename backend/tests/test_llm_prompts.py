@@ -5,7 +5,7 @@ import pytest
 from devaneio.engine import add_character, initial_state, move, reveal_fact
 from devaneio.llm import MAX_ACTIONS, build_context, build_messages, feedback_message
 from devaneio.llm.prompts import PROPOSER_SYSTEM
-from devaneio.schema import BeatStatus, Event, FactDef
+from devaneio.schema import BeatStatus, Campaign, Event, FactDef
 
 
 @pytest.fixture
@@ -192,3 +192,37 @@ def test_private_context_only_covers_what_is_in_scene(campaign, rules, state):
     assert "Fato de outro local." not in private
     assert "Fato de NPC que não está aqui." not in private
     assert "Fato de marco pendente." not in private
+
+
+# --- recursos ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def with_resources(campaign_data, rules):
+    campaign_data["resources"] = [
+        {"id": "FE", "name": "Fé", "max": 5, "default": 2},
+        {"id": "STRESS", "name": "Estresse", "max": 10, "default": 4, "visible_to": "owner"},
+        {"id": "SEGREDO", "name": "Segredo", "max": 3, "default": 1, "visible_to": "host"},
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    s = initial_state(campaign, rules, 3)
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    s = add_character(s, campaign, rules, character_id="zed", name="Zed").state
+    return campaign, s
+
+
+def test_without_secrets_the_model_sees_only_public_resources_even_of_the_actor(
+    with_resources, rules
+):
+    campaign, state = with_resources
+    ctx = build_context(campaign, rules, state, "aria", include_private=False)
+    assert ctx["personagem"]["recursos"] == {"Fé": "2/5"}
+    assert ctx["grupo"][0]["recursos"] == {"Fé": "2/5"}
+    assert ctx["npcs_aqui"][0]["recursos"] == {"Fé": "2/5"}
+    assert "Estresse" not in json.dumps(ctx, ensure_ascii=False)
+
+
+def test_with_secrets_the_model_sees_every_resource(with_resources, rules):
+    campaign, state = with_resources
+    ctx = build_context(campaign, rules, state, "aria", include_private=True)
+    assert ctx["personagem"]["recursos"] == {"Fé": "2/5", "Estresse": "4/10", "Segredo": "1/3"}

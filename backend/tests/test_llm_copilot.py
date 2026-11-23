@@ -20,7 +20,7 @@ from devaneio.llm.copilot import (
     fit_context,
 )
 from devaneio.llm.text import clean_multiline
-from devaneio.schema import Event
+from devaneio.schema import Campaign, Event
 from fakes import ScriptedClient
 
 
@@ -253,3 +253,19 @@ def test_the_prompt_explains_that_all_conditions_of_a_list_must_hold():
     assert 'nunca "ou"' in COPILOT_SYSTEM
     for kind in ("at_location", "npc_down", "beat_done", "turn_at_least", "check_passed"):
         assert kind in COPILOT_SYSTEM
+
+
+def test_the_copilot_sees_every_resource_and_who_may_see_it(campaign_data, rules):
+    campaign_data["resources"] = [
+        {"id": "STRESS", "name": "Estresse", "max": 10, "default": 4, "visible_to": "owner"},
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    s = initial_state(campaign, rules, 3)
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    context = ctx(campaign, rules, s)
+    assert context["recursos"] == [
+        {"id": "STRESS", "nome": "Estresse", "min": 0, "max": 10, "quem_ve": "owner"}
+    ]
+    assert context["grupo"][0]["recursos"] == {"Estresse": "4/10"}
+    ferreiro = next(n for n in context["npcs"] if n["id"] == "ferreiro")
+    assert ferreiro["recursos"] == {"Estresse": "4/10"}

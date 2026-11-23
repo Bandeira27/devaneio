@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from devaneio.rules import RuleSystem
-from devaneio.schema import BeatStatus, Campaign, GameState
+from devaneio.rules import RuleSystem, declared_resources
+from devaneio.schema import BeatStatus, Campaign, GameState, Resource, can_see
 
 from .actions import EXAMPLE_PROPOSAL, MAX_ACTIONS
 
@@ -52,6 +53,21 @@ Formato da resposta (exemplo; use os ids do catálogo da partida):
 """
 
 
+def resource_values(
+    declared: Sequence[Resource], values: Mapping[str, int], *, private: bool
+) -> dict[str, str]:
+    """Os recursos de alguém como o modelo os lê: nome -> "valor/máximo".
+
+    A fala do modelo chega a todos, então sem ``private`` vão só os recursos que todos veem
+    (nem o dono conta: o jogador do personagem não é o único a ler); com ele, todos.
+    """
+    return {
+        r.name: f"{values[r.id]}/{r.max}"
+        for r in declared
+        if r.id in values and can_see(r, host=private, owner=False)
+    }
+
+
 def build_context(
     campaign: Campaign,
     rules: RuleSystem,
@@ -66,7 +82,8 @@ def build_context(
     ``hide_events``: índices de eventos que não vão ao prompt (quem orquestra sabe quais os
     jogadores não podem ver, e a fala do modelo pode chegar a todos). ``include_private``: sem
     ele só vai o público (``fatos_revelados`` inclusive); com ele vão também os fatos ainda
-    ocultos e as notas privadas, e a fala do modelo pode vazá-los.
+    ocultos e as notas privadas, e a fala do modelo pode vazá-los. Os recursos seguem a mesma
+    chave (``resource_values``): sem ela, só os que todos veem.
     """
     here = next(loc for loc in campaign.locations if loc.id == state.current_location_id)
     names = {loc.id: loc.name for loc in campaign.locations}
@@ -78,6 +95,10 @@ def build_context(
     }
     static = {n.id: n for n in campaign.npcs}
     actor = state.characters[actor_id]
+    declared = declared_resources(rules, campaign)
+
+    def resources(values: Mapping[str, int]) -> dict[str, str]:
+        return resource_values(declared, values, private=include_private)
 
     hidden_facts = [f for f in campaign.facts if f.id not in state.revealed_facts]
     npcs_here = []
@@ -92,6 +113,7 @@ def build_context(
             "hp": f"{npc.hp}/{npc.max_hp}",
             "de_pe": npc.alive and npc.hp > 0,
             "hostil": npc.disposition < rules.dispositions.hostile_below,
+            "recursos": resources(npc.resources),
         }
         if include_private:
             npc_info["segredos"] = [
@@ -121,10 +143,16 @@ def build_context(
             "nome": actor.name,
             "hp": f"{actor.hp}/{actor.max_hp}",
             "atributos": actor.attributes,
+            "recursos": resources(actor.resources),
             "inventario": actor.inventory,
         },
         "grupo": [
-            {"id": c.id, "nome": c.name, "hp": f"{c.hp}/{c.max_hp}"}
+            {
+                "id": c.id,
+                "nome": c.name,
+                "hp": f"{c.hp}/{c.max_hp}",
+                "recursos": resources(c.resources),
+            }
             for c in state.characters.values()
             if c.id != actor_id
         ],
