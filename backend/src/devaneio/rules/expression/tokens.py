@@ -1,4 +1,4 @@
-"""Tokenizador: quebra o texto de uma expressão em números, dados, atributos e operadores."""
+"""Tokenizador: quebra o texto de uma expressão em números, dados, nomes, palavras e operadores."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from dataclasses import dataclass
 
 from .errors import ExpressionError
 
+# Ordem importa: ``d6`` é dado antes de ser palavra, e ``<=`` antes de ``<``.
 _TOKEN_RE = re.compile(
-    r"\s*(?:(?P<dice>\d*d\d+)|(?P<int>\d+)|(?P<ident>[A-Z][A-Z0-9_]*)|(?P<op>[-+*()]))"
+    r"\s*(?:(?P<dice>\d*d\d+)|(?P<int>\d+)|(?P<ident>[A-Z][A-Z0-9_]*)|(?P<word>[a-z]+)"
+    r"|(?P<op><=|>=|==|[-+*/(),<>]))"
 )
 
 
@@ -30,7 +32,9 @@ def tokenize(text: str) -> list[Token]:
             break
         m = _TOKEN_RE.match(text, pos)
         if m is None:
-            raise ExpressionError(f"caractere inesperado {text[pos]!r} na posição {pos}")
+            pos += len(text[pos:]) - len(text[pos:].lstrip())  # aponta o caractere, não o espaço
+            hint = "; para comparar, use ==" if text[pos] == "=" else ""
+            raise ExpressionError(f"caractere inesperado {text[pos]!r} na posição {pos}{hint}")
         kind = m.lastgroup or ""
         tokens.append(Token(kind, m.group(kind), m.start(kind)))
         pos = m.end()

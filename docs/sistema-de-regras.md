@@ -8,11 +8,24 @@ interpretadas pelo motor, nunca código:
 
 ```
 expr   := term (("+" | "-") term)*
-term   := factor ("*" factor)*
+term   := factor (("*" | "/") factor)*
 factor := INT | DICE | IDENT | "(" expr ")" | "-" factor
+        | FUNC "(" expr ("," expr)* ")"
+        | "if" cond "then" expr "else" expr
+cond   := expr ("<" | "<=" | ">" | ">=" | "==") expr
 DICE   := INT? "d" INT          (2d6, d20)
 IDENT  := [A-Z][A-Z0-9_]*       (id de atributo ou de recurso)
+FUNC   := min | max | clamp
 ```
+
+- `/` é divisão inteira, para baixo (`7 / 2` dá 3, `-7 / 2` dá -4). Divisor zero escrito na fórmula (`6 / 0`,
+  `6 / (2 - 2)`) é erro de carga; um divisor que vira zero na partida (`10 / STRESS` com STRESS em 0) dá 0, para a
+  mesa nunca travar.
+- `min` e `max` recebem dois valores ou mais; `clamp(valor, mínimo, máximo)` prende o valor entre os dois (se o
+  mínimo passar do máximo, vale o máximo).
+- `if FOR >= 4 then 1d8 else 1d6`: a comparação só existe dentro do `if`, sem encadear (`1 < FOR < 3` não vale), e
+  **não rola dado**: a condição só observa. Só o ramo escolhido rola. O `else` vai até onde a expressão em volta termina (o fim, um `)` ou uma `,`): `2 * if FOR > 3 then 1 else 2 + 3` multiplica 2 por `(2 + 3)`; use parênteses para cortar antes.
+- Sem laço, variável ou texto: toda fórmula termina e dá um inteiro. O aninhamento (parênteses, funções, `if` e sinal de menos) vai até 16 níveis (cada `else if` encadeado conta um), e uma fórmula até 256 pedaços (números, nomes, dados e operadores).
 
 O sistema padrão, **Devaneio Básico** (`backend/src/devaneio/rules/data/default.json`):
 atributos FOR, AGI, MEN e PRE de 1 a 5; teste `2d6 + atributo` contra uma dificuldade

@@ -113,7 +113,7 @@ def test_weapon_skill_must_exist(rules_data):
 
 def test_syntax_error_in_formula_is_a_structural_error(rules_data):
     rules_data["skills"][0]["formula"] = "2d6 +"
-    rules_data["max_hp"] = "6 / 2"
+    rules_data["max_hp"] = "6 / 0"
     with pytest.raises(ValidationError) as info:
         RuleSystem.model_validate(rules_data)
     messages = [e["msg"] for e in info.value.errors()]
@@ -560,3 +560,20 @@ def test_a_campaign_resource_joining_a_system_clash_reports_the_whole_group(
         "nome 'Força' repetido em atributo 'FOR', recurso 'VIGOR', recurso 'POTENCIA': "
         "a ficha e o mestre de IA não saberiam qual é qual"
     ]
+
+
+def test_the_load_check_sees_names_inside_functions_and_ifs(rules_data):
+    rules_data["resources"] = [
+        {"id": "STRESS", "name": "Estresse", "max": 10, "visible_to": "owner"},
+    ]
+    rules_data["skills"][0]["formula"] = "2d6 + max(FOR, if XIS > 1 then AGI else STRESS)"
+    assert errors_of(rules_data) == [
+        "skill 'lutar': fórmula usa 'XIS', que não é atributo nem recurso",
+        "skill 'lutar': fórmula usa 'STRESS', que nem todos veem; o resultado o revelaria",
+    ]
+
+
+def test_a_formula_with_the_new_constructions_loads(rules_data):
+    rules_data["skills"][0]["formula"] = "2d6 + clamp(FOR / 2, 0, 3)"
+    rules_data["max_hp"] = "if FOR >= 4 then 12 else 6 + FOR * 2"
+    assert errors_of(rules_data) == []
