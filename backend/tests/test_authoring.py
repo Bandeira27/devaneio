@@ -241,6 +241,11 @@ def test_the_condition_kinds_in_error_paths_come_from_the_schema():
         "beat_done",
         "turn_at_least",
         "check_passed",
+        "resource_at_least",
+        "resource_at_most",
+        "any",
+        "all",
+        "not",
     } == _CONDITION_KINDS
 
 
@@ -266,3 +271,131 @@ def test_explain_root_errors_have_no_quotes():
     assert dict(explain_validation_error(caught.value)) == {
         "": "a campanha precisa ser um bloco de campos"
     }
+
+
+def test_explain_paths_inside_combined_conditions_drop_the_variant_name(raw):
+    raw["beats"][0]["activate_when"] = [
+        {"kind": "not", "condition": {"kind": "turn_at_least", "turn": "x"}},
+        {"kind": "any", "of": [{"kind": "turn_at_least", "turn": "y"}]},
+    ]
+    out = explained(raw)
+    assert out["beats.0.activate_when.0.condition.turn"] == "'turn' precisa ser um número inteiro"
+    assert out["beats.0.activate_when.1.of.0.turn"] == "'turn' precisa ser um número inteiro"
+
+
+# --- avisos em condições combinadas (decisão 8: só a queda obrigatória, fora de not e de any) ---
+
+DOWN = {"kind": "npc_down", "npc_id": "sacerdote"}
+RUINS = {"kind": "at_location", "location_id": "ruinas"}
+
+
+def test_an_unknown_skill_inside_a_combination_is_still_an_error(campaign_data, rules, pack):
+    campaign_data["facts"][0]["reveal_when"] = [
+        {
+            "kind": "not",
+            "condition": {"kind": "any", "of": [{"kind": "check_passed", "skill_id": "magia"}]},
+        }
+    ]
+    assert findings(campaign_data, rules, pack) == [
+        "erro: fato 'ferreiro-segredo', reveal_when: a habilidade 'magia' não existe no "
+        "sistema 'default'; a condição nunca vale"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("conditions", "warns"),
+    [
+        # Num ramo de any a queda não é obrigatória: o local que prende pode estar no mesmo ramo.
+        ([{"kind": "any", "of": [DOWN, {"kind": "turn_at_least", "turn": 9}]}], False),
+        (
+            [
+                {
+                    "kind": "any",
+                    "of": [
+                        {"kind": "all", "of": [DOWN, RUINS]},
+                        {"kind": "turn_at_least", "turn": 9},
+                    ],
+                }
+            ],
+            False,
+        ),
+        ([{"kind": "all", "of": [DOWN]}], True),
+        (
+            [{"kind": "all", "of": [{"kind": "all", "of": [DOWN]}]}],
+            True,
+        ),  # all em all segue obrigatório
+        ([{"kind": "all", "of": [DOWN, RUINS]}], False),  # o local obrigatório prende
+        ([DOWN, {"kind": "all", "of": [RUINS]}], False),
+        (
+            [DOWN, {"kind": "any", "of": [RUINS, {"kind": "turn_at_least", "turn": 9}]}],
+            True,
+        ),  # não obriga
+        ([{"kind": "not", "condition": DOWN}], False),  # dentro de not, cala
+        ([DOWN, {"kind": "not", "condition": RUINS}], True),  # local negado não prende
+    ],
+)
+def test_npc_down_warning_follows_what_must_hold(campaign_data, rules, pack, conditions, warns):
+    campaign_data["facts"][1]["reveal_when"] = conditions
+    got = findings(campaign_data, rules, pack)
+    assert bool(got) is warns
+    if warns:
+        assert got == [
+            "aviso: fato 'sacerdote-segredo', reveal_when: depende da queda de 'sacerdote' sem "
+            "exigir que o grupo esteja em 'ruinas'; se ele cair longe do grupo, o evento revela "
+            "o nome dele"
+        ]
+
+
+def test_explain_the_errors_of_combined_and_resource_conditions(raw):
+    deep: dict = {"kind": "turn_at_least", "turn": 1}
+    for _ in range(300):
+        deep = {"kind": "not", "condition": deep}
+    raw["beats"][0]["activate_when"] = [
+        {"kind": "any", "of": []},
+        {"kind": "resource_at_least", "who": "npc", "resource": "FE", "value": 1},
+    ]
+    raw["beats"][1]["activate_when"] = [deep]
+    out = explained(raw)
+    assert out["beats.0.activate_when.0.of"] == "'of' precisa de ao menos 1 item"
+    assert out["beats.0.activate_when.1"] == (
+        "item 2 de 'activate_when': npc_id vai junto com who = npc, e só com ele"
+    )
+    assert "condições aninhadas demais" in out.values()
+
+
+def npc_faith(who: str = "npc") -> dict:
+    data = {"kind": "resource_at_least", "who": who, "resource": "FE", "value": 1}
+    return {**data, "npc_id": "sacerdote"} if who == "npc" else data
+
+
+@pytest.mark.parametrize(
+    ("conditions", "warns"),
+    [
+        ([npc_faith()], True),
+        ([{"kind": "all", "of": [npc_faith()]}], True),
+        ([npc_faith(), RUINS], False),  # o local obrigatório prende
+        ([{"kind": "any", "of": [npc_faith(), {"kind": "turn_at_least", "turn": 9}]}], False),
+        ([{"kind": "not", "condition": npc_faith()}], False),
+        ([npc_faith("any_character")], False),  # recurso de personagem não tem local de NPC
+    ],
+)
+def test_npc_resource_warning_follows_what_must_hold(campaign_data, rules, pack, conditions, warns):
+    campaign_data["facts"][1]["reveal_when"] = conditions
+    got = findings(campaign_data, rules, pack)
+    assert bool(got) is warns
+    if warns:
+        assert got == [
+            "aviso: fato 'sacerdote-segredo', reveal_when: olha um recurso de 'sacerdote' sem "
+            "exigir que o grupo esteja em 'ruinas'; se o valor mudar longe do grupo, o marco ou o "
+            "fato conta isso a todos"
+        ]
+
+
+def test_explain_an_uppercase_id_asks_for_uppercase(raw):
+    raw["beats"][0]["activate_when"] = [
+        {"kind": "resource_at_least", "who": "any_character", "resource": "fe", "value": 1}
+    ]
+    out = explained(raw)
+    assert out["beats.0.activate_when.0.resource"] == (
+        "'resource' só pode ter letras maiúsculas sem acento, números e '_', começando por letra"
+    )

@@ -577,3 +577,39 @@ def test_a_formula_with_the_new_constructions_loads(rules_data):
     rules_data["skills"][0]["formula"] = "2d6 + clamp(FOR / 2, 0, 3)"
     rules_data["max_hp"] = "if FOR >= 4 then 12 else 6 + FOR * 2"
     assert errors_of(rules_data) == []
+
+
+def test_resource_conditions_must_name_a_resource_everyone_sees(campaign_data, rules_data):
+    rules_data["resources"] = [
+        {"id": "STRESS", "name": "Estresse", "max": 10, "visible_to": "owner"}
+    ]
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    campaign_data["beats"][0]["activate_when"] = [
+        {"kind": "resource_at_least", "who": "any_character", "resource": "FE", "value": 2},
+        {
+            "kind": "not",
+            "condition": {
+                "kind": "any",
+                "of": [
+                    {
+                        "kind": "resource_at_most",
+                        "who": "every_character",
+                        "resource": "STRESS",
+                        "value": 9,
+                    },
+                    {
+                        "kind": "resource_at_most",
+                        "who": "npc",
+                        "npc_id": "ferreiro",
+                        "resource": "OURO",
+                        "value": 1,
+                    },
+                ],
+            },
+        },
+    ]
+    rules = RuleSystem.model_validate(rules_data)
+    assert validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules) == [
+        "marco 'chegada', activate_when: recurso 'STRESS' nem todos veem; o marco ou o fato o revelaria",
+        "marco 'chegada', activate_when: recurso 'OURO' não existe",
+    ]

@@ -4,13 +4,18 @@ from __future__ import annotations
 
 from devaneio.rules import CheckOutcome
 from devaneio.schema import (
+    AllOf,
+    AnyOf,
     AtLocation,
     BeatDone,
     BeatStatus,
     CheckPassed,
     Condition,
     GameState,
+    Not,
     NpcDown,
+    ResourceAtLeast,
+    ResourceAtMost,
     TurnAtLeast,
 )
 
@@ -34,7 +39,40 @@ def holds(condition: Condition, state: GameState) -> bool:
         return state.turn >= condition.turn
     if isinstance(condition, CheckPassed):
         return _check_passed(condition, state)
+    if isinstance(condition, (ResourceAtLeast, ResourceAtMost)):
+        return _resource_holds(condition, state)
+    if isinstance(condition, AnyOf):
+        return any(holds(c, state) for c in condition.of)
+    if isinstance(condition, AllOf):
+        return all(holds(c, state) for c in condition.of)
+    if isinstance(condition, Not):
+        return not holds(condition.condition, state)
     raise EngineError(f"condição desconhecida: {condition!r}")
+
+
+def _resource_holds(condition: ResourceAtLeast | ResourceAtMost, state: GameState) -> bool:
+    """O recurso de quem ``who`` aponta passa no limite.
+
+    ``every_character`` sem personagem nenhum não vale (senão um marco dispararia na mesa vazia);
+    quem não tem o recurso não passa.
+    """
+    if condition.who == "npc":
+        npc = state.npcs.get(condition.npc_id or "")
+        return npc is not None and _passes(condition, npc.resources)
+    holders = [c.resources for c in state.characters.values()]
+    if condition.who == "any_character":
+        return any(_passes(condition, r) for r in holders)
+    return bool(holders) and all(_passes(condition, r) for r in holders)
+
+
+def _passes(condition: ResourceAtLeast | ResourceAtMost, values: dict[str, int]) -> bool:
+    """Os recursos de alguém passam no limite da condição (quem não tem o recurso não passa)."""
+    value = values.get(condition.resource)
+    if value is None:
+        return False
+    if isinstance(condition, ResourceAtLeast):
+        return value >= condition.value
+    return value <= condition.value
 
 
 def _check_passed(condition: CheckPassed, state: GameState) -> bool:

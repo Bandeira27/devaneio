@@ -7,7 +7,16 @@ from collections.abc import Iterable, Iterator, Mapping
 from importlib import resources
 from typing import Any, NamedTuple, Protocol
 
-from devaneio.schema import Campaign, GameState, Resource, can_see
+from devaneio.schema import (
+    Campaign,
+    GameState,
+    Resource,
+    ResourceAtLeast,
+    ResourceAtMost,
+    can_see,
+    condition_lists,
+    walk_conditions,
+)
 
 from .expression import identifiers, parse
 from .resources import declared_resources
@@ -60,6 +69,33 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     weapon_ids = {x.id for x in rules.weapons}
     if rules.combat.default_weapon is not None and rules.combat.default_weapon not in weapon_ids:
         errors.append(f"combat.default_weapon '{rules.combat.default_weapon}' não existe")
+    return errors
+
+
+def _condition_resources(campaign: Campaign) -> list[tuple[str, str]]:
+    """``(onde, recurso)`` de cada condição de recurso da campanha, em qualquer nível."""
+    return [
+        (found.where, visit.condition.resource)
+        for found in condition_lists(campaign)
+        for visit in walk_conditions(found.conditions)
+        if isinstance(visit.condition, (ResourceAtLeast, ResourceAtMost))
+    ]
+
+
+def _condition_resource_errors(campaign: Campaign, resources: dict[str, Resource]) -> list[str]:
+    """Condição de recurso cita um que existe e que todos veem.
+
+    Marco ativado e fato revelado chegam a todos: condição sobre recurso privado revelaria o valor.
+    """
+    errors: list[str] = []
+    for where, resource_id in _condition_resources(campaign):
+        resource = resources.get(resource_id)
+        if resource is None:
+            errors.append(f"{where}: recurso '{resource_id}' não existe")
+        elif not can_see(resource, host=False, owner=False):
+            errors.append(
+                f"{where}: recurso '{resource_id}' nem todos veem; o marco ou o fato o revelaria"
+            )
     return errors
 
 
@@ -129,6 +165,7 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
         only_with=campaign_entries,
     )
     resources = {r.id: r for r in declared_resources(rules, campaign)}
+    errors += _condition_resource_errors(campaign, resources)
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
         errors += _bounded_errors(

@@ -207,3 +207,30 @@ def test_a_command_reveals_a_fact_only_once(session):
     session, text = execute(session, "ficha")
     assert "Revelado" not in text
     assert len([e for e in session.state.events if e.kind == "reveal"]) == 1
+
+
+def test_a_fact_is_revealed_by_a_combined_condition(campaign, state):
+    fact = FactDef.model_validate(
+        {
+            "id": "trilha",
+            "text": "Há uma trilha oculta.",
+            "reveal_when": [
+                {"kind": "not", "condition": {"kind": "at_location", "location_id": "vila"}},
+                {
+                    "kind": "any",
+                    "of": [
+                        {"kind": "turn_at_least", "turn": 99},
+                        {"kind": "all", "of": [{"kind": "at_location", "location_id": "ruinas"}]},
+                    ],
+                },
+            ],
+        }
+    )
+    campaign = campaign_with(campaign, fact)
+    forest = move(state, campaign, to_location_id="floresta").state
+    _, at_forest = reveal_facts(forest, campaign)
+    assert at_forest == ()
+    ruins = move(forest, campaign, to_location_id="ruinas").state
+    revealed, texts = reveal_facts(ruins, campaign)
+    assert texts == ("Revelado: Há uma trilha oculta.",)
+    assert revealed.events[-1].data == {"fact_id": "trilha"}

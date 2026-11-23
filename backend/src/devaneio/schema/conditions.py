@@ -1,0 +1,68 @@
+"""Percorrer as condições de uma campanha: onde estão as listas e cada condição dentro delas.
+
+Um só percurso para quem confere referências (``campaign_validation``), recursos (a conferência
+contra o sistema) e avisos de autoria: ``any``, ``all`` e ``not`` aninham, e uma conferência que
+olhasse só a lista de cima deixaria passar uma referência errada lá dentro.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+
+from .campaign import AllOf, AnyOf, Campaign, Condition, Not
+
+
+@dataclass(frozen=True)
+class ConditionList:
+    """Uma lista de condições da campanha: onde está e, se for de um marco, qual."""
+
+    where: str  # "marco 'x', activate_when"
+    conditions: list[Condition]
+    beat_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Visit:
+    """Uma condição encontrada no percurso.
+
+    ``depth`` conta a partir de 1 (a lista de cima). ``negated`` diz se ela está dentro de um
+    ``not`` (em qualquer nível acima). ``required`` diz se ela precisa valer para a lista valer:
+    está na lista de cima ou só dentro de ``all``, sem ``any`` nem ``not`` no caminho.
+    """
+
+    condition: Condition
+    depth: int
+    negated: bool
+    required: bool
+
+
+def condition_lists(campaign: Campaign) -> list[ConditionList]:
+    """Todas as listas de condições da campanha, na ordem do arquivo."""
+    lists = [
+        ConditionList(f"marco '{beat.id}', {name}", getattr(beat, name), beat.id)
+        for beat in campaign.beats
+        for name in ("activate_when", "complete_when")
+    ]
+    lists += [
+        ConditionList(f"fato '{fact.id}', reveal_when", fact.reveal_when) for fact in campaign.facts
+    ]
+    return lists
+
+
+def walk_conditions(conditions: Iterable[Condition]) -> Iterator[Visit]:
+    """Cada condição da lista e de dentro dos combinadores, de cima para baixo."""
+    for condition in conditions:
+        yield from _walk(condition, depth=1, negated=False, required=True)
+
+
+def _walk(condition: Condition, *, depth: int, negated: bool, required: bool) -> Iterator[Visit]:
+    yield Visit(condition, depth, negated, required)
+    if isinstance(condition, AllOf):
+        for inner in condition.of:
+            yield from _walk(inner, depth=depth + 1, negated=negated, required=required)
+    elif isinstance(condition, AnyOf):
+        for inner in condition.of:
+            yield from _walk(inner, depth=depth + 1, negated=negated, required=False)
+    elif isinstance(condition, Not):
+        yield from _walk(condition.condition, depth=depth + 1, negated=True, required=False)

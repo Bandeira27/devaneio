@@ -14,6 +14,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .campaign import (
+    MAX_CONDITION_DEPTH,
     AtLocation,
     Beat,
     BeatDone,
@@ -21,7 +22,10 @@ from .campaign import (
     CheckPassed,
     Condition,
     NpcDown,
+    ResourceAtLeast,
+    ResourceAtMost,
 )
+from .conditions import condition_lists, walk_conditions
 
 
 class CampaignIntegrityError(ValueError):
@@ -71,21 +75,13 @@ def validate_campaign(campaign: Campaign) -> list[str]:
 
     npc_ids = {x.id for x in campaign.npcs}
     known = _KnownIds(location_ids, npc_ids, beat_ids)
-    for beat in campaign.beats:
-        for field_name in ("activate_when", "complete_when"):
-            errors += _condition_errors(
-                f"marco '{beat.id}', {field_name}",
-                getattr(beat, field_name),
-                known,
-                own_beat_id=beat.id,
-            )
-
     errors += _duplicates("facts", (x.id for x in campaign.facts))
     about_ids = location_ids | faction_ids | npc_ids | beat_ids
     for fact in campaign.facts:
         if fact.about is not None and fact.about not in about_ids:
             errors.append(f"fato '{fact.id}' fala de '{fact.about}', que não existe")
-        errors += _condition_errors(f"fato '{fact.id}', reveal_when", fact.reveal_when, known)
+    for found in condition_lists(campaign):
+        errors += _condition_errors(found.where, found.conditions, known, own_beat_id=found.beat_id)
 
     errors += _beat_cycles(campaign.beats)
     return errors
@@ -104,19 +100,28 @@ def _condition_errors(
     known: _KnownIds,
     own_beat_id: str | None = None,
 ) -> list[str]:
-    """Referências das condições a ids que não existem.
+    """Referências das condições a ids que não existem, em qualquer nível, e o teto de aninhamento.
 
     ``own_beat_id``: o marco dono da condição, que não pode depender da própria conclusão.
     """
     errors: list[str] = []
-    for cond in conditions:
+    too_deep = False
+    for visit in walk_conditions(conditions):
+        cond = visit.condition
+        if visit.depth > MAX_CONDITION_DEPTH and not too_deep:
+            too_deep = True
+            errors.append(f"{where}: condições aninhadas demais (até {MAX_CONDITION_DEPTH} níveis)")
         if (isinstance(cond, AtLocation) and cond.location_id not in known.locations) or (
             isinstance(cond, CheckPassed)
             and cond.location_id is not None
             and cond.location_id not in known.locations
         ):
             errors.append(f"{where}: local '{cond.location_id}' não existe")
-        elif isinstance(cond, NpcDown) and cond.npc_id not in known.npcs:
+        elif (isinstance(cond, NpcDown) and cond.npc_id not in known.npcs) or (
+            isinstance(cond, (ResourceAtLeast, ResourceAtMost))
+            and cond.npc_id is not None
+            and cond.npc_id not in known.npcs
+        ):
             errors.append(f"{where}: npc '{cond.npc_id}' não existe")
         elif isinstance(cond, BeatDone):
             if cond.beat_id == own_beat_id:

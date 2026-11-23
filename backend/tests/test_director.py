@@ -18,6 +18,7 @@ from devaneio.schema import (
     AtLocation,
     BeatDone,
     BeatStatus,
+    Campaign,
     CheckPassed,
     Event,
     NpcDown,
@@ -245,3 +246,36 @@ def test_pass_turn_runs_director_then_ends_turn(state, campaign, rules):
     assert [e.kind for e in result.state.events[-2:]] == ["director", "turn_end"]
     assert result.state.events[-2].turn == 0
     assert result.text.endswith("Fim do turno 0. Começa o turno 1.")
+
+
+def test_a_beat_activates_by_a_combined_resource_condition(campaign_data, rules):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5}]
+    campaign_data["beats"][0]["activate_when"] = [
+        {
+            "kind": "any",
+            "of": [
+                {"kind": "turn_at_least", "turn": 99},
+                {"kind": "resource_at_least", "who": "any_character", "resource": "FE", "value": 3},
+            ],
+        }
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    state = add_character(
+        initial_state(campaign, rules, 1), campaign, rules, character_id="aria", name="Aria"
+    ).state
+    waiting, _ = advance_beats(state, campaign)
+    assert waiting.beats["chegada"] is BeatStatus.PENDING
+    state.characters["aria"].resources["FE"] = 3
+    active, _ = advance_beats(state, campaign)
+    assert active.beats["chegada"] is BeatStatus.ACTIVE
+
+
+def test_a_beat_completes_when_a_negated_condition_holds(campaign_data, rules):
+    campaign_data["beats"][0]["complete_when"] = [
+        {"kind": "not", "condition": {"kind": "at_location", "location_id": "vila"}}
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    active, _ = advance_beats(initial_state(campaign, rules, SEED), campaign)
+    assert active.beats["chegada"] is BeatStatus.ACTIVE
+    done, _ = advance_beats(at(active, campaign, "floresta"), campaign)
+    assert done.beats["chegada"] is BeatStatus.DONE

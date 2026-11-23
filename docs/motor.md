@@ -39,9 +39,14 @@ a partir de hp perdido, hostis presentes, caídos e marcos falhos) e registra um
 `director`. A tensão é derivada e, por enquanto, só observada: usá-la para ritmo é trabalho
 futuro. O diretor nunca inventa texto; só dispara ações do motor.
 
-Condições disponíveis nos marcos e nos fatos: `at_location`, `npc_down`, `beat_done`, `turn_at_least` e
+Condições disponíveis nos marcos e nos fatos: `at_location`, `npc_down`, `beat_done`, `turn_at_least`,
 `check_passed` (algum personagem passou num teste da habilidade; teste de NPC não conta; com `location_id`,
-só vale o teste feito com o grupo nesse local, que o motor reconstrói pelos eventos `move` do log).
+só vale o teste feito com o grupo nesse local, que o motor reconstrói pelos eventos `move` do log) e
+`resource_at_least` / `resource_at_most` (o recurso está no valor ou acima / abaixo; `who` escolhe algum personagem,
+todos eles, que só vale com ao menos um, ou um NPC por `npc_id`; só recurso que todos veem, porque o marco ou o fato
+revelaria o valor). Todas as de uma lista precisam valer; `any` (alguma de `of`), `all` (todas de `of`) e `not` (a de
+`condition` não vale) combinam outras, aninhadas até 16 níveis. As conferências e os avisos de autoria descem nos
+combinadores; dentro de um `not` o aviso de autoria se cala (melhor não avisar que avisar errado).
 Um marco sem `complete_when` só conclui por ação explícita (`marco concluir <id>` no CLI).
 
 A **fase da mesa** (sala de espera, em andamento, pausada, encerrada) não é do motor: vive em `TableMeta` (`game/`), e quem a muda é `game/lifecycle.py`, que só compõe o motor (a abertura da história roda ao iniciar). O desfecho derivado (`game_status`) segue sendo outro eixo.

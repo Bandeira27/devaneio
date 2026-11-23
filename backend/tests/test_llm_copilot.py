@@ -251,8 +251,19 @@ def test_the_messages_carry_the_reduction_notice(campaign, rules, state, monkeyp
 
 def test_the_prompt_explains_that_all_conditions_of_a_list_must_hold():
     assert "TODAS as de uma lista" in COPILOT_SYSTEM
-    assert 'nunca "ou"' in COPILOT_SYSTEM
-    for kind in ("at_location", "npc_down", "beat_done", "turn_at_least", "check_passed"):
+    assert 'para "ou", a campanha usa any' in COPILOT_SYSTEM
+    assert 'any = vale se ALGUMA das de "of" vale' in COPILOT_SYSTEM
+    assert 'not = a de "condition" NÃO' in COPILOT_SYSTEM
+    for kind in (
+        "at_location",
+        "npc_down",
+        "beat_done",
+        "turn_at_least",
+        "check_passed",
+        "resource_at_least",
+        "resource_at_most",
+        "every_character",
+    ):
         assert kind in COPILOT_SYSTEM
 
 

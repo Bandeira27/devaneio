@@ -520,6 +520,101 @@ describe('Editor de campanhas: edição', () => {
     root().remove();
   });
 
+  it('uma condição combinada aparece numa frase e continua igual quando o resto da lista muda', async () => {
+    const combined = {
+      kind: 'any' as const,
+      of: [
+        { kind: 'turn_at_least' as const, turn: 3 },
+        { kind: 'at_location' as const, location_id: 'vila' },
+      ] as [{ kind: 'turn_at_least'; turn: number }, { kind: 'at_location'; location_id: string }],
+    };
+    const campaign = {
+      ...hostCampaign,
+      id: 'c',
+      beats: hostCampaign.beats.map((b, i) => (i === 0 ? { ...b, activate_when: [combined] } : b)),
+    };
+    const { root, click, settle, answer, validations } = await open('/c/c/roteiro', { campaign });
+    await click('a[href="/c/c/roteiro/marcos"]');
+    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    const editor = root().querySelector('dv-conditions-editor') as HTMLElement;
+    expect(editor.textContent).toContain(
+      'Qualquer uma destas: a partir do turno 3; o grupo está em Vila.',
+    );
+    expect(editor.textContent).toContain('aqui dá para ver e remover, ainda não para mudar');
+    expect(editor.querySelector('.row select')).toBeNull(); // nada para montar na linha combinada
+    (editor.querySelector('.add-condition') as HTMLButtonElement).click();
+    await settle();
+    await answer();
+    expect(validations.at(-1)?.beats[0]?.activate_when).toEqual([
+      combined,
+      { kind: 'at_location', location_id: hostCampaign.locations[0]?.id },
+    ]);
+  });
+
+  it('a condição de recurso escolhe de quem, qual recurso que todos veem e o valor', async () => {
+    const campaign = {
+      ...hostCampaign,
+      id: 'c',
+      resources: [
+        {
+          id: 'FE',
+          name: 'Fé',
+          description: '',
+          min: 0,
+          max: 5,
+          default: 0,
+          visible_to: 'all' as const,
+        },
+        {
+          id: 'STRESS',
+          name: 'Estresse',
+          description: '',
+          min: 0,
+          max: 10,
+          default: 0,
+          visible_to: 'owner' as const,
+        },
+      ],
+      beats: hostCampaign.beats.map((b, i) =>
+        i === 0 ? { ...b, activate_when: [{ kind: 'turn_at_least' as const, turn: 1 }] } : b,
+      ),
+    };
+    const { root, click, settle, answer, validations } = await open('/c/c/roteiro', { campaign });
+    await click('a[href="/c/c/roteiro/marcos"]');
+    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    const select = (n: number): HTMLSelectElement =>
+      root().querySelectorAll<HTMLSelectElement>('dv-conditions-editor .row select')[
+        n
+      ] as HTMLSelectElement;
+    select(0).value = 'resource_at_least';
+    select(0).dispatchEvent(new Event('change'));
+    await settle();
+    await answer();
+    expect(validations.at(-1)?.beats[0]?.activate_when).toEqual([
+      { kind: 'resource_at_least', who: 'any_character', npc_id: null, resource: 'FE', value: 1 },
+    ]);
+    const resourceNames = Array.from(select(2).options).map((o) => o.textContent?.trim());
+    expect(resourceNames).toContain('Fé');
+    expect(resourceNames).not.toContain('Estresse'); // o grupo não vê: o marco o revelaria
+    select(1).value = 'npc';
+    select(1).dispatchEvent(new Event('change'));
+    await settle();
+    await answer();
+    expect(validations.at(-1)?.beats[0]?.activate_when).toEqual([
+      {
+        kind: 'resource_at_least',
+        who: 'npc',
+        npc_id: hostCampaign.npcs[0]?.id,
+        resource: 'FE',
+        value: 1,
+      },
+    ]);
+  });
+
   it('sem NPC para citar, a condição "um NPC foi derrotado" diz o que falta em vez de um campo vazio', async () => {
     const campaign = {
       ...hostCampaign,

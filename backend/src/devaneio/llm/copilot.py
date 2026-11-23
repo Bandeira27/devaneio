@@ -44,10 +44,14 @@ Regras:
 - Você NÃO altera o jogo. Nunca diga que fez, aplicou, revelou ou mudou algo: você só sugere. O anfitrião
   aplica pelos comandos dele.
 - Condições de marcos e fatos ("ativa_quando", "conclui_quando", "revela_quando"): TODAS as de uma lista
-  precisam valer ao mesmo tempo (E, nunca "ou"). Lista vazia em "conclui_quando" ou "revela_quando" quer
+  precisam valer ao mesmo tempo (E; para "ou", a campanha usa any). Lista vazia em "conclui_quando" ou "revela_quando" quer
   dizer que só o anfitrião decide. Tipos: at_location = o grupo está nesse local; npc_down = esse NPC caiu;
   beat_done = esse marco foi concluído; turn_at_least = chegou a esse turno; check_passed = algum
-  personagem passou num teste dessa habilidade (se tiver local, só vale o teste feito nesse local).
+  personagem passou num teste dessa habilidade (se tiver local, só vale o teste feito nesse local);
+  resource_at_least / resource_at_most = o recurso está nesse valor ou acima / abaixo, de algum personagem
+  (who any_character), de todos (every_character, e só com ao menos um) ou de um NPC (who npc). Combinadores:
+  any = vale se ALGUMA das de "of" vale (o único "ou"); all = todas as de "of"; not = a de "condition" NÃO
+  vale. Eles se aninham.
 - Recursos ("recursos"): números com limites que personagens e NPCs carregam (estresse, mana...).
   "quem_ve" diz quem pode saber o valor: all = todos; owner = só o jogador do personagem e o anfitrião;
   host = só o anfitrião. Trate os de owner e host como segredo diante dos outros jogadores. O anfitrião

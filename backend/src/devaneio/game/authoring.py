@@ -23,7 +23,11 @@ from devaneio.schema import (
     CheckPassed,
     Condition,
     NpcDown,
+    ResourceAtLeast,
+    ResourceAtMost,
+    condition_lists,
     load_campaign,
+    walk_conditions,
 )
 
 from .content import load_pack_for, load_rules_for
@@ -48,7 +52,14 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     start = {n.id: n.location_id for n in campaign.npcs}
 
     def conditions_of(where: str, conditions: Sequence[Condition]) -> None:
-        for cond in conditions:
+        # Só o local obrigatório (lista de cima ou dentro de ``all``) prende o gatilho a ele.
+        pinned = {
+            v.condition.location_id
+            for v in walk_conditions(conditions)
+            if v.required and isinstance(v.condition, AtLocation)
+        }
+        for visit in walk_conditions(conditions):
+            cond = visit.condition
             if isinstance(cond, CheckPassed) and cond.skill_id not in skill_ids:
                 findings.append(
                     Finding(
@@ -57,34 +68,42 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
                         f"'{rules.id}'; a condição nunca vale",
                     )
                 )
-            elif isinstance(cond, NpcDown) and _out_of_sight(cond.npc_id, start, conditions):
-                findings.append(
-                    Finding(
-                        "aviso",
-                        f"{where}: depende da queda de '{cond.npc_id}' sem exigir que o grupo "
-                        f"esteja em '{start[cond.npc_id]}'; se ele cair longe do grupo, o evento "
-                        "revela o nome dele",
+            # Decisão 8, estendida: só o gatilho obrigatório (fora de ``not`` e de ``any``) avisa. Num
+            # ramo de ``any`` o local que prende pode estar no mesmo ramo; melhor calar que avisar errado.
+            elif visit.required and (npc_id := _watched_npc(cond)) is not None:
+                where_npc = start.get(npc_id)
+                if where_npc not in (None, *pinned):
+                    findings.append(
+                        Finding("aviso", _out_of_sight_text(where, cond, npc_id, where_npc))
                     )
-                )
 
-    for beat in campaign.beats:
-        conditions_of(f"marco '{beat.id}', activate_when", beat.activate_when)
-        conditions_of(f"marco '{beat.id}', complete_when", beat.complete_when)
-    for fact in campaign.facts:
-        conditions_of(f"fato '{fact.id}', reveal_when", fact.reveal_when)
+    for found in condition_lists(campaign):
+        conditions_of(found.where, found.conditions)
 
     findings += [Finding("aviso", f"narração '{pack.id}': {w}") for w in lint_pack(pack)]
     return findings
 
 
-def _out_of_sight(
-    npc_id: str, start: dict[str, str | None], same_list: Sequence[Condition]
-) -> bool:
-    """O NPC começa num local e nada na mesma lista prende o gatilho a esse local."""
-    location = start.get(npc_id)
-    if location is None:
-        return False
-    return not any(isinstance(c, AtLocation) and c.location_id == location for c in same_list)
+def _watched_npc(condition: Condition) -> str | None:
+    """O NPC cuja mudança dispara a condição: a queda dele ou um recurso dele."""
+    if isinstance(condition, NpcDown):
+        return condition.npc_id
+    if isinstance(condition, (ResourceAtLeast, ResourceAtMost)) and condition.who == "npc":
+        return condition.npc_id
+    return None
+
+
+def _out_of_sight_text(where: str, condition: Condition, npc_id: str, location: str | None) -> str:
+    """O aviso de gatilho sobre um NPC que pode mudar longe do grupo."""
+    if isinstance(condition, NpcDown):
+        return (
+            f"{where}: depende da queda de '{npc_id}' sem exigir que o grupo esteja em "
+            f"'{location}'; se ele cair longe do grupo, o evento revela o nome dele"
+        )
+    return (
+        f"{where}: olha um recurso de '{npc_id}' sem exigir que o grupo esteja em '{location}'; "
+        "se o valor mudar longe do grupo, o marco ou o fato conta isso a todos"
+    )
 
 
 @dataclass(frozen=True)
@@ -140,12 +159,20 @@ def explain_validation_error(error: ValidationError) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for item in error.errors():
         loc = _clean_loc(item["loc"])
+        if item["type"] == "recursion_depth_exceeded":
+            loc = loc[
+                :4
+            ]  # até a condição da lista de cima (``beats.0.activate_when.0``), não centenas de níveis
         out.append((".".join(str(p) for p in loc), _explain(item, _field_name(loc))))
     return out
 
 
 def _clean_loc(loc: tuple[int | str, ...]) -> list[int | str]:
-    """O caminho sem o nome da variante de condição que o Pydantic põe antes do campo."""
+    """O caminho sem o nome da variante de condição que o Pydantic põe antes do campo.
+
+    A variante vem depois do índice na lista (``activate_when.0.at_location``) ou, dentro de um
+    ``not``, depois de ``condition`` (``0.not.condition.at_location``).
+    """
     return [
         part
         for index, part in enumerate(loc)
@@ -153,7 +180,7 @@ def _clean_loc(loc: tuple[int | str, ...]) -> list[int | str]:
             isinstance(part, str)
             and part in _CONDITION_KINDS
             and index > 0
-            and isinstance(loc[index - 1], int)
+            and (isinstance(loc[index - 1], int) or loc[index - 1] == "condition")
         )
     ]
 
@@ -176,6 +203,10 @@ def _explain(item: Any, field: str) -> str:
         return f"falta preencher {field}"
     if kind == "extra_forbidden":
         return f"{field} não é um campo conhecido"
+    if kind == "string_pattern_mismatch" and str(ctx.get("pattern", "")).startswith("^[A-Z]"):
+        return (
+            f"{field} só pode ter letras maiúsculas sem acento, números e '_', começando por letra"
+        )
     if kind == "string_pattern_mismatch":
         return (
             f"{field} só pode ter letras minúsculas sem acento, números, '-' e '_', "
@@ -195,4 +226,10 @@ def _explain(item: Any, field: str) -> str:
         return f"{field} tem um valor que não é aceito"
     if kind in {"union_tag_invalid", "union_tag_not_found"}:
         return f"{field}: tipo de condição desconhecido"
+    if kind == "too_short":
+        return f"{field} precisa de ao menos {ctx.get('min_length')} item"
+    if kind == "recursion_depth_exceeded":
+        return "condições aninhadas demais"
+    if kind == "value_error":  # as checagens dos modelos já falam português
+        return f"{field}: {item['msg'].removeprefix('Value error, ')}"
     return f"{field} não está certo ({item['msg']})"

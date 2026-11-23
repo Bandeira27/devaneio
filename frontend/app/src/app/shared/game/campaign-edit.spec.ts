@@ -5,7 +5,10 @@ import {
   addFaction,
   conditionTarget,
   defaultCondition,
+  describeCombined,
+  withHolder,
   withTarget,
+  withValue,
   addLocation,
   addNpc,
   emptyCampaign,
@@ -16,6 +19,7 @@ import {
   renameId,
   replaceAt,
   toLines,
+  type Condition,
 } from './campaign-edit';
 
 describe('edição da campanha', () => {
@@ -249,5 +253,92 @@ describe('edição da campanha', () => {
   it('remover um marco limpa os requisitos dos outros', () => {
     const c = removeItem(hostCampaign, 'beat', 'chegada');
     expect(c.beats.find((b) => b.id === 'altar')?.requires).toEqual([]);
+  });
+
+  it('renomear desce nas condições combinadas e cobre o local de um teste e o NPC de um recurso', () => {
+    const base = {
+      ...hostCampaign,
+      beats: hostCampaign.beats.map((b, i) =>
+        i === 0
+          ? {
+              ...b,
+              activate_when: [
+                {
+                  kind: 'any' as const,
+                  of: [
+                    { kind: 'check_passed' as const, skill_id: 'lutar', location_id: 'vila' },
+                    {
+                      kind: 'not' as const,
+                      condition: {
+                        kind: 'resource_at_least' as const,
+                        who: 'npc' as const,
+                        npc_id: 'ferreiro',
+                        resource: 'FE',
+                        value: 2,
+                      },
+                    },
+                  ] as [Condition, ...Condition[]],
+                },
+              ],
+            }
+          : b,
+      ),
+    };
+    const c = renameId(renameId(base, 'location', 'vila', 'aldeia'), 'npc', 'ferreiro', 'bram');
+    expect(c.beats[0]?.activate_when).toEqual([
+      {
+        kind: 'any',
+        of: [
+          { kind: 'check_passed', skill_id: 'lutar', location_id: 'aldeia' },
+          {
+            kind: 'not',
+            condition: {
+              kind: 'resource_at_least',
+              who: 'npc',
+              npc_id: 'bram',
+              resource: 'FE',
+              value: 2,
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('a condição de recurso nasce olhando algum personagem e troca de quem, de recurso e de valor', () => {
+    const fresh = defaultCondition('resource_at_least', hostCampaign, [], '', ['FE', 'MANA']);
+    expect(fresh).toEqual({
+      kind: 'resource_at_least',
+      who: 'any_character',
+      npc_id: null,
+      resource: 'FE',
+      value: 1,
+    });
+    if (fresh.kind !== 'resource_at_least') {
+      throw new Error('tipo errado');
+    }
+    const npc = withHolder(fresh, 'npc', hostCampaign);
+    expect(npc).toMatchObject({ who: 'npc', npc_id: hostCampaign.npcs[0]?.id });
+    expect(withHolder(npc, 'every_character', hostCampaign)).toMatchObject({
+      who: 'every_character',
+      npc_id: null,
+    });
+    expect(conditionTarget(withTarget(npc, 'MANA'))).toBe('MANA');
+    expect(withValue(npc, 7).value).toBe(7);
+  });
+
+  it('as condições combinadas viram uma frase, com o que têm dentro', () => {
+    const turn = { kind: 'turn_at_least' as const, turn: 1 };
+    const named = (c: Condition): string => `turno ${c.kind === 'turn_at_least' ? c.turn : '?'}`;
+    expect(describeCombined({ kind: 'any', of: [turn, turn] }, named)).toBe(
+      'Qualquer uma destas: turno 1; turno 1',
+    );
+    expect(describeCombined({ kind: 'all', of: [turn, turn, turn] }, named)).toBe(
+      'Todas estas 3 condições: turno 1; turno 1; turno 1',
+    );
+    expect(describeCombined({ kind: 'any', of: [turn] }, named)).toBe('Só esta: turno 1');
+    expect(describeCombined({ kind: 'not', condition: turn }, named)).toBe(
+      'Quando isto não acontece: turno 1',
+    );
   });
 });

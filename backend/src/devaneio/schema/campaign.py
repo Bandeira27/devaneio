@@ -2,9 +2,9 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from .common import Id, StrictModel
+from .common import AttrId, Id, StrictModel
 from .resources import Resource
 
 
@@ -49,7 +49,9 @@ class Npc(StrictModel):
     resources: dict[str, int] = {}
 
 
-# Condições declarativas avaliadas pelo diretor; todas as de uma lista precisam valer.
+# Condições declarativas avaliadas pelo diretor; todas as de uma lista precisam valer. ``any``, ``all``
+# e ``not`` combinam outras, aninhadas até MAX_CONDITION_DEPTH níveis (conferido na carga).
+MAX_CONDITION_DEPTH = 16
 
 
 class AtLocation(StrictModel):
@@ -92,9 +94,74 @@ class CheckPassed(StrictModel):
     location_id: Id | None = None
 
 
+# De quem é o recurso que a condição olha. Um marco ou fato não tem quem causou o evento: olha algum
+# personagem, todos eles (e só vale com ao menos um) ou um NPC citado pelo id.
+ResourceHolder = Literal["any_character", "every_character", "npc"]
+
+
+class _ResourceBound(StrictModel):
+    """O que os dois comparadores de recurso têm em comum: de quem, qual recurso e o limite."""
+
+    who: ResourceHolder
+    npc_id: Id | None = Field(default=None, description="só com who = npc: o NPC olhado")
+    resource: AttrId
+    value: int
+
+    @model_validator(mode="after")
+    def _npc_only_with_npc(self) -> "_ResourceBound":
+        if (self.who == "npc") != (self.npc_id is not None):
+            raise ValueError("npc_id vai junto com who = npc, e só com ele")
+        return self
+
+
+class ResourceAtLeast(_ResourceBound):
+    """Vale quando o recurso de quem ``who`` aponta está em ``value`` ou acima."""
+
+    kind: Literal["resource_at_least"]
+
+
+class ResourceAtMost(_ResourceBound):
+    """Vale quando o recurso de quem ``who`` aponta está em ``value`` ou abaixo."""
+
+    kind: Literal["resource_at_most"]
+
+
+class AnyOf(StrictModel):
+    """Vale quando ao menos uma das condições vale."""
+
+    kind: Literal["any"]
+    of: list["Condition"] = Field(min_length=1)
+
+
+class AllOf(StrictModel):
+    """Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``)."""
+
+    kind: Literal["all"]
+    of: list["Condition"] = Field(min_length=1)
+
+
+class Not(StrictModel):
+    """Vale quando a condição não vale."""
+
+    kind: Literal["not"]
+    condition: "Condition"
+
+
 Condition = Annotated[
-    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed, Field(discriminator="kind")
+    AtLocation
+    | NpcDown
+    | BeatDone
+    | TurnAtLeast
+    | CheckPassed
+    | ResourceAtLeast
+    | ResourceAtMost
+    | AnyOf
+    | AllOf
+    | Not,
+    Field(discriminator="kind"),
 ]
+for _combinator in (AnyOf, AllOf, Not):
+    _combinator.model_rebuild()
 
 
 class Beat(StrictModel):

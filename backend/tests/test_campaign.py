@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from devaneio.schema import (
+    MAX_CONDITION_DEPTH,
     Campaign,
     CampaignIntegrityError,
     load_campaign,
@@ -214,3 +215,107 @@ def test_a_repeated_campaign_resource_is_reported(campaign_data):
     fe = {"id": "FE", "name": "Fé", "max": 5}
     campaign_data["resources"] = [fe, fe]
     assert "resources: id duplicado 'FE' (2 vezes)" in errors_of(campaign_data)
+
+
+# --- condições combinadas e de recurso ------------------------------------------------------
+
+
+def test_references_inside_combined_conditions_are_checked(campaign_data):
+    campaign_data["beats"][0]["activate_when"] = [
+        {
+            "kind": "any",
+            "of": [
+                {"kind": "not", "condition": {"kind": "at_location", "location_id": "nada"}},
+                {"kind": "all", "of": [{"kind": "beat_done", "beat_id": "chegada"}]},
+                {
+                    "kind": "resource_at_least",
+                    "who": "npc",
+                    "npc_id": "ninguem",
+                    "resource": "FE",
+                    "value": 1,
+                },
+            ],
+        }
+    ]
+    assert errors_of(campaign_data) == [
+        "marco 'chegada', activate_when: local 'nada' não existe",
+        "marco 'chegada', activate_when: depende da própria conclusão",
+        "marco 'chegada', activate_when: npc 'ninguem' não existe",
+    ]
+
+
+def nested(depth: int) -> dict:
+    condition: dict = {"kind": "turn_at_least", "turn": 1}
+    for _ in range(depth - 1):
+        condition = {"kind": "not", "condition": condition}
+    return condition
+
+
+def test_combined_conditions_have_a_depth_ceiling(campaign_data):
+    campaign_data["facts"][0]["reveal_when"] = [nested(MAX_CONDITION_DEPTH)]
+    assert errors_of(campaign_data) == []
+    campaign_data["facts"][0]["reveal_when"] = [nested(MAX_CONDITION_DEPTH + 1)]
+    assert errors_of(campaign_data) == [
+        f"fato 'ferreiro-segredo', reveal_when: condições aninhadas demais (até {MAX_CONDITION_DEPTH} níveis)"
+    ]
+
+
+def nested_mixed(depth: int) -> dict:
+    """Como ``nested``, mas alternando ``any``, ``all`` e ``not``: cada combinador conta um nível."""
+    condition: dict = {"kind": "turn_at_least", "turn": 1}
+    for level in range(depth - 1):
+        kind = ("any", "all", "not")[level % 3]
+        condition = (
+            {"kind": "not", "condition": condition}
+            if kind == "not"
+            else {"kind": kind, "of": [condition]}
+        )
+    return condition
+
+
+def test_any_and_all_count_toward_the_depth_ceiling(campaign_data):
+    campaign_data["facts"][0]["reveal_when"] = [nested_mixed(MAX_CONDITION_DEPTH)]
+    assert errors_of(campaign_data) == []
+    campaign_data["facts"][0]["reveal_when"] = [nested_mixed(MAX_CONDITION_DEPTH + 1)]
+    assert errors_of(campaign_data) == [
+        f"fato 'ferreiro-segredo', reveal_when: condições aninhadas demais (até {MAX_CONDITION_DEPTH} níveis)"
+    ]
+
+
+def test_a_list_too_deep_is_reported_once(campaign_data):
+    too_deep = nested(MAX_CONDITION_DEPTH + 2)  # duas condições passam do teto
+    campaign_data["facts"][0]["reveal_when"] = [too_deep]
+    assert errors_of(campaign_data) == [
+        f"fato 'ferreiro-segredo', reveal_when: condições aninhadas demais (até {MAX_CONDITION_DEPTH} níveis)"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("condition", "message"),
+    [
+        ({"kind": "any", "of": []}, r"at least 1 item"),
+        (
+            {"kind": "resource_at_least", "who": "npc", "resource": "FE", "value": 1},
+            r"npc_id vai junto com who = npc",
+        ),
+        (
+            {
+                "kind": "resource_at_most",
+                "who": "any_character",
+                "npc_id": "ferreiro",
+                "resource": "FE",
+                "value": 1,
+            },
+            r"npc_id vai junto com who = npc",
+        ),
+        ({"kind": "resource_at_least", "who": "algum", "resource": "FE", "value": 1}, r"who"),
+        (
+            {"kind": "resource_at_least", "who": "any_character", "resource": "fe", "value": 1},
+            r"resource",
+        ),
+    ],
+)
+def test_malformed_new_conditions_are_structural_errors(campaign_data, condition, message):
+    campaign_data["beats"][0]["activate_when"] = [condition]
+    with pytest.raises(ValidationError, match=message):
+        Campaign.model_validate(campaign_data)

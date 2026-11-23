@@ -7,32 +7,77 @@
   }
   @for (condition of conditions(); track $index; let i = $index) {
     <div class="row">
-      <dv-select
-        label="Quando"
-        [announce]="false"
-        [options]="kinds"
-        [value]="condition.kind"
-        (valueChange)="setKind(i, $event)"
-      />
-      @if (condition.kind === 'turn_at_least') {
-        <dv-stepper
-          label="Número do turno"
-          [min]="0"
-          [max]="999"
-          [value]="turnOf(condition)"
-          (valueChange)="setTarget(i, '' + $event)"
-        />
-      } @else if (emptyText(condition.kind)) {
-        <p class="dv-note">{{ emptyText(condition.kind) }}</p>
-      } @else {
+      @if (editable(condition); as line) {
         <dv-select
-          [label]="targetLabel(condition.kind)"
+          label="Quando"
           [announce]="false"
-          [options]="optionsFor(condition.kind)"
-          [value]="target(condition) ?? ''"
-          [error]="store.errorAt(path() + '.' + i)"
-          (valueChange)="setTarget(i, $event)"
+          [options]="kinds"
+          [value]="line.kind"
+          (valueChange)="setKind(i, $event)"
         />
+        @if (line.kind === 'turn_at_least') {
+          <dv-stepper
+            label="Número do turno"
+            [min]="0"
+            [max]="999"
+            [value]="turnOf(line)"
+            (valueChange)="setTarget(i, '' + $event)"
+          />
+        } @else if (emptyText(line.kind)) {
+          <p class="dv-note">{{ emptyText(line.kind) }}</p>
+          @if (store.errorAt(path() + '.' + i); as error) {
+            <p class="dv-note" role="alert">{{ error }}</p>
+          }
+        } @else {
+          @if (resourceOf(line); as bound) {
+            <dv-select
+              label="De quem"
+              [announce]="false"
+              [options]="holders"
+              [value]="bound.who"
+              (valueChange)="setHolder(i, $event)"
+            />
+            @if (bound.who === 'npc') {
+              @if (npcs().length === 0) {
+                <p class="dv-note">Ainda não há NPCs. Crie um em NPCs.</p>
+              } @else {
+                <dv-select
+                  label="NPC"
+                  [announce]="false"
+                  [options]="npcs()"
+                  [value]="bound.npc_id ?? ''"
+                  (valueChange)="setNpc(i, $event)"
+                />
+              }
+            }
+          }
+          <dv-select
+            [label]="targetLabel(line.kind)"
+            [announce]="false"
+            [options]="optionsFor(line.kind)"
+            [value]="target(line) ?? ''"
+            [error]="store.errorAt(path() + '.' + i)"
+            (valueChange)="setTarget(i, $event)"
+          />
+          @if (resourceOf(line); as bound) {
+            <dv-stepper
+              [label]="valueLabel(bound)"
+              [min]="boundsOf(bound).min"
+              [max]="boundsOf(bound).max"
+              [value]="bound.value"
+              (valueChange)="setValue(i, $event)"
+            />
+          }
+        }
+      } @else {
+        <p class="dv-note">{{ combinedText(condition) }}.</p>
+        <p class="dv-note">
+          Esta condição foi montada fora do editor: aqui dá para ver e remover, ainda não para
+          mudar.
+        </p>
+        @if (store.errorAt(path() + '.' + i); as error) {
+          <p class="dv-note" role="alert">{{ error }}</p>
+        }
       }
       <button
         dvButton

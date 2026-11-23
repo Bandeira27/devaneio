@@ -1,6 +1,9 @@
 """Esquema de dados: campanha (estática) e estado de jogo (mutável)."""
 
 from .campaign import (
+    MAX_CONDITION_DEPTH,
+    AllOf,
+    AnyOf,
     AtLocation,
     Beat,
     BeatDone,
@@ -10,18 +13,26 @@ from .campaign import (
     FactDef,
     Faction,
     Location,
+    Not,
     Npc,
     NpcDown,
+    ResourceAtLeast,
+    ResourceAtMost,
+    ResourceHolder,
     TurnAtLeast,
 )
 from .campaign_validation import CampaignIntegrityError, load_campaign, validate_campaign
 from .common import ID_REGEX, AttrId, Id, StrictModel
+from .conditions import ConditionList, Visit, condition_lists, walk_conditions
 from .game_state import BeatStatus, Character, Event, GameState, NpcState
 from .resources import Resource, Visibility, can_see
 from .state_validation import validate_against_campaign
 
 __all__ = [
     "ID_REGEX",
+    "MAX_CONDITION_DEPTH",
+    "AllOf",
+    "AnyOf",
     "AtLocation",
     "AttrId",
     "Beat",
@@ -32,21 +43,29 @@ __all__ = [
     "Character",
     "CheckPassed",
     "Condition",
+    "ConditionList",
     "Event",
     "FactDef",
     "Faction",
     "GameState",
     "Id",
     "Location",
+    "Not",
     "Npc",
     "NpcDown",
     "NpcState",
     "Resource",
+    "ResourceAtLeast",
+    "ResourceAtMost",
+    "ResourceHolder",
     "StrictModel",
     "TurnAtLeast",
     "Visibility",
+    "Visit",
     "can_see",
+    "condition_lists",
     "load_campaign",
     "validate_against_campaign",
     "validate_campaign",
+    "walk_conditions",
 ]

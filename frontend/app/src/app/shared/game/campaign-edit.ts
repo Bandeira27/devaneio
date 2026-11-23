@@ -140,7 +140,8 @@ export function moveAt<T>(list: readonly T[], index: number, delta: -1 | 1): T[]
 
 /**
  * Renomeia o id de um item e atualiza tudo que o citava: ligações dos locais, local de partida, local e facção dos NPCs,
- * `about` dos fatos, requisitos dos marcos e as condições (`at_location`, `npc_down`, `beat_done`).
+ * `about` dos fatos, requisitos dos marcos e as condições em qualquer nível (o local de `at_location` e de
+ * `check_passed`, o NPC de `npc_down` e dos comparadores de recurso, o marco de `beat_done`).
  */
 export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: string): Campaign {
   if (from === to) {
@@ -148,20 +149,29 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
   }
   const swap = (id: string): string => (id === from ? to : id);
   const swapNullable = (id: string | null): string | null => (id === null ? null : swap(id));
-  const conditions = <T extends { kind: string }>(list: T[]): T[] =>
-    list.map((c) => {
-      const cond = c as unknown as Record<string, unknown>;
-      if (kind === 'location' && c.kind === 'at_location' && cond['location_id'] === from) {
-        return { ...c, location_id: to };
-      }
-      if (kind === 'npc' && c.kind === 'npc_down' && cond['npc_id'] === from) {
-        return { ...c, npc_id: to };
-      }
-      if (kind === 'beat' && c.kind === 'beat_done' && cond['beat_id'] === from) {
-        return { ...c, beat_id: to };
-      }
-      return c;
-    });
+  const renamed = (c: Condition): Condition => {
+    switch (c.kind) {
+      case 'at_location':
+        return kind === 'location' ? { ...c, location_id: swap(c.location_id) } : c;
+      case 'check_passed':
+        return kind === 'location' && c.location_id === from ? { ...c, location_id: to } : c;
+      case 'npc_down':
+        return kind === 'npc' ? { ...c, npc_id: swap(c.npc_id) } : c;
+      case 'resource_at_least':
+      case 'resource_at_most':
+        return kind === 'npc' && c.npc_id === from ? { ...c, npc_id: to } : c;
+      case 'beat_done':
+        return kind === 'beat' ? { ...c, beat_id: swap(c.beat_id) } : c;
+      case 'turn_at_least':
+        return c;
+      case 'any':
+      case 'all':
+        return { ...c, of: c.of.map(renamed) as typeof c.of };
+      case 'not':
+        return { ...c, condition: renamed(c.condition) };
+    }
+  };
+  const conditions = (list: Condition[]): Condition[] => list.map(renamed);
   const own = <T extends { id: string }>(list: T[], wanted: ItemKind): T[] =>
     kind === wanted ? list.map((item) => (item.id === from ? { ...item, id: to } : item)) : list;
   return {
@@ -242,8 +252,28 @@ export function fromLines(lines: readonly string[]): string {
 /** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
 export type Condition = Beat['activate_when'][number];
 
-/** O tipo de uma condição. */
-export type ConditionKind = Condition['kind'];
+/** Uma condição que combina outras (`any`, `all`, `not`): a tela a mostra e a preserva, mas não a monta. */
+export type CombinedCondition = Extract<Condition, { kind: 'any' | 'all' | 'not' }>;
+
+/** Uma condição que a tela monta numa linha. */
+export type EditableCondition = Exclude<Condition, CombinedCondition>;
+
+/** Uma condição sobre o valor de um recurso. */
+export type ResourceCondition = Extract<
+  Condition,
+  { kind: 'resource_at_least' | 'resource_at_most' }
+>;
+
+/** O tipo de uma condição que a tela monta. */
+export type ConditionKind = EditableCondition['kind'];
+
+/** De quem é o recurso que a condição olha. */
+export type ResourceHolder = ResourceCondition['who'];
+
+/** Se a tela monta esta condição numa linha (as combinadas só se mostram). */
+export function isEditable(condition: Condition): condition is EditableCondition {
+  return condition.kind !== 'any' && condition.kind !== 'all' && condition.kind !== 'not';
+}
 
 /** Os tipos de condição, na ordem do menu, com a frase que o autor lê. */
 export const CONDITION_KINDS: readonly { kind: ConditionKind; label: string }[] = [
@@ -252,15 +282,51 @@ export const CONDITION_KINDS: readonly { kind: ConditionKind; label: string }[] 
   { kind: 'beat_done', label: 'Um marco foi concluído' },
   { kind: 'turn_at_least', label: 'A partir do turno' },
   { kind: 'check_passed', label: 'Alguém passou num teste de' },
+  { kind: 'resource_at_least', label: 'Um recurso está em pelo menos' },
+  { kind: 'resource_at_most', label: 'Um recurso está em no máximo' },
 ];
 
-/** A condição padrão de um tipo: aponta para o primeiro item que existe (para o marco, o primeiro que não é o dono da lista) ou fica vazia, e o validador avisa. */
+/** De quem pode ser o recurso olhado, com a frase que o autor lê. */
+export const RESOURCE_HOLDERS: readonly { who: ResourceHolder; label: string }[] = [
+  { who: 'any_character', label: 'Algum personagem' },
+  { who: 'every_character', label: 'Todos os personagens' },
+  { who: 'npc', label: 'Um NPC' },
+];
+
+/**
+ * Uma condição combinada em palavras, com o que tem dentro um nível abaixo ("Qualquer uma destas: o grupo está em
+ * Floresta; um marco foi concluído: Chegada"). `named` diz como cada condição de dentro se lê; a frase completa de
+ * qualquer profundidade é trabalho da fatia das frases. Montar e mudar combinações pela tela ainda não dá.
+ */
+export function describeCombined(
+  condition: CombinedCondition,
+  named: (inner: Condition) => string = (inner) => inner.kind,
+): string {
+  switch (condition.kind) {
+    case 'any':
+      return condition.of.length === 1
+        ? `Só esta: ${named(condition.of[0])}`
+        : `Qualquer uma destas: ${condition.of.map(named).join('; ')}`;
+    case 'all':
+      return condition.of.length === 1
+        ? `Só esta: ${named(condition.of[0])}`
+        : `Todas estas ${condition.of.length} condições: ${condition.of.map(named).join('; ')}`;
+    case 'not':
+      return `Quando isto não acontece: ${named(condition.condition)}`;
+  }
+}
+
+/**
+ * A condição padrão de um tipo: aponta para o primeiro item que existe (para o marco, o primeiro que não é o dono da
+ * lista; para o recurso, o primeiro que todos veem) ou fica vazia, e o validador avisa.
+ */
 export function defaultCondition(
   kind: ConditionKind,
   campaign: Campaign,
   skillIds: readonly string[],
   ownBeatId = '',
-): Condition {
+  resourceIds: readonly string[] = [],
+): EditableCondition {
   switch (kind) {
     case 'at_location':
       return { kind, location_id: campaign.locations[0]?.id ?? '' };
@@ -272,11 +338,29 @@ export function defaultCondition(
       return { kind, turn: 1 };
     case 'check_passed':
       return { kind, skill_id: skillIds[0] ?? '', location_id: null };
+    case 'resource_at_least':
+    case 'resource_at_most':
+      return { kind, who: 'any_character', npc_id: null, resource: resourceIds[0] ?? '', value: 1 };
   }
 }
 
-/** A que item uma condição aponta (o id), ou `null` para a de turno. */
-export function conditionTarget(condition: Condition): string | null {
+/** A mesma condição de recurso olhando outra pessoa: um NPC (o primeiro, se nenhum foi escolhido) ou personagens. */
+export function withHolder(
+  condition: ResourceCondition,
+  who: ResourceHolder,
+  campaign: Campaign,
+): ResourceCondition {
+  const npcId = who === 'npc' ? (condition.npc_id ?? campaign.npcs[0]?.id ?? '') : null;
+  return { ...condition, who, npc_id: npcId };
+}
+
+/** A mesma condição de recurso com outro valor de limite. */
+export function withValue(condition: ResourceCondition, value: number): ResourceCondition {
+  return { ...condition, value };
+}
+
+/** A que item uma condição aponta (o id; o recurso, nas de recurso), ou `null` para a de turno. */
+export function conditionTarget(condition: EditableCondition): string | null {
   switch (condition.kind) {
     case 'at_location':
       return condition.location_id;
@@ -286,13 +370,16 @@ export function conditionTarget(condition: Condition): string | null {
       return condition.beat_id;
     case 'check_passed':
       return condition.skill_id;
+    case 'resource_at_least':
+    case 'resource_at_most':
+      return condition.resource;
     case 'turn_at_least':
       return null;
   }
 }
 
 /** A mesma condição apontando para outro item (ou, na de turno, outro turno: `target` é o número escrito). */
-export function withTarget(condition: Condition, target: string): Condition {
+export function withTarget(condition: EditableCondition, target: string): EditableCondition {
   switch (condition.kind) {
     case 'at_location':
       return { ...condition, location_id: target };
@@ -304,5 +391,8 @@ export function withTarget(condition: Condition, target: string): Condition {
       return { ...condition, skill_id: target };
     case 'turn_at_least':
       return { ...condition, turn: Number(target) };
+    case 'resource_at_least':
+    case 'resource_at_most':
+      return { ...condition, resource: target };
   }
 }

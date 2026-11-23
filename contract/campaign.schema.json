@@ -1,6 +1,144 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "AllOf": {
+      "additionalProperties": false,
+      "description": "Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``).",
+      "properties": {
+        "kind": {
+          "const": "all",
+          "type": "string"
+        },
+        "of": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "title": "AllOf",
+      "type": "object"
+    },
+    "AnyOf": {
+      "additionalProperties": false,
+      "description": "Vale quando ao menos uma das condições vale.",
+      "properties": {
+        "kind": {
+          "const": "any",
+          "type": "string"
+        },
+        "of": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "title": "AnyOf",
+      "type": "object"
+    },
     "AtLocation": {
       "additionalProperties": false,
       "description": "Vale quando o grupo está num local.",
@@ -49,10 +187,15 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
                 "at_location": "#/$defs/AtLocation",
                 "beat_done": "#/$defs/BeatDone",
                 "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
                 "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
               },
               "propertyName": "kind"
@@ -72,6 +215,21 @@
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
               }
             ]
           },
@@ -82,10 +240,15 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
                 "at_location": "#/$defs/AtLocation",
                 "beat_done": "#/$defs/BeatDone",
                 "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
                 "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
               },
               "propertyName": "kind"
@@ -105,6 +268,21 @@
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
               }
             ]
           },
@@ -205,10 +383,15 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
                 "at_location": "#/$defs/AtLocation",
                 "beat_done": "#/$defs/BeatDone",
                 "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
                 "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
               },
               "propertyName": "kind"
@@ -228,6 +411,21 @@
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
               }
             ]
           },
@@ -314,6 +512,71 @@
         "name"
       ],
       "title": "Location",
+      "type": "object"
+    },
+    "Not": {
+      "additionalProperties": false,
+      "description": "Vale quando a condição não vale.",
+      "properties": {
+        "kind": {
+          "const": "not",
+          "type": "string"
+        },
+        "condition": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/AllOf",
+              "any": "#/$defs/AnyOf",
+              "at_location": "#/$defs/AtLocation",
+              "beat_done": "#/$defs/BeatDone",
+              "check_passed": "#/$defs/CheckPassed",
+              "not": "#/$defs/Not",
+              "npc_down": "#/$defs/NpcDown",
+              "resource_at_least": "#/$defs/ResourceAtLeast",
+              "resource_at_most": "#/$defs/ResourceAtMost",
+              "turn_at_least": "#/$defs/TurnAtLeast"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AtLocation"
+            },
+            {
+              "$ref": "#/$defs/NpcDown"
+            },
+            {
+              "$ref": "#/$defs/BeatDone"
+            },
+            {
+              "$ref": "#/$defs/TurnAtLeast"
+            },
+            {
+              "$ref": "#/$defs/CheckPassed"
+            },
+            {
+              "$ref": "#/$defs/ResourceAtLeast"
+            },
+            {
+              "$ref": "#/$defs/ResourceAtMost"
+            },
+            {
+              "$ref": "#/$defs/AnyOf"
+            },
+            {
+              "$ref": "#/$defs/AllOf"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "condition"
+      ],
+      "title": "Not",
       "type": "object"
     },
     "Npc": {
@@ -462,6 +725,98 @@
         "max"
       ],
       "title": "Resource",
+      "type": "object"
+    },
+    "ResourceAtLeast": {
+      "additionalProperties": false,
+      "description": "Vale quando o recurso de quem ``who`` aponta está em ``value`` ou acima.",
+      "properties": {
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "só com who = npc: o NPC olhado"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "resource_at_least",
+          "type": "string"
+        }
+      },
+      "required": [
+        "who",
+        "resource",
+        "value",
+        "kind"
+      ],
+      "title": "ResourceAtLeast",
+      "type": "object"
+    },
+    "ResourceAtMost": {
+      "additionalProperties": false,
+      "description": "Vale quando o recurso de quem ``who`` aponta está em ``value`` ou abaixo.",
+      "properties": {
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "só com who = npc: o NPC olhado"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "resource_at_most",
+          "type": "string"
+        }
+      },
+      "required": [
+        "who",
+        "resource",
+        "value",
+        "kind"
+      ],
+      "title": "ResourceAtMost",
       "type": "object"
     },
     "TurnAtLeast": {

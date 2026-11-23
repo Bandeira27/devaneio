@@ -454,8 +454,12 @@ export interface Beat {
   title: string;
   description: string;
   requires: string[];
-  activate_when: (AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed)[];
-  complete_when: (AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed)[];
+  activate_when: (
+    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
+  )[];
+  complete_when: (
+    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
+  )[];
   private_notes: string[];
 }
 /**
@@ -498,6 +502,119 @@ export interface CheckPassed {
   location_id: string | null;
 }
 /**
+ * Vale quando o recurso de quem ``who`` aponta está em ``value`` ou acima.
+ */
+export interface ResourceAtLeast {
+  who: "any_character" | "every_character" | "npc";
+  /**
+   * só com who = npc: o NPC olhado
+   */
+  npc_id: string | null;
+  resource: string;
+  value: number;
+  kind: "resource_at_least";
+}
+/**
+ * Vale quando o recurso de quem ``who`` aponta está em ``value`` ou abaixo.
+ */
+export interface ResourceAtMost {
+  who: "any_character" | "every_character" | "npc";
+  /**
+   * só com who = npc: o NPC olhado
+   */
+  npc_id: string | null;
+  resource: string;
+  value: number;
+  kind: "resource_at_most";
+}
+/**
+ * Vale quando ao menos uma das condições vale.
+ */
+export interface AnyOf {
+  kind: "any";
+  /**
+   * @minItems 1
+   */
+  of: [
+    (
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | ResourceAtLeast
+      | ResourceAtMost
+      | AnyOf
+      | AllOf
+      | Not
+    ),
+    ...(
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | ResourceAtLeast
+      | ResourceAtMost
+      | AnyOf
+      | AllOf
+      | Not
+    )[]
+  ];
+}
+/**
+ * Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``).
+ */
+export interface AllOf {
+  kind: "all";
+  /**
+   * @minItems 1
+   */
+  of: [
+    (
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | ResourceAtLeast
+      | ResourceAtMost
+      | AnyOf
+      | AllOf
+      | Not
+    ),
+    ...(
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | ResourceAtLeast
+      | ResourceAtMost
+      | AnyOf
+      | AllOf
+      | Not
+    )[]
+  ];
+}
+/**
+ * Vale quando a condição não vale.
+ */
+export interface Not {
+  kind: "not";
+  condition:
+    | AtLocation
+    | NpcDown
+    | BeatDone
+    | TurnAtLeast
+    | CheckPassed
+    | ResourceAtLeast
+    | ResourceAtMost
+    | AnyOf
+    | AllOf
+    | Not;
+}
+/**
  * Informação da campanha que começa privada (só o anfitrião sabe) e pode virar pública.
  *
  * ``about`` aponta um NPC, local, facção ou marco e serve só de rótulo de exibição.
@@ -508,7 +625,9 @@ export interface FactDef {
   id: string;
   text: string;
   about: string | null;
-  reveal_when: (AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed)[];
+  reveal_when: (
+    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
+  )[];
 }
 /**
  * A campanha como um jogador comum a vê.
