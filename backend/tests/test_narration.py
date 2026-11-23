@@ -8,10 +8,12 @@ from devaneio.engine import (
     add_character,
     advance_beats,
     apply_damage,
+    change_disposition,
     change_resource,
     complete_beat,
     deal_damage,
     fail_beat,
+    give_item,
     heal,
     initial_state,
     move,
@@ -19,6 +21,7 @@ from devaneio.engine import (
     resolve_check,
     rest,
     reveal_fact,
+    take_item,
 )
 from devaneio.narration import (
     EVENT_VARIABLES,
@@ -384,3 +387,20 @@ def test_a_resource_gone_from_the_content_is_narrated_by_its_id(campaign_data, r
     without = campaign.model_copy(update={"resources": []})
     text = Narrator(without, rules, pack).narrate(s.events[-1], len(s.events) - 1, s)
     assert text.startswith("FE de Aria ")
+
+
+def test_items_and_disposition_are_narrated(campaign, rules, pack):
+    s = initial_state(campaign, rules, 5)
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    s = give_item(s, character_id="aria", item="punhos").state
+    s = take_item(s, character_id="aria", item="punhos").state
+    s = change_disposition(s, campaign, npc_id="ferreiro", by=2).state
+    s = change_disposition(s, campaign, npc_id="ferreiro", by=-5).state
+    narrator = Narrator(campaign, rules, pack)
+    gained, lost, better, worse = s.events[-4:]
+    assert narrator.rule_key(gained, s) == "item_gained"
+    assert narrator.rule_key(lost, s) == "item_lost"
+    assert narrator.rule_key(better, s) == "disposition_changed.melhora"
+    assert narrator.rule_key(worse, s) == "disposition_changed.piora"
+    assert "Punhos" in narrator.narrate(gained, len(s.events) - 4, s)  # arma pelo nome
+    assert narrator.narrate(worse, len(s.events) - 1, s) == "O humor de Bram com o grupo piora."

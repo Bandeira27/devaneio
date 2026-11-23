@@ -13,8 +13,10 @@ from .director import (
     pass_turn,
     tension,
 )
+from .disposition import DispositionResult, change_disposition
 from .errors import EngineError
 from .heal import HealResult, RestResult, heal, rest
+from .inventory import InventoryResult, give_item, take_item
 from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .resources import ResourceResult, change_resource, set_resource
@@ -32,9 +34,11 @@ __all__ = [
     "CheckResult",
     "DamageResult",
     "DirectorResult",
+    "DispositionResult",
     "EngineError",
     "GameStatus",
     "HealResult",
+    "InventoryResult",
     "MoveResult",
     "ResourceResult",
     "RestResult",
@@ -44,6 +48,7 @@ __all__ = [
     "add_character",
     "advance_beats",
     "apply_damage",
+    "change_disposition",
     "change_resource",
     "classify_outcome",
     "complete_beat",
@@ -52,6 +57,7 @@ __all__ = [
     "end_turn",
     "fail_beat",
     "game_status",
+    "give_item",
     "heal",
     "holds",
     "hostile_reactions",
@@ -67,5 +73,6 @@ __all__ = [
     "reveal_facts",
     "set_resource",
     "sync_resources",
+    "take_item",
     "tension",
 ]

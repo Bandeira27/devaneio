@@ -64,6 +64,10 @@ PARTICIPANT_KEYS = (
 )
 
 
+# Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil).
+HOST_ONLY_KINDS = frozenset({"disposition_changed"})
+
+
 def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:
     """Índices dos eventos sobre NPC que o grupo não via quando eles aconteceram.
 
@@ -95,12 +99,19 @@ def hidden_for(role: Role, session: Session, *, own: frozenset[str]) -> frozense
     """Quais eventos o papel não pode ver; ``own`` são os personagens de quem olha.
 
     Nada para o anfitrião (o mestre). Para o jogador comum, os eventos sobre NPC escondido (o
-    texto deles cita nome e hp) e as mudanças de recurso que ele não vê. O que vai a todos (a
+    texto deles cita nome e hp), as mudanças de recurso que ele não vê e os de ``HOST_ONLY_KINDS``. O que vai a todos (a
     narração e o contexto do LLM) usa ``own`` vazio: só o que qualquer jogador veria.
     """
     if role == "host":
         return frozenset()
-    return hidden_events(session.state, session.campaign) | _private_resource_events(session, own)
+    host_only = frozenset(
+        i for i, e in enumerate(session.state.events) if e.kind in HOST_ONLY_KINDS
+    )
+    return (
+        hidden_events(session.state, session.campaign)
+        | _private_resource_events(session, own)
+        | host_only
+    )
 
 
 def _private_resource_events(session: Session, own: frozenset[str]) -> frozenset[int]:

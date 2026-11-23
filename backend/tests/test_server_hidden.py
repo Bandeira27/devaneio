@@ -2,11 +2,13 @@
 
 import threading
 import time
+from dataclasses import replace
 from itertools import count
 
 import pytest
 
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
+from devaneio.engine import change_disposition
 from devaneio.game import CommandError, execute, new_game
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import (
@@ -16,7 +18,13 @@ from devaneio.server.models import (
     JoinRequest,
     PlayerStateView,
 )
-from devaneio.server.turns import PARTICIPANT_KEYS, events_view, hidden_events, hidden_for
+from devaneio.server.turns import (
+    PARTICIPANT_KEYS,
+    events_view,
+    hidden_events,
+    hidden_for,
+    hidden_from_everyone,
+)
 
 TOKENS = count(1)
 
@@ -294,3 +302,12 @@ def test_an_old_event_without_the_recorded_location_uses_the_current_one(tmp_pat
     old = state.state.model_copy(update={"events": events})
     damage = next(i for i, e in enumerate(old.events) if e.kind == "damage")
     assert hidden_events(old, state.campaign) == {damage}
+
+
+def test_a_disposition_change_is_only_for_the_host(session):
+    changed = change_disposition(session.state, session.campaign, npc_id="ferreiro", by=-2).state
+    moved = replace(session, state=changed)
+    index = len(changed.events) - 1
+    assert index not in hidden_for("host", moved, own=frozenset())
+    assert index in hidden_for("player", moved, own=frozenset({"bia"}))
+    assert index in hidden_from_everyone(moved)
