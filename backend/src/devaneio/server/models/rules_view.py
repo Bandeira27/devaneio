@@ -1,11 +1,15 @@
-"""O sistema de regras como a API o entrega: atributos, habilidades, armas e combate."""
+"""O sistema de regras como a API o entrega: atributos, recursos, habilidades, armas e combate."""
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 from devaneio.rules import RuleSystem
 from devaneio.schema import (
     Id,
+    Resource,
     StrictModel,
+    Visibility,
 )
 
 
@@ -18,6 +22,17 @@ class AttributeInfo(StrictModel):
     min: int
     max: int
     default: int
+
+
+class ResourceInfo(StrictModel):
+    """Um recurso: nome, limites e quem vê o valor (para a ficha saber o que mostrar)."""
+
+    id: str
+    name: str
+    description: str
+    min: int
+    max: int
+    visible_to: Visibility
 
 
 class SkillInfo(StrictModel):
@@ -67,13 +82,15 @@ class RulesView(StrictModel):
 
     O catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é
     dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
-    ``outcomes``, ``dispositions``).
+    ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
+    quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
     """
 
     id: Id
     name: str
     description: str
     attributes: list[AttributeInfo]
+    resources: list[ResourceInfo]
     skills: list[SkillInfo]
     difficulties: list[DifficultyInfo]
     weapons: list[WeaponInfo]
@@ -81,8 +98,8 @@ class RulesView(StrictModel):
     combat: CombatInfo
 
     @classmethod
-    def of(cls, rules: RuleSystem) -> RulesView:
-        """A visão do sistema de regras, derivada do sistema da mesa."""
+    def of(cls, rules: RuleSystem, resources: Sequence[Resource]) -> RulesView:
+        """A visão do sistema de regras, com os recursos que quem pede pode ver."""
         return cls(
             id=rules.id,
             name=rules.name,
@@ -97,6 +114,17 @@ class RulesView(StrictModel):
                     default=a.default,
                 )
                 for a in rules.attributes
+            ],
+            resources=[
+                ResourceInfo(
+                    id=r.id,
+                    name=r.name,
+                    description=r.description,
+                    min=r.min,
+                    max=r.max,
+                    visible_to=r.visible_to,
+                )
+                for r in resources
             ],
             skills=[
                 SkillInfo(id=k.id, name=k.name, description=k.description, formula=k.formula)

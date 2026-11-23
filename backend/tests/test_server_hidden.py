@@ -234,10 +234,10 @@ def test_an_event_that_names_a_hidden_npc_is_hidden(tmp_path):
 def test_the_host_hides_nothing_and_events_view_needs_a_role(session):
     state, _ = execute(session, 'ferir sacerdote 2 "a"')  # escondido do grupo, que está na vila
     assert hidden_events(state.state, state.campaign) == {2}
-    assert hidden_for("host", state) == frozenset()
-    assert hidden_for("player", state) == {2}
-    host_indexes = [e.index for e in events_view(state, 0, role="host")]
-    player_indexes = [e.index for e in events_view(state, 0, role="player")]
+    assert hidden_for("host", state, own=frozenset()) == frozenset()
+    assert hidden_for("player", state, own=frozenset()) == {2}
+    host_indexes = [e.index for e in events_view(state, 0, role="host", own=frozenset())]
+    player_indexes = [e.index for e in events_view(state, 0, role="player", own=frozenset())]
     assert 2 in host_indexes
     assert 2 not in player_indexes
     with pytest.raises(TypeError, match="role"):
@@ -252,18 +252,22 @@ def test_npc_heal_rest_and_director_events_with_a_visible_npc_reach_the_player(s
     state, _ = execute(state, "ir floresta")
     state, _ = execute(state, "ir ruinas")
     state, _ = execute(state, "fim")  # o sacerdote hostil age: eventos de diretor
-    seen = {e.kind for e in events_view(state, 0, role="player")}
+    seen = {e.kind for e in events_view(state, 0, role="player", own=frozenset())}
     assert {"heal", "rest", "director"} <= seen
     assert hidden_events(state.state, state.campaign) == frozenset()
 
 
 def test_player_views_list_the_npcs_of_the_current_location(session):
     state = session.state
-    assert list(PlayerStateView.of(state, session.rules).npcs) == ["ferreiro"]
+    assert list(PlayerStateView.of(state, session.campaign, session.rules, frozenset()).npcs) == [
+        "ferreiro"
+    ]
     assert [n.id for n in CampaignView.of(session.campaign, state).npcs] == ["ferreiro"]
     moved, _ = execute(session, "ir floresta")
     moved, _ = execute(moved, "ir ruinas")
-    assert list(PlayerStateView.of(moved.state, moved.rules).npcs) == ["sacerdote"]
+    assert list(PlayerStateView.of(moved.state, moved.campaign, moved.rules, frozenset()).npcs) == [
+        "sacerdote"
+    ]
     assert [n.id for n in CampaignView.of(moved.campaign, moved.state).npcs] == ["sacerdote"]
 
 

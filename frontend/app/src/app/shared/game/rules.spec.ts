@@ -44,6 +44,7 @@ function rules(
     name: 'Padrão',
     description: '',
     attributes: [FOR, MEN],
+    resources: [],
     skills: [],
     difficulties: [],
     modifiers: [],
@@ -186,9 +187,9 @@ describe('alvos de ataque', () => {
     { id: 'rato', name: 'Rato' },
   ];
   const state: Record<string, NpcView> = {
-    bram: { alive: true, hp: 10, max_hp: 10, hostile: false },
-    vael: { alive: true, hp: 4, max_hp: 12, hostile: true },
-    rato: { alive: false, hp: 0, max_hp: 3, hostile: true },
+    bram: { alive: true, hp: 10, max_hp: 10, hostile: false, resources: {} },
+    vael: { alive: true, hp: 4, max_hp: 12, hostile: true, resources: {} },
+    rato: { alive: false, hp: 0, max_hp: 3, hostile: true, resources: {} },
   };
 
   it('lista só os NPCs presentes e de pé, com hp e hostilidade', () => {
@@ -206,7 +207,7 @@ describe('alvos de ataque', () => {
     expect(
       attackTargets(present, {
         ...state,
-        bram: { alive: true, hp: 0, max_hp: 10, hostile: false },
+        bram: { alive: true, hp: 0, max_hp: 10, hostile: false, resources: {} },
       }).map((t) => t.id),
     ).toEqual(['vael']);
   });

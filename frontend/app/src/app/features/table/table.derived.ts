@@ -63,6 +63,7 @@ export function targetsOf(table: TableView | null, scene: Scene | null): AttackT
       hp: npc.hp,
       max_hp: npc.max_hp,
       hostile: 'hostile' in npc && npc.hostile,
+      resources: npc.resources,
     };
   }
   return attackTargets(scene.npcs, views);

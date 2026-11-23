@@ -17,7 +17,7 @@ from .campaign import (
 from .campaign_validation import CampaignIntegrityError, load_campaign, validate_campaign
 from .common import ID_REGEX, AttrId, Id, StrictModel
 from .game_state import BeatStatus, Character, Event, GameState, NpcState
-from .resources import Resource, Visibility
+from .resources import Resource, Visibility, can_see
 from .state_validation import validate_against_campaign
 
 __all__ = [
@@ -45,6 +45,7 @@ __all__ = [
     "StrictModel",
     "TurnAtLeast",
     "Visibility",
+    "can_see",
     "load_campaign",
     "validate_against_campaign",
     "validate_campaign",

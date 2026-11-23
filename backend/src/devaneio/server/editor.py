@@ -167,7 +167,8 @@ class EditorService:
         if not CAMPAIGN_ID.fullmatch(rules_id) or len(rules_id) > MAX_ID:
             raise ApiFailure(404, "not_found", "sistema desconhecido")
         try:
-            return RulesView.of(load_rules_by_id(rules_id, self.root))
+            rules = load_rules_by_id(rules_id, self.root)
+            return RulesView.of(rules, rules.resources)
         except GameError:
             raise ApiFailure(404, "not_found", "sistema desconhecido") from None
 

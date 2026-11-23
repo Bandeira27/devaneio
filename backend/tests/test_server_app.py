@@ -281,7 +281,13 @@ def test_player_state_shows_hostile_but_never_the_numbers_behind_it(service, cre
     view = service.get_table(created.table_id, joined.token)
     npc = view.state.npcs["ferreiro"]
     assert npc.hostile is True
-    assert npc.model_dump() == {"alive": True, "hp": 10, "max_hp": 10, "hostile": True}
+    assert npc.model_dump() == {
+        "alive": True,
+        "hp": 10,
+        "max_hp": 10,
+        "hostile": True,
+        "resources": {},
+    }
 
 
 def test_join_gives_a_token_and_stores_only_its_hash(service, created):

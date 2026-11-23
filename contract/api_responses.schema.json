@@ -1724,7 +1724,7 @@
     },
     "NpcView": {
       "additionalProperties": false,
-      "description": "Um NPC como o `olhar` o mostra.\n\nVivo, hp e se está hostil. Atributos e disposição numéricos (que revelam defesas e o limiar\nde hostilidade) ficam com o anfitrião.",
+      "description": "Um NPC como o `olhar` o mostra.\n\nVivo, hp, se está hostil e os recursos que todos veem. Atributos e disposição numéricos (que\nrevelam defesas e o limiar de hostilidade) ficam com o anfitrião.",
       "properties": {
         "alive": {
           "type": "boolean"
@@ -1737,20 +1737,27 @@
         },
         "hostile": {
           "type": "boolean"
+        },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
         }
       },
       "required": [
         "alive",
         "hp",
         "max_hp",
-        "hostile"
+        "hostile",
+        "resources"
       ],
       "title": "NpcView",
       "type": "object"
     },
     "PlayerStateView": {
       "additionalProperties": false,
-      "description": "O estado do jogo como um jogador comum o vê.\n\nFica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e\n``events`` (vêm por ``EventView``, sem ``data``). ``revealed_facts`` vai inteiro: só tem fatos\njá públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.\nO anfitrião recebe o ``GameState`` inteiro.",
+      "description": "O estado do jogo como um jogador comum o vê.\n\nFica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e\n``events`` (vêm por ``EventView``, sem ``data``). ``revealed_facts`` vai inteiro: só tem fatos\njá públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.\nRecursos só os que o jogador pode ver (``can_see``): os de ``owner`` só nos personagens dele.\nO anfitrião recebe o ``GameState`` inteiro.",
       "properties": {
         "state_version": {
           "const": 1,
@@ -1926,9 +1933,48 @@
       "title": "Resource",
       "type": "object"
     },
+    "ResourceInfo": {
+      "additionalProperties": false,
+      "description": "Um recurso: nome, limites e quem vê o valor (para a ficha saber o que mostrar).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "visible_to": {
+          "enum": [
+            "all",
+            "owner",
+            "host"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "min",
+        "max",
+        "visible_to"
+      ],
+      "title": "ResourceInfo",
+      "type": "object"
+    },
     "RulesView": {
       "additionalProperties": false,
-      "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``).",
+      "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -1943,6 +1989,12 @@
         "attributes": {
           "items": {
             "$ref": "#/$defs/AttributeInfo"
+          },
+          "type": "array"
+        },
+        "resources": {
+          "items": {
+            "$ref": "#/$defs/ResourceInfo"
           },
           "type": "array"
         },
@@ -1979,6 +2031,7 @@
         "name",
         "description",
         "attributes",
+        "resources",
         "skills",
         "difficulties",
         "weapons",

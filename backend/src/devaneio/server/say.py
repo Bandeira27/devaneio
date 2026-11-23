@@ -41,7 +41,7 @@ from .turns import (
     check_say,
     close_turn_if_all_acted,
     events_view,
-    hidden_events,
+    hidden_from_everyone,
     speaker,
 )
 
@@ -95,7 +95,7 @@ class SayDesk:
                 text,
                 actor=who,
                 allow=lambda working, line: authorize_proposal(player, working, line),
-                hide_events=hidden_events(session.state, session.campaign),
+                hide_events=hidden_from_everyone(session),
                 include_private=self._secrets,
             )
         except GameOverError as exc:
@@ -137,6 +137,7 @@ class SayDesk:
             revision,
             self._storage.presentation(table_id).narrations(),
             role=player.role,
+            own=frozenset(player.character_ids),
         )
         return SayResult(
             revision=len(new_session.state.events),
@@ -156,7 +157,7 @@ class SayDesk:
         o LLM falhar, nada: ``narration`` fica ``None`` e vale a prosa da gramática.
         """
         state = session.state
-        hidden = hidden_events(state, session.campaign)
+        hidden = hidden_from_everyone(session)
         visible = [i for i in range(start, len(state.events)) if i not in hidden]
         if not visible:
             return {}

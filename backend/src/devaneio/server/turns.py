@@ -27,8 +27,8 @@ from devaneio.game import (
     parse_line,
     split_actor,
 )
-from devaneio.rules import CheckOutcome
-from devaneio.schema import Campaign, Event, GameState
+from devaneio.rules import CheckOutcome, declared_resources
+from devaneio.schema import Campaign, Event, GameState, can_see
 
 from . import policy
 from .auth import find_player
@@ -91,15 +91,38 @@ def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:
     return frozenset(hidden)
 
 
-def hidden_for(role: Role, session: Session) -> frozenset[int]:
-    """Quais eventos o papel não pode ver.
+def hidden_for(role: Role, session: Session, *, own: frozenset[str]) -> frozenset[int]:
+    """Quais eventos o papel não pode ver; ``own`` são os personagens de quem olha.
 
-    Nada para o anfitrião (o mestre), os eventos sobre NPC escondido para o jogador comum (o
-    texto deles cita nome e hp).
+    Nada para o anfitrião (o mestre). Para o jogador comum, os eventos sobre NPC escondido (o
+    texto deles cita nome e hp) e as mudanças de recurso que ele não vê. O que vai a todos (a
+    narração e o contexto do LLM) usa ``own`` vazio: só o que qualquer jogador veria.
     """
     if role == "host":
         return frozenset()
-    return hidden_events(session.state, session.campaign)
+    return hidden_events(session.state, session.campaign) | _private_resource_events(session, own)
+
+
+def _private_resource_events(session: Session, own: frozenset[str]) -> frozenset[int]:
+    """Índices dos ``resource_changed`` de recurso que quem tem só ``own`` não pode ver.
+
+    Recurso que saiu do conteúdo depois do evento fica escondido: na dúvida, não se mostra.
+    """
+    declared = {r.id: r for r in declared_resources(session.rules, session.campaign)}
+    hidden: set[int] = set()
+    for index, event in enumerate(session.state.events):
+        if event.kind != "resource_changed":
+            continue
+        resource = declared.get(str(event.data.get("resource_id")))
+        owner = event.data.get("target_kind") == "character" and event.data.get("target_id") in own
+        if resource is None or not can_see(resource, host=False, owner=owner):
+            hidden.add(index)
+    return frozenset(hidden)
+
+
+def hidden_from_everyone(session: Session) -> frozenset[int]:
+    """Os eventos que não podem ir a todos os jogadores de uma vez (narração e LLM)."""
+    return hidden_for("player", session, own=frozenset())
 
 
 _CHECK_OUTCOMES: dict[str, Outcome] = {
@@ -157,6 +180,7 @@ def events_view(
     narrations: Mapping[int, str] | None = None,
     *,
     role: Role,
+    own: frozenset[str],
 ) -> list[EventView]:
     """Os eventos de uma posição em diante que o papel pode ver.
 
@@ -166,7 +190,7 @@ def events_view(
     """
     state = session.state
     cached = narrations or {}
-    hidden = hidden_for(role, session)
+    hidden = hidden_for(role, session, own=own)
     return [
         EventView(
             index=index,
@@ -207,7 +231,12 @@ def apply(
         new_table = adopt(table, player_id, player, set(new_session.state.characters) - before)
     result = CommandResult(
         revision=len(new_session.state.events),
-        events=events_view(new_session, len(state.events), role=player.role),
+        events=events_view(
+            new_session,
+            len(state.events),
+            role=player.role,
+            own=frozenset(player.character_ids),
+        ),
         text=text,
         status=game_status(new_session.state),
         turn_ended=turn_ended,

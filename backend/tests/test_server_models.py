@@ -125,7 +125,7 @@ def test_the_rules_view_of_a_system_without_weapons_and_without_a_default_weapon
             "combat": rules.combat.model_copy(update={"default_weapon": None}),
         }
     )
-    view = RulesView.of(bare)
+    view = RulesView.of(bare, bare.resources)
     assert view.weapons == []
     assert view.combat.default_weapon is None
     assert view.combat.fallen_can_act == rules.combat.fallen_can_act

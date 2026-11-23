@@ -8,13 +8,16 @@ from pydantic import Field
 
 from devaneio.engine import GameStatus, npc_ids_at
 from devaneio.game import Phase, Role
-from devaneio.rules import RuleSystem
+from devaneio.rules import RuleSystem, declared_resources
 from devaneio.schema import (
     BeatStatus,
+    Campaign,
     Character,
     GameState,
     Id,
+    Resource,
     StrictModel,
+    can_see,
 )
 
 from .campaign import CampaignSummary
@@ -50,14 +53,15 @@ class LlmView(StrictModel):
 class NpcView(StrictModel):
     """Um NPC como o `olhar` o mostra.
 
-    Vivo, hp e se está hostil. Atributos e disposição numéricos (que revelam defesas e o limiar
-    de hostilidade) ficam com o anfitrião.
+    Vivo, hp, se está hostil e os recursos que todos veem. Atributos e disposição numéricos (que
+    revelam defesas e o limiar de hostilidade) ficam com o anfitrião.
     """
 
     alive: bool
     hp: int
     max_hp: int
     hostile: bool
+    resources: dict[str, int]
 
 
 class PlayerStateView(StrictModel):
@@ -66,6 +70,7 @@ class PlayerStateView(StrictModel):
     Fica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e
     ``events`` (vêm por ``EventView``, sem ``data``). ``revealed_facts`` vai inteiro: só tem fatos
     já públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.
+    Recursos só os que o jogador pode ver (``can_see``): os de ``owner`` só nos personagens dele.
     O anfitrião recebe o ``GameState`` inteiro.
     """
 
@@ -81,22 +86,35 @@ class PlayerStateView(StrictModel):
     revealed_facts: dict[Id, int]
 
     @classmethod
-    def of(cls, state: GameState, rules: RuleSystem) -> PlayerStateView:
-        """O estado visto por um jogador comum, derivado do estado inteiro."""
+    def of(
+        cls,
+        state: GameState,
+        campaign: Campaign,
+        rules: RuleSystem,
+        own: frozenset[str],
+    ) -> PlayerStateView:
+        """O estado visto por um jogador comum; ``own`` são os ids dos personagens dele."""
         here = state.current_location_id
         hostile_below = rules.dispositions.hostile_below
+        declared = declared_resources(rules, campaign)
         return cls(
             state_version=state.state_version,
             campaign_id=state.campaign_id,
             turn=state.turn,
             current_location_id=here,
-            characters=state.characters,
+            characters={
+                k: c.model_copy(
+                    update={"resources": _visible(declared, c.resources, owner=k in own)}
+                )
+                for k, c in state.characters.items()
+            },
             npcs={
                 k: NpcView(
                     alive=v.alive,
                     hp=v.hp,
                     max_hp=v.max_hp,
                     hostile=v.disposition < hostile_below,
+                    resources=_visible(declared, v.resources, owner=False),
                 )
                 for k, v in state.npcs.items()
                 if k in npc_ids_at(state, here)
@@ -104,6 +122,14 @@ class PlayerStateView(StrictModel):
             beats={k: v for k, v in state.beats.items() if v is not BeatStatus.PENDING},
             revealed_facts=state.revealed_facts,
         )
+
+
+def _visible(declared: list[Resource], values: dict[str, int], *, owner: bool) -> dict[str, int]:
+    return {
+        r.id: values[r.id]
+        for r in declared
+        if r.id in values and can_see(r, host=False, owner=owner)
+    }
 
 
 class TableView(StrictModel):

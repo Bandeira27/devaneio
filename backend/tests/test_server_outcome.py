@@ -73,7 +73,7 @@ def session(tmp_path):
 def test_a_real_game_log_gets_the_badges_the_engine_logged(session):
     for line in ("bia: testar lutar normal", "bia: atacar punhos ferreiro", "ir floresta"):
         session, _ = execute(session, line)
-    views = events_view(session, 0, role="host")
+    views = events_view(session, 0, role="host", own=frozenset())
     by_kind = {}
     for view in views:
         by_kind.setdefault(view.kind, []).append(view.outcome)
@@ -87,7 +87,7 @@ def test_a_real_game_log_gets_the_badges_the_engine_logged(session):
 
 def test_the_event_view_never_carries_the_dice_the_total_or_the_margin(session):
     session, _ = execute(session, "bia: testar lutar normal")
-    check = events_view(session, 0, role="player")[-1]
+    check = events_view(session, 0, role="player", own=frozenset())[-1]
     payload = check.model_dump()
     assert set(payload) == {"index", "turn", "kind", "text", "prose", "narration", "outcome"}
     state_data = session.state.events[-1].data
@@ -119,8 +119,8 @@ def test_every_engine_degree_has_a_test_and_an_attack_badge():
 
 def test_a_hidden_npc_event_reaches_the_player_neither_with_text_nor_with_outcome(session):
     state, _ = execute(session, 'ferir sacerdote 2 "a"')  # o grupo está na vila: escondido
-    host = {e.index: e.outcome for e in events_view(state, 0, role="host")}
-    player = {e.index: e.outcome for e in events_view(state, 0, role="player")}
+    host = {e.index: e.outcome for e in events_view(state, 0, role="host", own=frozenset())}
+    player = {e.index: e.outcome for e in events_view(state, 0, role="player", own=frozenset())}
     assert host[2] == "damage"
     assert 2 not in player
 
@@ -130,13 +130,13 @@ def test_the_text_comes_without_the_outcome_the_badge_already_says(session):
     check = session.state.events[-1]
     label = OUTCOME_LABELS[CheckOutcome(check.data["outcome"])]
     assert check.text.endswith(f", {label}")  # o motor continua escrevendo a linha inteira
-    sent = events_view(session, 0, role="host")[-1]
+    sent = events_view(session, 0, role="host", own=frozenset())[-1]
     assert sent.outcome is not None
     assert sent.text == check.text.removesuffix(f", {label}")
     session, _ = execute(session, 'ferir ferreiro 99 "x"')
     down = session.state.events[-1]
     assert down.text.endswith(", fora de combate")
-    assert events_view(session, 0, role="host")[-1].text == down.text.removesuffix(
+    assert events_view(session, 0, role="host", own=frozenset())[-1].text == down.text.removesuffix(
         ", fora de combate"
     )
 

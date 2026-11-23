@@ -26,6 +26,7 @@ from devaneio.game import (
     TableMeta,
     start_game,
 )
+from devaneio.rules import declared_resources
 from devaneio.schema import Campaign
 
 from .auth import hash_secret, new_invite, new_token
@@ -285,7 +286,13 @@ class TableService:
         chat = self._chat.since(table_id, cursor.chat, player_id, table)
         return EventsView(
             revision=len(session.state.events),
-            events=events_view(session, cursor.events, presentation.narrations(), role=player.role),
+            events=events_view(
+                session,
+                cursor.events,
+                presentation.narrations(),
+                role=player.role,
+                own=frozenset(player.character_ids),
+            ),
             talk=talk,
             talk_seq=talk_seq,
             chat=chat.messages,
@@ -399,10 +406,15 @@ class TableService:
     def get_rules(self, table_id: str, token: str | None) -> RulesView:
         """O sistema de regras da mesa, para qualquer jogador.
 
-        Alimenta os botões de ação e o formulário de personagem. Regra do sistema é dado público.
+        Alimenta os botões de ação, o formulário de personagem e a ficha. Regra do sistema é dado
+        público; dos recursos (do sistema e da campanha), o jogador não recebe os que só o
+        anfitrião vê.
         """
-        session, _, _, _ = self._open(table_id, token)
-        return RulesView.of(session.rules)
+        session, _, _, player = self._open(table_id, token)
+        declared = declared_resources(session.rules, session.campaign)
+        if player.role != "host":
+            declared = [r for r in declared if r.visible_to != "host"]
+        return RulesView.of(session.rules, declared)
 
     # --- apoio -------------------------------------------------------------------
 
@@ -471,5 +483,9 @@ class TableService:
             elapsed_seconds=table.elapsed(self._clock()),
             llm=self._llm_view(),
             you=you,
-            state=state if role == "host" else PlayerStateView.of(state, session.rules),
+            state=state
+            if role == "host"
+            else PlayerStateView.of(
+                state, session.campaign, session.rules, frozenset(table.players[you].character_ids)
+            ),
         )

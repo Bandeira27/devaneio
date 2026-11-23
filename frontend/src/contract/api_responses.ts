@@ -196,6 +196,7 @@ export interface Event {
  * Fica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e
  * ``events`` (vêm por ``EventView``, sem ``data``). ``revealed_facts`` vai inteiro: só tem fatos
  * já públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.
+ * Recursos só os que o jogador pode ver (``can_see``): os de ``owner`` só nos personagens dele.
  * O anfitrião recebe o ``GameState`` inteiro.
  */
 export interface PlayerStateView {
@@ -223,8 +224,8 @@ export interface PlayerStateView {
 /**
  * Um NPC como o `olhar` o mostra.
  *
- * Vivo, hp e se está hostil. Atributos e disposição numéricos (que revelam defesas e o limiar
- * de hostilidade) ficam com o anfitrião.
+ * Vivo, hp, se está hostil e os recursos que todos veem. Atributos e disposição numéricos (que
+ * revelam defesas e o limiar de hostilidade) ficam com o anfitrião.
  *
  * This interface was referenced by `undefined`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
@@ -234,6 +235,9 @@ export interface NpcView {
   hp: number;
   max_hp: number;
   hostile: boolean;
+  resources: {
+    [k: string]: number;
+  };
 }
 /**
  * A mesa recém-criada: o id, o token do anfitrião (que só aparece aqui) e o convite.
@@ -566,13 +570,15 @@ export interface FactInfo {
  *
  * O catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é
  * dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
- * ``outcomes``, ``dispositions``).
+ * ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
+ * quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
  */
 export interface RulesView {
   id: string;
   name: string;
   description: string;
   attributes: AttributeInfo[];
+  resources: ResourceInfo[];
   skills: SkillInfo[];
   difficulties: DifficultyInfo[];
   weapons: WeaponInfo[];
@@ -589,6 +595,17 @@ export interface AttributeInfo {
   min: number;
   max: number;
   default: number;
+}
+/**
+ * Um recurso: nome, limites e quem vê o valor (para a ficha saber o que mostrar).
+ */
+export interface ResourceInfo {
+  id: string;
+  name: string;
+  description: string;
+  min: number;
+  max: number;
+  visible_to: "all" | "owner" | "host";
 }
 /**
  * Uma habilidade, com a fórmula.

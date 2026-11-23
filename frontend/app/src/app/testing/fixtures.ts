@@ -56,6 +56,7 @@ export function rulesView(): RulesView {
     name: 'Devaneio Básico',
     description: '',
     attributes: [attribute('FOR', 'Força'), attribute('AGI', 'Agilidade')],
+    resources: [],
     skills: [{ id: 'lutar', name: 'Lutar', description: '', formula: '2d6 + FOR' }],
     difficulties: [{ id: 'normal', name: 'Normal', value: 9 }],
     weapons: [{ id: 'punhos', name: 'Punhos', description: '', skill: 'lutar', damage: '1d3' }],

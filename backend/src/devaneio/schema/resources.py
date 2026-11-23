@@ -31,3 +31,16 @@ class Resource(StrictModel):
         if not self.min <= self.default <= self.max:
             raise ValueError(f"default ({self.default}) fora do intervalo [{self.min}, {self.max}]")
         return self
+
+
+def can_see(resource: Resource, *, host: bool, owner: bool) -> bool:
+    """Se quem olha vê o valor deste recurso.
+
+    ``host`` é o anfitrião; ``owner``, o jogador do personagem que carrega o recurso (de NPC,
+    ninguém é dono). O LLM e o que vai a todos olham como quem não é nem um nem outro.
+    """
+    if resource.visible_to == "all":
+        return True
+    if resource.visible_to == "owner":
+        return host or owner
+    return host
