@@ -281,3 +281,22 @@ def test_the_copilot_sees_every_resource_and_who_may_see_it(campaign_data, rules
     assert context["grupo"][0]["recursos"] == {"Estresse": "4/10"}
     ferreiro = next(n for n in context["npcs"] if n["id"] == "ferreiro")
     assert ferreiro["recursos"] == {"Estresse": "4/10"}
+
+
+def test_the_copilot_sees_the_rules_without_the_cycle_confirmation(campaign_data, rules):
+    campaign_data["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "give_item", "target": "each_character", "item": "vela"}],
+            "cycle_ack": {"cycle": ["medo"], "reason": "x"},
+        }
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    s = initial_state(campaign, rules, 3)
+    (seen,) = ctx(campaign, rules, s)["regras"]
+    assert seen["id"] == "medo"
+    assert seen["on"] == {"event": "move", "to_location_id": "ruinas", "from_location_id": None}
+    assert "cycle_ack" not in seen
+    assert '"regras"' in COPILOT_SYSTEM

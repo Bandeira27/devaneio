@@ -56,6 +56,9 @@ Regras:
   "quem_ve" diz quem pode saber o valor: all = todos; owner = só o jogador do personagem e o anfitrião;
   host = só o anfitrião. Trate os de owner e host como segredo diante dos outros jogadores. O anfitrião
   muda um recurso com os comandos "mudar" e "definir".
+- Regras ("regras"): o motor as aplica sozinho depois de cada comando. "on" é o evento que dispara (com
+  filtros), "when" as condições (todas precisam valer; "actor" é quem o evento afeta) e "do" os efeitos, em
+  ordem. Use-as para explicar ao anfitrião por que algo mudou; você não as dispara.
 - Use só o que está no contexto. Não invente fatos, NPCs, locais nem resultados de testes.
 - Quando citar um segredo, marque-o como segredo ("[segredo]") para o anfitrião não repetir por engano
   aos jogadores.
@@ -117,6 +120,10 @@ def build_copilot_context(
         "recursos": [
             {"id": r.id, "nome": r.name, "min": r.min, "max": r.max, "quem_ve": r.visible_to}
             for r in declared
+        ],
+        "regras": [
+            r.model_dump(mode="json", exclude={"cycle_ack"})
+            for r in [*rules.rules, *campaign.rules]
         ],
         "npcs": [_npc_entry(n, npc_states.get(n.id), rules, declared) for n in campaign.npcs],
         "marcos": [
