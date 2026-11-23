@@ -40,7 +40,8 @@ Um recurso é um número com limites que cada personagem e cada NPC carrega: est
   aos do sistema). Um NPC da campanha pode dar valor inicial aos seus (`"resources": {"FE": 4}`); o resto começa no
   `default`.
 - **Nomes:** em maiúsculas, como os atributos, e no mesmo espaço de nomes: uma fórmula usa `STRESS` como usa `FOR`.
-  A carga recusa recurso com o id de um atributo, ou de campanha com o id de um recurso do sistema.
+  A carga recusa recurso com o id de um atributo, ou de campanha com o id de um recurso do sistema, e também
+  nome repetido entre quaisquer dois atributos ou recursos, sem olhar maiúsculas e espaços (a ficha e o mestre de IA mostram o nome, não o id).
 - **Limites:** o valor fica sempre em [`min`, `max`]. `min` padrão 0, `default` padrão 0; `max` é obrigatório.
 - **Quem vê:** `visible_to` é `all` (padrão), `owner` (o jogador do personagem e o anfitrião) ou `host`. Recurso de
   NPC não tem dono: `owner` ali vale como `host`. Recurso que não é `all` não pode entrar em fórmula: o total do teste, o

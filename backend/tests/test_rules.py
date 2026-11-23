@@ -457,3 +457,106 @@ def test_an_extension_resource_colliding_with_a_parent_attribute_is_refused():
     child = extension(resources=[{"id": "FOR", "name": "Força extra", "max": 3}])
     with pytest.raises(RulesIntegrityError, match=r"resources: id 'FOR' é também um atributo"):
         load_rules_extending(child, builtin_rules_dict)
+
+
+def test_a_resource_named_like_an_attribute_is_refused(rules_data):
+    rules_data["resources"] = [{"id": "FORCA_EXTRA", "name": " força ", "max": 3}]
+    assert errors_of(rules_data) == [
+        "nome 'Força' repetido em atributo 'FOR', recurso 'FORCA_EXTRA': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+
+
+def test_a_campaign_resource_named_like_a_system_one_is_refused(campaign_data, rules_data):
+    rules_data["resources"] = [{"id": "STRESS", "name": "Estresse", "max": 10}]
+    rules = RuleSystem.model_validate(rules_data)
+    campaign_data["resources"] = [
+        {"id": "PANICO", "name": "ESTRESSE", "max": 5},
+        {"id": "FE", "name": "Fé", "max": 5},
+        {"id": "CRENCA", "name": "fé", "max": 5},
+    ]
+    errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
+    assert errors == [
+        "nome 'Estresse' repetido em recurso 'STRESS', recurso 'PANICO': "
+        "a ficha e o mestre de IA não saberiam qual é qual",
+        "nome 'Fé' repetido em recurso 'FE', recurso 'CRENCA': "
+        "a ficha e o mestre de IA não saberiam qual é qual",
+    ]
+
+
+def test_a_name_clash_only_in_the_system_is_not_repeated_by_the_campaign_check(
+    campaign, rules_data
+):
+    rules_data["resources"] = [{"id": "VIGOR", "name": "Força", "max": 3}]
+    rules = RuleSystem.model_validate(rules_data)
+    assert validate_rules(rules) == [
+        "nome 'Força' repetido em atributo 'FOR', recurso 'VIGOR': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+    assert validate_campaign_against_rules(campaign, rules) == []
+
+
+def test_two_attributes_with_the_same_name_are_refused(rules_data):
+    rules_data["attributes"][1]["name"] = "FORÇA"
+    assert errors_of(rules_data) == [
+        "nome 'Força' repetido em atributo 'FOR', atributo 'AGI': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+
+
+def test_spaces_inside_a_name_do_not_tell_it_apart(rules_data):
+    rules_data["resources"] = [
+        {"id": "PONTOS_FE", "name": "Pontos de Fé", "max": 3},
+        {"id": "FE", "name": "pontos  de\tfé", "max": 3},
+    ]
+    assert errors_of(rules_data) == [
+        "nome 'Pontos de Fé' repetido em recurso 'PONTOS_FE', recurso 'FE': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+
+
+def test_different_names_are_not_a_repetition(rules_data):
+    rules_data["resources"] = [{"id": "FORCA_EXTRA", "name": "Força extra", "max": 3}]
+    assert errors_of(rules_data) == []
+
+
+def test_a_repeated_attribute_id_is_not_also_reported_as_a_repeated_name(rules_data):
+    rules_data["attributes"].append(dict(rules_data["attributes"][0]))
+    assert errors_of(rules_data) == ["attributes: id duplicado 'FOR' (2 vezes)"]
+
+
+def test_a_resource_with_the_id_and_name_of_an_attribute_has_only_the_id_error(rules_data):
+    rules_data["resources"] = [{"id": "FOR", "name": "Força", "max": 3}]
+    assert errors_of(rules_data) == ["resources: id 'FOR' é também um atributo"]
+
+
+def test_an_extension_resource_named_like_a_parent_attribute_is_refused():
+    child = extension(resources=[{"id": "AGILIDADE", "name": "agilidade", "max": 3}])
+    with pytest.raises(RulesIntegrityError) as raised:
+        load_rules_extending(child, builtin_rules_dict)
+    assert raised.value.errors == [
+        "nome 'Agilidade' repetido em atributo 'AGI', recurso 'AGILIDADE': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+
+
+def test_a_campaign_resource_named_like_a_system_attribute_is_refused(campaign_data, rules):
+    campaign_data["resources"] = [{"id": "MENTE", "name": "MENTE", "max": 5}]
+    errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
+    assert errors == [
+        "nome 'Mente' repetido em atributo 'MEN', recurso 'MENTE': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]
+
+
+def test_a_campaign_resource_joining_a_system_clash_reports_the_whole_group(
+    campaign_data, rules_data
+):
+    rules_data["resources"] = [{"id": "VIGOR", "name": "Força", "max": 3}]
+    rules = RuleSystem.model_validate(rules_data)
+    campaign_data["resources"] = [{"id": "POTENCIA", "name": "força", "max": 5}]
+    errors = validate_campaign_against_rules(Campaign.model_validate(campaign_data), rules)
+    assert errors == [
+        "nome 'Força' repetido em atributo 'FOR', recurso 'VIGOR', recurso 'POTENCIA': "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+    ]

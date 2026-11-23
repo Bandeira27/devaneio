@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
 from importlib import resources
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
-from devaneio.schema import Campaign, GameState, can_see
+from devaneio.schema import Campaign, GameState, Resource, can_see
 
 from .expression import identifiers, parse
 from .resources import declared_resources
-from .schema import RuleSystem
+from .schema import Attribute, RuleSystem
 
 
 class RulesIntegrityError(ValueError):
@@ -36,6 +36,7 @@ def validate_rules(rules: RuleSystem) -> list[str]:
 
     attr_ids = {x.id for x in rules.attributes}
     errors += _collisions("resources", (x.id for x in rules.resources), attr_ids, "um atributo")
+    errors += _repeated_names(_named(rules.attributes, rules.resources))
     known = attr_ids | {x.id for x in rules.resources}
     # O resultado de uma fórmula chega a todos (total do teste, dano, hp): recurso que nem todos
     # veem se revelaria pela conta.
@@ -121,6 +122,12 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
         {x.id for x in rules.resources},
         "um recurso do sistema",
     )
+    # Só os grupos com recurso da campanha: nome repetido só no sistema é erro de validate_rules.
+    campaign_entries = set(_named((), campaign.resources))
+    errors += _repeated_names(
+        _named(rules.attributes, [*rules.resources, *campaign.resources]),
+        only_with=campaign_entries,
+    )
     resources = {r.id: r for r in declared_resources(rules, campaign)}
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
@@ -180,6 +187,40 @@ def _bounded_errors(
         if item is not None and not item.min <= value <= item.max:
             errors.append(f"{who}: {name} = {value} fora de [{item.min}, {item.max}]")
     return errors
+
+
+class _Named(NamedTuple):
+    """Um atributo ou recurso para a conferência de nomes: como citá-lo, o id e o nome."""
+
+    where: str
+    id: str
+    name: str
+
+
+def _named(attributes: Iterable[Attribute], resources: Iterable[Resource]) -> list[_Named]:
+    """Atributos e recursos prontos para a conferência de nomes repetidos."""
+    return [
+        *(_Named(f"atributo '{a.id}'", a.id, a.name) for a in attributes),
+        *(_Named(f"recurso '{r.id}'", r.id, r.name) for r in resources),
+    ]
+
+
+def _repeated_names(entries: Iterable[_Named], only_with: set[_Named] | None = None) -> list[str]:
+    """Quaisquer dois atributos ou recursos de ids diferentes com o mesmo nome (sem olhar maiúsculas e espaços).
+
+    A ficha, a narração e o mestre de IA mostram o nome, não o id: dois iguais não se distinguem.
+    Id repetido já tem a sua mensagem e não conta de novo aqui. ``only_with`` limita aos grupos
+    que tenham ao menos uma dessas entradas.
+    """
+    groups: dict[str, list[_Named]] = {}
+    for entry in entries:
+        groups.setdefault(" ".join(entry.name.split()).casefold(), []).append(entry)
+    return [
+        f"nome '{group[0].name}' repetido em {', '.join(dict.fromkeys(e.where for e in group))}: "
+        "a ficha e o mestre de IA não saberiam qual é qual"
+        for group in groups.values()
+        if len({e.id for e in group}) > 1 and (only_with is None or only_with.intersection(group))
+    ]
 
 
 def _collisions(collection: str, ids: Iterable[str], taken: set[str], what: str) -> list[str]:
