@@ -23,6 +23,7 @@ from .actions import (
 )
 from .errors import READ_ONLY, CommandError, GameOverError
 from .parsing import parse_line, split_actor
+from .resources import cmd_change_resource, cmd_set_resource
 from .view import cmd_beats, cmd_facts, cmd_help, cmd_log, cmd_look, cmd_sheet
 
 Handler = Callable[[Session, "str | None", list[str]], "tuple[GameState, str]"]
@@ -36,6 +37,8 @@ COMMANDS: dict[str, Handler] = {
     "atacar": cmd_attack,
     "ferir": cmd_hurt,
     "curar": cmd_heal,
+    "mudar": cmd_change_resource,
+    "definir": cmd_set_resource,
     "descansar": cmd_rest,
     "ficha": cmd_sheet,
     "marcos": cmd_beats,

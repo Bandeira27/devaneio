@@ -8,6 +8,7 @@ from devaneio.engine import (
     add_character,
     advance_beats,
     apply_damage,
+    change_resource,
     complete_beat,
     deal_damage,
     fail_beat,
@@ -34,7 +35,7 @@ from devaneio.narration import (
     merge_pack,
     validate_pack,
 )
-from devaneio.schema import Event, FactDef
+from devaneio.schema import Campaign, Event, FactDef
 
 
 @pytest.fixture
@@ -334,3 +335,24 @@ def test_a_null_language_in_a_pack_extension_is_rejected_not_inherited():
 def test_merge_pack_drops_extends_and_creates_missing_rules():
     merged = merge_pack({"id": "p"}, {"extends": "p", "id": "f", "rules": {"a": ["x"]}})
     assert merged == {"id": "f", "rules": {"a": ["x"]}}
+
+
+def test_a_resource_change_is_narrated_with_its_name_and_direction(campaign_data, rules, pack):
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5, "default": 1}]
+    campaign = Campaign.model_validate(campaign_data)
+    s = initial_state(campaign, rules, 5)
+    s = add_character(s, campaign, rules, character_id="aria", name="Aria").state
+    up = change_resource(
+        s, campaign, rules, target_kind="character", target_id="aria", resource_id="FE", by=2
+    ).state
+    down = change_resource(
+        up, campaign, rules, target_kind="character", target_id="aria", resource_id="FE", by=-1
+    ).state
+    narrator = Narrator(campaign, rules, pack)
+    raised, lowered = down.events[-2], down.events[-1]
+    assert narrator.rule_key(raised, down) == "resource_changed.sobe"
+    assert narrator.rule_key(lowered, down) == "resource_changed.desce"
+    text = narrator.narrate(raised, len(down.events) - 2, down)
+    assert "Fé" in text
+    assert "Aria" in text
+    assert "#" not in text

@@ -18,7 +18,19 @@ SAY_KIND = "say"
 
 # Só o anfitrião: `marcos` e `fatos` listam o que ainda é segredo, e `log` inclui NPC escondido.
 HOST_ONLY = frozenset(
-    {"descansar", "fim", "ferir", "curar", "marco", "marcos", "fatos", "revelar", "log"}
+    {
+        "descansar",
+        "fim",
+        "ferir",
+        "curar",
+        "mudar",
+        "definir",
+        "marco",
+        "marcos",
+        "fatos",
+        "revelar",
+        "log",
+    }
 )
 PLAYER_READ = frozenset(READ_ONLY) - {"marcos", "fatos", "log"}
 JOIN = frozenset({"entrar"})

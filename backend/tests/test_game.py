@@ -584,3 +584,51 @@ def test_narrate_batch_returns_the_paragraph_or_the_fallback_note(session):
 def test_connect_llm_builds_the_client_for_a_config():
     client = connect_llm(LlmConfig(base_url="http://localhost:11434/v1", model="qwen3"))
     assert client.description == "qwen3 em localhost:11434"
+
+
+# --- recursos -----------------------------------------------------------------------
+
+
+@pytest.fixture
+def stressed(tmp_path, campaign_data):
+    """Partida cuja campanha declara um recurso que todos veem e um só do dono."""
+    campaign_data["resources"] = [
+        {"id": "FE", "name": "Fé", "max": 5, "default": 1},
+        {"id": "STRESS", "name": "Estresse", "max": 10, "visible_to": "owner"},
+    ]
+    path = tmp_path / "campanha.json"
+    path.write_text(json.dumps(campaign_data), encoding="utf-8")
+    session = new_game(path, tmp_path / "partida.json", seed=7)
+    return run(session, 'entrar aria "Aria"')[0]
+
+
+def test_change_and_set_resource_commands(stressed):
+    session, text = run(stressed, "mudar aria stress +3")
+    assert text.startswith("Estresse de Aria: 0 → 3 (+3)")
+    session, text = run(session, "definir aria STRESS 1")
+    assert text.startswith("Estresse de Aria: 3 → 1 (-2)")
+    assert session.state.characters["aria"].resources == {"FE": 1, "STRESS": 1}
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("mudar aria STRESS", r"uso: mudar <alvo> <RECURSO> <\+N\|-N>"),
+        ("mudar aria STRESS muito", r"uso: mudar"),
+        ("definir aria STRESS", r"uso: definir <alvo> <RECURSO> <N>"),
+        ("definir ninguem STRESS 1", r"alvo 'ninguem' não está na partida"),
+        ("definir aria STRESS 99", r"Estresse vai de 0 a 10; 99 está fora"),
+    ],
+)
+def test_resource_commands_refuse_clearly(stressed, line, message):
+    with pytest.raises(CommandError, match=message):
+        execute(stressed, line)
+
+
+def test_sheet_shows_every_resource_without_a_table_and_only_public_ones_at_a_table(stressed):
+    _, solo = run(stressed, "ficha aria")
+    assert "Recursos: Fé 1/5, Estresse 0/10" in solo
+    table = TableMeta.model_validate({"invite_hash": "abc", "players": {}})
+    _, at_table = run(replace(stressed, table=table), "ficha aria")
+    assert "Recursos: Fé 1/5\n" in at_table
+    assert "Estresse" not in at_table

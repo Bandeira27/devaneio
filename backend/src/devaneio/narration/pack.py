@@ -26,6 +26,7 @@ EVENT_VARIABLES: dict[str, tuple[str, ...]] = {
     "beat_done": ("marco", "descricao"),
     "beat_failed": ("marco", "descricao"),
     "reveal": ("fato",),
+    "resource_changed": ("alvo", "recurso", "antes", "depois", "variacao"),
 }
 
 
@@ -35,6 +36,7 @@ EVENT_VARIANTS: dict[str, tuple[str, ...]] = {
     "check": ("critical_failure", "failure", "success", "critical_success"),
     "damage": ("golpe", "golpe_queda", "fonte", "fonte_queda"),
     "director": ("calmo", "tenso", "critico"),
+    "resource_changed": ("sobe", "desce"),
 }
 
 

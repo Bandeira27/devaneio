@@ -17,11 +17,12 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 | Ação                                            | Precisa de          | Evento                                          |
 | ----------------------------------------------- | ------------------- | ----------------------------------------------- |
 | `initial_state`                                 | campanha, regras    | —                                               |
-| `add_character`                                 | regras              | `character_joined`                              |
+| `add_character`                                 | campanha, regras    | `character_joined`                              |
 | `move`                                          | campanha            | `move`                                          |
 | `resolve_check`                                 | regras              | `check`                                         |
 | `deal_damage` / `apply_damage`                  | campanha (+ regras) | `damage`                                        |
 | `heal` / `rest`                                 | campanha (+ regras) | `heal` / `rest`                                 |
+| `change_resource` / `set_resource`              | campanha, regras    | `resource_changed` (nenhum se nada muda)        |
 | `activate_beat` / `complete_beat` / `fail_beat` | campanha            | `beat_activated` / `beat_done` / `beat_failed`  |
 | `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara) |
 | `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                        |

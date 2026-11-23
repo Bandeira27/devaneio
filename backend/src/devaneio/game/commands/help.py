@@ -12,8 +12,10 @@ Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um)
   atacar <arma> <alvo> [modificador]     teste da habilidade da arma (precisa estar no inventário); acerto fere
   ferir <alvo> <quantia> ["fonte"]       dano fixo (armadilha, queda...)
   curar <alvo> <quantia> ["fonte"]       cura fixa (poção, magia); levanta quem estava caído
+  mudar <alvo> <RECURSO> <+N|-N>         soma ou subtrai num recurso (estresse, mana...), até o limite
+  definir <alvo> <RECURSO> <N>           põe um recurso num valor dentro dos limites
   descansar                              recupera hp do grupo (sem hostis por perto) e gasta o turno
-  ficha [id]                             atributos, hp e inventário
+  ficha [id]                             atributos, hp, recursos e inventário
   marcos                                 marcos da trama e seus estados
   marco ativar|concluir|falhar <id>      mover um marco à mão (o diretor cuida dos gatilhos)
   fatos                                  fatos da campanha, revelados e ocultos

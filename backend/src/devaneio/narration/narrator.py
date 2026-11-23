@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from devaneio.rng import Rng
-from devaneio.rules import RuleSystem
-from devaneio.schema import Campaign, Event, GameState, Location
+from devaneio.rules import RuleSystem, declared_resources
+from devaneio.schema import Campaign, Event, GameState, Location, Resource
 
 from .grammar import Grammar, GrammarError
 from .pack import NarrationPack
@@ -136,6 +136,17 @@ class Narrator:
                 "marco": beat.title if beat else str(d.get("beat_id", "")),
                 "descricao": beat.description if beat else "",
             }
+        if kind == "resource_changed":
+            resource_id = d.get("resource_id")
+            resource = next((r for r in self._resources() if r.id == resource_id), None)
+            delta = int(d.get("delta", 0))
+            return "sobe" if delta > 0 else "desce", {
+                "alvo": self._name(state, d.get("target_kind"), d.get("target_id")),
+                "recurso": resource.name if resource else str(resource_id),
+                "antes": str(d.get("before", "")),
+                "depois": str(d.get("after", "")),
+                "variacao": str(abs(delta)),
+            }
         if kind == "reveal":
             fact = next((f for f in self.campaign.facts if f.id == d.get("fact_id")), None)
             return "", {"fato": fact.text if fact else ""}
@@ -158,6 +169,9 @@ class Narrator:
         if kind == "npc" and who_id in state.npcs:
             return state.npcs[who_id].max_hp
         return ""
+
+    def _resources(self) -> list[Resource]:
+        return declared_resources(self.rules, self.campaign)
 
     def _skill(self, skill_id: str | None) -> str:
         skill = next((s for s in self.rules.skills if s.id == skill_id), None)

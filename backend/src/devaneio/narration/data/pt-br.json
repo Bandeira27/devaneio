@@ -99,6 +99,14 @@
       "Capítulo encerrado: #marco#. #descricao#",
       "#marco# chega ao fim. O que vem depois ainda não tem nome."
     ],
+    "resource_changed.sobe": [
+      "#recurso# de #alvo# sobe #variacao#: agora #depois#.",
+      "#recurso# de #alvo# vai de #antes# a #depois#."
+    ],
+    "resource_changed.desce": [
+      "#recurso# de #alvo# desce #variacao#: agora #depois#.",
+      "#recurso# de #alvo# baixa de #antes# para #depois#."
+    ],
     "reveal": [
       "Algo vem à tona: #fato#",
       "Uma verdade se mostra: #fato#"

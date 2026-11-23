@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from devaneio.engine import GameStatus, game_status, npc_ids_at
+from devaneio.rules import declared_resources
 from devaneio.schema import BeatStatus, Character, GameState
 
 from ..session import Session
@@ -64,16 +65,28 @@ def cmd_look(session: Session, _actor: str | None, _args: list[str]) -> tuple[Ga
 
 
 def cmd_sheet(session: Session, actor: str | None, args: list[str]) -> tuple[GameState, str]:
-    """`ficha [id]`: atributos, hp e inventário de um personagem."""
+    """`ficha [id]`: atributos, hp, recursos e inventário de um personagem.
+
+    Numa mesa, o texto vai a quem pediu sem filtro por papel, então só mostra os recursos que
+    todos veem; os de ``owner`` e ``host`` aparecem na ficha do app, para quem pode. Sem mesa (o
+    CLI, de quem conduz a partida), mostra todos.
+    """
     if len(args) > 1:
         raise CommandError("uso: ficha [id]")
     character = resolve_actor(session, args[0] if args else actor)
     attrs = ", ".join(f"{k} {v}" for k, v in character.attributes.items())
+    shown = [
+        r
+        for r in declared_resources(session.rules, session.campaign)
+        if session.table is None or r.visible_to == "all"
+    ]
+    values = ", ".join(f"{r.name} {character.resources[r.id]}/{r.max}" for r in shown)
+    resources = f"\nRecursos: {values}" if values else ""
     inventory = ", ".join(character.inventory) or "vazio"
     return session.state, (
         f"{character.name} ({character.id})\n"
         f"hp {character.hp}/{character.max_hp}\n"
-        f"{attrs}\n"
+        f"{attrs}{resources}\n"
         f"Inventário: {inventory}"
     )
 
