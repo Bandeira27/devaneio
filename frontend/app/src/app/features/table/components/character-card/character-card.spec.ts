@@ -36,10 +36,29 @@ describe('CharacterCard', () => {
     };
     await fixture.whenStable();
     const pairs = (fixture.nativeElement as HTMLElement).querySelector('dv-key-value')?.textContent;
-    expect(pairs).toMatch(/Estresse\s*3 de 10/);
+    expect(pairs).toMatch(/Estresse\s*3 de 10 \(o grupo não vê\)/);
     expect(pairs).not.toContain('Fé'); // não veio no personagem: o servidor não deixou ver
     expect(pairs).not.toContain('STRESS');
     expect(pairs?.indexOf('Estresse')).toBeLessThan(pairs?.indexOf('Força') ?? -1); // antes dos atributos
+  });
+
+  it('marca em texto o recurso só do anfitrião e deixa sem marca o que todos veem', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.rules = {
+      ...rulesView(),
+      resources: [
+        { id: 'FE', name: 'Fé', description: '', min: 0, max: 5, visible_to: 'all' },
+        { id: 'SEGREDO', name: 'Segredo', description: '', min: 0, max: 3, visible_to: 'host' },
+      ],
+    };
+    fixture.componentInstance.character = {
+      ...fixture.componentInstance.character,
+      resources: { FE: 1, SEGREDO: 2 },
+    };
+    await fixture.whenStable();
+    const pairs = (fixture.nativeElement as HTMLElement).querySelector('dv-key-value')?.textContent;
+    expect(pairs).toMatch(/Segredo\s*2 de 3 \(o grupo não vê\)/);
+    expect(pairs).toMatch(/Fé\s*1 de 5\s*Segredo/); // sem marca
   });
 
   it('mostra os atributos pelo nome, os pontos de vida e o inventário com o nome das armas', async () => {
