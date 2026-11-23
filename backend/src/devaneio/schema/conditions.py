@@ -1,4 +1,4 @@
-"""Percorrer as condições de uma campanha: onde estão as listas e cada condição dentro delas.
+"""Percorrer as condições: onde estão as listas da campanha e cada condição dentro delas (as de regra também).
 
 Um só percurso para quem confere referências (``campaign_validation``), recursos (a conferência
 contra o sistema) e avisos de autoria: ``any``, ``all`` e ``not`` aninham, e uma conferência que
@@ -11,6 +11,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from .campaign import AllOf, AnyOf, Campaign, Condition, Not
+from .rule import RuleAllOf, RuleAnyOf, RuleCondition, RuleNot
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class Visit:
     está na lista de cima ou só dentro de ``all``, sem ``any`` nem ``not`` no caminho.
     """
 
-    condition: Condition
+    condition: Condition | RuleCondition
     depth: int
     negated: bool
     required: bool
@@ -50,19 +51,27 @@ def condition_lists(campaign: Campaign) -> list[ConditionList]:
     return lists
 
 
-def walk_conditions(conditions: Iterable[Condition]) -> Iterator[Visit]:
+def walk_conditions(conditions: Iterable[Condition | RuleCondition]) -> Iterator[Visit]:
     """Cada condição da lista e de dentro dos combinadores, de cima para baixo."""
     for condition in conditions:
         yield from _walk(condition, depth=1, negated=False, required=True)
 
 
-def _walk(condition: Condition, *, depth: int, negated: bool, required: bool) -> Iterator[Visit]:
+# Os combinadores dos dois mundos: marcos e fatos (``Condition``) e regras (``RuleCondition``).
+_ALL = (AllOf, RuleAllOf)
+_ANY = (AnyOf, RuleAnyOf)
+_NOT = (Not, RuleNot)
+
+
+def _walk(
+    condition: Condition | RuleCondition, *, depth: int, negated: bool, required: bool
+) -> Iterator[Visit]:
     yield Visit(condition, depth, negated, required)
-    if isinstance(condition, AllOf):
+    if isinstance(condition, _ALL):
         for inner in condition.of:
             yield from _walk(inner, depth=depth + 1, negated=negated, required=required)
-    elif isinstance(condition, AnyOf):
+    elif isinstance(condition, _ANY):
         for inner in condition.of:
             yield from _walk(inner, depth=depth + 1, negated=negated, required=False)
-    elif isinstance(condition, Not):
+    elif isinstance(condition, _NOT):
         yield from _walk(condition.condition, depth=depth + 1, negated=True, required=False)

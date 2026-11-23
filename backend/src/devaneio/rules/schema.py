@@ -12,6 +12,7 @@ from pydantic import AfterValidator, Field, model_validator
 
 from devaneio.schema.common import AttrId, Id, StrictModel
 from devaneio.schema.resources import Resource
+from devaneio.schema.rule import Rule
 
 from .expression import ExpressionError, parse
 
@@ -149,6 +150,9 @@ class RuleSystem(StrictModel):
     modifiers: list[Modifier] = []
     # Valem para toda campanha deste sistema; a campanha pode acrescentar os seus.
     resources: list[Resource] = []
+    # Regras gerais do sistema ("estresse sobe ao fim do turno"); não citam locais, NPCs, marcos nem
+    # fatos, que só a campanha tem. As da campanha rodam depois destas.
+    rules: list[Rule] = []
     outcomes: Outcomes
     combat: Combat
     dispositions: Dispositions

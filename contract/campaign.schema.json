@@ -323,6 +323,119 @@
       "title": "BeatDone",
       "type": "object"
     },
+    "BeatEffect": {
+      "additionalProperties": false,
+      "description": "Ativa, conclui ou faz falhar um marco.",
+      "properties": {
+        "effect": {
+          "enum": [
+            "activate_beat",
+            "complete_beat",
+            "fail_beat"
+          ],
+          "type": "string"
+        },
+        "beat_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect",
+        "beat_id"
+      ],
+      "title": "BeatEffect",
+      "type": "object"
+    },
+    "ChangeDisposition": {
+      "additionalProperties": false,
+      "description": "Soma ``by`` (fórmula) à disposição dos NPCs alvo (personagens não têm disposição).",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "const": "change_disposition",
+          "type": "string"
+        },
+        "by": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "by"
+      ],
+      "title": "ChangeDisposition",
+      "type": "object"
+    },
+    "ChangeResource": {
+      "additionalProperties": false,
+      "description": "Soma ``by`` (fórmula, com os números de cada alvo) ao recurso, parando no limite.",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "const": "change_resource",
+          "type": "string"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "by": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "resource",
+        "by"
+      ],
+      "title": "ChangeResource",
+      "type": "object"
+    },
     "CheckPassed": {
       "additionalProperties": false,
       "description": "Algum personagem já passou (sucesso ou sucesso crítico) num teste desta habilidade.\n\nTestes de NPC não contam. Sem ``location_id``, vale um teste em qualquer lugar (combine com\n``at_location``); com ele, só conta o teste feito com o grupo nesse local.",
@@ -353,6 +466,78 @@
         "skill_id"
       ],
       "title": "CheckPassed",
+      "type": "object"
+    },
+    "CycleAck": {
+      "additionalProperties": false,
+      "description": "A confirmação do autor de que um ciclo de regras termina, e por quê.\n\nVale só para aquele ciclo (os ids das regras dele, em qualquer ordem): se as regras mudarem e o\nciclo for outro, a confirmação volta a ser pedida. O motor a ignora.",
+      "properties": {
+        "cycle": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cycle",
+        "reason"
+      ],
+      "title": "CycleAck",
+      "type": "object"
+    },
+    "DamageEffect": {
+      "additionalProperties": false,
+      "description": "Dano de ``amount`` (fórmula; negativo vira 0).",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "const": "damage",
+          "type": "string"
+        },
+        "amount": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "default": "regra",
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "amount"
+      ],
+      "title": "DamageEffect",
       "type": "object"
     },
     "FactDef": {
@@ -474,6 +659,100 @@
         "name"
       ],
       "title": "Faction",
+      "type": "object"
+    },
+    "HealEffect": {
+      "additionalProperties": false,
+      "description": "Cura de ``amount`` (fórmula; zero ou menos não cura).",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "const": "heal",
+          "type": "string"
+        },
+        "amount": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "default": "regra",
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "amount"
+      ],
+      "title": "HealEffect",
+      "type": "object"
+    },
+    "ItemEffect": {
+      "additionalProperties": false,
+      "description": "Dá ou tira um item dos personagens alvo (NPC não tem inventário).",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "enum": [
+            "give_item",
+            "take_item"
+          ],
+          "type": "string"
+        },
+        "item": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "item"
+      ],
+      "title": "ItemEffect",
       "type": "object"
     },
     "Location": {
@@ -683,6 +962,259 @@
       "title": "NpcDown",
       "type": "object"
     },
+    "OnBeat": {
+      "additionalProperties": false,
+      "description": "Um marco foi ativado, concluído ou falhou.",
+      "properties": {
+        "event": {
+          "enum": [
+            "beat_activated",
+            "beat_done",
+            "beat_failed"
+          ],
+          "type": "string"
+        },
+        "beat_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnBeat",
+      "type": "object"
+    },
+    "OnCheck": {
+      "additionalProperties": false,
+      "description": "Alguém fez um teste. ``passed`` filtra por sucesso (``True``) ou falha (``False``).",
+      "properties": {
+        "event": {
+          "const": "check",
+          "type": "string"
+        },
+        "skill_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnCheck",
+      "type": "object"
+    },
+    "OnDamage": {
+      "additionalProperties": false,
+      "description": "Alguém sofreu dano.",
+      "properties": {
+        "event": {
+          "const": "damage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnDamage",
+      "type": "object"
+    },
+    "OnHeal": {
+      "additionalProperties": false,
+      "description": "Alguém foi curado.",
+      "properties": {
+        "event": {
+          "const": "heal",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnHeal",
+      "type": "object"
+    },
+    "OnItem": {
+      "additionalProperties": false,
+      "description": "Um personagem ganhou ou perdeu um item.",
+      "properties": {
+        "event": {
+          "enum": [
+            "item_gained",
+            "item_lost"
+          ],
+          "type": "string"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnItem",
+      "type": "object"
+    },
+    "OnMove": {
+      "additionalProperties": false,
+      "description": "O grupo foi de um local a outro.",
+      "properties": {
+        "event": {
+          "const": "move",
+          "type": "string"
+        },
+        "to_location_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "from_location_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnMove",
+      "type": "object"
+    },
+    "OnResourceChanged": {
+      "additionalProperties": false,
+      "description": "Um recurso de alguém mudou. ``direction`` filtra por subida ou descida.",
+      "properties": {
+        "event": {
+          "const": "resource_changed",
+          "type": "string"
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z][A-Z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "down"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnResourceChanged",
+      "type": "object"
+    },
+    "OnReveal": {
+      "additionalProperties": false,
+      "description": "Um fato foi revelado.",
+      "properties": {
+        "event": {
+          "const": "reveal",
+          "type": "string"
+        },
+        "fact_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnReveal",
+      "type": "object"
+    },
+    "OnTurnEnd": {
+      "additionalProperties": false,
+      "description": "Um turno terminou.",
+      "properties": {
+        "event": {
+          "const": "turn_end",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnTurnEnd",
+      "type": "object"
+    },
     "Resource": {
       "additionalProperties": false,
       "description": "Um recurso declarado pelo sistema de regras ou pela campanha.\n\nO id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.\nO valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.",
@@ -731,14 +1263,6 @@
       "additionalProperties": false,
       "description": "Vale quando o recurso de quem ``who`` aponta está em ``value`` ou acima.",
       "properties": {
-        "who": {
-          "enum": [
-            "any_character",
-            "every_character",
-            "npc"
-          ],
-          "type": "string"
-        },
         "npc_id": {
           "anyOf": [
             {
@@ -762,13 +1286,21 @@
         "kind": {
           "const": "resource_at_least",
           "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc"
+          ],
+          "type": "string"
         }
       },
       "required": [
-        "who",
         "resource",
         "value",
-        "kind"
+        "kind",
+        "who"
       ],
       "title": "ResourceAtLeast",
       "type": "object"
@@ -777,14 +1309,6 @@
       "additionalProperties": false,
       "description": "Vale quando o recurso de quem ``who`` aponta está em ``value`` ou abaixo.",
       "properties": {
-        "who": {
-          "enum": [
-            "any_character",
-            "every_character",
-            "npc"
-          ],
-          "type": "string"
-        },
         "npc_id": {
           "anyOf": [
             {
@@ -808,15 +1332,572 @@
         "kind": {
           "const": "resource_at_most",
           "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc"
+          ],
+          "type": "string"
         }
       },
       "required": [
-        "who",
         "resource",
         "value",
-        "kind"
+        "kind",
+        "who"
       ],
       "title": "ResourceAtMost",
+      "type": "object"
+    },
+    "RevealFact": {
+      "additionalProperties": false,
+      "description": "Revela um fato (o motor continua sendo quem revela).",
+      "properties": {
+        "effect": {
+          "const": "reveal_fact",
+          "type": "string"
+        },
+        "fact_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect",
+        "fact_id"
+      ],
+      "title": "RevealFact",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "on": {
+          "discriminator": {
+            "mapping": {
+              "beat_activated": "#/$defs/OnBeat",
+              "beat_done": "#/$defs/OnBeat",
+              "beat_failed": "#/$defs/OnBeat",
+              "check": "#/$defs/OnCheck",
+              "damage": "#/$defs/OnDamage",
+              "heal": "#/$defs/OnHeal",
+              "item_gained": "#/$defs/OnItem",
+              "item_lost": "#/$defs/OnItem",
+              "move": "#/$defs/OnMove",
+              "resource_changed": "#/$defs/OnResourceChanged",
+              "reveal": "#/$defs/OnReveal",
+              "turn_end": "#/$defs/OnTurnEnd"
+            },
+            "propertyName": "event"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/OnMove"
+            },
+            {
+              "$ref": "#/$defs/OnCheck"
+            },
+            {
+              "$ref": "#/$defs/OnDamage"
+            },
+            {
+              "$ref": "#/$defs/OnHeal"
+            },
+            {
+              "$ref": "#/$defs/OnResourceChanged"
+            },
+            {
+              "$ref": "#/$defs/OnTurnEnd"
+            },
+            {
+              "$ref": "#/$defs/OnBeat"
+            },
+            {
+              "$ref": "#/$defs/OnReveal"
+            },
+            {
+              "$ref": "#/$defs/OnItem"
+            }
+          ]
+        },
+        "when": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/RuleAllOf",
+                "any": "#/$defs/RuleAnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/RuleNot",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/RuleResourceAtLeast",
+                "resource_at_most": "#/$defs/RuleResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/RuleAnyOf"
+              },
+              {
+                "$ref": "#/$defs/RuleAllOf"
+              },
+              {
+                "$ref": "#/$defs/RuleNot"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "do": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "cycle_ack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CycleAck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "on",
+        "do"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "RuleAllOf": {
+      "additionalProperties": false,
+      "description": "Vale quando todas as condições de regra valem.",
+      "properties": {
+        "kind": {
+          "const": "all",
+          "type": "string"
+        },
+        "of": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/RuleAllOf",
+                "any": "#/$defs/RuleAnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/RuleNot",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/RuleResourceAtLeast",
+                "resource_at_most": "#/$defs/RuleResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/RuleAnyOf"
+              },
+              {
+                "$ref": "#/$defs/RuleAllOf"
+              },
+              {
+                "$ref": "#/$defs/RuleNot"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "title": "RuleAllOf",
+      "type": "object"
+    },
+    "RuleAnyOf": {
+      "additionalProperties": false,
+      "description": "Vale quando ao menos uma das condições de regra vale.",
+      "properties": {
+        "kind": {
+          "const": "any",
+          "type": "string"
+        },
+        "of": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/RuleAllOf",
+                "any": "#/$defs/RuleAnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/RuleNot",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/RuleResourceAtLeast",
+                "resource_at_most": "#/$defs/RuleResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/RuleAnyOf"
+              },
+              {
+                "$ref": "#/$defs/RuleAllOf"
+              },
+              {
+                "$ref": "#/$defs/RuleNot"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "title": "RuleAnyOf",
+      "type": "object"
+    },
+    "RuleNot": {
+      "additionalProperties": false,
+      "description": "Vale quando a condição de regra não vale.",
+      "properties": {
+        "kind": {
+          "const": "not",
+          "type": "string"
+        },
+        "condition": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/RuleAllOf",
+              "any": "#/$defs/RuleAnyOf",
+              "at_location": "#/$defs/AtLocation",
+              "beat_done": "#/$defs/BeatDone",
+              "check_passed": "#/$defs/CheckPassed",
+              "not": "#/$defs/RuleNot",
+              "npc_down": "#/$defs/NpcDown",
+              "resource_at_least": "#/$defs/RuleResourceAtLeast",
+              "resource_at_most": "#/$defs/RuleResourceAtMost",
+              "turn_at_least": "#/$defs/TurnAtLeast"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AtLocation"
+            },
+            {
+              "$ref": "#/$defs/NpcDown"
+            },
+            {
+              "$ref": "#/$defs/BeatDone"
+            },
+            {
+              "$ref": "#/$defs/TurnAtLeast"
+            },
+            {
+              "$ref": "#/$defs/CheckPassed"
+            },
+            {
+              "$ref": "#/$defs/RuleResourceAtLeast"
+            },
+            {
+              "$ref": "#/$defs/RuleResourceAtMost"
+            },
+            {
+              "$ref": "#/$defs/RuleAnyOf"
+            },
+            {
+              "$ref": "#/$defs/RuleAllOf"
+            },
+            {
+              "$ref": "#/$defs/RuleNot"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "condition"
+      ],
+      "title": "RuleNot",
+      "type": "object"
+    },
+    "RuleResourceAtLeast": {
+      "additionalProperties": false,
+      "description": "Como ``resource_at_least``, podendo olhar o ``actor`` do evento.",
+      "properties": {
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "só com who = npc: o NPC olhado"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "resource_at_least",
+          "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc",
+            "actor"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource",
+        "value",
+        "kind",
+        "who"
+      ],
+      "title": "RuleResourceAtLeast",
+      "type": "object"
+    },
+    "RuleResourceAtMost": {
+      "additionalProperties": false,
+      "description": "Como ``resource_at_most``, podendo olhar o ``actor`` do evento.",
+      "properties": {
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "só com who = npc: o NPC olhado"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "resource_at_most",
+          "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "npc",
+            "actor"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource",
+        "value",
+        "kind",
+        "who"
+      ],
+      "title": "RuleResourceAtMost",
+      "type": "object"
+    },
+    "SetResource": {
+      "additionalProperties": false,
+      "description": "Põe o recurso em ``to`` (fórmula), preso aos limites dele.",
+      "properties": {
+        "target": {
+          "enum": [
+            "actor",
+            "each_character",
+            "npc",
+            "npcs_here"
+          ],
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect": {
+          "const": "set_resource",
+          "type": "string"
+        },
+        "resource": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "to": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "effect",
+        "resource",
+        "to"
+      ],
+      "title": "SetResource",
       "type": "object"
     },
     "TurnAtLeast": {
@@ -911,6 +1992,13 @@
       "default": [],
       "items": {
         "$ref": "#/$defs/FactDef"
+      },
+      "type": "array"
+    },
+    "rules": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Rule"
       },
       "type": "array"
     }

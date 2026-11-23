@@ -28,6 +28,7 @@ export interface RuleSystem {
   weapons?: Weapon[];
   modifiers?: Modifier[];
   resources?: Resource[];
+  rules?: Rule[];
   outcomes: Outcomes;
   combat: Combat;
   dispositions: Dispositions;
@@ -103,6 +104,344 @@ export interface Resource {
   max: number;
   default?: number;
   visible_to?: "all" | "owner" | "host";
+}
+/**
+ * Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
+ */
+export interface Rule {
+  id: string;
+  name: string;
+  description?: string;
+  on: OnMove | OnCheck | OnDamage | OnHeal | OnResourceChanged | OnTurnEnd | OnBeat | OnReveal | OnItem;
+  when?: (
+    | AtLocation
+    | NpcDown
+    | BeatDone
+    | TurnAtLeast
+    | CheckPassed
+    | RuleResourceAtLeast
+    | RuleResourceAtMost
+    | RuleAnyOf
+    | RuleAllOf
+    | RuleNot
+  )[];
+  /**
+   * @minItems 1
+   */
+  do: [
+    ChangeResource | SetResource | DamageEffect | HealEffect | ChangeDisposition | ItemEffect | RevealFact | BeatEffect,
+    ...(
+      | ChangeResource
+      | SetResource
+      | DamageEffect
+      | HealEffect
+      | ChangeDisposition
+      | ItemEffect
+      | RevealFact
+      | BeatEffect
+    )[]
+  ];
+  cycle_ack?: CycleAck | null;
+}
+/**
+ * O grupo foi de um local a outro.
+ */
+export interface OnMove {
+  event: "move";
+  to_location_id?: string | null;
+  from_location_id?: string | null;
+}
+/**
+ * Alguém fez um teste. ``passed`` filtra por sucesso (``True``) ou falha (``False``).
+ */
+export interface OnCheck {
+  event: "check";
+  skill_id?: string | null;
+  passed?: boolean | null;
+}
+/**
+ * Alguém sofreu dano.
+ */
+export interface OnDamage {
+  event: "damage";
+}
+/**
+ * Alguém foi curado.
+ */
+export interface OnHeal {
+  event: "heal";
+}
+/**
+ * Um recurso de alguém mudou. ``direction`` filtra por subida ou descida.
+ */
+export interface OnResourceChanged {
+  event: "resource_changed";
+  resource?: string | null;
+  direction?: ("up" | "down") | null;
+}
+/**
+ * Um turno terminou.
+ */
+export interface OnTurnEnd {
+  event: "turn_end";
+}
+/**
+ * Um marco foi ativado, concluído ou falhou.
+ */
+export interface OnBeat {
+  event: "beat_activated" | "beat_done" | "beat_failed";
+  beat_id?: string | null;
+}
+/**
+ * Um fato foi revelado.
+ */
+export interface OnReveal {
+  event: "reveal";
+  fact_id?: string | null;
+}
+/**
+ * Um personagem ganhou ou perdeu um item.
+ */
+export interface OnItem {
+  event: "item_gained" | "item_lost";
+  item?: string | null;
+}
+/**
+ * Vale quando o grupo está num local.
+ */
+export interface AtLocation {
+  kind: "at_location";
+  location_id: string;
+}
+/**
+ * Vale quando um NPC caiu.
+ */
+export interface NpcDown {
+  kind: "npc_down";
+  npc_id: string;
+}
+/**
+ * Vale quando um marco foi concluído.
+ */
+export interface BeatDone {
+  kind: "beat_done";
+  beat_id: string;
+}
+/**
+ * Vale a partir de um turno.
+ */
+export interface TurnAtLeast {
+  kind: "turn_at_least";
+  turn: number;
+}
+/**
+ * Algum personagem já passou (sucesso ou sucesso crítico) num teste desta habilidade.
+ *
+ * Testes de NPC não contam. Sem ``location_id``, vale um teste em qualquer lugar (combine com
+ * ``at_location``); com ele, só conta o teste feito com o grupo nesse local.
+ */
+export interface CheckPassed {
+  kind: "check_passed";
+  skill_id: string;
+  location_id?: string | null;
+}
+/**
+ * Como ``resource_at_least``, podendo olhar o ``actor`` do evento.
+ */
+export interface RuleResourceAtLeast {
+  /**
+   * só com who = npc: o NPC olhado
+   */
+  npc_id?: string | null;
+  resource: string;
+  value: number;
+  kind: "resource_at_least";
+  who: "any_character" | "every_character" | "npc" | "actor";
+}
+/**
+ * Como ``resource_at_most``, podendo olhar o ``actor`` do evento.
+ */
+export interface RuleResourceAtMost {
+  /**
+   * só com who = npc: o NPC olhado
+   */
+  npc_id?: string | null;
+  resource: string;
+  value: number;
+  kind: "resource_at_most";
+  who: "any_character" | "every_character" | "npc" | "actor";
+}
+/**
+ * Vale quando ao menos uma das condições de regra vale.
+ */
+export interface RuleAnyOf {
+  kind: "any";
+  /**
+   * @minItems 1
+   */
+  of: [
+    (
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | RuleResourceAtLeast
+      | RuleResourceAtMost
+      | RuleAnyOf
+      | RuleAllOf
+      | RuleNot
+    ),
+    ...(
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | RuleResourceAtLeast
+      | RuleResourceAtMost
+      | RuleAnyOf
+      | RuleAllOf
+      | RuleNot
+    )[]
+  ];
+}
+/**
+ * Vale quando todas as condições de regra valem.
+ */
+export interface RuleAllOf {
+  kind: "all";
+  /**
+   * @minItems 1
+   */
+  of: [
+    (
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | RuleResourceAtLeast
+      | RuleResourceAtMost
+      | RuleAnyOf
+      | RuleAllOf
+      | RuleNot
+    ),
+    ...(
+      | AtLocation
+      | NpcDown
+      | BeatDone
+      | TurnAtLeast
+      | CheckPassed
+      | RuleResourceAtLeast
+      | RuleResourceAtMost
+      | RuleAnyOf
+      | RuleAllOf
+      | RuleNot
+    )[]
+  ];
+}
+/**
+ * Vale quando a condição de regra não vale.
+ */
+export interface RuleNot {
+  kind: "not";
+  condition:
+    | AtLocation
+    | NpcDown
+    | BeatDone
+    | TurnAtLeast
+    | CheckPassed
+    | RuleResourceAtLeast
+    | RuleResourceAtMost
+    | RuleAnyOf
+    | RuleAllOf
+    | RuleNot;
+}
+/**
+ * Soma ``by`` (fórmula, com os números de cada alvo) ao recurso, parando no limite.
+ */
+export interface ChangeResource {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "change_resource";
+  resource: string;
+  by: string;
+}
+/**
+ * Põe o recurso em ``to`` (fórmula), preso aos limites dele.
+ */
+export interface SetResource {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "set_resource";
+  resource: string;
+  to: string;
+}
+/**
+ * Dano de ``amount`` (fórmula; negativo vira 0).
+ */
+export interface DamageEffect {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "damage";
+  amount: string;
+  source?: string;
+}
+/**
+ * Cura de ``amount`` (fórmula; zero ou menos não cura).
+ */
+export interface HealEffect {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "heal";
+  amount: string;
+  source?: string;
+}
+/**
+ * Soma ``by`` (fórmula) à disposição dos NPCs alvo (personagens não têm disposição).
+ */
+export interface ChangeDisposition {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "change_disposition";
+  by: string;
+}
+/**
+ * Dá ou tira um item dos personagens alvo (NPC não tem inventário).
+ */
+export interface ItemEffect {
+  target: "actor" | "each_character" | "npc" | "npcs_here";
+  npc_id?: string | null;
+  effect: "give_item" | "take_item";
+  item: string;
+}
+/**
+ * Revela um fato (o motor continua sendo quem revela).
+ */
+export interface RevealFact {
+  effect: "reveal_fact";
+  fact_id: string;
+}
+/**
+ * Ativa, conclui ou faz falhar um marco.
+ */
+export interface BeatEffect {
+  effect: "activate_beat" | "complete_beat" | "fail_beat";
+  beat_id: string;
+}
+/**
+ * A confirmação do autor de que um ciclo de regras termina, e por quê.
+ *
+ * Vale só para aquele ciclo (os ids das regras dele, em qualquer ordem): se as regras mudarem e o
+ * ciclo for outro, a confirmação volta a ser pedida. O motor a ignora.
+ */
+export interface CycleAck {
+  /**
+   * @minItems 1
+   */
+  cycle: [string, ...string[]];
+  reason: string;
 }
 /**
  * Os graus de resultado de um teste, por margem.

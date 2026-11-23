@@ -1,0 +1,100 @@
+"""Ciclos entre regras: acusados na carga até o autor confirmar que terminam."""
+
+from devaneio.rules.rule_graph import cycle_errors
+from devaneio.schema import Resource, Rule
+
+RESOURCES = {
+    "STRESS": Resource(id="STRESS", name="Estresse", max=10),
+    "SEGREDO": Resource(id="SEGREDO", name="Segredo", max=3, visible_to="host"),
+}
+
+
+def rule(rule_id, on, *effects, ack=None) -> Rule:
+    data = {"id": rule_id, "name": rule_id, "on": on, "do": list(effects)}
+    if ack is not None:
+        data["cycle_ack"] = {"cycle": ack, "reason": "termina"}
+    return Rule.model_validate(data)
+
+
+def raise_(resource="STRESS"):
+    return {"effect": "change_resource", "target": "actor", "resource": resource, "by": "1"}
+
+
+ON_STRESS = {"event": "resource_changed", "resource": "STRESS"}
+
+
+def test_a_rule_that_fires_itself_is_a_cycle():
+    estafa = rule("estafa", ON_STRESS, raise_())
+    assert cycle_errors([estafa], RESOURCES) == [
+        "regras em ciclo, a regra 'estafa' dispara a si mesma. Mude uma delas ou confirme que o "
+        "ciclo termina em cycle_ack de uma delas, com cycle ['estafa'] e o motivo"
+    ]
+
+
+def test_confirming_the_cycle_clears_it():
+    estafa = rule("estafa", ON_STRESS, raise_(), ack=["estafa"])
+    assert cycle_errors([estafa], RESOURCES) == []
+
+
+def test_a_two_rule_cycle_names_the_path_and_needs_one_ack_for_both():
+    a = rule("a", {"event": "damage"}, {"effect": "heal", "target": "actor", "amount": "1"})
+    b = rule("b", {"event": "heal"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    errors = cycle_errors([a, b], RESOURCES)
+    assert len(errors) == 1
+    assert "uma dispara a outra: a → b → a" in errors[0]
+    assert "cycle ['a', 'b']" in errors[0]
+    acked = rule(
+        "b",
+        {"event": "heal"},
+        {"effect": "damage", "target": "actor", "amount": "1"},
+        ack=["b", "a"],
+    )
+    assert cycle_errors([a, acked], RESOURCES) == []
+
+
+def test_an_ack_for_another_cycle_does_not_count_and_a_stale_one_is_reported():
+    a = rule("a", ON_STRESS, raise_(), ack=["a", "b"])
+    errors = cycle_errors([a], RESOURCES)
+    assert errors[0].startswith("regras em ciclo, a regra 'a' dispara a si mesma")
+    assert errors[1] == (
+        "regra 'a': cycle_ack confirma o ciclo ['a', 'b'], que não existe mais; tire a confirmação "
+        "ou confira o ciclo"
+    )
+
+
+def test_filters_that_do_not_match_break_the_cycle():
+    other = rule("x", {"event": "resource_changed", "resource": "MANA"}, raise_())
+    beat = rule(
+        "y",
+        {"event": "beat_done", "beat_id": "fim"},
+        {"effect": "complete_beat", "beat_id": "inicio"},
+    )
+    fact = rule("z", {"event": "reveal", "fact_id": "a"}, {"effect": "reveal_fact", "fact_id": "b"})
+    item = rule(
+        "w",
+        {"event": "item_lost", "item": "tocha"},
+        {"effect": "give_item", "target": "actor", "item": "tocha"},
+    )
+    assert cycle_errors([other, beat, fact, item], RESOURCES) == []
+
+
+def test_matching_beat_fact_and_item_filters_close_the_cycle():
+    beat = rule("y", {"event": "beat_done"}, {"effect": "complete_beat", "beat_id": "inicio"})
+    fact = rule("z", {"event": "reveal", "fact_id": "a"}, {"effect": "reveal_fact", "fact_id": "a"})
+    item = rule(
+        "w",
+        {"event": "item_gained", "item": "tocha"},
+        {"effect": "give_item", "target": "actor", "item": "tocha"},
+    )
+    assert len(cycle_errors([beat, fact, item], RESOURCES)) == 3
+
+
+def test_a_private_resource_change_fires_no_rule():
+    hidden = rule("s", {"event": "resource_changed"}, raise_("SEGREDO"))
+    assert cycle_errors([hidden], RESOURCES) == []
+
+
+def test_only_limits_to_cycles_with_those_rules():
+    system = rule("sistema", ON_STRESS, raise_())
+    campaign = rule("campanha", {"event": "turn_end"}, raise_())
+    assert cycle_errors([system, campaign], RESOURCES, only=frozenset({"campanha"})) == []

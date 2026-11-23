@@ -1,0 +1,207 @@
+"""A conferência das regras na carga: referências, actor, sigilo e fórmulas dos efeitos."""
+
+import pytest
+from pydantic import ValidationError
+
+from devaneio.rules import (
+    RuleSystem,
+    builtin_rules_dict,
+    load_rules_extending,
+    validate_campaign_against_rules,
+    validate_rules,
+)
+from devaneio.schema import Campaign, Rule
+
+STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
+SECRET = {"id": "SEGREDO", "name": "Segredo", "max": 3, "visible_to": "host"}
+RAISE = {"effect": "change_resource", "target": "each_character", "resource": "STRESS", "by": "1"}
+
+
+def rule(**fields) -> dict:
+    return {"id": "r", "name": "R", "on": {"event": "turn_end"}, "do": [RAISE], **fields}
+
+
+def system_errors(rules_data, *rules) -> list[str]:
+    rules_data["resources"] = [STRESS, SECRET]
+    rules_data["rules"] = list(rules)
+    return validate_rules(RuleSystem.model_validate(rules_data))
+
+
+def campaign_errors(campaign_data, rules_data, *rules) -> list[str]:
+    rules_data["resources"] = [STRESS, SECRET]
+    campaign_data["rules"] = list(rules)
+    system = RuleSystem.model_validate(rules_data)
+    return validate_campaign_against_rules(Campaign.model_validate(campaign_data), system)
+
+
+def test_a_coherent_rule_has_no_errors(campaign_data, rules_data):
+    medo = rule(
+        id="medo",
+        on={"event": "move", "to_location_id": "ruinas"},
+        when=[
+            {"kind": "resource_at_most", "who": "any_character", "resource": "STRESS", "value": 9}
+        ],
+    )
+    assert campaign_errors(campaign_data, rules_data, medo) == []
+
+
+def test_system_rules_cannot_cite_what_only_the_campaign_has(rules_data):
+    cites = rule(
+        on={"event": "move", "to_location_id": "ruinas"},
+        when=[{"kind": "beat_done", "beat_id": "chegada"}],
+        do=[{"effect": "reveal_fact", "fact_id": "segredo"}],
+    )
+    assert system_errors(rules_data, cites) == [
+        "regra 'r' (sistema): regra do sistema não cita local 'ruinas'; isso é da campanha",
+        "regra 'r' (sistema): regra do sistema não cita marco 'chegada'; isso é da campanha",
+        "regra 'r' (sistema): regra do sistema não cita fato 'segredo'; isso é da campanha",
+    ]
+
+
+def test_campaign_rules_must_cite_what_exists(campaign_data, rules_data):
+    broken = rule(
+        on={"event": "check", "skill_id": "magia"},
+        when=[{"kind": "any", "of": [{"kind": "npc_down", "npc_id": "ninguem"}]}],
+        do=[
+            {"effect": "complete_beat", "beat_id": "nada"},
+            {
+                "effect": "change_resource",
+                "target": "npc",
+                "npc_id": "fantasma",
+                "resource": "OURO",
+                "by": "1",
+            },
+        ],
+    )
+    assert campaign_errors(campaign_data, rules_data, broken) == [
+        "regra 'r' (campanha): habilidade 'magia' não existe",
+        "regra 'r' (campanha): npc 'ninguem' não existe",
+        "regra 'r' (campanha): marco 'nada' não existe",
+        "regra 'r' (campanha): recurso 'OURO' não existe",
+        "regra 'r' (campanha): npc 'fantasma' não existe",
+    ]
+
+
+@pytest.mark.parametrize("event", ["move", "turn_end", "beat_done", "reveal"])
+def test_actor_only_where_the_event_has_one(campaign_data, rules_data, event):
+    uses_actor = rule(
+        on={"event": event},
+        when=[{"kind": "resource_at_least", "who": "actor", "resource": "STRESS", "value": 1}],
+        do=[{"effect": "damage", "target": "actor", "amount": "1"}],
+    )
+    assert campaign_errors(campaign_data, rules_data, uses_actor) == [
+        f"regra 'r' (campanha): o gatilho '{event}' não tem quem o causou (actor)"
+    ]
+
+
+@pytest.mark.parametrize(
+    "event", ["check", "damage", "heal", "resource_changed", "item_gained", "item_lost"]
+)
+def test_actor_is_fine_where_the_event_has_one(campaign_data, rules_data, event):
+    # mudar recurso privado não dispara regra: nenhum ciclo atrapalha a conferência do actor
+    quiet = {"effect": "set_resource", "target": "actor", "resource": "SEGREDO", "to": "1"}
+    uses_actor = rule(on={"event": event}, do=[quiet])
+    assert campaign_errors(campaign_data, rules_data, uses_actor) == []
+
+
+def test_a_private_resource_cannot_be_in_the_trigger_or_the_condition(campaign_data, rules_data):
+    leaky = rule(
+        on={"event": "resource_changed", "resource": "SEGREDO"},
+        when=[
+            {
+                "kind": "not",
+                "condition": {
+                    "kind": "resource_at_least",
+                    "who": "actor",
+                    "resource": "SEGREDO",
+                    "value": 1,
+                },
+            }
+        ],
+    )
+    assert campaign_errors(campaign_data, rules_data, leaky) == [
+        "regra 'r' (campanha): recurso 'SEGREDO' nem todos veem e não pode estar no gatilho; os efeitos o revelariam",
+        "regra 'r' (campanha): recurso 'SEGREDO' nem todos veem e não pode estar na condição; os efeitos o revelariam",
+    ]
+
+
+def test_a_private_resource_can_be_the_target_of_an_effect(campaign_data, rules_data):
+    hidden_change = rule(
+        do=[
+            {"effect": "set_resource", "target": "each_character", "resource": "SEGREDO", "to": "2"}
+        ]
+    )
+    assert campaign_errors(campaign_data, rules_data, hidden_change) == []
+
+
+def test_effect_formulas_are_checked_for_syntax_names_and_secrecy(campaign_data, rules_data):
+    formulas = rule(
+        do=[
+            {"effect": "damage", "target": "each_character", "amount": "1d4 +"},
+            {"effect": "heal", "target": "each_character", "amount": "XIS"},
+            {"effect": "change_disposition", "target": "npcs_here", "by": "SEGREDO"},
+            {
+                "effect": "set_resource",
+                "target": "each_character",
+                "resource": "STRESS",
+                "to": "clamp(FOR, 0, 10)",
+            },
+        ]
+    )
+    assert campaign_errors(campaign_data, rules_data, formulas) == [
+        "regra 'r' (campanha), efeito 1: fórmula inválida: fim inesperado da expressão",
+        "regra 'r' (campanha), efeito 2: fórmula usa 'XIS', que não é atributo nem recurso",
+        "regra 'r' (campanha), efeito 3: fórmula usa 'SEGREDO', que nem todos veem; o resultado o revelaria",
+    ]
+
+
+def test_system_rule_formulas_are_checked_with_the_system(rules_data):
+    assert system_errors(
+        rules_data, rule(do=[{"effect": "damage", "target": "each_character", "amount": "6 / 0"}])
+    ) == ["regra 'r' (sistema), efeito 1: fórmula inválida: divisão por zero na posição 2"]
+
+
+def test_rule_ids_are_unique_between_system_and_campaign(campaign_data, rules_data):
+    rules_data["rules"] = [rule(id="medo")]
+    errors = campaign_errors(
+        campaign_data, rules_data, rule(id="medo"), rule(id="estafa"), rule(id="estafa")
+    )
+    assert "rules: id duplicado 'estafa' (2 vezes)" in errors
+    assert "rules: id 'medo' é também uma regra do sistema" in errors
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"do": []}, r"at least 1 item"),
+        (
+            {"do": [{"effect": "damage", "target": "npc", "amount": "1"}]},
+            r"npc_id vai junto com target = npc",
+        ),
+        (
+            {"do": [{"effect": "damage", "target": "actor", "npc_id": "x", "amount": "1"}]},
+            r"npc_id vai junto com target = npc",
+        ),
+        ({"on": {"event": "explode"}}, r"on"),
+        (
+            {"on": {"event": "check", "location_id": "x"}},
+            r"location_id",
+        ),  # filtro fechado por evento
+        ({"do": [{"effect": "give_item", "target": "actor", "item": ""}]}, r"item"),
+        ({"cycle_ack": {"cycle": [], "reason": "x"}}, r"cycle"),
+    ],
+)
+def test_malformed_rules_are_structural_errors(fields, message):
+    with pytest.raises(ValidationError, match=message):
+        Rule.model_validate(rule(**fields))
+
+
+def test_an_extension_adds_and_replaces_rules():
+    child = {
+        "id": "meu",
+        "extends": "default",
+        "resources": [STRESS],
+        "rules": [rule(id="cansaco")],
+    }
+    extended = load_rules_extending(child, builtin_rules_dict)
+    assert [r.id for r in extended.rules] == ["cansaco"]

@@ -9,17 +9,25 @@ from typing import Any, NamedTuple, Protocol
 
 from devaneio.schema import (
     Campaign,
+    ChangeDisposition,
+    ChangeResource,
+    DamageEffect,
     GameState,
+    HealEffect,
     Resource,
     ResourceAtLeast,
     ResourceAtMost,
+    Rule,
+    SetResource,
     can_see,
     condition_lists,
     walk_conditions,
 )
 
-from .expression import identifiers, parse
+from .expression import ExpressionError, identifiers, parse
 from .resources import declared_resources
+from .rule_check import Known, World, rule_errors
+from .rule_graph import cycle_errors
 from .schema import Attribute, RuleSystem
 
 
@@ -46,18 +54,10 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     attr_ids = {x.id for x in rules.attributes}
     errors += _collisions("resources", (x.id for x in rules.resources), attr_ids, "um atributo")
     errors += _repeated_names(_named(rules.attributes, rules.resources))
-    known = attr_ids | {x.id for x in rules.resources}
-    # O resultado de uma fórmula chega a todos (total do teste, dano, hp): recurso que nem todos
-    # veem se revelaria pela conta.
-    private = {x.id for x in rules.resources if not can_see(x, host=False, owner=False)}
-    for where, formula in iter_formulas(rules):
-        names = identifiers(parse(formula))
-        for name in sorted(names - known):
-            errors.append(f"{where}: fórmula usa '{name}', que não é atributo nem recurso")
-        for name in sorted(names & private):
-            errors.append(
-                f"{where}: fórmula usa '{name}', que nem todos veem; o resultado o revelaria"
-            )
+    errors += _formula_errors(iter_formulas(rules), rules.attributes, rules.resources)
+    errors += _duplicates("rules", (x.id for x in rules.rules))
+    errors += rule_errors(rules.rules, "sistema", _known(rules, list(rules.resources), None))
+    errors += cycle_errors(rules.rules, {r.id: r for r in rules.resources})
 
     skill_ids = {x.id for x in rules.skills}
     for weapon in rules.weapons:
@@ -99,18 +99,72 @@ def _condition_resource_errors(campaign: Campaign, resources: dict[str, Resource
     return errors
 
 
-def iter_formulas(rules: RuleSystem) -> Iterator[tuple[str, str]]:
-    """Toda fórmula do sistema, com onde ela está: ``(lugar, texto)``.
+def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterator[tuple[str, str]]:
+    """As fórmulas do sistema, ou, com ``campaign``, as da campanha: ``(lugar, texto)``.
 
-    O único percurso de fórmulas: quem confere identificadores (ou, adiante, outra coisa) passa por
-    aqui, e campo de fórmula novo entra só neste lugar.
+    O único percurso de fórmulas: quem confere identificadores, sintaxe ou sigilo passa por aqui, e
+    campo de fórmula novo entra só neste lugar. O sistema é conferido sozinho na carga dele; a
+    campanha, contra o sistema.
     """
+    if campaign is not None:
+        yield from _rule_formulas(campaign.rules, "campanha")
+        return
     for skill in rules.skills:
         yield f"skill '{skill.id}'", skill.formula
     for weapon in rules.weapons:
         yield f"weapon '{weapon.id}'", weapon.damage
     yield "max_hp", rules.max_hp
     yield "rest.heal", rules.rest.heal
+    yield from _rule_formulas(rules.rules, "sistema")
+
+
+def _rule_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[str, str]]:
+    for rule in rules:
+        for index, effect in enumerate(rule.do):
+            place = f"regra '{rule.id}' ({where}), efeito {index + 1}"
+            if isinstance(effect, (ChangeResource, ChangeDisposition)):
+                yield place, effect.by
+            elif isinstance(effect, SetResource):
+                yield place, effect.to
+            elif isinstance(effect, (DamageEffect, HealEffect)):
+                yield place, effect.amount
+
+
+def _formula_errors(
+    formulas: Iterable[tuple[str, str]],
+    attributes: Iterable[Attribute],
+    resources: Iterable[Resource],
+) -> list[str]:
+    """Sintaxe, nomes que existem e sigilo de cada fórmula.
+
+    O resultado de uma fórmula chega a todos (total do teste, dano, hp): recurso que nem todos
+    veem se revelaria pela conta.
+    """
+    resource_list = list(resources)
+    known = {a.id for a in attributes} | {r.id for r in resource_list}
+    private = {r.id for r in resource_list if not can_see(r, host=False, owner=False)}
+    errors: list[str] = []
+    for where, formula in formulas:
+        try:
+            names = identifiers(parse(formula))
+        except ExpressionError as exc:
+            errors.append(f"{where}: fórmula inválida: {exc}")
+            continue
+        for name in sorted(names - known):
+            errors.append(f"{where}: fórmula usa '{name}', que não é atributo nem recurso")
+        for name in sorted(names & private):
+            errors.append(
+                f"{where}: fórmula usa '{name}', que nem todos veem; o resultado o revelaria"
+            )
+    return errors
+
+
+def _known(rules: RuleSystem, resources: list[Resource], world: World | None) -> Known:
+    return Known(
+        skills=frozenset(s.id for s in rules.skills),
+        resources={r.id: r for r in resources},
+        world=world,
+    )
 
 
 def load_rules(data: Any) -> RuleSystem:
@@ -166,6 +220,27 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
     )
     resources = {r.id: r for r in declared_resources(rules, campaign)}
     errors += _condition_resource_errors(campaign, resources)
+    errors += _duplicates("rules", (x.id for x in campaign.rules))
+    errors += _collisions(
+        "rules", (x.id for x in campaign.rules), {x.id for x in rules.rules}, "uma regra do sistema"
+    )
+    errors += _formula_errors(
+        iter_formulas(rules, campaign), rules.attributes, declared_resources(rules, campaign)
+    )
+    world = World(
+        locations=frozenset(x.id for x in campaign.locations),
+        npcs=frozenset(x.id for x in campaign.npcs),
+        beats=frozenset(x.id for x in campaign.beats),
+        facts=frozenset(x.id for x in campaign.facts),
+    )
+    errors += rule_errors(
+        campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)
+    )
+    errors += cycle_errors(
+        [*rules.rules, *campaign.rules],
+        resources,
+        only=frozenset(x.id for x in campaign.rules),
+    )
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
         errors += _bounded_errors(

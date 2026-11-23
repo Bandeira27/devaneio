@@ -25,6 +25,9 @@ from devaneio.schema import (
     NpcDown,
     ResourceAtLeast,
     ResourceAtMost,
+    RuleCondition,
+    RuleResourceAtLeast,
+    RuleResourceAtMost,
     condition_lists,
     load_campaign,
     walk_conditions,
@@ -84,16 +87,19 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     return findings
 
 
-def _watched_npc(condition: Condition) -> str | None:
+def _watched_npc(condition: Condition | RuleCondition) -> str | None:
     """O NPC cuja mudança dispara a condição: a queda dele ou um recurso dele."""
     if isinstance(condition, NpcDown):
         return condition.npc_id
-    if isinstance(condition, (ResourceAtLeast, ResourceAtMost)) and condition.who == "npc":
+    resource_kinds = (ResourceAtLeast, ResourceAtMost, RuleResourceAtLeast, RuleResourceAtMost)
+    if isinstance(condition, resource_kinds) and condition.who == "npc":
         return condition.npc_id
     return None
 
 
-def _out_of_sight_text(where: str, condition: Condition, npc_id: str, location: str | None) -> str:
+def _out_of_sight_text(
+    where: str, condition: Condition | RuleCondition, npc_id: str, location: str | None
+) -> str:
     """O aviso de gatilho sobre um NPC que pode mudar longe do grupo."""
     if isinstance(condition, NpcDown):
         return (

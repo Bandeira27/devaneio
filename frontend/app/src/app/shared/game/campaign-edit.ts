@@ -21,6 +21,7 @@ export function emptyCampaign(id: string, title: string): Campaign {
     narration_id: 'pt-br',
     start_location_id: 'inicio',
     resources: [],
+    rules: [],
     locations: [location('inicio', 'Início')],
     factions: [],
     npcs: [],

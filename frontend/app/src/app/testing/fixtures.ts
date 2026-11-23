@@ -143,6 +143,7 @@ export const hostCampaign: Campaign = {
   narration_id: 'n',
   start_location_id: 'vila',
   resources: [],
+  rules: [],
   locations: [
     loc('vila', 'Vila', { description: 'Casas.', private_notes: ['túnel sob a forja'] }),
     loc('floresta', 'Floresta'),

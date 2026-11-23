@@ -1,0 +1,276 @@
+"""Regras "quando... então..." do autor: gatilho, condições e efeitos, tudo dado.
+
+Uma regra escuta um tipo de evento do log (``on``), confere condições (``when``) e aplica efeitos
+(``do``) em ordem. Nada aqui executa: o interpretador é ``engine/rule_runner.py``. As fórmulas
+dos efeitos são texto, conferido na carga (``rules/validation.py``), como decide o desenho.
+"""
+
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
+
+from .common import AttrId, Id, StrictModel
+from .condition_types import (
+    AtLocation,
+    BeatDone,
+    CheckPassed,
+    NpcDown,
+    ResourceBound,
+    TurnAtLeast,
+)
+
+# --- gatilho: o tipo de evento e filtros simples, fechados por tipo ----------------------
+
+
+class OnMove(StrictModel):
+    """O grupo foi de um local a outro."""
+
+    event: Literal["move"]
+    to_location_id: Id | None = None
+    from_location_id: Id | None = None
+
+
+class OnCheck(StrictModel):
+    """Alguém fez um teste. ``passed`` filtra por sucesso (``True``) ou falha (``False``)."""
+
+    event: Literal["check"]
+    skill_id: Id | None = None
+    passed: bool | None = None
+
+
+class OnDamage(StrictModel):
+    """Alguém sofreu dano."""
+
+    event: Literal["damage"]
+
+
+class OnHeal(StrictModel):
+    """Alguém foi curado."""
+
+    event: Literal["heal"]
+
+
+class OnResourceChanged(StrictModel):
+    """Um recurso de alguém mudou. ``direction`` filtra por subida ou descida."""
+
+    event: Literal["resource_changed"]
+    resource: AttrId | None = None
+    direction: Literal["up", "down"] | None = None
+
+
+class OnTurnEnd(StrictModel):
+    """Um turno terminou."""
+
+    event: Literal["turn_end"]
+
+
+class OnBeat(StrictModel):
+    """Um marco foi ativado, concluído ou falhou."""
+
+    event: Literal["beat_activated", "beat_done", "beat_failed"]
+    beat_id: Id | None = None
+
+
+class OnReveal(StrictModel):
+    """Um fato foi revelado."""
+
+    event: Literal["reveal"]
+    fact_id: Id | None = None
+
+
+class OnItem(StrictModel):
+    """Um personagem ganhou ou perdeu um item."""
+
+    event: Literal["item_gained", "item_lost"]
+    item: str | None = Field(default=None, min_length=1, max_length=40)
+
+
+Trigger = Annotated[
+    OnMove
+    | OnCheck
+    | OnDamage
+    | OnHeal
+    | OnResourceChanged
+    | OnTurnEnd
+    | OnBeat
+    | OnReveal
+    | OnItem,
+    Field(discriminator="event"),
+]
+
+# Os eventos que têm "actor": quem o evento afeta (quem testou, quem recebeu dano ou cura, quem
+# carrega o recurso, quem ganhou ou perdeu o item). Os outros não têm, e regra sobre eles não cita actor.
+EVENTS_WITH_ACTOR = frozenset(
+    {"check", "damage", "heal", "resource_changed", "item_gained", "item_lost"}
+)
+
+# --- condições de regra: as de marco e fato, mais "actor" ---------------------------------
+
+# De quem é o recurso que a condição de regra olha: os de marco e fato, mais quem o evento afeta.
+RuleResourceHolder = Literal["any_character", "every_character", "npc", "actor"]
+
+
+class RuleResourceAtLeast(ResourceBound):
+    """Como ``resource_at_least``, podendo olhar o ``actor`` do evento."""
+
+    kind: Literal["resource_at_least"]
+    who: RuleResourceHolder
+
+
+class RuleResourceAtMost(ResourceBound):
+    """Como ``resource_at_most``, podendo olhar o ``actor`` do evento."""
+
+    kind: Literal["resource_at_most"]
+    who: RuleResourceHolder
+
+
+class RuleAnyOf(StrictModel):
+    """Vale quando ao menos uma das condições de regra vale."""
+
+    kind: Literal["any"]
+    of: list["RuleCondition"] = Field(min_length=1)
+
+
+class RuleAllOf(StrictModel):
+    """Vale quando todas as condições de regra valem."""
+
+    kind: Literal["all"]
+    of: list["RuleCondition"] = Field(min_length=1)
+
+
+class RuleNot(StrictModel):
+    """Vale quando a condição de regra não vale."""
+
+    kind: Literal["not"]
+    condition: "RuleCondition"
+
+
+RuleCondition = Annotated[
+    AtLocation
+    | NpcDown
+    | BeatDone
+    | TurnAtLeast
+    | CheckPassed
+    | RuleResourceAtLeast
+    | RuleResourceAtMost
+    | RuleAnyOf
+    | RuleAllOf
+    | RuleNot,
+    Field(discriminator="kind"),
+]
+for _combinator in (RuleAnyOf, RuleAllOf, RuleNot):
+    _combinator.model_rebuild()
+
+# --- efeitos: primitivas do motor com argumentos, nunca código ---------------------------
+
+# Em quem o efeito age: quem o evento afeta, cada personagem, um NPC pelo id, os NPCs do local.
+Target = Literal["actor", "each_character", "npc", "npcs_here"]
+
+
+class _Targeted(StrictModel):
+    """O alvo de um efeito; ``npc_id`` só com ``target = npc``."""
+
+    target: Target
+    npc_id: Id | None = None
+
+    @model_validator(mode="after")
+    def _npc_only_with_npc(self) -> "_Targeted":
+        if (self.target == "npc") != (self.npc_id is not None):
+            raise ValueError("npc_id vai junto com target = npc, e só com ele")
+        return self
+
+
+class ChangeResource(_Targeted):
+    """Soma ``by`` (fórmula, com os números de cada alvo) ao recurso, parando no limite."""
+
+    effect: Literal["change_resource"]
+    resource: AttrId
+    by: str = Field(min_length=1)
+
+
+class SetResource(_Targeted):
+    """Põe o recurso em ``to`` (fórmula), preso aos limites dele."""
+
+    effect: Literal["set_resource"]
+    resource: AttrId
+    to: str = Field(min_length=1)
+
+
+class DamageEffect(_Targeted):
+    """Dano de ``amount`` (fórmula; negativo vira 0)."""
+
+    effect: Literal["damage"]
+    amount: str = Field(min_length=1)
+    source: str = Field(default="regra", min_length=1, max_length=40)
+
+
+class HealEffect(_Targeted):
+    """Cura de ``amount`` (fórmula; zero ou menos não cura)."""
+
+    effect: Literal["heal"]
+    amount: str = Field(min_length=1)
+    source: str = Field(default="regra", min_length=1, max_length=40)
+
+
+class ChangeDisposition(_Targeted):
+    """Soma ``by`` (fórmula) à disposição dos NPCs alvo (personagens não têm disposição)."""
+
+    effect: Literal["change_disposition"]
+    by: str = Field(min_length=1)
+
+
+class ItemEffect(_Targeted):
+    """Dá ou tira um item dos personagens alvo (NPC não tem inventário)."""
+
+    effect: Literal["give_item", "take_item"]
+    item: str = Field(min_length=1, max_length=40)
+
+
+class RevealFact(StrictModel):
+    """Revela um fato (o motor continua sendo quem revela)."""
+
+    effect: Literal["reveal_fact"]
+    fact_id: Id
+
+
+class BeatEffect(StrictModel):
+    """Ativa, conclui ou faz falhar um marco."""
+
+    effect: Literal["activate_beat", "complete_beat", "fail_beat"]
+    beat_id: Id
+
+
+Effect = Annotated[
+    ChangeResource
+    | SetResource
+    | DamageEffect
+    | HealEffect
+    | ChangeDisposition
+    | ItemEffect
+    | RevealFact
+    | BeatEffect,
+    Field(discriminator="effect"),
+]
+
+
+class CycleAck(StrictModel):
+    """A confirmação do autor de que um ciclo de regras termina, e por quê.
+
+    Vale só para aquele ciclo (os ids das regras dele, em qualquer ordem): se as regras mudarem e o
+    ciclo for outro, a confirmação volta a ser pedida. O motor a ignora.
+    """
+
+    cycle: list[Id] = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class Rule(StrictModel):
+    """Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem."""
+
+    id: Id
+    name: str
+    description: str = ""
+    on: Trigger
+    when: list[RuleCondition] = []
+    do: list[Effect] = Field(min_length=1)
+    cycle_ack: CycleAck | None = None
