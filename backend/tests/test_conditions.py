@@ -4,7 +4,15 @@ import pytest
 from pydantic import TypeAdapter
 
 from devaneio.engine import add_character, apply_damage, holds, initial_state
-from devaneio.schema import Campaign, Condition, GameState, ResourceAtLeast, walk_conditions
+from devaneio.engine.conditions import rule_holds
+from devaneio.schema import (
+    Campaign,
+    Condition,
+    GameState,
+    ResourceAtLeast,
+    RuleCondition,
+    walk_conditions,
+)
 
 CONDITION = TypeAdapter(Condition)
 SEED = 99
@@ -168,3 +176,35 @@ def test_walk_marks_what_must_hold_in_mixed_combinations():
         ("at_location", 3, False, True),  # all dentro de all segue obrigatório
         ("at_location", 1, False, True),
     ]
+
+
+# --- rule_holds: as condições das regras, com quem o evento afeta (actor) ------------------
+
+RULE_CONDITION = TypeAdapter(RuleCondition)
+
+
+def fe(who: str, value: int, kind: str = "resource_at_least", **extra) -> dict:
+    return {"kind": kind, "who": who, "resource": "FE", "value": value, **extra}
+
+
+@pytest.mark.parametrize(
+    ("data", "actor", "expected"),
+    [
+        (fe("actor", 3), ("character", "zed"), True),  # zed tem 3
+        (fe("actor", 3), ("character", "aria"), False),  # aria tem 1
+        (fe("actor", 4), ("npc", "ferreiro"), True),
+        (fe("actor", 2, "resource_at_most"), ("npc", "ferreiro"), False),
+        (fe("actor", 0), None, False),  # sem actor, condição de actor não vale
+        (fe("actor", 0), ("character", "ninguem"), False),
+        (fe("any_character", 3), None, True),  # sem actor, o resto vale como em holds
+        (HERE, None, True),
+        ({"kind": "any", "of": [fe("actor", 9), fe("actor", 3)]}, ("character", "zed"), True),
+        ({"kind": "any", "of": [fe("actor", 9), AWAY]}, ("character", "zed"), False),
+        ({"kind": "all", "of": [fe("actor", 3), HERE]}, ("character", "zed"), True),
+        ({"kind": "all", "of": [fe("actor", 3), HERE]}, ("character", "aria"), False),
+        ({"kind": "not", "condition": fe("actor", 3)}, ("character", "aria"), True),
+        ({"kind": "not", "condition": fe("actor", 3)}, ("character", "zed"), False),
+    ],
+)
+def test_rule_holds_resolves_actor_and_combinators(state, data, actor, expected):
+    assert rule_holds(RULE_CONDITION.validate_python(data), state, actor) is expected

@@ -100,6 +100,42 @@ def test_only_limits_to_cycles_with_those_rules():
     assert cycle_errors([system, campaign], RESOURCES, only=frozenset({"campanha"})) == []
 
 
+def test_a_three_rule_cycle_and_a_separate_pair_are_each_reported():
+    # a → b → c → a por dano, cura e Estresse; x ↔ y por itens, e x também leva a c.
+    a = rule("a", {"event": "damage"}, {"effect": "heal", "target": "actor", "amount": "1"})
+    b = rule("b", {"event": "heal"}, raise_())
+    c = rule("c", ON_STRESS, {"effect": "damage", "target": "actor", "amount": "1"})
+    x = rule(
+        "x",
+        {"event": "item_gained", "item": "tocha"},
+        {"effect": "give_item", "target": "actor", "item": "corda"},
+        raise_(),
+    )
+    y = rule(
+        "y",
+        {"event": "item_gained", "item": "corda"},
+        {"effect": "give_item", "target": "actor", "item": "tocha"},
+    )
+    lone = rule("solta", {"event": "turn_end"}, raise_())  # leva ao ciclo, mas não está nele
+    errors = cycle_errors([a, b, c, x, y, lone], RESOURCES)
+    assert len(errors) == 2
+    assert "cycle ['a', 'b', 'c']" in errors[0]
+    assert "cycle ['x', 'y']" in errors[1]
+    assert "'solta'" not in " ".join(errors)
+
+
+def test_a_three_rule_cycle_is_cleared_only_by_an_ack_with_all_three():
+    a = rule("a", {"event": "damage"}, {"effect": "heal", "target": "actor", "amount": "1"})
+    b = rule("b", {"event": "heal"}, raise_(), ack=["c", "a", "b"])
+    c = rule("c", ON_STRESS, {"effect": "damage", "target": "actor", "amount": "1"})
+    assert cycle_errors([a, b, c], RESOURCES) == []
+    partial = rule("b", {"event": "heal"}, raise_(), ack=["a", "b"])
+    errors = cycle_errors([a, partial, c], RESOURCES)
+    assert len(errors) == 2
+    assert "cycle ['a', 'b', 'c']" in errors[0]
+    assert "confirma o ciclo ['a', 'b'], que não existe mais" in errors[1]
+
+
 def test_a_component_of_three_or_more_lists_the_rules_without_a_false_path():
     a = rule(
         "a",

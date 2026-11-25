@@ -7,14 +7,18 @@ from devaneio.engine import (
     MAX_STEPS,
     RuleBudget,
     add_character,
+    apply_damage,
     apply_rules,
     change_resource,
+    give_item,
     initial_state,
     move,
+    npc_check,
     resolve_check,
+    reveal_fact,
 )
 from devaneio.rules import RuleSystem
-from devaneio.schema import Campaign, GameState
+from devaneio.schema import BeatStatus, Campaign, Event, GameState
 
 SEED = 99
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
@@ -237,6 +241,7 @@ def test_checks_trigger_by_skill_and_pass(world):
         {"effect": "give_item", "target": "actor", "item": "medalha"},
     )
     campaign, rules, state = world(praise)
+    seen = set()
     for _ in range(30):  # roda testes até sair um sucesso e uma falha
         checked = resolve_check(
             state, rules, character_id="aria", skill_id="lutar", difficulty_id="normal"
@@ -244,7 +249,9 @@ def test_checks_trigger_by_skill_and_pass(world):
         result, _ = run(campaign, rules, checked, len(state.events))
         passed = checked.events[-1].data["outcome"] in ("success", "critical_success")
         assert ("medalha" in result.state.characters["aria"].inventory) is passed
+        seen.add(passed)
         state = checked
+    assert seen == {True, False}  # a semente deu os dois casos; senão o filtro não foi provado
 
 
 def test_the_safety_lock_stops_a_long_cascade_and_tells_the_host(world):
@@ -309,6 +316,97 @@ def test_the_budget_given_is_not_changed(world):
     assert result.budget.steps == 1
 
 
+def test_reveal_and_item_triggers_filter_by_id(world):
+    on_fact = rule(
+        "segredo",
+        {"event": "reveal", "fact_id": "ferreiro-segredo"},
+        {"effect": "give_item", "target": "each_character", "item": "pista"},
+    )
+    on_torch = rule("tocha", {"event": "item_gained", "item": "tocha"}, raise_(target="actor"))
+    campaign, rules, state = world(on_fact, on_torch)
+    other = reveal_fact(state, campaign, fact_id="sacerdote-segredo").state
+    result, _ = run(campaign, rules, other, len(state.events))
+    assert result.state is other
+    rope = give_item(state, character_id="aria", item="corda").state
+    result, _ = run(campaign, rules, rope, len(state.events))
+    assert result.state is rope
+    fact = reveal_fact(state, campaign, fact_id="ferreiro-segredo").state
+    result, _ = run(campaign, rules, fact, len(state.events))
+    assert result.state.characters["zed"].inventory.count("pista") == 1
+    torch = give_item(state, character_id="aria", item="tocha").state
+    result, _ = run(campaign, rules, torch, len(state.events))
+    assert stress(result.state, "aria") == 1
+    assert stress(result.state, "zed") == 0
+
+
+def test_direction_down_fires_only_when_the_resource_drops(world):
+    relief = rule(
+        "alivio",
+        {"event": "resource_changed", "resource": "STRESS", "direction": "down"},
+        {"effect": "give_item", "target": "actor", "item": "alivio"},
+    )
+    campaign, rules, state = world(relief)
+
+    def change(s, by):
+        return change_resource(
+            s,
+            campaign,
+            rules,
+            target_kind="character",
+            target_id="aria",
+            resource_id="STRESS",
+            by=by,
+        ).state
+
+    up = change(state, 3)
+    result, _ = run(campaign, rules, up, len(state.events))
+    assert result.state is up
+    down = change(up, -1)
+    result, _ = run(campaign, rules, down, len(up.events))
+    assert result.state.characters["aria"].inventory == ["alivio"]
+
+
+def test_damage_heal_and_set_resource_by_rule(world):
+    hard = rule(
+        "dureza",
+        {"event": "move"},
+        {"effect": "damage", "target": "each_character", "amount": "3", "source": "frio"},
+        {"effect": "heal", "target": "each_character", "amount": "1"},
+        {"effect": "set_resource", "target": "each_character", "resource": "STRESS", "to": "99"},
+    )
+    campaign, rules, state = world(hard)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    aria = result.state.characters["aria"]
+    assert aria.hp == moved.characters["aria"].hp - 2
+    assert stress(result.state, "aria") == 10  # 99 fica no máximo do recurso
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["damage", "damage", "heal", "heal", "resource_changed", "resource_changed"]
+    assert result.state.events[len(moved.events)].data["source"] == "frio"
+
+
+def test_set_resource_below_the_minimum_stays_at_the_minimum(world):
+    calm = rule(
+        "calma",
+        {"event": "move"},
+        {"effect": "set_resource", "target": "each_character", "resource": "STRESS", "to": "-5"},
+    )
+    campaign, rules, state = world(calm)
+    tense = change_resource(
+        state,
+        campaign,
+        rules,
+        target_kind="character",
+        target_id="aria",
+        resource_id="STRESS",
+        by=4,
+    ).state
+    moved = go(campaign, tense, "floresta")
+    result, _ = run(campaign, rules, moved, len(tense.events))
+    assert stress(result.state, "aria") == 0
+    assert result.texts == ("Estresse de Aria: 4 → 0 (-4)",)  # Zed já está no 0: pula
+
+
 def test_damage_of_zero_or_less_is_skipped(world):
     soft = rule(
         "brando",
@@ -320,6 +418,109 @@ def test_damage_of_zero_or_less_is_skipped(world):
     result, _ = run(campaign, rules, moved, len(state.events))
     assert result.state == moved  # Aria fica em 0 e Zed em -1: nenhum dano positivo
     assert result.texts == ()
+
+
+def test_beat_effects_move_the_beats(world):
+    plot = rule(
+        "trama",
+        {"event": "move"},
+        {"effect": "activate_beat", "beat_id": "chegada"},
+        {"effect": "complete_beat", "beat_id": "chegada"},
+        {"effect": "activate_beat", "beat_id": "pista"},
+        {"effect": "fail_beat", "beat_id": "pista"},
+        {"effect": "complete_beat", "beat_id": "confronto"},  # pendente: recusa e pula
+    )
+    campaign, rules, state = world(plot)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["beat_activated", "beat_done", "beat_activated", "beat_failed"]
+    assert result.state.beats["chegada"] is BeatStatus.DONE
+    assert result.state.beats["pista"] is BeatStatus.FAILED
+    assert result.state.beats["confronto"] is BeatStatus.PENDING
+
+
+def test_a_formula_the_target_cannot_evaluate_skips_only_that_target(world):
+    strong = rule(
+        "forca",
+        {"event": "move"},
+        raise_(target="npc", npc_id="ferreiro", by="FOR"),
+        raise_(target="npc", npc_id="sacerdote", by="FOR"),  # o sacerdote tem FOR 3
+    )
+    campaign, rules, state = world(strong)
+    moved = go(campaign, state, "floresta")
+    del moved.npcs["ferreiro"].attributes["FOR"]  # partida salva antes de o sistema ter FOR
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert result.state.npcs["ferreiro"].resources["STRESS"] == 0
+    assert result.state.npcs["sacerdote"].resources["STRESS"] == 3
+
+
+def test_npcs_here_skips_the_dead_and_items_skip_npcs(world, campaign_data):
+    campaign_data["npcs"][1]["location_id"] = "vila"  # sacerdote junto do ferreiro
+    welcome = rule(
+        "chegada",
+        {"event": "move", "to_location_id": "vila"},
+        raise_(target="npcs_here", by="1d4"),
+        {"effect": "give_item", "target": "npcs_here", "item": "x"},
+    )
+    campaign, rules, state = world(welcome)
+    dead = apply_damage(
+        state, campaign, target_kind="npc", target_id="ferreiro", amount=99, source="x"
+    ).state
+    back = go(campaign, go(campaign, dead, "floresta"), "vila")
+    result, _ = run(campaign, rules, back, len(back.events) - 1)
+    assert result.state.npcs["sacerdote"].resources["STRESS"] >= 1
+    assert result.state.npcs["ferreiro"].resources["STRESS"] == 0
+    assert result.state.rng_draws == back.rng_draws + 1  # o morto nem rola o dado
+    kinds = [e.kind for e in result.state.events[len(back.events) :]]
+    assert kinds == ["resource_changed"]
+
+
+def test_an_npc_check_makes_the_npc_the_actor(world):
+    nerves = rule(
+        "nervos",
+        {"event": "check"},
+        raise_(target="actor"),
+        when=[{"kind": "resource_at_most", "who": "actor", "resource": "STRESS", "value": 0}],
+    )
+    campaign, rules, state = world(nerves)
+    checked = npc_check(
+        state, campaign, rules, npc_id="sacerdote", skill_id="lutar", difficulty_id="normal"
+    ).state
+    result, _ = run(campaign, rules, checked, len(state.events))
+    assert result.state.npcs["sacerdote"].resources["STRESS"] == 1
+    assert stress(result.state, "aria") == 0
+
+
+@pytest.mark.parametrize(
+    "data",
+    [{}, {"target_kind": "faction", "target_id": "aria"}],
+    ids=["sem-quem", "tipo-desconhecido"],
+)
+def test_an_event_without_a_known_actor_leaves_actor_effects_without_target(world, data):
+    hurt = rule(
+        "dor", {"event": "damage"}, raise_(target="actor"), raise_(target="npc", npc_id="ferreiro")
+    )
+    campaign, rules, state = world(hurt)
+    odd = state.model_copy(deep=True)
+    odd.events.append(Event(turn=odd.turn, kind="damage", text="?", data=data))
+    result, _ = run(campaign, rules, odd, len(state.events))
+    assert stress(result.state, "aria") == 0
+    assert result.state.npcs["ferreiro"].resources["STRESS"] == 1  # a regra rodou
+
+
+def test_an_action_that_changes_nothing_adds_no_text(world):
+    take = rule(
+        "tirar",
+        {"event": "move"},
+        {"effect": "take_item", "target": "each_character", "item": "corda"},
+    )
+    campaign, rules, state = world(take)
+    moved = go(campaign, state, "floresta")
+    result, budget = run(campaign, rules, moved, len(state.events))
+    assert result.state is moved
+    assert result.texts == ()
+    assert budget.steps == 1
 
 
 def test_a_saved_game_out_of_step_with_the_content_skips_what_is_missing(world):
