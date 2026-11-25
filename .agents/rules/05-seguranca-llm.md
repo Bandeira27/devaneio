@@ -78,7 +78,10 @@ O LLM é **entrada não confiável**. O que ele devolve é um palpite a validar,
     cada NPC do evento, então o filtro não depende de o NPC continuar lá (evento antigo sem o campo usa o local
     atual); `npc_ids_at` é o critério único do `olhar` e das visões. Um
     marco que conclui por `npc_down` de NPC escondido revelaria a queda dele pelo título: autor de campanha não deve
-    ativar esse marco com o grupo longe. O filtro custa cerca de 2 ms para 1.500 eventos.
+    ativar esse marco com o grupo longe. Risco aceito da mesma classe (dono, 2026-11-25): uma regra disparada por
+    evento que o grupo não viu, com efeito que todos veem, revela que algo aconteceu longe (pode ser de propósito, "um
+    grito ao longe"); o texto da resposta e o log continuam escondendo o evento em si. O filtro custa cerca de 2 ms para
+    1.500 eventos.
     **O que o cliente vê de `data`**: só o `EventView.outcome`, derivado por `server/turns.outcome_of` (grau do teste
     ou ataque, `damage`/`incapacitated`, `heal`), nunca rolagem, total ou margem. Com `outcome`, `text_of` tira do
     `text` o desfecho do fim da linha (", sucesso", ", fora de combate"), que o selo já diz. Campo novo no

@@ -315,6 +315,13 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     `{cycle, reason}`; confirmação de um ciclo que não existe mais também é erro. A análise de ciclos olha o efeito
     direto de cada regra: o marco que um recurso faz ativar depende de valores, e a trava segura o que escapar.
 
+12. **Revisão da fatia 4** (2026-11-25). Cada regra dispara uma vez por evento de origem **e por actor** (um dano em
+    todo o grupo vale para cada um). Regra disparada por evento fora de vista com efeito visível é risco aceito, da
+    classe do marco por `npc_down` (rule 05). A trava conta também eventos gerados (200 por ação), há teto de 16 efeitos
+    por regra e 200 regras por arquivo, e os efeitos rodam sem copiar o log antigo (o pior caso medido, 8 personagens e
+    2.000 eventos no log, caiu de 3,3 s para 0,1 s por comando). A resposta de um comando ao jogador tira as linhas dos
+    eventos que ele não vê.
+
 ## Perguntas em aberto
 
 Nenhuma por ora. Os números da trava de segurança (100 passos) e do teto de aninhamento são de partida e se medem com a

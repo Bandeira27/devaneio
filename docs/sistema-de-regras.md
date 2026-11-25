@@ -115,13 +115,14 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
 - **Sigilo:** recurso que o grupo não vê não entra no gatilho, no `when` nem em fórmula (o efeito o revelaria); pode ser
   alvo de `change_resource`/`set_resource`, e essa mudança não dispara regra nenhuma.
 - **Quando rodam:** depois de cada comando, sobre os eventos novos; o que um efeito gera entra no fim da fila. Marcos e
-  fatos se acomodam em seguida, e as regras veem também os eventos deles, até nada mais mudar. Cada regra dispara no
-  máximo uma vez por evento de origem. No `fim`, marcos só se repassam se uma regra mudou algo. Iniciar, pausar ou
+  fatos se acomodam em seguida, e as regras veem também os eventos deles, até nada mais mudar. Cada regra dispara no máximo uma vez por evento de origem e por pessoa afetada (um efeito que fere todo o grupo faz "quando alguém sofre dano" valer para cada um). No `fim`, marcos só se repassam se uma regra mudou algo. Iniciar, pausar ou
   encerrar a mesa não dispara regra.
 - **Ciclos:** a carga acusa regras que se disparam em roda (`estafa` sobe e baixa o Estresse) e só aceita com
   `cycle_ack` numa delas: os ids do ciclo e o motivo de ele terminar. Se o ciclo mudar, a confirmação volta a ser
   pedida. Se algo escapar, a trava do motor para a cascata em 100 disparos ou 200 efeitos numa ação e avisa só o
   anfitrião (`rule_limit`).
+- **Evento fora de vista:** uma regra pode disparar com algo que o grupo não viu (o anfitrião fere um NPC em outro
+  local). O evento continua escondido, mas um efeito que todos veem conta que algo aconteceu longe; use de propósito.
 - **Tetos:** até 16 efeitos por regra e 200 regras por arquivo (sistema ou campanha), para um arquivo grande não pesar a
   cada comando. Dano que dá zero ou menos não fere nem dispara regra de dano.
 
