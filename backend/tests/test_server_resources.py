@@ -145,3 +145,43 @@ def test_a_change_of_a_resource_no_longer_declared_is_hidden_even_from_its_owner
     assert len(changes) == 3
     assert changes <= hidden_for("player", without, own=frozenset({"bia"}))
     assert hidden_for("host", without, own=frozenset()) == frozenset()
+
+
+def test_a_players_command_answer_leaves_out_what_the_rules_did_out_of_their_sight(
+    tmp_path, campaign_data
+):
+    campaign_data["resources"] = RESOURCES
+    campaign_data["rules"] = [
+        {
+            "id": "sombra",
+            "name": "Sombra",
+            "on": {"event": "move", "to_location_id": "floresta"},
+            "do": [
+                {
+                    "effect": "set_resource",
+                    "target": "each_character",
+                    "resource": "SEGREDO",
+                    "to": "2",
+                },
+                {"effect": "change_disposition", "target": "npc", "npc_id": "ferreiro", "by": "-1"},
+                {"effect": "give_item", "target": "each_character", "item": "galho"},
+            ],
+        }
+    ]
+    folder = tmp_path / "campanhas"
+    folder.mkdir()
+    (folder / "sombra-do-vale.json").write_text(json.dumps(campaign_data), encoding="utf-8")
+    service = TableService(
+        Catalog(folder),
+        make_storage(tmp_path / "mesas", max_tables=4),
+        token_source=lambda: f"token-{next(TOKENS)}",
+        invite_source=lambda: "convite",
+    )
+    desk = Desk(service)
+    answer = desk.cmd(desk.bia, "ir floresta")
+    assert "Bia recebe galho" in answer.text  # o que todos veem continua na resposta
+    assert "Segredo" not in answer.text
+    assert "Disposição" not in answer.text
+    assert "item_gained" in [e.kind for e in answer.events]
+    host_kinds = [e.kind for e in desk.service.get_events(desk.id, desk.host, 0).events]
+    assert "disposition_changed" in host_kinds

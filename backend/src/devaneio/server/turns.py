@@ -241,19 +241,36 @@ def apply(
         new_session, text, turn_ended = close_turn_if_all_acted(new_session, new_table, text)
     elif plan.kind == "join":
         new_table = adopt(table, player_id, player, set(new_session.state.characters) - before)
+    # Quem acabou de entrar já vê o próprio personagem na resposta.
+    own = frozenset(new_table.players.get(player_id, player).character_ids)
     result = CommandResult(
         revision=len(new_session.state.events),
         events=events_view(
             new_session,
             len(state.events),
             role=player.role,
-            own=frozenset(player.character_ids),
+            own=own,
         ),
-        text=text,
+        text=visible_text(text, new_session, len(state.events), role=player.role, own=own),
         status=game_status(new_session.state),
         turn_ended=turn_ended,
     )
     return result, new_session, new_table
+
+
+def visible_text(
+    text: str, session: Session, since: int, *, role: Role, own: frozenset[str]
+) -> str:
+    """A resposta de um comando sem as linhas dos eventos que quem pediu não pode ver.
+
+    As regras, os marcos e os fatos que um comando dispara entram no texto da resposta; para o
+    jogador, sai o que é do anfitrião (disposição, trava das regras), o recurso que ele não vê e o
+    que aconteceu com NPC fora de vista. As linhas que não são de evento (o ``olhar``, a ``ficha``)
+    ficam como estão.
+    """
+    hidden = hidden_for(role, session, own=own)
+    secret = {e.text for i, e in enumerate(session.state.events) if i >= since and i in hidden}
+    return "\n".join(line for line in text.split("\n") if line not in secret)
 
 
 def authenticate(session: Session, token: str) -> tuple[TableMeta, str, Player]:
