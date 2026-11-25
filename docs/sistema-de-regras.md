@@ -120,8 +120,10 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   encerrar a mesa não dispara regra.
 - **Ciclos:** a carga acusa regras que se disparam em roda (`estafa` sobe e baixa o Estresse) e só aceita com
   `cycle_ack` numa delas: os ids do ciclo e o motivo de ele terminar. Se o ciclo mudar, a confirmação volta a ser
-  pedida. Se algo escapar, a trava do motor para a cascata em 100 disparos numa ação e avisa só o anfitrião
-  (`rule_limit`).
+  pedida. Se algo escapar, a trava do motor para a cascata em 100 disparos ou 200 efeitos numa ação e avisa só o
+  anfitrião (`rule_limit`).
+- **Tetos:** até 16 efeitos por regra e 200 regras por arquivo (sistema ou campanha), para um arquivo grande não pesar a
+  cada comando. Dano que dá zero ou menos não fere nem dispara regra de dano.
 
 ## Sistema e narração do autor
 

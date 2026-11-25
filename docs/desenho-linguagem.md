@@ -107,15 +107,15 @@ Em `not`, avisos como o de `npc_down` perdem o sentido: ver a decisão 8.
 Um efeito é uma **primitiva do motor** com argumentos, nunca código. Conjunto inicial, o mesmo que o motor já sabe fazer
 mais os recursos:
 
-| Efeito               | Faz                                                        |
-| -------------------- | ---------------------------------------------------------- |
-| `change_resource`    | soma ou subtrai (por expressão) e respeita mínimo e máximo |
-| `set_resource`       | define o valor                                             |
-| `damage`, `heal`     | as primitivas de hp que já existem                         |
-| `reveal_fact`        | revela um fato (o motor continua sendo quem decide)        |
-| `activate_beat`      | ativa ou conclui um marco                                  |
-| `change_disposition` | muda a disposição de um NPC                                |
-| `add_item`           | dá ou tira um item do inventário                           |
+| Efeito                                        | Faz                                                        |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| `change_resource`                             | soma ou subtrai (por expressão) e respeita mínimo e máximo |
+| `set_resource`                                | define o valor                                             |
+| `damage`, `heal`                              | as primitivas de hp que já existem                         |
+| `reveal_fact`                                 | revela um fato (o motor continua sendo quem decide)        |
+| `activate_beat`, `complete_beat`, `fail_beat` | ativa, conclui ou faz falhar um marco                      |
+| `change_disposition`                          | muda a disposição de um NPC                                |
+| `give_item`, `take_item`                      | dá ou tira um item do inventário (ações novas na fatia 4)  |
 
 O alvo é escolhido de uma lista fechada: `actor` (quem causou o evento), `each_character`, `npc` (com id) ou
 `npcs_here`. Efeito novo exige código do projeto, revisado, como o rumo já prevê.
@@ -204,12 +204,14 @@ Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
   fórmula. O parâmetro `campanha` entra quando ela ganhar fórmulas (expressões em condições e regras, fatias 2 a 4).
 - **Toda carga confere.** Um `load_campaign` sozinho não parseia fórmula; todo caminho de carga em `game/` roda a
   conferência cruzada, e o motor converte `ExpressionError` em `EngineError`, para o erro nunca aparecer no meio da
-  partida.
+  partida. Num efeito de regra, a fórmula que não se avalia (partida salva com o conteúdo trocado) pula o efeito em vez
+  de recusar a ação.
 - **`extends`:** `rules/extends.py` lista à mão as listas do sistema (`LIST_KEYS`) e os campos de `RuleSystemExtension`.
   `resources` e `rules` entram nos dois, e `contract/rules_extension.schema.json` muda.
 - **Interpretador de regras:** módulo próprio no `engine` (`rule_runner.py`), não dentro do diretor, que não ganha uma
-  segunda responsabilidade (rule 09). Assinatura: `apply_rules(state, campaign, rules, events, rng)` devolve estado novo e
-  eventos, com o `Rng` só por parâmetro e `rng_draws` coerente. Cada efeito delega a uma ação pura que já existe
+  segunda responsabilidade (rule 09). Assinatura: `apply_rules(state, campaign, rules, *, since, budget)` devolve estado
+  novo, os textos e o orçamento que sobrou (`RuleBudget`, imutável, que atravessa as voltas da ação); o `Rng` sai do
+  estado e `rng_draws` fica coerente. Cada efeito delega a uma ação pura que já existe
   (`deal_damage`, `reveal_facts`, `activate_beat`...), sem reimplementar; `change_resource` e `set_resource` são ações
   novas (skill `add-engine-action`).
 - **Quem dispara e quando:** `execute`, em `game/commands/execute.py`, por onde passa todo comando (inclusive o texto
