@@ -307,3 +307,35 @@ def test_the_budget_given_is_not_changed(world):
     result = apply_rules(moved, campaign, rules, since=len(state.events), budget=budget)
     assert budget == RuleBudget()
     assert result.budget.steps == 1
+
+
+def test_damage_of_zero_or_less_is_skipped(world):
+    soft = rule(
+        "brando",
+        {"event": "move"},
+        {"effect": "damage", "target": "each_character", "amount": "FOR - 3"},
+    )
+    campaign, rules, state = world(soft)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert result.state == moved  # Aria fica em 0 e Zed em -1: nenhum dano positivo
+    assert result.texts == ()
+
+
+def test_a_saved_game_out_of_step_with_the_content_skips_what_is_missing(world):
+    # A carga conferiria; aqui a partida salva ficou para trás do arquivo: some o NPC, some o
+    # recurso. O efeito pula, a regra segue.
+    odd = rule(
+        "velha",
+        {"event": "move"},
+        raise_(target="npc", npc_id="sacerdote"),
+        {"effect": "set_resource", "target": "each_character", "resource": "MANA", "to": "1"},
+        raise_(),
+    )
+    campaign, rules, state = world(odd)
+    moved = go(campaign, state, "floresta")
+    del moved.npcs["sacerdote"]
+    result, _ = run(campaign, rules, moved, len(state.events))
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["resource_changed", "resource_changed"]
+    assert stress(result.state, "aria") == 1

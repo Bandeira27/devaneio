@@ -11,8 +11,9 @@ interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``
 - **Trava:** passou de ``MAX_STEPS`` disparos ou de ``MAX_EVENTS`` eventos gerados numa ação, o
   motor para e registra ``rule_limit``. Não é limite de desenho (a carga acusa os ciclos); só
   garante que a mesa nunca trava.
-- **Efeito que não se aplica é pulado:** curar quem está cheio, revelar o já revelado, dar item a
-  NPC. A regra segue com os outros efeitos.
+- **Efeito que não se aplica é pulado:** curar quem está cheio, ferir por zero, revelar o já
+  revelado, dar item a NPC. A regra segue com os outros efeitos. O dado de uma fórmula já rolou
+  quando o efeito é pulado: a partida continua reproduzível, só não há evento.
 - **Mudança de recurso que o grupo não vê não dispara regra:** o efeito, que todos veem, a revelaria.
 """
 
@@ -294,7 +295,11 @@ def _apply_to(
             ),
         )
     if isinstance(effect, SetResource):
-        resource = next(r for r in declared_resources(rules, campaign) if r.id == effect.resource)
+        resource = next(
+            (r for r in declared_resources(rules, campaign) if r.id == effect.resource), None
+        )
+        if resource is None:  # a carga confere; partida salva com conteúdo trocado pula
+            return state, []
         bounded = min(resource.max, max(resource.min, value))
         return _try(
             state,
@@ -309,6 +314,8 @@ def _apply_to(
             ),
         )
     if isinstance(effect, DamageEffect):
+        if value <= 0:  # zero ou menos não fere: nem evento, nem regra disparada por um dano nulo
+            return state, []
         return _try(
             state,
             lambda: apply_damage(
@@ -316,7 +323,7 @@ def _apply_to(
                 campaign,
                 target_kind=target_kind,
                 target_id=who,
-                amount=max(0, value),
+                amount=value,
                 source=effect.source,
             ),
         )

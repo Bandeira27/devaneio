@@ -379,7 +379,7 @@ export interface SetResource {
   to: string;
 }
 /**
- * Dano de ``amount`` (fórmula; negativo vira 0).
+ * Dano de ``amount`` (fórmula; zero ou menos não fere).
  */
 export interface DamageEffect {
   target: "actor" | "each_character" | "npc" | "npcs_here";

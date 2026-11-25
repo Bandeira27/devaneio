@@ -197,7 +197,7 @@ class SetResource(_Targeted):
 
 
 class DamageEffect(_Targeted):
-    """Dano de ``amount`` (fórmula; negativo vira 0)."""
+    """Dano de ``amount`` (fórmula; zero ou menos não fere)."""
 
     effect: Literal["damage"]
     amount: str = Field(min_length=1)
