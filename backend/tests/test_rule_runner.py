@@ -551,3 +551,21 @@ def test_effects_do_not_copy_the_old_log_and_leave_the_input_intact(world):
     assert all(a is b for a, b in zip(result.state.events[:old], moved.events, strict=True))
     assert result.state.events[old:] != []
     assert moved == snapshot
+
+
+def test_a_rule_on_damage_fires_for_each_one_hurt_by_the_same_effect(world):
+    storm = rule(
+        "tempestade",
+        {"event": "move"},
+        {"effect": "damage", "target": "each_character", "amount": "1"},
+    )
+    scar = rule(
+        "cicatriz",
+        {"event": "damage"},
+        {"effect": "give_item", "target": "actor", "item": "cicatriz"},
+    )
+    campaign, rules, state = world(storm, scar)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    assert "cicatriz" in result.state.characters["aria"].inventory
+    assert "cicatriz" in result.state.characters["zed"].inventory

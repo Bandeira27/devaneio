@@ -6,8 +6,9 @@ interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``
 
 - **Ordem:** os eventos novos em ordem, e para cada um as regras na ordem da lista (sistema, depois
   campanha); o que um efeito gera entra no fim da fila (em largura). Mesma partida, mesmo resultado.
-- **Uma vez por origem:** cada regra dispara no máximo uma vez por evento de origem (o do comando ou
-  o de um marco ou fato), por mais que a cascata volte a ela.
+- **Uma vez por origem e por pessoa:** cada regra dispara no máximo uma vez por evento de origem (o
+  do comando ou o de um marco ou fato) e por actor, por mais que a cascata volte a ela: um efeito que
+  fere todo o grupo faz "quando alguém sofre dano" valer para cada um.
 - **Trava:** passou de ``MAX_STEPS`` disparos ou de ``MAX_EVENTS`` eventos gerados numa ação, o
   motor para e registra ``rule_limit``. Não é limite de desenho (a carga acusa os ciclos); só
   garante que a mesa nunca trava.
@@ -93,6 +94,10 @@ class _Outcome(Protocol):
     def text(self) -> str: ...
 
 
+# Quem: ``(tipo, id)`` de um personagem ou NPC.
+Who = tuple[TargetKind, str]
+
+
 @dataclass(frozen=True)
 class RuleBudget:
     """O que uma ação já gastou de regras: disparos, eventos gerados e quem já disparou por qual origem.
@@ -103,12 +108,8 @@ class RuleBudget:
 
     steps: int = 0
     events: int = 0
-    fired: frozenset[tuple[int, str]] = frozenset()
+    fired: frozenset[tuple[int, str, Who | None]] = frozenset()
     limited: bool = False
-
-
-# Quem: ``(tipo, id)`` de um personagem ou NPC.
-Who = tuple[TargetKind, str]
 
 
 @dataclass(frozen=True)
@@ -150,12 +151,14 @@ def apply_rules(
         position += 1
         event = state.events[index]
         for rule in ordered:
-            if (origin, rule.id) in fired or not _matches(rule.on, event, public):
+            if not _matches(rule.on, event, public):
                 continue
             actor = _actor(event)
+            if (origin, rule.id, actor) in fired:
+                continue
             if not all(rule_holds(c, state, actor) for c in rule.when):
                 continue
-            fired.add((origin, rule.id))
+            fired.add((origin, rule.id, actor))
             steps += 1
             before = len(state.events)
             if steps <= MAX_STEPS:
