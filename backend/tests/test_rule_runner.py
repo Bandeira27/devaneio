@@ -3,6 +3,7 @@
 import pytest
 
 from devaneio.engine import (
+    MAX_EVENTS,
     MAX_STEPS,
     RuleBudget,
     add_character,
@@ -49,8 +50,8 @@ def world(campaign_data, rules_data):
 
 
 def run(campaign, rules, state, since):
-    budget = RuleBudget()
-    return apply_rules(state, campaign, rules, since=since, budget=budget), budget
+    result = apply_rules(state, campaign, rules, since=since, budget=RuleBudget())
+    return result, result.budget
 
 
 def go(campaign, state, place):
@@ -262,7 +263,47 @@ def test_the_safety_lock_stops_a_long_cascade_and_tells_the_host(world):
     assert budget.steps == MAX_STEPS + 1
     last = result.state.events[-1]
     assert last.kind == "rule_limit"
-    assert last.data == {"rule_id": f"r{MAX_STEPS}", "steps": MAX_STEPS}
+    assert last.data == {"rule_id": f"r{MAX_STEPS}"}
     assert result.texts[-1].startswith(f"As regras pararam aqui: passaram de {MAX_STEPS} disparos")
     spent = apply_rules(result.state, campaign, rules, since=len(state.events), budget=budget)
     assert spent.state is result.state  # orçamento esgotado: nada mais roda nesta ação
+
+
+def test_the_safety_lock_also_stops_too_many_generated_events(world):
+    # 8 regras de 16 efeitos em 2 personagens: 32 eventos cada; a 7ª passa de MAX_EVENTS no meio.
+    many = [
+        rule(
+            f"r{i}",
+            {"event": "move"},
+            *[{"effect": "give_item", "target": "each_character", "item": "x"}] * 16,
+        )
+        for i in range(8)
+    ]
+    campaign, rules, state = world(*many)
+    moved = go(campaign, state, "floresta")
+    result, budget = run(campaign, rules, moved, len(state.events))
+    assert budget.limited
+    assert budget.steps == 7
+    generated = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert generated.count("item_gained") == MAX_EVENTS + 2  # para no efeito que passou
+    assert generated[-1] == "rule_limit"
+    assert result.state.events[-1].data["rule_id"] == "r6"
+
+
+def test_the_budget_carries_what_the_action_already_spent(world):
+    campaign, rules, state = world(rule("medo", {"event": "move"}, raise_()))
+    moved = go(campaign, state, "floresta")
+    spent = RuleBudget(steps=MAX_STEPS)
+    result = apply_rules(moved, campaign, rules, since=len(state.events), budget=spent)
+    assert result.budget.limited
+    assert result.state.events[-1].kind == "rule_limit"
+    assert stress(result.state, "aria") == 0
+
+
+def test_the_budget_given_is_not_changed(world):
+    campaign, rules, state = world(rule("medo", {"event": "move"}, raise_()))
+    moved = go(campaign, state, "floresta")
+    budget = RuleBudget()
+    result = apply_rules(moved, campaign, rules, since=len(state.events), budget=budget)
+    assert budget == RuleBudget()
+    assert result.budget.steps == 1

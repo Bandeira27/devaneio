@@ -8,8 +8,9 @@ interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``
   campanha); o que um efeito gera entra no fim da fila (em largura). Mesma partida, mesmo resultado.
 - **Uma vez por origem:** cada regra dispara no máximo uma vez por evento de origem (o do comando ou
   o de um marco ou fato), por mais que a cascata volte a ela.
-- **Trava:** passou de ``MAX_STEPS`` disparos numa ação, o motor para e registra ``rule_limit``. Não
-  é limite de desenho (a carga acusa os ciclos); só garante que a mesa nunca trava.
+- **Trava:** passou de ``MAX_STEPS`` disparos ou de ``MAX_EVENTS`` eventos gerados numa ação, o
+  motor para e registra ``rule_limit``. Não é limite de desenho (a carga acusa os ciclos); só
+  garante que a mesa nunca trava.
 - **Efeito que não se aplica é pulado:** curar quem está cheio, revelar o já revelado, dar item a
   NPC. A regra segue com os outros efeitos.
 - **Mudança de recurso que o grupo não vê não dispara regra:** o efeito, que todos veem, a revelaria.
@@ -18,7 +19,7 @@ interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Protocol
 
 from devaneio.rng import Rng
@@ -68,8 +69,11 @@ from .lookup import npc_ids_at
 from .resources import change_resource, set_resource
 from .reveal import reveal_fact
 
-# Disparos de regra numa ação, no máximo. Alto de propósito: só existe para a mesa nunca travar.
+# Disparos de regra e eventos gerados por elas numa ação, no máximo. Altos de propósito: só existem
+# para a mesa nunca travar (cada efeito copia o estado; um arquivo com muitos efeitos por regra e
+# muitos personagens pesaria mesmo sem ciclo).
 MAX_STEPS = 100
+MAX_EVENTS = 200
 
 _BEAT_ACTIONS = {
     "activate_beat": activate_beat,
@@ -88,15 +92,17 @@ class _Outcome(Protocol):
     def text(self) -> str: ...
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleBudget:
-    """O que uma ação já gastou de regras: os disparos e quem já disparou por qual origem.
+    """O que uma ação já gastou de regras: disparos, eventos gerados e quem já disparou por qual origem.
 
-    Atravessa as voltas de ``game`` (regras, marcos e fatos, regras de novo) numa mesma ação.
+    Atravessa as voltas de ``game`` (regras, marcos e fatos, regras de novo) numa mesma ação: cada
+    ``apply_rules`` recebe o de antes e devolve o novo em ``RuleRun.budget``, sem mudar o que recebeu.
     """
 
     steps: int = 0
-    fired: set[tuple[int, str]] = field(default_factory=set)
+    events: int = 0
+    fired: frozenset[tuple[int, str]] = frozenset()
     limited: bool = False
 
 
@@ -106,10 +112,11 @@ Who = tuple[TargetKind, str]
 
 @dataclass(frozen=True)
 class RuleRun:
-    """O estado depois das regras e os textos dos efeitos, na ordem."""
+    """O estado depois das regras, os textos dos efeitos na ordem e o orçamento que sobrou."""
 
     state: GameState
     texts: tuple[str, ...]
+    budget: RuleBudget
 
 
 def apply_rules(
@@ -122,15 +129,17 @@ def apply_rules(
 ) -> RuleRun:
     """Aplica as regras aos eventos do log a partir de ``since`` (e aos que elas gerarem).
 
-    ``budget`` é de quem chama e guarda o que esta ação já gastou; ao passar de ``MAX_STEPS``, o
-    estado ganha um evento ``rule_limit`` e ``budget.limited`` fica verdadeiro.
+    ``budget`` é o que esta ação já gastou; o gasto novo volta em ``RuleRun.budget``. Ao passar de
+    ``MAX_STEPS`` disparos ou de ``MAX_EVENTS`` eventos gerados, o estado ganha um ``rule_limit`` e o
+    orçamento fica ``limited``: a cascata para ali.
     """
     ordered = all_rules(rules, campaign)
     if not ordered or budget.limited:
-        return RuleRun(state, ())
+        return RuleRun(state, (), budget)
     public = {
         r.id for r in declared_resources(rules, campaign) if can_see(r, host=False, owner=False)
     }
+    steps, events, fired = budget.steps, budget.events, set(budget.fired)
     texts: list[str] = []
     # Cada evento novo é a sua própria origem; o que a cascata gera herda a origem de quem a gerou.
     queue = [(index, index) for index in range(since, len(state.events))]
@@ -140,24 +149,29 @@ def apply_rules(
         position += 1
         event = state.events[index]
         for rule in ordered:
-            if (origin, rule.id) in budget.fired or not _matches(rule.on, event, public):
+            if (origin, rule.id) in fired or not _matches(rule.on, event, public):
                 continue
             actor = _actor(event)
             if not all(rule_holds(c, state, actor) for c in rule.when):
                 continue
-            budget.fired.add((origin, rule.id))
-            budget.steps += 1
-            if budget.steps > MAX_STEPS:
-                budget.limited = True
+            fired.add((origin, rule.id))
+            steps += 1
+            before = len(state.events)
+            if steps <= MAX_STEPS:
+                for effect in rule.do:
+                    state, effect_texts = _apply(effect, state, campaign, rules, actor)
+                    texts += effect_texts
+                    if events + len(state.events) - before > MAX_EVENTS:
+                        break
+            events += len(state.events) - before
+            if steps > MAX_STEPS or events > MAX_EVENTS:
                 state = _limit(state, rule)
                 texts.append(state.events[-1].text)
-                return RuleRun(state, tuple(texts))
-            before = len(state.events)
-            for effect in rule.do:
-                state, effect_texts = _apply(effect, state, campaign, rules, actor)
-                texts += effect_texts
+                return RuleRun(
+                    state, tuple(texts), RuleBudget(steps, events, frozenset(fired), True)
+                )
             queue += [(new, origin) for new in range(before, len(state.events))]
-    return RuleRun(state, tuple(texts))
+    return RuleRun(state, tuple(texts), RuleBudget(steps, events, frozenset(fired)))
 
 
 def _matches(trigger: Trigger, event: Event, public: set[str]) -> bool:
@@ -354,8 +368,8 @@ def _try(state: GameState, action: Callable[[], _Outcome]) -> tuple[GameState, l
 def _limit(state: GameState, rule: Rule) -> GameState:
     """O evento que avisa o anfitrião de que a trava parou a cascata."""
     text = (
-        f"As regras pararam aqui: passaram de {MAX_STEPS} disparos numa só ação (a última foi "
-        f"'{rule.id}'). Confira os ciclos entre as regras."
+        f"As regras pararam aqui: passaram de {MAX_STEPS} disparos ou de {MAX_EVENTS} efeitos numa "
+        f"só ação (a última foi '{rule.id}'). Confira os ciclos e o tamanho das regras."
     )
     new_state = state.model_copy(deep=True)
     new_state.events.append(
@@ -363,7 +377,7 @@ def _limit(state: GameState, rule: Rule) -> GameState:
             turn=state.turn,
             kind="rule_limit",
             text=text,
-            data={"rule_id": rule.id, "steps": MAX_STEPS},
+            data={"rule_id": rule.id},
         )
     )
     return new_state

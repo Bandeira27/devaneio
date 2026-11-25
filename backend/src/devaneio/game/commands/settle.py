@@ -28,7 +28,7 @@ def settle(
     while True:
         before_rules = len(state.events)
         run = apply_rules(state, session.campaign, session.rules, since=cursor, budget=budget)
-        state = run.state
+        state, budget = run.state, run.budget
         texts += run.texts
         ruled = len(state.events) > before_rules
         if budget.limited or not (story or ruled):
