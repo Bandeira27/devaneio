@@ -160,7 +160,7 @@ def apply_rules(
             before = len(state.events)
             if steps <= MAX_STEPS:
                 for effect in rule.do:
-                    state, effect_texts = _apply(effect, state, campaign, rules, actor)
+                    state, effect_texts = _apply_lean(effect, state, campaign, rules, actor)
                     texts += effect_texts
                     if events + len(state.events) - before > MAX_EVENTS:
                         break
@@ -238,6 +238,26 @@ def _targets(effect: Effect, state: GameState, actor: Who | None) -> list[Who]:
         here = npc_ids_at(state, state.current_location_id)
         return [("npc", n) for n in state.npcs if n in here and state.npcs[n].alive]
     return []
+
+
+def _apply_lean(
+    effect: Effect,
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    actor: Who | None,
+) -> tuple[GameState, list[str]]:
+    """``_apply`` sem copiar o log a cada efeito.
+
+    As ações só acrescentam ao log, nunca o leem; as condições, que leem (``check_passed``), são
+    avaliadas antes, sobre o estado inteiro. O efeito roda sobre o estado sem o log antigo e o log
+    volta depois, sem cópia: o resultado é o mesmo, e o custo não cresce com a história da partida.
+    """
+    lean = state.model_copy(update={"events": []})
+    after, texts = _apply(effect, lean, campaign, rules, actor)
+    if after is lean:
+        return state, texts
+    return after.model_copy(update={"events": [*state.events, *after.events]}), texts
 
 
 def _apply(

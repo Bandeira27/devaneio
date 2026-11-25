@@ -339,3 +339,14 @@ def test_a_saved_game_out_of_step_with_the_content_skips_what_is_missing(world):
     kinds = [e.kind for e in result.state.events[len(moved.events) :]]
     assert kinds == ["resource_changed", "resource_changed"]
     assert stress(result.state, "aria") == 1
+
+
+def test_effects_do_not_copy_the_old_log_and_leave_the_input_intact(world):
+    campaign, rules, state = world(rule("medo", {"event": "move"}, raise_(), raise_()))
+    moved = go(campaign, state, "floresta")
+    snapshot = moved.model_copy(deep=True)
+    result, _ = run(campaign, rules, moved, len(state.events))
+    old = len(moved.events)
+    assert all(a is b for a, b in zip(result.state.events[:old], moved.events, strict=True))
+    assert result.state.events[old:] != []
+    assert moved == snapshot
