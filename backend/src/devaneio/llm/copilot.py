@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from devaneio.rules import RuleSystem, declared_resources
+from devaneio.rules import RuleSystem, all_rules, declared_resources
 from devaneio.schema import Campaign, GameState, Npc, NpcState, Resource
 
 from .client import ChatClient
@@ -122,8 +122,7 @@ def build_copilot_context(
             for r in declared
         ],
         "regras": [
-            r.model_dump(mode="json", exclude={"cycle_ack"})
-            for r in [*rules.rules, *campaign.rules]
+            r.model_dump(mode="json", exclude={"cycle_ack"}) for r in all_rules(rules, campaign)
         ],
         "npcs": [_npc_entry(n, npc_states.get(n.id), rules, declared) for n in campaign.npcs],
         "marcos": [

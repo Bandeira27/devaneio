@@ -23,6 +23,11 @@ from devaneio.schema import (
     HealEffect,
     ItemEffect,
     NpcDown,
+    OnBeat,
+    OnCheck,
+    OnMove,
+    OnResourceChanged,
+    OnReveal,
     Resource,
     RevealFact,
     Rule,
@@ -32,7 +37,6 @@ from devaneio.schema import (
     can_see,
     walk_conditions,
 )
-from devaneio.schema.rule import OnBeat, OnCheck, OnMove, OnResourceChanged, OnReveal
 
 _TARGETED = (ChangeResource, SetResource, DamageEffect, HealEffect, ChangeDisposition, ItemEffect)
 

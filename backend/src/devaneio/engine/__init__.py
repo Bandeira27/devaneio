@@ -21,7 +21,7 @@ from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .resources import ResourceResult, change_resource, set_resource
 from .reveal import RevealResult, reveal_fact, reveal_facts
-from .rule_runner import MAX_STEPS, RuleBudget, RuleRun, all_rules, apply_rules
+from .rule_runner import MAX_STEPS, RuleBudget, RuleRun, apply_rules
 from .setup import initial_state, sync_resources
 from .status import GameStatus, game_status
 from .turns import end_turn
@@ -51,7 +51,6 @@ __all__ = [
     "activate_beat",
     "add_character",
     "advance_beats",
-    "all_rules",
     "apply_damage",
     "apply_rules",
     "change_disposition",

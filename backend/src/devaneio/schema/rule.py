@@ -253,6 +253,21 @@ Effect = Annotated[
 ]
 
 
+def effect_formula(effect: Effect) -> str | None:
+    """A fórmula de um efeito (``by``, ``to`` ou ``amount``), ou ``None`` se ele não tem.
+
+    O único lugar que sabe qual campo de cada efeito é fórmula: a carga confere por aqui
+    (``iter_formulas``) e o motor avalia por aqui, então efeito novo com fórmula entra só neste lugar.
+    """
+    if isinstance(effect, (ChangeResource, ChangeDisposition)):
+        return effect.by
+    if isinstance(effect, SetResource):
+        return effect.to
+    if isinstance(effect, (DamageEffect, HealEffect)):
+        return effect.amount
+    return None
+
+
 class CycleAck(StrictModel):
     """A confirmação do autor de que um ciclo de regras termina, e por quê.
 

@@ -22,7 +22,14 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from devaneio.rng import Rng
-from devaneio.rules import ExpressionError, RuleSystem, declared_resources, evaluate, parse
+from devaneio.rules import (
+    ExpressionError,
+    RuleSystem,
+    all_rules,
+    declared_resources,
+    evaluate,
+    parse,
+)
 from devaneio.schema import (
     EVENTS_WITH_ACTOR,
     BeatEffect,
@@ -35,19 +42,18 @@ from devaneio.schema import (
     GameState,
     HealEffect,
     ItemEffect,
-    RevealFact,
-    Rule,
-    SetResource,
-    can_see,
-)
-from devaneio.schema.rule import (
     OnBeat,
     OnCheck,
     OnItem,
     OnMove,
     OnResourceChanged,
     OnReveal,
+    RevealFact,
+    Rule,
+    SetResource,
     Trigger,
+    can_see,
+    effect_formula,
 )
 
 from .attributes import formula_values
@@ -104,11 +110,6 @@ class RuleRun:
 
     state: GameState
     texts: tuple[str, ...]
-
-
-def all_rules(rules: RuleSystem, campaign: Campaign) -> list[Rule]:
-    """As regras que valem na partida, na ordem de avaliação: sistema, depois campanha."""
-    return [*rules.rules, *campaign.rules]
 
 
 def apply_rules(
@@ -210,14 +211,15 @@ def _actor(event: Event) -> Who | None:
 
 def _targets(effect: Effect, state: GameState, actor: Who | None) -> list[Who]:
     """Em quem o efeito age, na ordem do estado; vazio quando não há em quem agir."""
-    target = getattr(effect, "target", None)
-    if target == "actor":
+    if isinstance(effect, (RevealFact, BeatEffect)):
+        return []  # agem no mundo, não em alguém
+    if effect.target == "actor":
         return [actor] if actor is not None else []
-    if target == "each_character":
+    if effect.target == "each_character":
         return [("character", c) for c in state.characters]
-    if target == "npc":
-        return [("npc", str(getattr(effect, "npc_id", "")))]
-    if target == "npcs_here":
+    if effect.target == "npc":
+        return [("npc", effect.npc_id or "")]
+    if effect.target == "npcs_here":
         here = npc_ids_at(state, state.current_location_id)
         return [("npc", n) for n in state.npcs if n in here and state.npcs[n].alive]
     return []
@@ -257,7 +259,7 @@ def _apply_to(
             return state, []  # NPC não tem inventário
         action = give_item if effect.effect == "give_item" else take_item
         return _try(state, lambda: action(state, character_id=who, item=effect.item))
-    formula = _formula_of(effect)
+    formula = effect_formula(effect)
     if formula is None:
         return state, []
     rolled = _roll(formula, state, target_kind, who)
@@ -319,16 +321,6 @@ def _apply_to(
     if isinstance(effect, ChangeDisposition) and target_kind == "npc":
         return _try(state, lambda: change_disposition(state, campaign, npc_id=who, by=value))
     return state, []
-
-
-def _formula_of(effect: Effect) -> str | None:
-    if isinstance(effect, (ChangeResource, ChangeDisposition)):
-        return effect.by
-    if isinstance(effect, SetResource):
-        return effect.to
-    if isinstance(effect, (DamageEffect, HealEffect)):
-        return effect.amount
-    return None
 
 
 def _roll(

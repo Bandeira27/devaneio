@@ -8,7 +8,7 @@ from .extends import (
     load_rules_extending,
     merge_rules,
 )
-from .resources import declared_resources
+from .resources import all_rules, declared_resources
 from .schema import (
     Attribute,
     CheckOutcome,
@@ -51,6 +51,7 @@ __all__ = [
     "RulesIntegrityError",
     "Skill",
     "Weapon",
+    "all_rules",
     "builtin_rules_dict",
     "builtin_rules_json",
     "declared_resources",

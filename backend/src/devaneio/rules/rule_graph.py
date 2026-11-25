@@ -18,13 +18,17 @@ from devaneio.schema import (
     Effect,
     HealEffect,
     ItemEffect,
+    OnBeat,
+    OnItem,
+    OnResourceChanged,
+    OnReveal,
     Resource,
     RevealFact,
     Rule,
     SetResource,
+    Trigger,
     can_see,
 )
-from devaneio.schema.rule import OnBeat, OnItem, OnResourceChanged, OnReveal, Trigger
 
 # O evento que cada efeito de marco produz.
 _BEAT_EVENTS = {

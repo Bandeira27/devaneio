@@ -9,23 +9,19 @@ from typing import Any, NamedTuple, Protocol
 
 from devaneio.schema import (
     Campaign,
-    ChangeDisposition,
-    ChangeResource,
-    DamageEffect,
     GameState,
-    HealEffect,
     Resource,
     ResourceAtLeast,
     ResourceAtMost,
     Rule,
-    SetResource,
     can_see,
     condition_lists,
+    effect_formula,
     walk_conditions,
 )
 
 from .expression import ExpressionError, identifiers, parse
-from .resources import declared_resources
+from .resources import all_rules, declared_resources
 from .rule_check import Known, World, rule_errors
 from .rule_graph import cycle_errors
 from .schema import Attribute, RuleSystem
@@ -121,13 +117,9 @@ def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterat
 def _rule_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[str, str]]:
     for rule in rules:
         for index, effect in enumerate(rule.do):
-            place = f"regra '{rule.id}' ({where}), efeito {index + 1}"
-            if isinstance(effect, (ChangeResource, ChangeDisposition)):
-                yield place, effect.by
-            elif isinstance(effect, SetResource):
-                yield place, effect.to
-            elif isinstance(effect, (DamageEffect, HealEffect)):
-                yield place, effect.amount
+            formula = effect_formula(effect)
+            if formula is not None:
+                yield f"regra '{rule.id}' ({where}), efeito {index + 1}", formula
 
 
 def _formula_errors(
@@ -237,7 +229,7 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
         campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)
     )
     errors += cycle_errors(
-        [*rules.rules, *campaign.rules],
+        all_rules(rules, campaign),
         resources,
         only=frozenset(x.id for x in campaign.rules),
     )
