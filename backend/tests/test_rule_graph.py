@@ -41,7 +41,7 @@ def test_a_two_rule_cycle_names_the_path_and_needs_one_ack_for_both():
     b = rule("b", {"event": "heal"}, {"effect": "damage", "target": "actor", "amount": "1"})
     errors = cycle_errors([a, b], RESOURCES)
     assert len(errors) == 1
-    assert "uma dispara a outra: a → b → a" in errors[0]
+    assert "'a' dispara 'b' e 'b' dispara 'a'" in errors[0]
     assert "cycle ['a', 'b']" in errors[0]
     acked = rule(
         "b",
@@ -98,3 +98,17 @@ def test_only_limits_to_cycles_with_those_rules():
     system = rule("sistema", ON_STRESS, raise_())
     campaign = rule("campanha", {"event": "turn_end"}, raise_())
     assert cycle_errors([system, campaign], RESOURCES, only=frozenset({"campanha"})) == []
+
+
+def test_a_component_of_three_or_more_lists_the_rules_without_a_false_path():
+    a = rule(
+        "a",
+        {"event": "damage"},
+        {"effect": "heal", "target": "actor", "amount": "1"},
+        {"effect": "give_item", "target": "actor", "item": "x"},
+    )
+    b = rule("b", {"event": "heal"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    c = rule("c", {"event": "item_gained"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    (error,) = cycle_errors([a, b, c], RESOURCES)
+    assert "estas regras se disparam entre si: 'a', 'b', 'c'" in error
+    assert "→" not in error

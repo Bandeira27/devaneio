@@ -104,7 +104,9 @@ def _one(rule: Rule, where: str, known: Known) -> list[str]:
             cite.public_resource(cond.resource, "na condição")
             cite.npc(cond.npc_id)
             if cond.who == "actor" and not has_actor:
-                errors.append(f"{where}: o gatilho '{rule.on.event}' não tem quem o causou (actor)")
+                errors.append(
+                    f"{where}: o gatilho '{rule.on.event}' não tem quem o evento afeta (actor)"
+                )
 
     for effect in rule.do:
         if isinstance(effect, (ChangeResource, SetResource)):
@@ -116,7 +118,17 @@ def _one(rule: Rule, where: str, known: Known) -> list[str]:
         if isinstance(effect, _TARGETED):
             cite.npc(effect.npc_id)
             if effect.target == "actor" and not has_actor:
-                errors.append(f"{where}: o gatilho '{rule.on.event}' não tem quem o causou (actor)")
+                errors.append(
+                    f"{where}: o gatilho '{rule.on.event}' não tem quem o evento afeta (actor)"
+                )
+        if isinstance(effect, ChangeDisposition) and effect.target == "each_character":
+            errors.append(
+                f"{where}: personagem não tem disposição; o alvo de change_disposition é NPC"
+            )
+        if isinstance(effect, ItemEffect) and effect.target in ("npc", "npcs_here"):
+            errors.append(
+                f"{where}: NPC não tem inventário; o alvo de {effect.effect} é personagem"
+            )
     return list(dict.fromkeys(errors))  # a mesma falta citada duas vezes aparece uma
 
 
@@ -133,7 +145,7 @@ class _Citations:
             return
         if ids is None:
             self.errors.append(
-                f"{self.where}: regra do sistema não cita {what} '{wanted}'; isso é da campanha"
+                f"{self.where}: regra do sistema não pode citar o {what} '{wanted}', que é da campanha"
             )
         elif wanted not in ids:
             self.errors.append(f"{self.where}: {what} '{wanted}' não existe")

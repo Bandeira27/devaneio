@@ -53,9 +53,9 @@ def test_system_rules_cannot_cite_what_only_the_campaign_has(rules_data):
         do=[{"effect": "reveal_fact", "fact_id": "segredo"}],
     )
     assert system_errors(rules_data, cites) == [
-        "regra 'r' (sistema): regra do sistema não cita local 'ruinas'; isso é da campanha",
-        "regra 'r' (sistema): regra do sistema não cita marco 'chegada'; isso é da campanha",
-        "regra 'r' (sistema): regra do sistema não cita fato 'segredo'; isso é da campanha",
+        "regra 'r' (sistema): regra do sistema não pode citar o local 'ruinas', que é da campanha",
+        "regra 'r' (sistema): regra do sistema não pode citar o marco 'chegada', que é da campanha",
+        "regra 'r' (sistema): regra do sistema não pode citar o fato 'segredo', que é da campanha",
     ]
 
 
@@ -91,7 +91,7 @@ def test_actor_only_where_the_event_has_one(campaign_data, rules_data, event):
         do=[{"effect": "damage", "target": "actor", "amount": "1"}],
     )
     assert campaign_errors(campaign_data, rules_data, uses_actor) == [
-        f"regra 'r' (campanha): o gatilho '{event}' não tem quem o causou (actor)"
+        f"regra 'r' (campanha): o gatilho '{event}' não tem quem o evento afeta (actor)"
     ]
 
 
@@ -206,6 +206,31 @@ def test_an_extension_adds_and_replaces_rules():
     }
     extended = load_rules_extending(child, builtin_rules_dict)
     assert [r.id for r in extended.rules] == ["cansaco"]
+
+
+@pytest.mark.parametrize(
+    ("effect", "message"),
+    [
+        (
+            {"effect": "change_disposition", "target": "each_character", "by": "1"},
+            "personagem não tem disposição; o alvo de change_disposition é NPC",
+        ),
+        (
+            {"effect": "give_item", "target": "npcs_here", "item": "x"},
+            "NPC não tem inventário; o alvo de give_item é personagem",
+        ),
+        (
+            {"effect": "take_item", "target": "npc", "npc_id": "ferreiro", "item": "x"},
+            "NPC não tem inventário; o alvo de take_item é personagem",
+        ),
+    ],
+)
+def test_an_effect_on_someone_who_cannot_receive_it_is_refused(
+    campaign_data, rules_data, effect, message
+):
+    assert campaign_errors(campaign_data, rules_data, rule(do=[effect])) == [
+        f"regra 'r' (campanha): {message}"
+    ]
 
 
 def test_rules_have_a_ceiling_of_effects_and_files_of_rules():

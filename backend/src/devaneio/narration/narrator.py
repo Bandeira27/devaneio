@@ -150,9 +150,7 @@ class Narrator:
         if kind in ("item_gained", "item_lost"):
             return "", {
                 "alvo": self._name(state, "character", d.get("target_id")),
-                "item": self._weapon(d.get("item"))
-                if self._is_weapon(d.get("item"))
-                else str(d.get("item", "")),
+                "item": self._weapon(d.get("item")),  # arma pelo nome; o resto como está
             }
         if kind == "disposition_changed":
             return "melhora" if int(d.get("delta", 0)) > 0 else "piora", {
@@ -193,9 +191,6 @@ class Narrator:
     def _difficulty(self, difficulty_id: str | None) -> str:
         diff = next((x for x in self.rules.difficulties if x.id == difficulty_id), None)
         return diff.name if diff else str(difficulty_id)
-
-    def _is_weapon(self, item: object) -> bool:
-        return any(w.id == item for w in self.rules.weapons)
 
     def _weapon(self, weapon_id: str | None) -> str:
         weapon = next((w for w in self.rules.weapons if w.id == weapon_id), None)

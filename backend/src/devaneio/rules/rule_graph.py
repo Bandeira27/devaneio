@@ -55,11 +55,12 @@ def cycle_errors(
         if only is not None and not only.intersection(cycle):
             continue
         if frozenset(cycle) not in confirmed:
-            how = (
-                f"a regra '{cycle[0]}' dispara a si mesma"
-                if len(cycle) == 1
-                else "uma dispara a outra: " + " → ".join([*cycle, cycle[0]])
-            )
+            if len(cycle) == 1:
+                how = f"a regra '{cycle[0]}' dispara a si mesma"
+            elif len(cycle) == 2:
+                how = f"'{cycle[0]}' dispara '{cycle[1]}' e '{cycle[1]}' dispara '{cycle[0]}'"
+            else:  # a ordem do componente não é um caminho: só se diz quem está na roda
+                how = "estas regras se disparam entre si: " + ", ".join(f"'{r}'" for r in cycle)
             errors.append(
                 f"regras em ciclo, {how}. Mude uma delas ou confirme que o ciclo termina em "
                 f"cycle_ack de uma delas, com cycle {sorted(cycle)} e o motivo"
