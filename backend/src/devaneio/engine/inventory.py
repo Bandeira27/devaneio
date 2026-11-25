@@ -9,10 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from devaneio.schema import Event, GameState
+from devaneio.schema.rule import MAX_ITEM
 
 from .errors import EngineError
-
-MAX_ITEM = 40
 
 
 @dataclass(frozen=True)

@@ -386,6 +386,9 @@ export interface Campaign {
   npcs: Npc[];
   beats: Beat[];
   facts: FactDef[];
+  /**
+   * @maxItems 200
+   */
   rules: Rule[];
 }
 /**
@@ -652,20 +655,1399 @@ export interface Rule {
   )[];
   /**
    * @minItems 1
+   * @maxItems 16
    */
-  do: [
-    ChangeResource | SetResource | DamageEffect | HealEffect | ChangeDisposition | ItemEffect | RevealFact | BeatEffect,
-    ...(
-      | ChangeResource
-      | SetResource
-      | DamageEffect
-      | HealEffect
-      | ChangeDisposition
-      | ItemEffect
-      | RevealFact
-      | BeatEffect
-    )[]
-  ];
+  do:
+    | [
+        | ChangeResource
+        | SetResource
+        | DamageEffect
+        | HealEffect
+        | ChangeDisposition
+        | ItemEffect
+        | RevealFact
+        | BeatEffect
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ]
+    | [
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        ),
+        (
+          | ChangeResource
+          | SetResource
+          | DamageEffect
+          | HealEffect
+          | ChangeDisposition
+          | ItemEffect
+          | RevealFact
+          | BeatEffect
+        )
+      ];
   cycle_ack: CycleAck | null;
 }
 /**

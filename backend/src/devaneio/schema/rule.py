@@ -7,7 +7,7 @@ dos efeitos são texto, conferido na carga (``rules/validation.py``), como decid
 
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from .common import AttrId, Id, StrictModel
 from .condition_types import (
@@ -78,11 +78,18 @@ class OnReveal(StrictModel):
     fact_id: Id | None = None
 
 
+# Um item é texto curto, sem espaço nas pontas (o inventário guarda o nome já aparado).
+MAX_ITEM = 40
+ItemName = Annotated[
+    str, StringConstraints(min_length=1, max_length=MAX_ITEM, pattern=r"^\S(.*\S)?$")
+]
+
+
 class OnItem(StrictModel):
     """Um personagem ganhou ou perdeu um item."""
 
     event: Literal["item_gained", "item_lost"]
-    item: str | None = Field(default=None, min_length=1, max_length=40)
+    item: ItemName | None = None
 
 
 Trigger = Annotated[
@@ -223,7 +230,7 @@ class ItemEffect(_Targeted):
     """Dá ou tira um item dos personagens alvo (NPC não tem inventário)."""
 
     effect: Literal["give_item", "take_item"]
-    item: str = Field(min_length=1, max_length=40)
+    item: ItemName
 
 
 class RevealFact(StrictModel):
@@ -279,6 +286,12 @@ class CycleAck(StrictModel):
     reason: str = Field(min_length=1)
 
 
+# Tetos de máquina, não de jogo (a cascata é segurada pela trava do motor e pelos ciclos na carga):
+# efeitos por regra e regras por arquivo, para um arquivo grande não pesar a cada comando e carga.
+MAX_EFFECTS = 16
+MAX_RULES = 200
+
+
 class Rule(StrictModel):
     """Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem."""
 
@@ -287,5 +300,5 @@ class Rule(StrictModel):
     description: str = ""
     on: Trigger
     when: list[RuleCondition] = []
-    do: list[Effect] = Field(min_length=1)
+    do: list[Effect] = Field(min_length=1, max_length=MAX_EFFECTS)
     cycle_ack: CycleAck | None = None

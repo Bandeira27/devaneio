@@ -448,6 +448,7 @@
         "item": {
           "maxLength": 40,
           "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
           "type": "string"
         }
       },
@@ -617,6 +618,7 @@
             {
               "maxLength": 40,
               "minLength": 1,
+              "pattern": "^\\S(.*\\S)?$",
               "type": "string"
             },
             {
@@ -1015,6 +1017,7 @@
               }
             ]
           },
+          "maxItems": 16,
           "minItems": 1,
           "type": "array"
         },
@@ -1530,6 +1533,7 @@
       "items": {
         "$ref": "#/$defs/Rule"
       },
+      "maxItems": 200,
       "type": "array"
     },
     "outcomes": {

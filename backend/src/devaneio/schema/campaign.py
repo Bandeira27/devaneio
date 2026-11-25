@@ -2,6 +2,8 @@
 
 from typing import Literal
 
+from pydantic import Field
+
 from .common import Id, StrictModel
 from .condition_types import (
     MAX_CONDITION_DEPTH,
@@ -20,7 +22,7 @@ from .condition_types import (
     TurnAtLeast,
 )
 from .resources import Resource
-from .rule import Rule
+from .rule import MAX_RULES, Rule
 
 
 class Location(StrictModel):
@@ -116,7 +118,7 @@ class Campaign(StrictModel):
     beats: list[Beat] = []
     facts: list[FactDef] = []
     # Regras que citam o mundo desta campanha; somam-se às do sistema (que valem para toda campanha dele).
-    rules: list[Rule] = []
+    rules: list[Rule] = Field(default=[], max_length=MAX_RULES)
 
 
 __all__ = [

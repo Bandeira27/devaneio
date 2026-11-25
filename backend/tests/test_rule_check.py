@@ -11,6 +11,7 @@ from devaneio.rules import (
     validate_rules,
 )
 from devaneio.schema import Campaign, Rule
+from devaneio.schema.rule import MAX_EFFECTS, MAX_RULES
 
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
 SECRET = {"id": "SEGREDO", "name": "Segredo", "max": 3, "visible_to": "host"}
@@ -205,3 +206,18 @@ def test_an_extension_adds_and_replaces_rules():
     }
     extended = load_rules_extending(child, builtin_rules_dict)
     assert [r.id for r in extended.rules] == ["cansaco"]
+
+
+def test_rules_have_a_ceiling_of_effects_and_files_of_rules():
+    with pytest.raises(ValidationError, match=r"at most 16 items"):
+        Rule.model_validate(rule(do=[RAISE] * (MAX_EFFECTS + 1)))
+    many = [rule(id=f"r{i}") for i in range(MAX_RULES + 1)]
+    with pytest.raises(ValidationError, match=r"at most 200 items"):
+        Campaign.model_validate(
+            {"id": "c", "title": "t", "premise": "p", "start_location_id": "a", "rules": many}
+        )
+
+
+def test_an_item_with_spaces_at_the_ends_is_refused():
+    with pytest.raises(ValidationError, match=r"item"):
+        Rule.model_validate(rule(do=[{"effect": "give_item", "target": "actor", "item": "tocha "}]))

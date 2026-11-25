@@ -13,11 +13,11 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any, Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from devaneio.schema.common import Id, StrictModel
 from devaneio.schema.resources import Resource
-from devaneio.schema.rule import Rule
+from devaneio.schema.rule import MAX_RULES, Rule
 
 from .schema import (
     Attribute,
@@ -84,7 +84,7 @@ class RuleSystemExtension(StrictModel):
     weapons: list[Weapon] | None = None
     modifiers: list[Modifier] | None = None
     resources: list[Resource] | None = None
-    rules: list[Rule] | None = None
+    rules: list[Rule] | None = Field(default=None, max_length=MAX_RULES)
     outcomes: OutcomesPatch | None = None
     combat: CombatPatch | None = None
     dispositions: DispositionsPatch | None = None
