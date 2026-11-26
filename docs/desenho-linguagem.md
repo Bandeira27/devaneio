@@ -223,7 +223,9 @@ Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
   - **Ciclo de vida não dispara regras:** iniciar, pausar, retomar e encerrar a mesa, e a abertura da partida
     (`game/lifecycle.py`, `game/session.py`), ficam de fora. O valor inicial de um recurso vem do `default`. Dá para
     abrir depois sem quebrar nada.
-- **Frases:** função em `game`, usada pelo editor, pela prévia e pelo copiloto.
+- **Frases:** `rules/phrases.py` (`Phrases`), usada pela prévia do editor, pelo copiloto e pelo mestre de IA com
+  segredos. O desenho a punha em `game`, mas o `llm`, que monta esses contextos, não pode importar `game`; ela só usa
+  `schema` e `rules`, então mora em `rules` (decisão 13).
 - **Contrato:** modelos novos regeneram `contract/` e os tipos TS (skill `change-contract`).
 - **Onde o autor escreve a regra:** em `RuleSystem` quando vale para o sistema todo ("estresse sobe ao fim do turno") e
   em `Campaign` quando cita o mundo ("ao entrar na caverna"). O modelo é o mesmo.
@@ -321,6 +323,14 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     por regra e 200 regras por arquivo, e os efeitos rodam sem copiar o log antigo (o pior caso medido, 8 personagens e
     2.000 eventos no log, caiu de 3,3 s para 0,1 s por comando). A resposta de um comando ao jogador tira as linhas dos
     eventos que ele não vê.
+
+13. **Frases, na fatia 5** (2026-11-26). Uma só função por peça (fórmula, condição, gatilho, efeito, regra), em
+    `rules/phrases.py`, com os nomes da campanha e do sistema no lugar dos ids (o que não se acha fica com o id). As
+    condições usam o futuro do subjuntivo ("se o grupo estiver em Vila"), com o "não" no verbo; quem o evento afeta é
+    "essa pessoa"; fórmulas têm nomes e símbolos, com `se`/`então`/`senão`, "o menor entre", "presa entre". O mestre de
+    IA dos jogadores só recebe as regras com os segredos ligados (elas adiantam perigos); o copiloto recebe sempre,
+    e as condições de marcos e fatos também em frases. A prévia do Roteiro lista as regras em frases, só leitura, até
+    o editor por blocos (fatia 6). Um teste falha se um tipo de gatilho, condição ou efeito entrar sem frase.
 
 ## Perguntas em aberto
 

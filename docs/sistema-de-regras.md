@@ -123,6 +123,8 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   anfitrião (`rule_limit`).
 - **Evento fora de vista:** uma regra pode disparar com algo que o grupo não viu (o anfitrião fere um NPC em outro
   local). O evento continua escondido, mas um efeito que todos veem conta que algo aconteceu longe; use de propósito.
+- **Frases:** a prévia do editor mostra cada regra numa frase em português ("Quando o grupo for para Ruínas, cada
+  personagem sofre 1d4 de dano."), e o copiloto as lê assim. É o jeito de conferir se a regra diz o que você quis.
 - **Tetos:** até 16 efeitos por regra e 200 regras por arquivo (sistema ou campanha), para um arquivo grande não pesar a
   cada comando. Dano que dá zero ou menos não fere nem dispara regra de dano.
 
