@@ -8,6 +8,7 @@ from .extends import (
     load_rules_extending,
     merge_rules,
 )
+from .phrases import Phrases
 from .resources import all_rules, declared_resources
 from .schema import (
     Attribute,
@@ -44,6 +45,7 @@ __all__ = [
     "ExpressionError",
     "Modifier",
     "Outcomes",
+    "Phrases",
     "Rest",
     "RuleSystem",
     "RuleSystemExtension",
