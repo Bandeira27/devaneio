@@ -519,6 +519,38 @@ def test_the_preview_shows_the_secret_only_where_it_would_really_go(api, folder)
     assert preview["copilot_limit"] == 60_000
 
 
+def test_the_preview_lists_the_rules_in_sentences(api, folder):
+    campaign = campaign_json(folder)
+    campaign["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo do escuro",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        }
+    ]
+    status, preview = api.call("POST", "/editor/preview", {"campaign": campaign})
+    assert status == 200
+    assert preview["rules"] == [
+        {
+            "id": "medo",
+            "name": "Medo do escuro",
+            "origin": "campaign",
+            "phrase": "Quando o grupo for para Ruínas do Templo, cada personagem sofre 1d4 de dano.",
+        }
+    ]
+    assert (
+        "Ruínas do Templo, cada personagem sofre" not in preview["llm"]
+    )  # sem segredos, nada de regras
+    assert "cada personagem sofre 1d4 de dano" in preview["llm_secrets"]
+
+
+def test_a_campaign_without_rules_previews_an_empty_list(api, folder):
+    status, preview = api.call("POST", "/editor/preview", {"campaign": campaign_json(folder)})
+    assert status == 200
+    assert preview["rules"] == []
+
+
 def test_the_preview_of_an_invalid_campaign_is_refused_and_writes_nothing(api, folder):
     broken = campaign_json(folder)
     broken["locations"][0]["connections"] = ["fantasma"]

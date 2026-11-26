@@ -1172,7 +1172,8 @@ export interface SystemInfo {
  * O que cada um enxerga da campanha: o jogador, o LLM sem e com segredos, e o contexto do copiloto.
  *
  * ``llm`` é o contexto público; ``llm_secrets`` o que o LLM recebe com ``--segredos-no-llm``. O contexto do
- * copiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``.
+ * copiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``. ``rules`` são
+ * as regras do sistema e da campanha em frases, na ordem em que o motor as avalia.
  */
 export interface PreviewView {
   player: CampaignView;
@@ -1180,6 +1181,16 @@ export interface PreviewView {
   llm_secrets: string;
   copilot_chars: number;
   copilot_limit: number;
+  rules: RulePhrase[];
+}
+/**
+ * Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase.
+ */
+export interface RulePhrase {
+  id: string;
+  name: string;
+  origin: "system" | "campaign";
+  phrase: string;
 }
 /**
  * A configuração do LLM como o editor a mostra. Nunca traz a chave.

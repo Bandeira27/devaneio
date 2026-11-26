@@ -62,11 +62,21 @@ class SystemInfo(StrictModel):
     name: str
 
 
+class RulePhrase(StrictModel):
+    """Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase."""
+
+    id: Id
+    name: str
+    origin: Literal["system", "campaign"]
+    phrase: str
+
+
 class PreviewView(StrictModel):
     """O que cada um enxerga da campanha: o jogador, o LLM sem e com segredos, e o contexto do copiloto.
 
     ``llm`` é o contexto público; ``llm_secrets`` o que o LLM recebe com ``--segredos-no-llm``. O contexto do
-    copiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``.
+    copiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``. ``rules`` são
+    as regras do sistema e da campanha em frases, na ordem em que o motor as avalia.
     """
 
     player: CampaignView
@@ -74,6 +84,7 @@ class PreviewView(StrictModel):
     llm_secrets: str
     copilot_chars: int
     copilot_limit: int
+    rules: list[RulePhrase]
 
 
 class EditorTable(StrictModel):

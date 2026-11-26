@@ -654,6 +654,12 @@ describe('Editor de campanhas: edição', () => {
       llm_secrets: '{"turno": 0, "segredos": ["SEGREDO-X"]}',
       copilot_chars: 12000,
       copilot_limit: 60000,
+      rules: [] as {
+        id: string;
+        name: string;
+        origin: 'system' | 'campaign';
+        phrase: string;
+      }[],
     };
 
     async function openPreview(preview: object = PREVIEW) {
@@ -677,6 +683,48 @@ describe('Editor de campanhas: edição', () => {
       expect(code[0]).not.toContain('SEGREDO-X');
       expect(code[1]).toContain('SEGREDO-X');
       expect(text()).toContain('--segredos-no-llm');
+    });
+
+    it('lista as regras em frases, na ordem, com de onde cada uma vem', async () => {
+      const { root, text } = await openPreview({
+        ...PREVIEW,
+        rules: [
+          {
+            id: 'cansaco',
+            name: 'Cansaço',
+            origin: 'system',
+            phrase: 'Ao fim de cada turno, cada personagem ganha 1 de Estresse.',
+          },
+          {
+            id: 'medo',
+            name: 'Medo do escuro',
+            origin: 'campaign',
+            phrase: 'Quando o grupo for para Ruínas, cada personagem sofre 1d4 de dano.',
+          },
+        ],
+      });
+      const items = Array.from(root().querySelectorAll('ol.rules li')).map((li) =>
+        Array.from(li.querySelectorAll('p')).map((p) =>
+          (p.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        ),
+      );
+      expect(items).toEqual([
+        [
+          'Cansaço (do sistema de regras)',
+          'Ao fim de cada turno, cada personagem ganha 1 de Estresse.',
+        ],
+        [
+          'Medo do escuro (da campanha)',
+          'Quando o grupo for para Ruínas, cada personagem sofre 1d4 de dano.',
+        ],
+      ]);
+      expect(text()).toContain('só as recebe com os segredos ligados');
+    });
+
+    it('sem regras, a prévia diz que não há nenhuma', async () => {
+      const { root, text } = await openPreview();
+      expect(root().querySelector('ol.rules')).toBeNull();
+      expect(text()).toContain('Nem o sistema de regras nem a campanha têm regras');
     });
 
     it('perto do limite e acima dele o aviso diz o que acontece, em texto e ícone', async () => {

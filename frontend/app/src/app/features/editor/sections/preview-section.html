@@ -65,6 +65,28 @@
         </p>
       </section>
 
+      <section class="block" aria-labelledby="previa-regras">
+        <h3 id="previa-regras" class="block__title">As regras</h3>
+        @if (preview.rules.length === 0) {
+          <p class="dv-note">Nem o sistema de regras nem a campanha têm regras "quando… então…".</p>
+        } @else {
+          <p class="dv-note">
+            O motor as aplica sozinho depois de cada comando, nesta ordem. Os jogadores não as veem;
+            o mestre de IA só as recebe com os segredos ligados.
+          </p>
+          <ol class="rules">
+            @for (rule of preview.rules; track rule.id) {
+              <li class="rule">
+                <p class="block__title-text">
+                  {{ rule.name }} <span class="dv-note">{{ originLabel(rule.origin) }}</span>
+                </p>
+                <p class="block__text">{{ rule.phrase }}</p>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
       <section class="block" aria-labelledby="previa-copiloto">
         <h3 id="previa-copiloto" class="block__title">O copiloto do anfitrião</h3>
         <p class="block__text">
@@ -105,7 +127,7 @@
         <dv-disclosure label="Para quem roda o servidor: enviar também os segredos">
           <p class="dv-note">
             Se o anfitrião ligar no servidor a opção --segredos-no-llm, o mestre recebe também as
-            notas privadas dos NPCs presentes, e a fala dele pode repeti-las para todos.
+            notas privadas dos NPCs presentes e as regras, e a fala dele pode repeti-las para todos.
           </p>
           <pre
             class="code"

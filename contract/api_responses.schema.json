@@ -2679,7 +2679,7 @@
     },
     "PreviewView": {
       "additionalProperties": false,
-      "description": "O que cada um enxerga da campanha: o jogador, o LLM sem e com segredos, e o contexto do copiloto.\n\n``llm`` é o contexto público; ``llm_secrets`` o que o LLM recebe com ``--segredos-no-llm``. O contexto do\ncopiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``.",
+      "description": "O que cada um enxerga da campanha: o jogador, o LLM sem e com segredos, e o contexto do copiloto.\n\n``llm`` é o contexto público; ``llm_secrets`` o que o LLM recebe com ``--segredos-no-llm``. O contexto do\ncopiloto (a campanha inteira) tem ``copilot_chars`` caracteres para um teto de ``copilot_limit``. ``rules`` são\nas regras do sistema e da campanha em frases, na ordem em que o motor as avalia.",
       "properties": {
         "player": {
           "$ref": "#/$defs/CampaignView"
@@ -2695,6 +2695,12 @@
         },
         "copilot_limit": {
           "type": "integer"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/RulePhrase"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -2702,7 +2708,8 @@
         "llm",
         "llm_secrets",
         "copilot_chars",
-        "copilot_limit"
+        "copilot_limit",
+        "rules"
       ],
       "title": "PreviewView",
       "type": "object"
@@ -3298,6 +3305,37 @@
         "condition"
       ],
       "title": "RuleNot",
+      "type": "object"
+    },
+    "RulePhrase": {
+      "additionalProperties": false,
+      "description": "Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "system",
+            "campaign"
+          ],
+          "type": "string"
+        },
+        "phrase": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "origin",
+        "phrase"
+      ],
+      "title": "RulePhrase",
       "type": "object"
     },
     "RuleResourceAtLeast": {

@@ -21,7 +21,8 @@ import { DvIcon } from '../../../shared/ui/icon/icon';
 const NEAR_LIMIT = 0.8;
 
 /**
- * A prévia: o que cada um enxerga da campanha no começo de uma partida. O jogador (o que o `olhar` mostra), o LLM só com
+ * A prévia: o que cada um enxerga da campanha no começo de uma partida. O jogador (o que o `olhar` mostra), as regras
+ * "quando… então…" em frases (na ordem em que o motor as aplica, só leitura até o editor por blocos), o LLM só com
  * o público e o LLM com os segredos (o que ele recebe se o anfitrião ligar `--segredos-no-llm`), para o autor conferir
  * que nenhuma nota privada nem fato oculto vaza para onde não deve; e o tamanho do contexto do copiloto frente ao
  * teto. Tudo é texto. A prévia é pedida ao servidor quando a campanha não tem erros e fica marcada como antiga depois
@@ -110,6 +111,11 @@ export class PreviewSection {
     if (title) {
       focusElement(title);
     }
+  }
+
+  /** De onde vem a regra, entre parênteses depois do nome. */
+  protected originLabel(origin: 'system' | 'campaign'): string {
+    return origin === 'system' ? '(do sistema de regras)' : '(da campanha)';
   }
 
   protected number(value: number): string {
