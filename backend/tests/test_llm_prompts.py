@@ -235,3 +235,21 @@ def test_with_secrets_others_and_npcs_show_every_resource_too(with_resources, ru
     every = {"Fé": "2/5", "Estresse": "4/10", "Segredo": "1/3"}
     assert ctx["grupo"][0]["recursos"] == every
     assert ctx["npcs_aqui"][0]["recursos"] == every
+
+
+def test_the_rules_reach_the_model_only_with_secrets(campaign_data, rules, state):
+    campaign_data["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        }
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    public = build_context(campaign, rules, state, "aria", include_private=False)
+    secret = build_context(campaign, rules, state, "aria", include_private=True)
+    assert "regras" not in public
+    assert secret["regras"] == [
+        "Quando o grupo for para Ruínas do Templo, cada personagem sofre 1d4 de dano."
+    ]

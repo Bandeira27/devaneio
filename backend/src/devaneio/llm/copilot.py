@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from devaneio.rules import RuleSystem, all_rules, declared_resources
+from devaneio.rules import Phrases, RuleSystem, all_rules, declared_resources
 from devaneio.schema import Campaign, GameState, Npc, NpcState, Resource
 
 from .client import ChatClient
@@ -43,22 +43,15 @@ NPC, e avisar quando algo que ele pretende dizer ou fazer revelaria um segredo a
 Regras:
 - Você NÃO altera o jogo. Nunca diga que fez, aplicou, revelou ou mudou algo: você só sugere. O anfitrião
   aplica pelos comandos dele.
-- Condições de marcos e fatos ("ativa_quando", "conclui_quando", "revela_quando"): TODAS as de uma lista
-  precisam valer ao mesmo tempo (E; para "ou", a campanha usa any). Lista vazia em "conclui_quando" ou "revela_quando" quer
-  dizer que só o anfitrião decide. Tipos: at_location = o grupo está nesse local; npc_down = esse NPC caiu;
-  beat_done = esse marco foi concluído; turn_at_least = chegou a esse turno; check_passed = algum
-  personagem passou num teste dessa habilidade (se tiver local, só vale o teste feito nesse local);
-  resource_at_least / resource_at_most = o recurso está nesse valor ou acima / abaixo, de algum personagem
-  (who any_character), de todos (every_character, e só com ao menos um) ou de um NPC (who npc). Combinadores:
-  any = vale se ALGUMA das de "of" vale (o único "ou"); all = todas as de "of"; not = a de "condition" NÃO
-  vale. Eles se aninham.
+- Condições de marcos e fatos ("ativa_quando", "conclui_quando", "revela_quando") vêm em frases.
+  TODAS as de uma lista precisam valer ao mesmo tempo (a frase as liga por "e"; "ao menos uma destas" é o
+  único "ou"). Vazia em "conclui_quando" ou "revela_quando" quer dizer que só o anfitrião decide.
 - Recursos ("recursos"): números com limites que personagens e NPCs carregam (estresse, mana...).
   "quem_ve" diz quem pode saber o valor: all = todos; owner = só o jogador do personagem e o anfitrião;
   host = só o anfitrião. Trate os de owner e host como segredo diante dos outros jogadores. O anfitrião
   muda um recurso com os comandos "mudar" e "definir".
-- Regras ("regras"): o motor as aplica sozinho depois de cada comando. "on" é o evento que dispara (com
-  filtros), "when" as condições (todas precisam valer; "actor" é quem o evento afeta) e "do" os efeitos, em
-  ordem. Use-as para explicar ao anfitrião por que algo mudou; você não as dispara.
+- Regras ("regras"), em frases: o motor as aplica sozinho depois de cada comando ("essa pessoa" é quem o
+  evento afetou). Use-as para explicar ao anfitrião por que algo mudou; você não as dispara.
 - Use só o que está no contexto. Não invente fatos, NPCs, locais nem resultados de testes.
 - Quando citar um segredo, marque-o como segredo ("[segredo]") para o anfitrião não repetir por engano
   aos jogadores.
@@ -83,6 +76,7 @@ def build_copilot_context(
     here = next((loc for loc in campaign.locations if loc.id == state.current_location_id), None)
     npc_states = state.npcs
     declared = declared_resources(rules, campaign)
+    say = Phrases(campaign, rules)
     return {
         "turno": state.turn,
         "local_atual": here.name if here else state.current_location_id,
@@ -122,7 +116,7 @@ def build_copilot_context(
             for r in declared
         ],
         "regras": [
-            r.model_dump(mode="json", exclude={"cycle_ack"}) for r in all_rules(rules, campaign)
+            {"id": r.id, "nome": r.name, "frase": say.rule(r)} for r in all_rules(rules, campaign)
         ],
         "npcs": [_npc_entry(n, npc_states.get(n.id), rules, declared) for n in campaign.npcs],
         "marcos": [
@@ -132,8 +126,8 @@ def build_copilot_context(
                 "descricao": b.description,
                 "estado": state.beats[b.id].value if b.id in state.beats else None,
                 "requer": b.requires,
-                "ativa_quando": [c.model_dump(mode="json") for c in b.activate_when],
-                "conclui_quando": [c.model_dump(mode="json") for c in b.complete_when],
+                "ativa_quando": say.conditions(b.activate_when),
+                "conclui_quando": say.conditions(b.complete_when),
                 "notas_privadas": b.private_notes,
             }
             for b in campaign.beats
@@ -145,7 +139,7 @@ def build_copilot_context(
                 "sobre": names.get(f.about or ""),
                 "revelado": f.id in state.revealed_facts,
                 "revelado_no_turno": state.revealed_facts.get(f.id),
-                "revela_quando": [c.model_dump(mode="json") for c in f.reveal_when],
+                "revela_quando": say.conditions(f.reveal_when),
             }
             for f in campaign.facts
         ],

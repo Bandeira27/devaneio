@@ -118,7 +118,7 @@ def test_the_prompt_has_the_whole_campaign_with_what_players_never_get(desk, scr
     assert "Irmão Vael é o líder do culto." in sent  # fato oculto
     assert "Culto da Sombra" in sent  # facção
     assert '"estado":"pending"' in sent  # marco pendente
-    assert '"kind":"npc_down"' in sent  # com as condições dele
+    assert "Irmão Vael tiver caído" in sent  # com as condições dele, em frase
 
 
 def test_a_regular_player_cannot_consult_it_and_nothing_is_sent(desk, script):

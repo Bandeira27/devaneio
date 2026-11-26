@@ -51,12 +51,12 @@ def test_the_context_has_the_whole_campaign_including_what_is_private(campaign, 
     assert set(beats) == {b.id for b in campaign.beats}
     assert beats["confronto"]["estado"] == "pending"
     assert beats["confronto"]["notas_privadas"] == ["Vael foge se ferido"]
-    assert {"kind": "npc_down", "npc_id": "sacerdote"} in beats["confronto"]["conclui_quando"]
+    assert "Irmão Vael tiver caído" in beats["confronto"]["conclui_quando"]
     hidden = next(f for f in context["fatos"] if f["id"] == "sacerdote-segredo")
     assert hidden["revelado"] is False
     assert hidden["texto"] == "Irmão Vael é o líder do culto."
     assert hidden["sobre"] == "Irmão Vael"
-    assert {"kind": "npc_down", "npc_id": "sacerdote"} in hidden["revela_quando"]
+    assert "Irmão Vael tiver caído" in hidden["revela_quando"]
 
 
 def test_revealed_facts_say_when_and_the_random_state_never_goes(campaign, rules, state):
@@ -251,20 +251,9 @@ def test_the_messages_carry_the_reduction_notice(campaign, rules, state, monkeyp
 
 def test_the_prompt_explains_that_all_conditions_of_a_list_must_hold():
     assert "TODAS as de uma lista" in COPILOT_SYSTEM
-    assert 'para "ou", a campanha usa any' in COPILOT_SYSTEM
-    assert 'any = vale se ALGUMA das de "of" vale' in COPILOT_SYSTEM
-    assert 'not = a de "condition" NÃO' in COPILOT_SYSTEM
-    for kind in (
-        "at_location",
-        "npc_down",
-        "beat_done",
-        "turn_at_least",
-        "check_passed",
-        "resource_at_least",
-        "resource_at_most",
-        "every_character",
-    ):
-        assert kind in COPILOT_SYSTEM
+    assert '"ao menos uma destas" é o\n  único "ou"' in COPILOT_SYSTEM
+    assert "vêm em frases" in COPILOT_SYSTEM
+    assert '"essa pessoa" é quem o' in COPILOT_SYSTEM
 
 
 def test_the_copilot_sees_every_resource_and_who_may_see_it(campaign_data, rules):
@@ -283,7 +272,7 @@ def test_the_copilot_sees_every_resource_and_who_may_see_it(campaign_data, rules
     assert ferreiro["recursos"] == {"Estresse": "4/10"}
 
 
-def test_the_copilot_sees_the_rules_without_the_cycle_confirmation(campaign_data, rules):
+def test_the_copilot_reads_the_rules_as_sentences(campaign_data, rules):
     campaign_data["rules"] = [
         {
             "id": "medo",
@@ -296,7 +285,9 @@ def test_the_copilot_sees_the_rules_without_the_cycle_confirmation(campaign_data
     campaign = Campaign.model_validate(campaign_data)
     s = initial_state(campaign, rules, 3)
     (seen,) = ctx(campaign, rules, s)["regras"]
-    assert seen["id"] == "medo"
-    assert seen["on"] == {"event": "move", "to_location_id": "ruinas", "from_location_id": None}
-    assert "cycle_ack" not in seen
+    assert seen == {
+        "id": "medo",
+        "nome": "Medo",
+        "frase": "Quando o grupo for para Ruínas do Templo, cada personagem recebe vela.",
+    }
     assert '"regras"' in COPILOT_SYSTEM

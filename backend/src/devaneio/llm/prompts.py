@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from devaneio.rules import RuleSystem, declared_resources
+from devaneio.rules import Phrases, RuleSystem, all_rules, declared_resources
 from devaneio.schema import BeatStatus, Campaign, GameState, Resource, can_see
 
 from .actions import EXAMPLE_PROPOSAL, MAX_ACTIONS
@@ -82,7 +82,7 @@ def build_context(
     ``hide_events``: índices de eventos que não vão ao prompt (quem orquestra sabe quais os
     jogadores não podem ver, e a fala do modelo pode chegar a todos). ``include_private``: sem
     ele só vai o público (``fatos_revelados`` inclusive); com ele vão também os fatos ainda
-    ocultos e as notas privadas, e a fala do modelo pode vazá-los. Os recursos seguem a mesma
+    ocultos, as notas privadas e as regras do autor em frases, e a fala do modelo pode vazá-los. Os recursos seguem a mesma
     chave (``resource_values``): sem ela, só os que todos veem.
     """
     here = next(loc for loc in campaign.locations if loc.id == state.current_location_id)
@@ -184,6 +184,9 @@ def build_context(
         },
     }
     if include_private:
+        # As regras do autor adiantam perigos e consequências: só com os segredos ligados.
+        say = Phrases(campaign, rules)
+        context["regras"] = [say.rule(r) for r in all_rules(rules, campaign)]
         # Só o que está em cena: fato sobre NPC ausente ou local distante entregaria o nome dele.
         active_beats = [b for b in campaign.beats if state.beats.get(b.id) is BeatStatus.ACTIVE]
         active_ids = [b.id for b in active_beats]
