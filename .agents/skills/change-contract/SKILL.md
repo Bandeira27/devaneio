@@ -37,3 +37,6 @@ Nunca edite os dois últimos à mão.
 - `Campaign` é exportada em modo _validation_ e `GameState` em modo _serialization_ (campos com default
   viram obrigatórios para o cliente): não mude isso sem entender o porquê (`export_schema.py`).
 - Títulos por campo são desligados de propósito (evitam `Id1`, `Turn2` nos tipos TS).
+- O `json2ts` roda com `--maxItems 1` (em `frontend/package.json`): sem isso, uma lista com teto (`max_length`, como os
+  16 efeitos de uma regra) vira uma união de tuplas de cada tamanho, com milhares de linhas. O mínimo (`[X, ...X[]]`)
+  continua; o teto fica só no JSDoc (`@maxItems`) e na validação do backend.
