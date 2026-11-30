@@ -3242,6 +3242,28 @@
       "title": "RuleAnyOf",
       "type": "object"
     },
+    "RuleCycle": {
+      "additionalProperties": false,
+      "description": "Um ciclo que envolve alguma regra da campanha, e se o autor já confirmou que ele termina.\n\n``rules`` vem na ordem em que a análise o achou e pode incluir regras do sistema; a confirmação é o ``cycle_ack``.",
+      "properties": {
+        "rules": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "confirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rules",
+        "confirmed"
+      ],
+      "title": "RuleCycle",
+      "type": "object"
+    },
     "RuleNot": {
       "additionalProperties": false,
       "description": "Vale quando a condição de regra não vale.",
@@ -3309,7 +3331,7 @@
     },
     "RulePhrase": {
       "additionalProperties": false,
-      "description": "Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase.",
+      "description": "Uma regra como o editor a mostra (na conferência e na prévia): o nome, de onde vem e a frase.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -3436,7 +3458,7 @@
     },
     "RulesView": {
       "additionalProperties": false,
-      "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).",
+      "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).\n``events_with_actor`` são os eventos de regra que afetam alguém (\"essa pessoa\"), para o editor só oferecer\n\"essa pessoa\" onde o servidor a aceita.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -3486,6 +3508,12 @@
         },
         "combat": {
           "$ref": "#/$defs/CombatInfo"
+        },
+        "events_with_actor": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3498,7 +3526,8 @@
         "difficulties",
         "weapons",
         "modifiers",
-        "combat"
+        "combat",
+        "events_with_actor"
       ],
       "title": "RulesView",
       "type": "object"
@@ -3849,7 +3878,7 @@
     },
     "ValidationReport": {
       "additionalProperties": false,
-      "description": "O resultado da validação: `ok` quando não há erro (os achados de autoria podem existir mesmo assim).",
+      "description": "O resultado da validação: `ok` quando não há erro (os achados de autoria podem existir mesmo assim).\n\n``rules`` são as regras do sistema e da campanha em frases, na ordem do motor, e ``cycles`` os ciclos que\nenvolvem regras da campanha: vêm sempre que a estrutura e o sistema valem, mesmo com erros de integridade,\npara o editor mostrar a regra enquanto o autor a acerta. Quando a estrutura não se lê, vêm ``None`` (\"não\nsei\"), e não vazias (\"não há\").",
       "properties": {
         "ok": {
           "type": "boolean"
@@ -3865,12 +3894,40 @@
             "$ref": "#/$defs/AuthoringFinding"
           },
           "type": "array"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RulePhrase"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cycles": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RuleCycle"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "ok",
         "errors",
-        "findings"
+        "findings",
+        "rules",
+        "cycles"
       ],
       "title": "ValidationReport",
       "type": "object"

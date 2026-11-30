@@ -6,7 +6,7 @@ import { VALIDATE_DELAY } from './editor.store';
 
 /** O ajudante dos specs do roteiro: abre o editor de uma campanha respondendo às cargas como o servidor. */
 
-export const OK: ValidationReport = { ok: true, errors: [], findings: [] };
+export const OK: ValidationReport = { rules: [], cycles: [], ok: true, errors: [], findings: [] };
 export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];
 export const LIST = [
   { id: 'c', title: 'C', writable: true },

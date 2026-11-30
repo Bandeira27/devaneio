@@ -23,7 +23,7 @@ from devaneio.schema import (
 from .expression import ExpressionError, identifiers, parse
 from .resources import all_rules, declared_resources
 from .rule_check import Known, World, rule_errors
-from .rule_graph import cycle_errors
+from .rule_graph import Cycle, cycle_errors, rule_cycles
 from .schema import Attribute, RuleSystem
 
 
@@ -182,6 +182,15 @@ def builtin_rules_json(rules_id: str) -> str:
 def load_builtin_rules(rules_id: str = "default") -> RuleSystem:
     """Carrega e valida um sistema de regras embutido."""
     return load_rules(builtin_rules_json(rules_id))
+
+
+def campaign_cycles(campaign: Campaign, rules: RuleSystem) -> list[Cycle]:
+    """Os ciclos entre as regras da partida que envolvem alguma regra da campanha (os só do sistema são do sistema)."""
+    return rule_cycles(
+        all_rules(rules, campaign),
+        {r.id: r for r in declared_resources(rules, campaign)},
+        only=frozenset(x.id for x in campaign.rules),
+    )
 
 
 def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> list[str]:

@@ -803,3 +803,166 @@ def test_the_preview_lists_the_system_rules_first_and_says_where_each_comes_from
     assert (
         preview["rules"][0]["phrase"] == "Ao fim de cada turno, cada personagem recupera 1 de vida."
     )
+
+
+ESTAFA = {
+    "id": "estafa",
+    "name": "Estafa",
+    "on": {"event": "resource_changed", "resource": "STRESS"},
+    "do": [{"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "1"}],
+}
+STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
+
+
+def test_the_check_says_each_rule_in_a_sentence(api, folder):
+    campaign = campaign_json(folder)
+    campaign["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        }
+    ]
+    status, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert status == 200
+    assert report["ok"] is True
+    assert report["rules"] == [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "origin": "campaign",
+            "phrase": "Quando o grupo for para Ruínas do Templo, cada personagem sofre 1d4 de dano.",
+        }
+    ]
+    assert report["cycles"] == []
+
+
+def test_a_rule_with_an_integrity_error_still_comes_in_a_sentence(api, folder):
+    """O autor ainda acerta a regra: a frase vem, com o id que não existe à vista, junto do erro."""
+    campaign = campaign_json(folder)
+    campaign["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "caverna"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1"}],
+        }
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is False
+    assert any("caverna" in e["message"] for e in report["errors"])
+    assert report["rules"][0]["phrase"].startswith("Quando o grupo for para caverna")
+
+
+def test_a_broken_structure_has_no_sentences_nor_cycles(api, folder):
+    campaign = campaign_json(folder)
+    campaign["rules"] = [{"id": "medo", "name": "Medo", "on": {"event": "move"}, "do": []}]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is False
+    assert report["rules"] is None  # "não sei", e não "não há"
+    assert report["cycles"] is None
+
+
+def test_the_check_lists_the_cycles_and_whether_they_are_confirmed(api, folder):
+    campaign = campaign_json(folder)
+    campaign["resources"] = [STRESS]
+    campaign["rules"] = [ESTAFA]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["cycles"] == [{"rules": ["estafa"], "confirmed": False}]
+    assert any("regras em ciclo" in e["message"] for e in report["errors"])
+    campaign["rules"] = [{**ESTAFA, "cycle_ack": {"cycle": ["estafa"], "reason": "baixa e para"}}]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is True
+    assert report["cycles"] == [{"rules": ["estafa"], "confirmed": True}]
+
+
+MEDO = {
+    "id": "medo",
+    "name": "Medo",
+    "on": {"event": "move", "to_location_id": "ruinas"},
+    "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+}
+
+
+def test_an_unknown_system_has_no_sentences_nor_cycles(api, folder):
+    campaign = campaign_json(folder, rules_id="inexistente")
+    campaign["rules"] = [MEDO]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is False
+    assert report["rules"] is None  # "não sei", e não "não há"
+    assert report["cycles"] is None
+
+
+def write_system_with_a_rule(folder: Path) -> None:
+    (folder / "sistemas").mkdir()
+    system = {
+        "id": "meu-sistema",
+        "extends": "default",
+        "name": "Meu Sistema",
+        "rules": [
+            {
+                "id": "folego",
+                "name": "Fôlego",
+                "on": {"event": "damage"},
+                "do": [{"effect": "heal", "target": "actor", "amount": "1"}],
+            }
+        ],
+    }
+    (folder / "sistemas" / "meu-sistema.json").write_text(json.dumps(system), encoding="utf-8")
+
+
+def test_the_check_lists_the_system_rules_first_with_their_origin(api, folder):
+    write_system_with_a_rule(folder)
+    campaign = campaign_json(folder, rules_id="meu-sistema")
+    campaign["rules"] = [MEDO]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is True
+    assert [(r["id"], r["origin"]) for r in report["rules"]] == [
+        ("folego", "system"),
+        ("medo", "campaign"),
+    ]
+    assert report["cycles"] == []
+
+
+def test_the_check_and_the_preview_say_the_rules_the_same_way(api, folder):
+    write_system_with_a_rule(folder)
+    campaign = campaign_json(folder, rules_id="meu-sistema")
+    campaign["rules"] = [MEDO]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    _, preview = api.call("POST", "/editor/preview", {"campaign": campaign})
+    assert report["rules"] == preview["rules"]
+
+
+def test_a_cycle_through_a_system_rule_is_listed_and_blocks_until_confirmed(api, folder):
+    write_system_with_a_rule(folder)
+    campaign = campaign_json(folder, rules_id="meu-sistema")
+    ferida = {
+        "id": "ferida",
+        "name": "Ferida",
+        "on": {"event": "heal"},
+        "do": [{"effect": "damage", "target": "actor", "amount": "1"}],
+    }
+    campaign["rules"] = [ferida]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is False
+    assert [sorted(c["rules"]) for c in report["cycles"]] == [["ferida", "folego"]]
+    assert report["cycles"][0]["confirmed"] is False
+    ferida["cycle_ack"] = {"cycle": ["folego", "ferida"], "reason": "a vida acaba"}
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is True
+    assert report["cycles"][0]["confirmed"] is True
+
+
+def test_a_campaign_with_a_rule_error_shows_its_sentences_but_is_never_saved(api, folder):
+    """A frase vem para o autor acertar a regra; a campanha lida assim não chega ao disco."""
+    campaign = campaign_json(folder, id="nova")
+    campaign["rules"] = [{**MEDO, "on": {"event": "move", "to_location_id": "caverna"}}]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["rules"] != []
+    status, body = api.call("POST", "/editor/campaigns", {"campaign": campaign})
+    assert status == 422
+    assert body["error"]["code"] == "campaign_invalid"
+    assert not (folder / "nova.json").exists()
+    status, _ = api.call("POST", "/editor/preview", {"campaign": campaign})
+    assert status == 422

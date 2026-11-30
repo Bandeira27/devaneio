@@ -33,6 +33,8 @@ describe('Editor de campanhas: edição', () => {
 
   it('os erros do servidor aparecem na lista, no campo e bloqueiam gravar com o motivo', async () => {
     const report: ValidationReport = {
+      rules: [],
+      cycles: [],
       ok: false,
       errors: [
         { path: 'title', message: "'title' precisa ser um texto" },
@@ -154,6 +156,8 @@ describe('Editor de campanhas: edição', () => {
 
   it('os erros dizem em que seção e item estão', async () => {
     const report: ValidationReport = {
+      rules: [],
+      cycles: [],
       ok: false,
       errors: [{ path: 'locations.0.name', message: "falta preencher 'name'" }],
       findings: [],
@@ -339,6 +343,8 @@ describe('Editor de campanhas: edição', () => {
 
   it('o aviso de autoria de um marco aparece dentro dele', async () => {
     const report: ValidationReport = {
+      rules: [],
+      cycles: [],
       ok: true,
       errors: [],
       findings: [
@@ -380,6 +386,8 @@ describe('Editor de campanhas: edição', () => {
 
   it('os erros de integridade de um marco e de um fato aparecem dentro do item (frases reais do servidor)', async () => {
     const report: ValidationReport = {
+      rules: [],
+      cycles: [],
       ok: false,
       errors: [
         { path: '', message: "marco 'chegada', activate_when: local 'x' não existe" },
@@ -674,6 +682,8 @@ describe('Editor de campanhas: edição', () => {
 
     it('com erros na campanha não pede a prévia e diz por quê', async () => {
       const report: ValidationReport = {
+        rules: [],
+        cycles: [],
         ok: false,
         errors: [{ path: '', message: 'algo está errado' }],
         findings: [],

@@ -56,6 +56,7 @@ function rules(
       damage: '1d6',
     })),
     combat: { default_weapon: 'punhos', fallen_can_act: false, ...over },
+    events_with_actor: [],
   };
 }
 

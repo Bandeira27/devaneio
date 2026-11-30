@@ -4,8 +4,10 @@ import pytest
 from pydantic import ValidationError
 
 from devaneio.rules import (
+    Cycle,
     RuleSystem,
     builtin_rules_dict,
+    campaign_cycles,
     load_rules_extending,
     validate_campaign_against_rules,
     validate_rules,
@@ -246,3 +248,54 @@ def test_rules_have_a_ceiling_of_effects_and_files_of_rules():
 def test_an_item_with_spaces_at_the_ends_is_refused():
     with pytest.raises(ValidationError, match=r"item"):
         Rule.model_validate(rule(do=[{"effect": "give_item", "target": "actor", "item": "tocha "}]))
+
+
+# --- ciclos que o editor mostra --------------------------------------------------------
+
+HEAL_ON_DAMAGE = {
+    "on": {"event": "damage"},
+    "do": [{"effect": "heal", "target": "actor", "amount": "1"}],
+}
+DAMAGE_ON_HEAL = {
+    "on": {"event": "heal"},
+    "do": [{"effect": "damage", "target": "actor", "amount": "1"}],
+}
+
+
+def cycles(campaign_data, rules_data, system_rules, campaign_rules) -> list[Cycle]:
+    rules_data["resources"] = [STRESS, SECRET]
+    rules_data["rules"] = system_rules
+    campaign_data["rules"] = campaign_rules
+    system = RuleSystem.model_validate(rules_data)
+    return campaign_cycles(Campaign.model_validate(campaign_data), system)
+
+
+def test_a_cycle_only_of_system_rules_is_not_the_campaigns(campaign_data, rules_data):
+    estafa = rule(
+        id="estafa",
+        on={"event": "resource_changed", "resource": "STRESS"},
+        do=[RAISE],
+        cycle_ack={"cycle": ["estafa"], "reason": "termina"},
+    )
+    assert cycles(campaign_data, rules_data, [estafa], []) == []
+
+
+def test_a_cycle_between_a_system_rule_and_a_campaign_rule_is_the_campaigns(
+    campaign_data, rules_data
+):
+    system = rule(id="sistema", **HEAL_ON_DAMAGE)
+    campaign = rule(id="campanha", **DAMAGE_ON_HEAL)
+    (found,) = cycles(campaign_data, rules_data, [system], [campaign])
+    assert sorted(found.rules) == ["campanha", "sistema"]
+    assert found.confirmed is False
+
+
+def test_a_campaign_ack_confirms_a_cycle_through_the_system(campaign_data, rules_data):
+    system = rule(id="sistema", **HEAL_ON_DAMAGE)
+    campaign = rule(
+        id="campanha",
+        **DAMAGE_ON_HEAL,
+        cycle_ack={"cycle": ["sistema", "campanha"], "reason": "a vida acaba"},
+    )
+    (found,) = cycles(campaign_data, rules_data, [system], [campaign])
+    assert found.confirmed is True

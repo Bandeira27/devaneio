@@ -47,14 +47,6 @@ class AuthoringFinding(StrictModel):
     text: str
 
 
-class ValidationReport(StrictModel):
-    """O resultado da validação: `ok` quando não há erro (os achados de autoria podem existir mesmo assim)."""
-
-    ok: bool
-    errors: list[ValidationIssue]
-    findings: list[AuthoringFinding]
-
-
 class SystemInfo(StrictModel):
     """Um sistema de regras que a campanha pode citar."""
 
@@ -63,12 +55,38 @@ class SystemInfo(StrictModel):
 
 
 class RulePhrase(StrictModel):
-    """Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase."""
+    """Uma regra como o editor a mostra (na conferência e na prévia): o nome, de onde vem e a frase."""
 
     id: Id
     name: str
     origin: Literal["system", "campaign"]
     phrase: str
+
+
+class RuleCycle(StrictModel):
+    """Um ciclo que envolve alguma regra da campanha, e se o autor já confirmou que ele termina.
+
+    ``rules`` vem na ordem em que a análise o achou e pode incluir regras do sistema; a confirmação é o ``cycle_ack``.
+    """
+
+    rules: list[Id]
+    confirmed: bool
+
+
+class ValidationReport(StrictModel):
+    """O resultado da validação: `ok` quando não há erro (os achados de autoria podem existir mesmo assim).
+
+    ``rules`` são as regras do sistema e da campanha em frases, na ordem do motor, e ``cycles`` os ciclos que
+    envolvem regras da campanha: vêm sempre que a estrutura e o sistema valem, mesmo com erros de integridade,
+    para o editor mostrar a regra enquanto o autor a acerta. Quando a estrutura não se lê, vêm ``None`` ("não
+    sei"), e não vazias ("não há").
+    """
+
+    ok: bool
+    errors: list[ValidationIssue]
+    findings: list[AuthoringFinding]
+    rules: list[RulePhrase] | None
+    cycles: list[RuleCycle] | None
 
 
 class PreviewView(StrictModel):

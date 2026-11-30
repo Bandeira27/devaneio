@@ -24,7 +24,7 @@ from devaneio.game import (
     preview_contexts,
     rules_ids,
 )
-from devaneio.rules import Phrases, all_rules
+from devaneio.rules import Phrases, RuleSystem, campaign_cycles
 from devaneio.schema import ID_REGEX, Campaign, CampaignIntegrityError, load_campaign
 
 from .catalog import Catalog, CatalogError
@@ -35,6 +35,7 @@ from .models import (
     CampaignView,
     EditorCampaign,
     PreviewView,
+    RuleCycle,
     RulePhrase,
     RulesView,
     SystemInfo,
@@ -191,7 +192,17 @@ class EditorService:
                 )
             )
         findings = [AuthoringFinding(level=f.level, text=f.text) for f in result.findings]
-        report = ValidationReport(ok=not errors, errors=errors, findings=findings)
+        phrases: list[RulePhrase] | None = None
+        cycles: list[RuleCycle] | None = None
+        if result.parsed is not None and result.system is not None:
+            phrases = rule_phrases(result.parsed, result.system)
+            cycles = [
+                RuleCycle(rules=list(c.rules), confirmed=c.confirmed)
+                for c in campaign_cycles(result.parsed, result.system)
+            ]
+        report = ValidationReport(
+            ok=not errors, errors=errors, findings=findings, rules=phrases, cycles=cycles
+        )
         return report, (result.campaign if not errors else None), result.rules
 
     # --- escrita -----------------------------------------------------------------
@@ -283,24 +294,13 @@ class EditorService:
         """O que o jogador e o LLM veem desta campanha; não grava nada."""
         campaign, rules = self._valid(data)
         contexts = preview_contexts(campaign, rules)
-        say = Phrases(campaign, rules)
-        system_ids = {r.id for r in rules.rules}
         return PreviewView(
             player=CampaignView.of(campaign, contexts.state),
             llm=_pretty(contexts.llm),
             llm_secrets=_pretty(contexts.llm_secrets),
             copilot_chars=contexts.copilot_chars,
             copilot_limit=contexts.copilot_limit,
-            # A ordem é a do motor (``all_rules``); o id diz de onde veio (não se repete entre os dois).
-            rules=[
-                RulePhrase(
-                    id=r.id,
-                    name=r.name,
-                    origin="system" if r.id in system_ids else "campaign",
-                    phrase=say.rule(r),
-                )
-                for r in all_rules(rules, campaign)
-            ],
+            rules=rule_phrases(campaign, rules),
         )
 
     # --- caminho -----------------------------------------------------------------
@@ -324,3 +324,17 @@ class EditorService:
 
 def _pretty(context: dict[str, Any]) -> str:
     return json.dumps(context, ensure_ascii=False, indent=2)
+
+
+def rule_phrases(campaign: Campaign, rules: RuleSystem) -> list[RulePhrase]:
+    """As regras do sistema e da campanha em frases, na ordem do motor (as do sistema primeiro, como ``all_rules``).
+
+    A origem vem da lista em que a regra está, não do id: com um id repetido (erro que a conferência acusa), a frase
+    de cada uma continua com a sua origem.
+    """
+    say = Phrases(campaign, rules)
+    return [
+        RulePhrase(id=r.id, name=r.name, origin=origin, phrase=say.rule(r))
+        for origin, group in (("system", rules.rules), ("campaign", campaign.rules))
+        for r in group
+    ]

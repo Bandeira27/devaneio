@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from devaneio.rules import RuleSystem
 from devaneio.schema import (
+    EVENTS_WITH_ACTOR,
     Id,
     Resource,
     StrictModel,
@@ -84,6 +85,8 @@ class RulesView(StrictModel):
     dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
     ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
     quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
+    ``events_with_actor`` são os eventos de regra que afetam alguém ("essa pessoa"), para o editor só oferecer
+    "essa pessoa" onde o servidor a aceita.
     """
 
     id: Id
@@ -96,6 +99,7 @@ class RulesView(StrictModel):
     weapons: list[WeaponInfo]
     modifiers: list[ModifierInfo]
     combat: CombatInfo
+    events_with_actor: list[str]
 
     @classmethod
     def of(cls, rules: RuleSystem, resources: Sequence[Resource]) -> RulesView:
@@ -148,4 +152,5 @@ class RulesView(StrictModel):
                 default_weapon=rules.combat.default_weapon,
                 fallen_can_act=rules.combat.fallen_can_act,
             ),
+            events_with_actor=sorted(EVENTS_WITH_ACTOR),
         )

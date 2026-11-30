@@ -8,7 +8,7 @@ import pytest
 from pydantic import BaseModel, Field, ValidationError
 
 from conftest import CAMPAIGN_PATH
-from devaneio.game import check_content, explain_validation_error
+from devaneio.game import check_campaign_data, check_content, explain_validation_error
 from devaneio.game.authoring import _CONDITION_KINDS
 from devaneio.narration import builtin_pack_dict, lint_pack, load_builtin_pack, load_pack
 from devaneio.schema import Campaign
@@ -399,3 +399,49 @@ def test_explain_an_uppercase_id_asks_for_uppercase(raw):
     assert out["beats.0.activate_when.0.resource"] == (
         "'resource' só pode ter letras maiúsculas sem acento, números e '_', começando por letra"
     )
+
+
+# --- check_campaign_data: o que o editor recebe ----------------------------------------
+
+UNKNOWN_PLACE_RULE = {
+    "id": "medo",
+    "name": "Medo",
+    "on": {"event": "move", "to_location_id": "caverna"},
+    "do": [{"effect": "damage", "target": "each_character", "amount": "1"}],
+}
+
+
+def test_a_check_with_a_rule_error_reads_the_campaign_but_gives_nothing_to_play(
+    tmp_path, campaign_data
+):
+    campaign_data["rules"] = [UNKNOWN_PLACE_RULE]
+    result = check_campaign_data(campaign_data, tmp_path)
+    assert result.errors
+    assert result.campaign is None
+    assert result.rules is None
+    assert result.parsed is not None
+    assert result.parsed.rules[0].id == "medo"
+    assert result.system is not None
+    assert result.system.id == "default"
+
+
+def test_a_clean_check_gives_the_same_campaign_to_play_and_to_read(tmp_path, campaign_data):
+    result = check_campaign_data(campaign_data, tmp_path)
+    assert result.errors == []
+    assert result.campaign is result.parsed
+    assert result.rules is result.system
+
+
+def test_a_check_with_a_broken_structure_reads_nothing(tmp_path, campaign_data):
+    campaign_data["title"] = 3
+    result = check_campaign_data(campaign_data, tmp_path)
+    assert result.parsed is None
+    assert result.system is None
+
+
+def test_a_check_with_an_unknown_system_reads_nothing(tmp_path, campaign_data):
+    campaign_data["rules_id"] = "inexistente"
+    result = check_campaign_data(campaign_data, tmp_path)
+    assert result.errors
+    assert result.parsed is None
+    assert result.system is None

@@ -117,13 +117,17 @@ class CampaignCheck:
     """O resultado de conferir uma campanha ainda não gravada.
 
     ``errors`` são ``(caminho do campo, frase)``; só com ``errors`` vazio há ``campaign`` e ``rules``.
-    ``findings`` são os achados de autoria.
+    ``findings`` são os achados de autoria. ``parsed`` e ``system`` são a campanha e o sistema lidos mesmo com
+    erros de integridade (a estrutura e o sistema valem): servem para o editor dizer as regras em frases enquanto
+    o autor ainda as acerta, nunca para jogar.
     """
 
     errors: list[tuple[str, str]]
     findings: list[Finding]
     campaign: Campaign | None = None
     rules: RuleSystem | None = None
+    parsed: Campaign | None = None
+    system: RuleSystem | None = None
 
 
 def check_campaign_data(data: Any, campaign_dir: Path) -> CampaignCheck:
@@ -146,8 +150,8 @@ def check_campaign_data(data: Any, campaign_dir: Path) -> CampaignCheck:
     errors = [("", message) for message in validate_campaign_against_rules(campaign, rules)]
     findings = check_content(campaign, rules, pack)
     if errors:
-        return CampaignCheck(errors, findings)
-    return CampaignCheck([], findings, campaign, rules)
+        return CampaignCheck(errors, findings, parsed=campaign, system=rules)
+    return CampaignCheck([], findings, campaign, rules, parsed=campaign, system=rules)
 
 
 # Os nomes das variantes de ``Condition``: o Pydantic os põe no caminho do erro, e o autor não os vê.

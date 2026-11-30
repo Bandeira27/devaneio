@@ -10,6 +10,7 @@ from .extends import (
 )
 from .phrases import Phrases
 from .resources import all_rules, declared_resources
+from .rule_graph import Cycle
 from .schema import (
     Attribute,
     CheckOutcome,
@@ -26,6 +27,7 @@ from .schema import (
 from .validation import (
     RulesIntegrityError,
     builtin_rules_json,
+    campaign_cycles,
     iter_formulas,
     load_builtin_rules,
     load_rules,
@@ -38,6 +40,7 @@ __all__ = [
     "Attribute",
     "CheckOutcome",
     "Combat",
+    "Cycle",
     "DiceRoll",
     "Difficulty",
     "Dispositions",
@@ -56,6 +59,7 @@ __all__ = [
     "all_rules",
     "builtin_rules_dict",
     "builtin_rules_json",
+    "campaign_cycles",
     "declared_resources",
     "evaluate",
     "identifiers",

@@ -62,6 +62,7 @@ export function rulesView(): RulesView {
     weapons: [{ id: 'punhos', name: 'Punhos', description: '', skill: 'lutar', damage: '1d3' }],
     modifiers: [],
     combat: { default_weapon: 'punhos', fallen_can_act: false },
+    events_with_actor: ['check', 'damage', 'heal', 'item_gained', 'item_lost', 'resource_changed'],
   };
 }
 

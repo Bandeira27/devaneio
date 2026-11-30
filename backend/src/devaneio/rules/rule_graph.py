@@ -10,6 +10,7 @@ ativar depende de valores, que a carga não conhece): o que escapar, a trava do 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 
 from devaneio.schema import (
     BeatEffect,
@@ -38,6 +39,35 @@ _BEAT_EVENTS = {
 }
 
 
+@dataclass(frozen=True)
+class Cycle:
+    """Regras que se disparam em roda, na ordem em que a análise as achou, e se o autor confirmou que a roda termina."""
+
+    rules: tuple[str, ...]
+    confirmed: bool
+
+
+def rule_cycles(
+    rules: Sequence[Rule], resources: Mapping[str, Resource], *, only: frozenset[str] | None = None
+) -> list[Cycle]:
+    """Os ciclos entre as regras, confirmados ou não.
+
+    ``only`` limita aos ciclos que tenham alguma dessas regras (os da campanha, sem os só do sistema).
+    """
+    return _with_confirmation(rules, _all_cycles(rules, resources), only)
+
+
+def _with_confirmation(
+    rules: Sequence[Rule], cycles: list[list[str]], only: frozenset[str] | None
+) -> list[Cycle]:
+    confirmed = {frozenset(r.cycle_ack.cycle) for r in rules if r.cycle_ack is not None}
+    return [
+        Cycle(tuple(cycle), frozenset(cycle) in confirmed)
+        for cycle in cycles
+        if only is None or only.intersection(cycle)
+    ]
+
+
 def cycle_errors(
     rules: Sequence[Rule], resources: Mapping[str, Resource], *, only: frozenset[str] | None = None
 ) -> list[str]:
@@ -46,33 +76,41 @@ def cycle_errors(
     ``only`` limita aos ciclos (e confirmações) que tenham alguma dessas regras: a campanha confere
     os que envolvem as regras dela, e os só do sistema ficam com a carga do sistema.
     """
-    edges = {rule.id: _fired_by(rule, rules, resources) for rule in rules}
-    cycles = [c for c in _components(edges) if len(c) > 1 or c[0] in edges[c[0]]]
-    acks = {rule.id: rule.cycle_ack for rule in rules if rule.cycle_ack is not None}
-    confirmed = {frozenset(ack.cycle) for ack in acks.values()}
     errors: list[str] = []
-    for cycle in cycles:
-        if only is not None and not only.intersection(cycle):
+    every = _all_cycles(rules, resources)
+    for found in _with_confirmation(rules, every, only):
+        if found.confirmed:
             continue
-        if frozenset(cycle) not in confirmed:
-            if len(cycle) == 1:
-                how = f"a regra '{cycle[0]}' dispara a si mesma"
-            elif len(cycle) == 2:
-                how = f"'{cycle[0]}' dispara '{cycle[1]}' e '{cycle[1]}' dispara '{cycle[0]}'"
-            else:  # a ordem do componente não é um caminho: só se diz quem está na roda
-                how = "estas regras se disparam entre si: " + ", ".join(f"'{r}'" for r in cycle)
+        cycle = found.rules
+        if len(cycle) == 1:
+            how = f"a regra '{cycle[0]}' dispara a si mesma"
+        elif len(cycle) == 2:
+            how = f"'{cycle[0]}' dispara '{cycle[1]}' e '{cycle[1]}' dispara '{cycle[0]}'"
+        else:  # a ordem do componente não é um caminho: só se diz quem está na roda
+            how = "estas regras se disparam entre si: " + ", ".join(f"'{r}'" for r in cycle)
+        errors.append(
+            f"regras em ciclo, {how}. Mude uma delas ou confirme que o ciclo termina em "
+            f"cycle_ack de uma delas, com cycle {sorted(cycle)} e o motivo"
+        )
+    real = {frozenset(c) for c in every}
+    for rule in rules:
+        ack = rule.cycle_ack
+        if (
+            ack is not None
+            and (only is None or rule.id in only)
+            and frozenset(ack.cycle) not in real
+        ):
             errors.append(
-                f"regras em ciclo, {how}. Mude uma delas ou confirme que o ciclo termina em "
-                f"cycle_ack de uma delas, com cycle {sorted(cycle)} e o motivo"
-            )
-    real = {frozenset(c) for c in cycles}
-    for rule_id, ack in acks.items():
-        if (only is None or rule_id in only) and frozenset(ack.cycle) not in real:
-            errors.append(
-                f"regra '{rule_id}': cycle_ack confirma o ciclo {sorted(ack.cycle)}, que não "
+                f"regra '{rule.id}': cycle_ack confirma o ciclo {sorted(ack.cycle)}, que não "
                 "existe mais; tire a confirmação ou confira o ciclo"
             )
     return errors
+
+
+def _all_cycles(rules: Sequence[Rule], resources: Mapping[str, Resource]) -> list[list[str]]:
+    """Todos os ciclos: componentes com mais de uma regra, ou uma regra que dispara a si mesma."""
+    edges = {rule.id: _fired_by(rule, rules, resources) for rule in rules}
+    return [c for c in _components(edges) if len(c) > 1 or c[0] in edges[c[0]]]
 
 
 def _fired_by(rule: Rule, rules: Iterable[Rule], resources: Mapping[str, Resource]) -> set[str]:

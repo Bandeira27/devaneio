@@ -602,7 +602,7 @@ def test_the_rules_catalog_is_open_to_any_player_with_a_token(service, created):
 def test_the_rules_catalog_leaves_out_what_no_screen_uses(service, created):
     dumped = service.get_rules(created.table_id, bearer(created.host_token)).model_dump_json()
     for left_out in ("max_hp", "hostile_below", "critical_success_margin", "heal"):
-        assert left_out not in dumped
+        assert f'"{left_out}":' not in dumped  # a chave; "heal" também é um evento de regra
 
 
 def test_the_rules_catalog_needs_a_valid_token_and_an_existing_table(service, created):

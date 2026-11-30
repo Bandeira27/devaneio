@@ -995,6 +995,8 @@ export interface FactInfo {
  * dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
  * ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
  * quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
+ * ``events_with_actor`` são os eventos de regra que afetam alguém ("essa pessoa"), para o editor só oferecer
+ * "essa pessoa" onde o servidor a aceita.
  */
 export interface RulesView {
   id: string;
@@ -1007,6 +1009,7 @@ export interface RulesView {
   weapons: WeaponInfo[];
   modifiers: ModifierInfo[];
   combat: CombatInfo;
+  events_with_actor: string[];
 }
 /**
  * Um atributo, com os limites e o valor padrão.
@@ -1141,11 +1144,18 @@ export interface HostAccess {
 }
 /**
  * O resultado da validação: `ok` quando não há erro (os achados de autoria podem existir mesmo assim).
+ *
+ * ``rules`` são as regras do sistema e da campanha em frases, na ordem do motor, e ``cycles`` os ciclos que
+ * envolvem regras da campanha: vêm sempre que a estrutura e o sistema valem, mesmo com erros de integridade,
+ * para o editor mostrar a regra enquanto o autor a acerta. Quando a estrutura não se lê, vêm ``None`` ("não
+ * sei"), e não vazias ("não há").
  */
 export interface ValidationReport {
   ok: boolean;
   errors: ValidationIssue[];
   findings: AuthoringFinding[];
+  rules: RulePhrase[] | null;
+  cycles: RuleCycle[] | null;
 }
 /**
  * Um erro que impede de salvar: o caminho do campo (`locations.2.name`, vazio se é geral) e a frase.
@@ -1160,6 +1170,24 @@ export interface ValidationIssue {
 export interface AuthoringFinding {
   level: "erro" | "aviso";
   text: string;
+}
+/**
+ * Uma regra como o editor a mostra (na conferência e na prévia): o nome, de onde vem e a frase.
+ */
+export interface RulePhrase {
+  id: string;
+  name: string;
+  origin: "system" | "campaign";
+  phrase: string;
+}
+/**
+ * Um ciclo que envolve alguma regra da campanha, e se o autor já confirmou que ele termina.
+ *
+ * ``rules`` vem na ordem em que a análise o achou e pode incluir regras do sistema; a confirmação é o ``cycle_ack``.
+ */
+export interface RuleCycle {
+  rules: string[];
+  confirmed: boolean;
 }
 /**
  * Um sistema de regras que a campanha pode citar.
@@ -1182,15 +1210,6 @@ export interface PreviewView {
   copilot_chars: number;
   copilot_limit: number;
   rules: RulePhrase[];
-}
-/**
- * Uma regra como a prévia a mostra: o nome, de onde vem (sistema ou campanha) e a frase.
- */
-export interface RulePhrase {
-  id: string;
-  name: string;
-  origin: "system" | "campaign";
-  phrase: string;
 }
 /**
  * A configuração do LLM como o editor a mostra. Nunca traz a chave.

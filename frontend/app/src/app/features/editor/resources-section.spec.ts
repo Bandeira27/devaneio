@@ -139,6 +139,8 @@ describe('Editor de campanhas: recursos', () => {
     const collision = "resources: id 'ESTRESSE' é também um atributo do sistema";
     const other = "regra 'x' (campanha): recurso 'ESTRESSE_2' não existe";
     await answer({
+      rules: [],
+      cycles: [],
       ok: false,
       errors: [message, collision, other, hidden].map((m) => ({ path: '', message: m })),
       findings: [],
@@ -245,7 +247,7 @@ describe('Editor de campanhas: recursos', () => {
     const message = "npc 'ferreiro': ESTRESSE = 12 fora de [0, 10]";
     const { root, click, settle, answer } = await open('/c/c/roteiro', {
       campaign: withStress,
-      report: { ok: false, errors: [{ path: '', message }], findings: [] },
+      report: { rules: [], cycles: [], ok: false, errors: [{ path: '', message }], findings: [] },
     });
     await click('a[href="/c/c/roteiro/npcs"]');
     (root().querySelector('dv-npcs-section summary') as HTMLElement).click();

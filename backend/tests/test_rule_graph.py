@@ -1,6 +1,6 @@
 """Ciclos entre regras: acusados na carga até o autor confirmar que terminam."""
 
-from devaneio.rules.rule_graph import cycle_errors
+from devaneio.rules.rule_graph import Cycle, cycle_errors, rule_cycles
 from devaneio.schema import Resource, Rule
 
 RESOURCES = {
@@ -148,3 +148,77 @@ def test_a_component_of_three_or_more_lists_the_rules_without_a_false_path():
     (error,) = cycle_errors([a, b, c], RESOURCES)
     assert "estas regras se disparam entre si: 'a', 'b', 'c'" in error
     assert "→" not in error
+
+
+def test_the_cycles_come_as_data_confirmed_or_not():
+    estafa = rule("estafa", ON_STRESS, raise_())
+    calma = rule(
+        "calma",
+        {"event": "damage"},
+        {"effect": "damage", "target": "actor", "amount": "1"},
+        ack=["calma"],
+    )
+    assert rule_cycles([estafa, calma], RESOURCES) == [
+        Cycle(("estafa",), confirmed=False),
+        Cycle(("calma",), confirmed=True),
+    ]
+
+
+def test_only_keeps_the_cycles_with_one_of_those_rules():
+    a = rule("a", ON_STRESS, raise_())
+    b = rule("b", {"event": "damage"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    assert rule_cycles([a, b], RESOURCES, only=frozenset({"b"})) == [Cycle(("b",), confirmed=False)]
+    assert rule_cycles([a, b], RESOURCES, only=frozenset({"zz"})) == []
+
+
+def test_a_cycle_of_two_rules_comes_whole_and_an_ack_in_any_order_confirms_it():
+    a = rule("a", {"event": "damage"}, {"effect": "heal", "target": "actor", "amount": "1"})
+    b = rule("b", {"event": "heal"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    (found,) = rule_cycles([a, b], RESOURCES)
+    assert sorted(found.rules) == ["a", "b"]
+    assert found.confirmed is False
+    acked = rule(
+        "b",
+        {"event": "heal"},
+        {"effect": "damage", "target": "actor", "amount": "1"},
+        ack=["b", "a"],
+    )
+    (found,) = rule_cycles([a, acked], RESOURCES)
+    assert found.confirmed is True
+
+
+def test_a_partial_ack_does_not_confirm_a_cycle_of_three_rules():
+    a = rule("a", {"event": "damage"}, {"effect": "heal", "target": "actor", "amount": "1"})
+    b = rule("b", {"event": "heal"}, raise_(), ack=["a", "b"])
+    c = rule("c", ON_STRESS, {"effect": "damage", "target": "actor", "amount": "1"})
+    (found,) = rule_cycles([a, b, c], RESOURCES)
+    assert sorted(found.rules) == ["a", "b", "c"]
+    assert found.confirmed is False
+
+
+def test_a_rule_that_leads_into_a_cycle_is_not_part_of_it():
+    estafa = rule("estafa", ON_STRESS, raise_())
+    lone = rule("solta", {"event": "turn_end"}, raise_())
+    assert rule_cycles([estafa, lone], RESOURCES) == [Cycle(("estafa",), confirmed=False)]
+
+
+def test_only_reports_a_stale_ack_just_for_its_own_rules():
+    stale = rule("sistema", {"event": "turn_end"}, raise_(), ack=["sistema", "x"])
+    other = rule("campanha", {"event": "turn_end"}, raise_())
+    assert cycle_errors([stale, other], RESOURCES, only=frozenset({"campanha"})) == []
+    (error,) = cycle_errors([stale, other], RESOURCES, only=frozenset({"sistema"}))
+    assert error.startswith("regra 'sistema': cycle_ack confirma o ciclo ['sistema', 'x']")
+
+
+def test_a_confirmed_cycle_outside_only_still_counts_as_confirmed_inside():
+    """A confirmação pode estar numa regra fora de ``only`` (do sistema) e vale para a roda toda."""
+    a = rule(
+        "a",
+        {"event": "damage"},
+        {"effect": "heal", "target": "actor", "amount": "1"},
+        ack=["a", "b"],
+    )
+    b = rule("b", {"event": "heal"}, {"effect": "damage", "target": "actor", "amount": "1"})
+    (found,) = rule_cycles([a, b], RESOURCES, only=frozenset({"b"}))
+    assert found.confirmed is True
+    assert cycle_errors([a, b], RESOURCES, only=frozenset({"b"})) == []
