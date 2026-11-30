@@ -75,6 +75,16 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    renomear de locais, NPCs, marcos e fatos chegar às regras), e nas mesas em andamento o recurso volta ao valor
    inicial. Remover tira os valores iniciais dos NPCs e deixa condições e regras com o erro do servidor. A ficha do NPC
    ganhou o valor inicial de cada recurso (vazio é o padrão).
+6. **Regras** (feito, fatia 6b do [épico](epico-editor.md)): a seção lista as regras da campanha na ordem do motor, com a
+   frase que o servidor diz na conferência (`ValidationReport.rules`, as do sistema só contadas numa frase), ↑ ↓ e
+   "Editar". A regra se edita direto na campanha, em `roteiro/regras/<posição>`, como uma frase com lacunas
+   (`dv-blank`, `dv-blank-field`): "quando" com os filtros do gatilho, "se" (todas precisam valer; um "não" simples fica
+   na linha, grupos `any`/`all` só se leem até a 6c) e "então". As lacunas só oferecem o que vale ali
+   (`shared/game/rule-edit.ts`: "essa pessoa" só em gatilho que afeta alguém, recurso escondido desabilitado, humor só de
+   NPC, item só de personagem) e marcam o que ficou para trás quando o gatilho muda. O erro do servidor sobre o
+   quanto de um efeito fica no próprio campo. Um ciclo (`ValidationReport.cycles`) pede a confirmação e o motivo, que
+   vão para `cycle_ack`. Toda regra tem pelo menos um efeito; remover tem desfazer. O "Usado em" dos recursos leva à
+   regra.
 
 ## Alternativa futura: dois listeners
 

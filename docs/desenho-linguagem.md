@@ -333,7 +333,9 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     "o menor entre", "no mínimo... e no máximo". O mestre de IA dos jogadores só recebe as regras com os segredos
     ligados (elas adiantam perigos), com os fatos como "um fato oculto" e um teto de tamanho; o copiloto recebe sempre,
     com o texto dos fatos, e as condições de marcos e fatos também em frases. A prévia do Roteiro lista as regras em frases, só leitura, até
-    o editor por blocos (fatia 6). Um teste falha se um tipo de gatilho, condição ou efeito entrar sem frase.
+    o editor por blocos (fatia 6). Um teste falha se um tipo de gatilho, condição ou efeito entrar sem frase. Na 6b
+    (2026-11-30) a conferência do editor passou a devolver as frases e os ciclos das regras sempre que a estrutura vale,
+    mesmo com erros: o app não tem cópia da função de frases.
 
 ## Perguntas em aberto
 
