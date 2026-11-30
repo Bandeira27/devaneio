@@ -39,14 +39,14 @@ export function slugify(name: string, fallback = 'personagem'): string {
   return slug === '' ? fallback : slug;
 }
 
-/** O slug, com `-2`, `-3`... se já estiver em uso (por outro personagem ou por um NPC). */
-export function uniqueId(base: string, taken: Iterable<string>): string {
+/** O slug, com `-2`, `-3`... se já estiver em uso (por outro personagem ou por um NPC); `separator` troca o `-`. */
+export function uniqueId(base: string, taken: Iterable<string>, separator = '-'): string {
   const used = new Set(taken);
   if (!used.has(base)) {
     return base;
   }
   for (let n = 2; ; n++) {
-    const candidate = `${base}-${n}`;
+    const candidate = `${base}${separator}${n}`;
     if (!used.has(candidate)) {
       return candidate;
     }

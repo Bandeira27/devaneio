@@ -17,7 +17,9 @@ import {
   addFaction,
   addLocation,
   addNpc,
+  addResource,
   emptyCampaign,
+  FORMULA_NAME,
   freeId,
   idsOf,
   moveAt,
@@ -41,6 +43,7 @@ const SECTION_OF: Record<string, string[]> = {
   factions: ['faccoes'],
   beats: ['marcos'],
   facts: ['fatos'],
+  resources: ['recursos'],
 };
 
 /** Quanto se espera (ms) depois da última edição para conferir a campanha no servidor. */
@@ -51,7 +54,7 @@ export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
 export { NEW_CAMPAIGN };
 
 /** As listas de itens da campanha que o editor mexe. */
-type ListName = 'locations' | 'npcs' | 'factions' | 'beats' | 'facts';
+type ListName = 'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'resources';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -271,6 +274,7 @@ export class EditorStore {
       faction: addFaction,
       beat: addBeat,
       fact: addFact,
+      resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
     }[kind](current);
     const list = {
       location: next.locations,
@@ -278,6 +282,7 @@ export class EditorStore {
       faction: next.factions,
       beat: next.beats,
       fact: next.facts,
+      resource: next.resources,
     }[kind];
     const created = list.at(-1);
     if (created !== undefined) {
@@ -318,7 +323,7 @@ export class EditorStore {
     }
     let next = apply(current);
     if (this.auto().has(key(kind, id))) {
-      const fresh = freeId(next, kind, name, id);
+      const fresh = freeId(next, kind, name, id, kind === 'resource' ? this.systemNames() : []);
       if (fresh !== id) {
         next = renameId(next, kind, id, fresh);
         this.setAuto(key(kind, id), false);
@@ -343,9 +348,23 @@ export class EditorStore {
     if (idsOf(current, kind).includes(value)) {
       return 'Já existe outro item com esse identificador.';
     }
+    if (kind === 'resource' && !FORMULA_NAME.test(value)) {
+      return 'Use letras maiúsculas sem acento, números e _, começando por letra.';
+    }
+    if (kind === 'resource' && this.systemNames().includes(value)) {
+      return 'Esse nome já é de um atributo ou recurso do sistema.';
+    }
     this.setAuto(key(kind, id), false);
     this.update((c) => renameId(c, kind, id, value));
     return '';
+  }
+
+  /** Os ids de atributos e recursos do sistema escolhido: um recurso da campanha não pode repetir nenhum deles. */
+  systemNames(): string[] {
+    const rules = this.rules();
+    return rules === null
+      ? []
+      : [...rules.attributes.map((a) => a.id), ...rules.resources.map((r) => r.id)];
   }
 
   /** O id acompanha o nome? (para a tela dizer que o id é automático.) */
@@ -407,19 +426,23 @@ export class EditorStore {
   }
 
   /**
-   * O que o servidor disse de um marco ou fato: erros de integridade e avisos de autoria (que vêm em frases que começam
-   * por `marco 'id'` ou `fato 'id'`), para aparecerem junto do item.
+   * O que o servidor disse de um item: erros de integridade e avisos de autoria, que vêm em frases sem caminho, para
+   * aparecerem junto dele. Marco, fato e NPC são as frases que começam por `marco 'id'`, `fato 'id'`, `npc 'id'`; um
+   * recurso é toda frase que o cita (`recurso 'ID'`, a fórmula que `usa 'ID'`, `id 'ID'` e `id duplicado 'ID'` na
+   * lista de recursos), inclusive a do marco que o usa escondido: ela é dos dois.
    */
   problemsOf(
-    word: 'marco' | 'fato',
+    word: 'marco' | 'fato' | 'npc' | 'recurso',
     id: string,
   ): { errors: string[]; findings: { level: 'erro' | 'aviso'; text: string }[] } {
-    const start = `${word} '${id}'`;
+    const cites = [`recurso '${id}'`, `usa '${id}'`, `id '${id}'`, `id duplicado '${id}'`];
+    const about = (text: string): boolean =>
+      word === 'recurso' ? cites.some((c) => text.includes(c)) : text.startsWith(`${word} '${id}'`);
     return {
       errors: this.errors()
-        .filter((e) => e.path === '' && e.message.startsWith(start))
+        .filter((e) => e.path === '' && about(e.message))
         .map((e) => e.message),
-      findings: this.findings().filter((f) => f.text.startsWith(start)),
+      findings: this.findings().filter((f) => about(f.text)),
     };
   }
 
@@ -557,6 +580,7 @@ const SECTION_LABEL = {
   factions: 'Facções',
   beats: 'Marcos',
   facts: 'Fatos',
+  resources: 'Recursos',
 } as const;
 
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */

@@ -1,0 +1,206 @@
+import type { Beat, Campaign, Rule } from '@contract/api_responses';
+
+/**
+ * Quem cita quem numa campanha: trocar o id de um item em condições, regras e fórmulas, e achar onde um recurso é
+ * usado. As funções são puras e devolvem cópias; `campaign-edit.ts` as usa ao renomear um item.
+ */
+
+/** Os tipos de item que têm id e são citados por outros. */
+export type ItemKind = 'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'resource';
+
+/** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
+export type Condition = Beat['activate_when'][number];
+
+/** Uma condição de regra: as mesmas de marcos e fatos, podendo olhar quem o evento afetou (`actor`). */
+export type RuleCondition = Rule['when'][number];
+
+type AnyCondition = Condition | RuleCondition;
+type Effect = Rule['do'][number];
+
+/** Um id que muda: de que tipo, de qual para qual. */
+export interface Rename {
+  kind: ItemKind;
+  from: string;
+  to: string;
+}
+
+const swap = (r: Rename, kind: ItemKind, id: string): string =>
+  r.kind === kind && id === r.from ? r.to : id;
+const swapNullable = (r: Rename, kind: ItemKind, id: string | null): string | null =>
+  id === null ? null : swap(r, kind, id);
+
+/** Um nome numa fórmula: começa por letra ou `_` e não vem colado a outro nome nem a um número (o `d6` de `2d6`). */
+const NAME = /(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*/g;
+
+/**
+ * A fórmula com um nome trocado por outro, palavra inteira (`ESTRESSE` vira `TENSAO`, `ESTRESSE_MAX` fica). Só
+ * atributos e recursos se escrevem em maiúsculas; funções e dados (`max`, `1d4`) são minúsculos e nunca casam.
+ */
+export function renameInFormula(text: string, from: string, to: string): string {
+  return text.replace(NAME, (name) => (name === from ? to : name));
+}
+
+/** A condição com o id trocado onde ela o cita, em qualquer nível de `any`, `all` e `not`. */
+export function renameInCondition<C extends AnyCondition>(condition: C, r: Rename): C {
+  return renamed(condition, r) as C;
+}
+
+function renamed(c: AnyCondition, r: Rename): AnyCondition {
+  switch (c.kind) {
+    case 'at_location':
+      return { ...c, location_id: swap(r, 'location', c.location_id) };
+    case 'check_passed':
+      return { ...c, location_id: swapNullable(r, 'location', c.location_id) };
+    case 'npc_down':
+      return { ...c, npc_id: swap(r, 'npc', c.npc_id) };
+    case 'beat_done':
+      return { ...c, beat_id: swap(r, 'beat', c.beat_id) };
+    case 'resource_at_least':
+    case 'resource_at_most':
+      return {
+        ...c,
+        npc_id: swapNullable(r, 'npc', c.npc_id),
+        resource: swap(r, 'resource', c.resource),
+      };
+    case 'turn_at_least':
+      return c;
+    case 'any':
+    case 'all':
+      return { ...c, of: c.of.map((inner) => renamed(inner, r)) } as AnyCondition;
+    case 'not':
+      return { ...c, condition: renamed(c.condition, r) } as AnyCondition;
+  }
+}
+
+/** A regra com o id trocado no gatilho, nas condições, nos efeitos e, se for um recurso, nas fórmulas dos efeitos. */
+export function renameInRule(rule: Rule, r: Rename): Rule {
+  return {
+    ...rule,
+    on: renamedTrigger(rule.on, r),
+    when: rule.when.map((c) => renameInCondition(c, r)),
+    do: rule.do.map((e) => renamedEffect(e, r)) as Rule['do'],
+  };
+}
+
+function renamedTrigger(on: Rule['on'], r: Rename): Rule['on'] {
+  switch (on.event) {
+    case 'move':
+      return {
+        ...on,
+        to_location_id: swapNullable(r, 'location', on.to_location_id),
+        from_location_id: swapNullable(r, 'location', on.from_location_id),
+      };
+    case 'resource_changed':
+      return { ...on, resource: swapNullable(r, 'resource', on.resource) };
+    case 'beat_activated':
+    case 'beat_done':
+    case 'beat_failed':
+      return { ...on, beat_id: swapNullable(r, 'beat', on.beat_id) };
+    case 'reveal':
+      return { ...on, fact_id: swapNullable(r, 'fact', on.fact_id) };
+    case 'check': // a habilidade é do sistema, não da campanha
+    case 'damage':
+    case 'heal':
+    case 'turn_end':
+    case 'item_gained': // o item é do sistema
+    case 'item_lost':
+      return on;
+  }
+}
+
+function renamedEffect(e: Effect, r: Rename): Effect {
+  const formula = (text: string): string =>
+    r.kind === 'resource' ? renameInFormula(text, r.from, r.to) : text;
+  switch (e.effect) {
+    case 'change_resource':
+      return {
+        ...e,
+        npc_id: swapNullable(r, 'npc', e.npc_id),
+        resource: swap(r, 'resource', e.resource),
+        by: formula(e.by),
+      };
+    case 'set_resource':
+      return {
+        ...e,
+        npc_id: swapNullable(r, 'npc', e.npc_id),
+        resource: swap(r, 'resource', e.resource),
+        to: formula(e.to),
+      };
+    case 'damage':
+    case 'heal':
+      return { ...e, npc_id: swapNullable(r, 'npc', e.npc_id), amount: formula(e.amount) };
+    case 'change_disposition':
+      return { ...e, npc_id: swapNullable(r, 'npc', e.npc_id), by: formula(e.by) };
+    case 'give_item':
+    case 'take_item':
+      return { ...e, npc_id: swapNullable(r, 'npc', e.npc_id) };
+    case 'reveal_fact':
+      return { ...e, fact_id: swap(r, 'fact', e.fact_id) };
+    case 'activate_beat':
+    case 'complete_beat':
+    case 'fail_beat':
+      return { ...e, beat_id: swap(r, 'beat', e.beat_id) };
+  }
+}
+
+/** As fórmulas de um efeito (o quanto muda, o valor novo, o dano ou a cura). */
+function formulasOf(e: Effect): string[] {
+  switch (e.effect) {
+    case 'change_resource':
+    case 'change_disposition':
+      return [e.by];
+    case 'set_resource':
+      return [e.to];
+    case 'damage':
+    case 'heal':
+      return [e.amount];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Onde um recurso é usado: o tipo do lugar, o nome que o autor reconhece e se o lugar **expõe** o valor. Expõe quem
+ * o lê para algo que todos veem (gatilho, condição, fórmula, condição de marco ou fato): esconder o recurso dá erro
+ * ali. O alvo de um efeito (`change_resource` de `ESTRESSE` com `by: '1'`) e o valor inicial de um NPC citam sem
+ * expor, como o servidor entende.
+ */
+export interface Usage {
+  where: 'regra' | 'marco' | 'fato' | 'npc';
+  name: string;
+  exposes: boolean;
+}
+
+/**
+ * Os lugares da campanha que citam um recurso: regras (gatilho, condição, efeito ou fórmula), condições de marcos e
+ * de fatos, e NPCs com valor inicial dele. "Cita" quer dizer que renomear o recurso mudaria aquele lugar: assim a
+ * resposta usa o mesmo percurso do renomear e não pode discordar dele.
+ */
+export function resourceUsage(campaign: Campaign, id: string): Usage[] {
+  const probe: Rename = { kind: 'resource', from: id, to: '\u0000' };
+  const changes = <T>(value: T, rename: (v: T, r: Rename) => T): boolean =>
+    JSON.stringify(rename(value, probe)) !== JSON.stringify(value);
+  const cites = (list: AnyCondition[]): boolean => list.some((c) => changes(c, renameInCondition));
+  const exposes = (rule: Rule): boolean =>
+    changes(rule.on, renamedTrigger) ||
+    cites(rule.when) ||
+    rule.do.some((e) => formulasOf(e).some((f) => renameInFormula(f, id, probe.to) !== f));
+  return [
+    ...campaign.rules
+      .filter((rule) => changes(rule, renameInRule))
+      .map((rule): Usage => ({
+        where: 'regra',
+        name: rule.name || rule.id,
+        exposes: exposes(rule),
+      })),
+    ...campaign.beats
+      .filter((b) => cites([...b.activate_when, ...b.complete_when]))
+      .map((b): Usage => ({ where: 'marco', name: b.title || b.id, exposes: true })),
+    ...campaign.facts
+      .filter((f) => cites(f.reveal_when))
+      .map((f): Usage => ({ where: 'fato', name: f.text || f.id, exposes: true })),
+    ...campaign.npcs
+      .filter((n) => Object.hasOwn(n.resources, id))
+      .map((n): Usage => ({ where: 'npc', name: n.name || n.id, exposes: false })),
+  ];
+}

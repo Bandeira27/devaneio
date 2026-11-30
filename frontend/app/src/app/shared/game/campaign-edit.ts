@@ -1,14 +1,28 @@
-import type { Beat, Campaign, FactDef, Faction, Location, Npc } from '@contract/api_responses';
+import type {
+  Beat,
+  Campaign,
+  FactDef,
+  Faction,
+  Location,
+  Npc,
+  Resource,
+} from '@contract/api_responses';
 import { slugify, uniqueId } from './names';
+import {
+  renameInCondition,
+  renameInRule,
+  type Condition,
+  type ItemKind,
+  type Rename,
+} from './references';
+
+export type { Condition, ItemKind };
 
 /**
  * As edições de uma campanha no editor, como funções puras: cada uma devolve uma campanha nova e nunca muda a que
  * recebeu. O servidor é quem valida; aqui só se mantém a campanha coerente com o que o autor faz (renomear um id
  * atualiza as referências, remover um item tira o que apontava para ele).
  */
-
-/** Os tipos de item que têm id e são citados por outros. */
-export type ItemKind = 'location' | 'npc' | 'faction' | 'beat' | 'fact';
 
 /** Uma campanha em branco: um local de partida e nada mais. */
 export function emptyCampaign(id: string, title: string): Campaign {
@@ -74,7 +88,12 @@ export function fact(id: string, text: string): FactDef {
   return { id, text, about: null, reveal_when: [] };
 }
 
-/** Todos os ids da campanha (de qualquer tipo): um id novo não pode repetir nenhum deles dentro do seu tipo. */
+/** Um recurso novo: de 0 a 10, começa em 0, todos veem. */
+export function resource(id: string, name: string): Resource {
+  return { id, name, description: '', min: 0, max: 10, default: 0, visible_to: 'all' };
+}
+
+/** Os ids do tipo: um id novo não pode repetir nenhum deles. */
 export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
   const lists = {
     location: campaign.locations,
@@ -82,14 +101,49 @@ export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
     faction: campaign.factions,
     beat: campaign.beats,
     fact: campaign.facts,
+    resource: campaign.resources,
   };
   return lists[kind].map((item) => item.id);
 }
 
-/** Um id livre para um item do tipo, a partir do nome ("Vila Velha" vira `vila-velha`, `vila-velha-2`...). */
-export function freeId(campaign: Campaign, kind: ItemKind, name: string, ignore?: string): string {
-  const taken = idsOf(campaign, kind).filter((id) => id !== ignore);
-  return uniqueId(slugify(name, kind), taken);
+/** O formato do nome de um recurso nas fórmulas: maiúsculas sem acento, números e `_`, começando por letra. */
+export const FORMULA_NAME = /^[A-Z][A-Z0-9_]*$/;
+
+/**
+ * O nome de um recurso nas fórmulas, a partir do nome que o autor lê ("Pontos de Fé" vira `PONTOS_DE_FE`), no
+ * formato de `FORMULA_NAME`. Sem nada aproveitável, `RECURSO`.
+ */
+export function formulaName(name: string): string {
+  const base = name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24)
+    .replace(/_+$/g, '');
+  if (base === '') {
+    return 'RECURSO';
+  }
+  return /^[0-9]/.test(base) ? `R_${base}` : base;
+}
+
+/**
+ * Um id livre para um item do tipo, a partir do nome ("Vila Velha" vira `vila-velha`, `vila-velha-2`...; um recurso,
+ * `ESTRESSE`, `ESTRESSE_2`). `reserved` são ids que o item também não pode tomar (de um recurso, os atributos e
+ * recursos do sistema).
+ */
+export function freeId(
+  campaign: Campaign,
+  kind: ItemKind,
+  name: string,
+  ignore?: string,
+  reserved: readonly string[] = [],
+): string {
+  const taken = [...idsOf(campaign, kind).filter((id) => id !== ignore), ...reserved];
+  return kind === 'resource'
+    ? uniqueId(formulaName(name), taken, '_')
+    : uniqueId(slugify(name, kind), taken);
 }
 
 /** Acrescenta um local com um nome padrão. */
@@ -114,6 +168,16 @@ export function addBeat(campaign: Campaign, title = 'Novo marco'): Campaign {
 export function addFact(campaign: Campaign, text = 'Novo fato'): Campaign {
   const id = freeId(campaign, 'fact', text);
   return { ...campaign, facts: [...campaign.facts, fact(id, text)] };
+}
+
+/** Acrescenta um recurso; `reserved` são os nomes do sistema que ele não pode repetir. */
+export function addResource(
+  campaign: Campaign,
+  name = 'Novo recurso',
+  reserved: readonly string[] = [],
+): Campaign {
+  const id = freeId(campaign, 'resource', name, undefined, reserved);
+  return { ...campaign, resources: [...campaign.resources, resource(id, name)] };
 }
 
 /** Acrescenta uma facção. */
@@ -141,44 +205,28 @@ export function moveAt<T>(list: readonly T[], index: number, delta: -1 | 1): T[]
 
 /**
  * Renomeia o id de um item e atualiza tudo que o citava: ligações dos locais, local de partida, local e facção dos NPCs,
- * `about` dos fatos, requisitos dos marcos e as condições em qualquer nível (o local de `at_location` e de
- * `check_passed`, o NPC de `npc_down` e dos comparadores de recurso, o marco de `beat_done`).
+ * `about` dos fatos, requisitos dos marcos, as condições em qualquer nível, as regras (gatilho, condições e efeitos) e,
+ * para um recurso, os valores iniciais dos NPCs e as fórmulas das regras.
  */
 export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: string): Campaign {
   if (from === to) {
     return campaign;
   }
+  const r: Rename = { kind, from, to };
   const swap = (id: string): string => (id === from ? to : id);
   const swapNullable = (id: string | null): string | null => (id === null ? null : swap(id));
-  const renamed = (c: Condition): Condition => {
-    switch (c.kind) {
-      case 'at_location':
-        return kind === 'location' ? { ...c, location_id: swap(c.location_id) } : c;
-      case 'check_passed':
-        return kind === 'location' && c.location_id === from ? { ...c, location_id: to } : c;
-      case 'npc_down':
-        return kind === 'npc' ? { ...c, npc_id: swap(c.npc_id) } : c;
-      case 'resource_at_least':
-      case 'resource_at_most':
-        return kind === 'npc' && c.npc_id === from ? { ...c, npc_id: to } : c;
-      case 'beat_done':
-        return kind === 'beat' ? { ...c, beat_id: swap(c.beat_id) } : c;
-      case 'turn_at_least':
-        return c;
-      case 'any':
-      case 'all':
-        return { ...c, of: c.of.map(renamed) as typeof c.of };
-      case 'not':
-        return { ...c, condition: renamed(c.condition) };
-    }
-  };
-  const conditions = (list: Condition[]): Condition[] => list.map(renamed);
+  const conditions = (list: Condition[]): Condition[] => list.map((c) => renameInCondition(c, r));
   const own = <T extends { id: string }>(list: T[], wanted: ItemKind): T[] =>
     kind === wanted ? list.map((item) => (item.id === from ? { ...item, id: to } : item)) : list;
+  const startValues = (values: Record<string, number>): Record<string, number> =>
+    kind === 'resource'
+      ? Object.fromEntries(Object.entries(values).map(([id, value]) => [swap(id), value]))
+      : values;
   return {
     ...campaign,
     start_location_id:
       kind === 'location' ? swap(campaign.start_location_id) : campaign.start_location_id,
+    resources: own(campaign.resources, 'resource'),
     locations: own(campaign.locations, 'location').map((l) =>
       kind === 'location' ? { ...l, connections: l.connections.map(swap) } : l,
     ),
@@ -187,6 +235,7 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
       ...n,
       location_id: kind === 'location' ? swapNullable(n.location_id) : n.location_id,
       faction_id: kind === 'faction' ? swapNullable(n.faction_id) : n.faction_id,
+      resources: startValues(n.resources),
     })),
     beats: own(campaign.beats, 'beat').map((b) => ({
       ...b,
@@ -196,16 +245,18 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
     })),
     facts: own(campaign.facts, 'fact').map((f) => ({
       ...f,
-      about: f.about === null || kind === 'fact' ? f.about : swap(f.about), // `about` pode apontar para qualquer tipo; ids iguais em tipos diferentes são ambíguos
+      // `about` pode apontar para qualquer tipo que não seja fato nem recurso; ids iguais em tipos diferentes são ambíguos
+      about: f.about === null || kind === 'fact' || kind === 'resource' ? f.about : swap(f.about),
       reveal_when: conditions(f.reveal_when),
     })),
+    rules: campaign.rules.map((rule) => renameInRule(rule, r)),
   };
 }
 
 /**
  * Remove um item e tira o que apontava para ele: ligações para o local, local ou facção dos NPCs (ficam sem), o
- * `about` dos fatos e os requisitos dos marcos. Condições que citam o item ficam como estão: o validador as aponta
- * e o autor decide o que fazer.
+ * `about` dos fatos, os requisitos dos marcos e, de um recurso, os valores iniciais dos NPCs. Condições e regras que
+ * citam o item ficam como estão: o validador as aponta e o autor decide o que fazer.
  */
 export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Campaign {
   const keep = <T extends { id: string }>(list: T[], wanted: ItemKind): T[] =>
@@ -219,12 +270,17 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
       kind === 'location' && campaign.start_location_id === id
         ? (locations[0]?.id ?? '')
         : campaign.start_location_id,
+    resources: keep(campaign.resources, 'resource'),
     locations,
     factions: keep(campaign.factions, 'faction'),
     npcs: keep(campaign.npcs, 'npc').map((n) => ({
       ...n,
       location_id: kind === 'location' && n.location_id === id ? null : n.location_id,
       faction_id: kind === 'faction' && n.faction_id === id ? null : n.faction_id,
+      resources:
+        kind === 'resource'
+          ? Object.fromEntries(Object.entries(n.resources).filter(([key]) => key !== id))
+          : n.resources,
     })),
     beats: keep(campaign.beats, 'beat').map((b) => ({
       ...b,
@@ -232,7 +288,7 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
     })),
     facts: keep(campaign.facts, 'fact').map((f) => ({
       ...f,
-      about: kind !== 'fact' && f.about === id ? null : f.about,
+      about: kind !== 'fact' && kind !== 'resource' && f.about === id ? null : f.about,
     })),
   };
 }
@@ -249,9 +305,6 @@ export function toLines(text: string): string[] {
 export function fromLines(lines: readonly string[]): string {
   return lines.join('\n');
 }
-
-/** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
-export type Condition = Beat['activate_when'][number];
 
 /** Uma condição que combina outras (`any`, `all`, `not`): a tela a mostra e a preserva, mas não a monta. */
 export type CombinedCondition = Extract<Condition, { kind: 'any' | 'all' | 'not' }>;
