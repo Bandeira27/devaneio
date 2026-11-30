@@ -102,6 +102,7 @@ export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
     beat: campaign.beats,
     fact: campaign.facts,
     resource: campaign.resources,
+    rule: campaign.rules,
   };
   return lists[kind].map((item) => item.id);
 }
@@ -141,9 +142,10 @@ export function freeId(
   reserved: readonly string[] = [],
 ): string {
   const taken = [...idsOf(campaign, kind).filter((id) => id !== ignore), ...reserved];
-  return kind === 'resource'
-    ? uniqueId(formulaName(name), taken, '_')
-    : uniqueId(slugify(name, kind), taken);
+  if (kind === 'resource') {
+    return uniqueId(formulaName(name), taken, '_');
+  }
+  return uniqueId(slugify(name, kind === 'rule' ? 'regra' : kind), taken);
 }
 
 /** Acrescenta um local com um nome padrão. */
@@ -246,10 +248,20 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
     facts: own(campaign.facts, 'fact').map((f) => ({
       ...f,
       // `about` pode apontar para qualquer tipo que não seja fato nem recurso; ids iguais em tipos diferentes são ambíguos
-      about: f.about === null || kind === 'fact' || kind === 'resource' ? f.about : swap(f.about),
+      about:
+        f.about === null || kind === 'fact' || kind === 'resource' || kind === 'rule'
+          ? f.about
+          : swap(f.about),
       reveal_when: conditions(f.reveal_when),
     })),
-    rules: campaign.rules.map((rule) => renameInRule(rule, r)),
+    rules: own(campaign.rules, 'rule').map((item) => ({
+      ...renameInRule(item, r),
+      // A confirmação de um ciclo cita as regras dele pelo id.
+      cycle_ack:
+        kind === 'rule' && item.cycle_ack !== null
+          ? { ...item.cycle_ack, cycle: item.cycle_ack.cycle.map(swap) as [string, ...string[]] }
+          : item.cycle_ack,
+    })),
   };
 }
 
@@ -271,6 +283,7 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
         ? (locations[0]?.id ?? '')
         : campaign.start_location_id,
     resources: keep(campaign.resources, 'resource'),
+    rules: keep(campaign.rules, 'rule'),
     locations,
     factions: keep(campaign.factions, 'faction'),
     npcs: keep(campaign.npcs, 'npc').map((n) => ({
@@ -288,7 +301,10 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
     })),
     facts: keep(campaign.facts, 'fact').map((f) => ({
       ...f,
-      about: kind !== 'fact' && kind !== 'resource' && f.about === id ? null : f.about,
+      about:
+        kind !== 'fact' && kind !== 'resource' && kind !== 'rule' && f.about === id
+          ? null
+          : f.about,
     })),
   };
 }

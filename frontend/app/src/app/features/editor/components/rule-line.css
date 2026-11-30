@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+/* Uma linha da frase: texto e lacunas quebram juntos, como uma frase. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--dv-space-1);
+  margin: 0;
+}

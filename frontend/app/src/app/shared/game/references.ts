@@ -6,7 +6,7 @@ import type { Beat, Campaign, Rule } from '@contract/api_responses';
  */
 
 /** Os tipos de item que têm id e são citados por outros. */
-export type ItemKind = 'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'resource';
+export type ItemKind = 'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'resource' | 'rule';
 
 /** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
 export type Condition = Beat['activate_when'][number];
@@ -169,6 +169,8 @@ export interface Usage {
   where: 'regra' | 'marco' | 'fato' | 'npc';
   name: string;
   exposes: boolean;
+  /** A posição na lista do tipo (a regra 0 é a primeira), para a tela levar até ela. */
+  index: number;
 }
 
 /**
@@ -186,21 +188,23 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
     cites(rule.when) ||
     rule.do.some((e) => formulasOf(e).some((f) => renameInFormula(f, id, probe.to) !== f));
   return [
-    ...campaign.rules
-      .filter((rule) => changes(rule, renameInRule))
-      .map((rule): Usage => ({
-        where: 'regra',
-        name: rule.name || rule.id,
-        exposes: exposes(rule),
-      })),
-    ...campaign.beats
-      .filter((b) => cites([...b.activate_when, ...b.complete_when]))
-      .map((b): Usage => ({ where: 'marco', name: b.title || b.id, exposes: true })),
-    ...campaign.facts
-      .filter((f) => cites(f.reveal_when))
-      .map((f): Usage => ({ where: 'fato', name: f.text || f.id, exposes: true })),
-    ...campaign.npcs
-      .filter((n) => Object.hasOwn(n.resources, id))
-      .map((n): Usage => ({ where: 'npc', name: n.name || n.id, exposes: false })),
+    ...campaign.rules.flatMap((rule, index): Usage[] =>
+      changes(rule, renameInRule)
+        ? [{ where: 'regra', name: rule.name || rule.id, exposes: exposes(rule), index }]
+        : [],
+    ),
+    ...campaign.beats.flatMap((b, index): Usage[] =>
+      cites([...b.activate_when, ...b.complete_when])
+        ? [{ where: 'marco', name: b.title || b.id, exposes: true, index }]
+        : [],
+    ),
+    ...campaign.facts.flatMap((f, index): Usage[] =>
+      cites(f.reveal_when) ? [{ where: 'fato', name: f.text || f.id, exposes: true, index }] : [],
+    ),
+    ...campaign.npcs.flatMap((n, index): Usage[] =>
+      Object.hasOwn(n.resources, id)
+        ? [{ where: 'npc', name: n.name || n.id, exposes: false, index }]
+        : [],
+    ),
   ];
 }

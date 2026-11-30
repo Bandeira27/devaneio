@@ -78,7 +78,13 @@
           } @else {
             <ul class="usage">
               @for (use of usage; track $index) {
-                <li>{{ use.label }}</li>
+                <li>
+                  @if (use.rule !== null) {
+                    <a [routerLink]="['../regras', use.rule]">{{ use.label }}</a>
+                  } @else {
+                    {{ use.label }}
+                  }
+                </li>
               }
             </ul>
           }

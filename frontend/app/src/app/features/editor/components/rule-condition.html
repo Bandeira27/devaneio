@@ -1,0 +1,114 @@
+@let cond = $any(c());
+@let not = line().negated ? 'not' : '';
+<p class="line">
+  @switch (cond.kind) {
+    @case ('at_location') {
+      o grupo
+      <dv-blank
+        label="Valer ou não"
+        [options]="negations('estiver', 'não estiver')"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+      em
+      <dv-blank
+        label="Lugar"
+        [options]="vocabulary().locations"
+        [value]="cond.location_id"
+        (valueChange)="patch({ location_id: $event })"
+      />
+    }
+    @case ('npc_down') {
+      <dv-blank
+        label="NPC"
+        [options]="vocabulary().npcs"
+        [value]="cond.npc_id"
+        (valueChange)="patch({ npc_id: $event })"
+      />
+      <dv-blank
+        label="Valer ou não"
+        [options]="negations('estiver caído', 'não estiver caído')"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+    }
+    @case ('beat_done') {
+      o marco
+      <dv-blank
+        label="Marco"
+        [options]="vocabulary().beats"
+        [value]="cond.beat_id"
+        (valueChange)="patch({ beat_id: $event })"
+      />
+      <dv-blank
+        label="Valer ou não"
+        [options]="negations('estiver concluído', 'não estiver concluído')"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+    }
+    @case ('turn_at_least') {
+      o turno for
+      <dv-blank
+        label="Quando"
+        [options]="turnBounds"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+      <dv-blank-field
+        label="Turno"
+        [value]="'' + cond.turn"
+        [integer]="true"
+        (valueChange)="setNumber('turn', $event)"
+      />
+    }
+    @case ('check_passed') {
+      <dv-blank label="Quem" [options]="checkers" [value]="not" (valueChange)="negate($event)" />
+      tiver passado num teste de
+      <dv-blank
+        label="Habilidade"
+        [options]="vocabulary().skills"
+        [value]="cond.skill_id"
+        (valueChange)="patch({ skill_id: $event })"
+      />
+      <dv-blank
+        label="Onde"
+        [options]="[{ value: '', label: 'em qualquer lugar' }].concat(vocabulary().locations)"
+        [value]="cond.location_id ?? ''"
+        (valueChange)="patch({ location_id: $event === '' ? null : $event })"
+      />
+    }
+    @default {
+      <dv-blank
+        label="Quem"
+        [options]="holders()"
+        [value]="holder()"
+        [invalid]="holderProblem()"
+        (valueChange)="setHolder($event)"
+      />
+      @if (line().negated && (holder() === 'actor' || holder().startsWith('npc:'))) {
+        não
+      }
+      {{ holder() === 'every' || holder() === 'notall' ? 'tiverem' : 'tiver' }}
+      <dv-blank
+        label="Recurso"
+        placeholder="qual recurso"
+        [options]="vocabulary().publicResources"
+        [value]="cond.resource"
+        (valueChange)="patch({ resource: $event })"
+      />
+      <dv-blank
+        label="Limite"
+        [options]="bounds"
+        [value]="cond.kind"
+        (valueChange)="setBound($event)"
+      />
+      <dv-blank-field
+        label="Valor"
+        [value]="'' + cond.value"
+        [integer]="true"
+        (valueChange)="setNumber('value', $event)"
+      />
+    }
+  }
+</p>

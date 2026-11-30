@@ -1,0 +1,90 @@
+<section class="dv-card dv-stack" aria-labelledby="regras-titulo">
+  <h2 id="regras-titulo" class="dv-section">Regras</h2>
+  <p class="dv-note">
+    O que o jogo faz sozinho quando algo acontece: “quando… então…”. Ele aplica as regras depois de
+    cada ação, de cima para baixo.
+  </p>
+  @if (fromSystem(); as system) {
+    <p class="dv-note">{{ system }}</p>
+  }
+  @if (store.campaign(); as c) {
+    @if (c.rules.length === 0) {
+      <p>
+        Ainda não há regras. Uma regra faz o mundo reagir sozinho: “quando o grupo for para as
+        Ruínas, cada personagem ganha 1 de Estresse”.
+      </p>
+    } @else {
+      <ol class="rules">
+        @for (
+          rule of c.rules;
+          track rule.id;
+          let i = $index;
+          let first = $first;
+          let last = $last
+        ) {
+          <li class="rule">
+            <div class="rule__head">
+              <h3 class="rule__name dv-note">{{ i + 1 }}. {{ rule.name || unnamed }}</h3>
+              <span class="rule__tools">
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  data-move="up"
+                  [dvBlocked]="first"
+                  [attr.aria-label]="
+                    'Subir ' +
+                    (rule.name || unnamed) +
+                    ' (posição ' +
+                    (i + 1) +
+                    ' de ' +
+                    c.rules.length +
+                    ')'
+                  "
+                  (click)="move(i, -1, 'up')"
+                >
+                  <dv-icon name="up" size="sm" />
+                </button>
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  data-move="down"
+                  [dvBlocked]="last"
+                  [attr.aria-label]="
+                    'Descer ' +
+                    (rule.name || unnamed) +
+                    ' (posição ' +
+                    (i + 1) +
+                    ' de ' +
+                    c.rules.length +
+                    ')'
+                  "
+                  (click)="move(i, 1, 'down')"
+                >
+                  <dv-icon name="down" size="sm" />
+                </button>
+                <a
+                  dvButton
+                  dvSize="sm"
+                  [routerLink]="[i]"
+                  [attr.aria-label]="'Editar ' + (rule.name || unnamed)"
+                  >Editar</a
+                >
+              </span>
+            </div>
+            <p class="dv-lede">{{ phrase(rule) }}</p>
+            @if (needsAttention(rule, i)) {
+              <p class="rule__flag">
+                <dv-icon name="warn" size="sm" />Precisa de atenção: abra para ver.
+              </p>
+            }
+          </li>
+        }
+      </ol>
+    }
+    <button dvButton type="button" class="add" (click)="create()">
+      <dv-icon name="add" size="sm" />Nova regra
+    </button>
+  }
+</section>

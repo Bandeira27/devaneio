@@ -1,0 +1,79 @@
+@let on = $any(trigger());
+<p class="line">
+  <dv-blank label="Quando" [options]="kinds" [value]="kind()" (valueChange)="setKind($event)" />
+  @switch (kind()) {
+    @case ('move') {
+      <dv-blank
+        label="Para onde"
+        [options]="withAny('qualquer lugar', vocabulary().locations)"
+        [value]="text(on.to_location_id)"
+        (valueChange)="set('to_location_id', $event)"
+      />
+    }
+    @case ('check') {
+      <dv-blank
+        label="Habilidade"
+        [options]="withAny('qualquer habilidade', vocabulary().skills)"
+        [value]="text(on.skill_id)"
+        (valueChange)="set('skill_id', $event)"
+      />
+      <dv-blank
+        label="Resultado"
+        [options]="results"
+        [value]="text(on.passed)"
+        (valueChange)="set('passed', $event)"
+      />
+    }
+    @case ('resource_changed') {
+      <dv-blank
+        label="Muda como"
+        [options]="directions"
+        [value]="text(on.direction)"
+        (valueChange)="set('direction', $event)"
+      />
+      <dv-blank
+        label="Recurso"
+        [options]="withAny('qualquer recurso', vocabulary().publicResources)"
+        [value]="text(on.resource)"
+        (valueChange)="set('resource', $event)"
+      />
+    }
+    @case ('item') {
+      <dv-blank
+        label="Receber ou perder"
+        [options]="itemEvents"
+        [value]="on.event"
+        (valueChange)="setEvent($event)"
+      />
+      <dv-blank
+        label="Item"
+        [options]="withAny('qualquer item', vocabulary().items)"
+        [value]="text(on.item)"
+        (valueChange)="set('item', $event)"
+      />
+    }
+    @case ('beat') {
+      <dv-blank
+        label="Marco"
+        [options]="withAny('qualquer um', vocabulary().beats)"
+        [value]="text(on.beat_id)"
+        (valueChange)="set('beat_id', $event)"
+      />
+      <dv-blank
+        label="O que acontece"
+        [options]="beatEvents"
+        [value]="on.event"
+        (valueChange)="setEvent($event)"
+      />
+    }
+    @case ('reveal') {
+      <dv-blank
+        label="Fato"
+        [options]="withAny('qualquer um', vocabulary().facts)"
+        [value]="text(on.fact_id)"
+        (valueChange)="set('fact_id', $event)"
+      />
+      for revelado
+    }
+  }
+</p>

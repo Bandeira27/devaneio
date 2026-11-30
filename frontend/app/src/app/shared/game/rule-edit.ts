@@ -1,0 +1,403 @@
+import type { Campaign, Rule } from '@contract/api_responses';
+import { defaultCondition, freeId } from './campaign-edit';
+import type { RuleCondition } from './references';
+
+/**
+ * A regra "quando… então…" montada por lacunas, como funções puras: o que cada lacuna oferece, a peça padrão de cada
+ * tipo e o que não vale mais quando outra lacuna muda. Quem confere de verdade é o servidor; aqui só se evita oferecer o
+ * que ele recusaria (e se marca o que ficou para trás).
+ */
+
+/** O "quando" de uma regra. */
+export type Trigger = Rule['on'];
+/** Um efeito do "então". */
+export type Effect = Rule['do'][number];
+/** Sobre quem um efeito age. */
+export type Target = Extract<Effect, { target: unknown }>['target'];
+
+/**
+ * O gatilho afeta alguém, e então "essa pessoa" vale nas condições e nos efeitos? `events` são os eventos que o
+ * servidor diz que afetam alguém (`RulesView.events_with_actor`): o app não tem cópia dessa lista.
+ */
+export function hasActor(trigger: Trigger, events: readonly string[]): boolean {
+  return events.includes(trigger.event);
+}
+
+/** Os tipos de gatilho que a primeira lacuna oferece (item e marco juntam os eventos parecidos). */
+export type TriggerKind =
+  | 'move'
+  | 'check'
+  | 'damage'
+  | 'heal'
+  | 'resource_changed'
+  | 'item'
+  | 'turn_end'
+  | 'beat'
+  | 'reveal';
+
+/** Cada tipo de gatilho: o texto no menu e o começo da frase ("o grupo for para"). */
+export const TRIGGERS: readonly { kind: TriggerKind; label: string; head: string }[] = [
+  { kind: 'move', label: 'O grupo for para um lugar', head: 'o grupo for para' },
+  { kind: 'check', label: 'Alguém fizer um teste', head: 'alguém fizer um teste de' },
+  { kind: 'damage', label: 'Alguém sofrer dano', head: 'alguém sofrer dano' },
+  { kind: 'heal', label: 'Alguém for curado', head: 'alguém for curado' },
+  { kind: 'resource_changed', label: 'Alguém ganhar ou perder um recurso', head: 'alguém' },
+  { kind: 'item', label: 'Alguém receber ou perder um item', head: 'alguém' },
+  { kind: 'turn_end', label: 'O turno acabar', head: 'o turno acabar' },
+  { kind: 'beat', label: 'Um marco começar, terminar ou falhar', head: 'o marco' },
+  { kind: 'reveal', label: 'Um fato for revelado', head: 'o fato' },
+];
+
+/** O tipo de um gatilho. */
+export function triggerKind(trigger: Trigger): TriggerKind {
+  switch (trigger.event) {
+    case 'item_gained':
+    case 'item_lost':
+      return 'item';
+    case 'beat_activated':
+    case 'beat_done':
+    case 'beat_failed':
+      return 'beat';
+    default:
+      return trigger.event;
+  }
+}
+
+/** O gatilho de um tipo, sem filtro (vale para qualquer lugar, recurso, marco...). */
+export function newTrigger(kind: TriggerKind): Trigger {
+  switch (kind) {
+    case 'move':
+      return { event: 'move', to_location_id: null, from_location_id: null };
+    case 'check':
+      return { event: 'check', skill_id: null, passed: null };
+    case 'damage':
+      return { event: 'damage' };
+    case 'heal':
+      return { event: 'heal' };
+    case 'resource_changed':
+      return { event: 'resource_changed', resource: null, direction: null };
+    case 'item':
+      return { event: 'item_gained', item: null };
+    case 'turn_end':
+      return { event: 'turn_end' };
+    case 'beat':
+      return { event: 'beat_done', beat_id: null };
+    case 'reveal':
+      return { event: 'reveal', fact_id: null };
+  }
+}
+
+// --- condições -------------------------------------------------------------------------
+
+/** O tipo de condição que o "se" oferece numa linha (uma negação simples fica na mesma linha). */
+export type ConditionKind =
+  'at_location' | 'npc_down' | 'beat_done' | 'turn_at_least' | 'check_passed' | 'resource';
+
+/** Os tipos de condição, como o botão "+ condição" os oferece. */
+export const CONDITIONS: readonly { kind: ConditionKind; label: string }[] = [
+  { kind: 'at_location', label: 'O grupo estiver num lugar' },
+  { kind: 'npc_down', label: 'Um NPC estiver caído' },
+  { kind: 'beat_done', label: 'Um marco estiver concluído' },
+  { kind: 'turn_at_least', label: 'O turno for tal' },
+  { kind: 'check_passed', label: 'Alguém tiver passado num teste' },
+  { kind: 'resource', label: 'Alguém tiver um tanto de um recurso' },
+];
+
+/** Uma condição simples (sem `any`, `all` nem `not`). */
+export type SimpleCondition = Exclude<RuleCondition, { kind: 'any' | 'all' | 'not' }>;
+
+/**
+ * Uma linha do "se": a condição simples, e se ela vem negada (`not` em volta dela). Combinações mais fundas (`any`,
+ * `all`, `not` de combinação) não viram linha: a tela as mostra em frase até a fatia 6c.
+ */
+export interface ConditionLine {
+  condition: SimpleCondition;
+  negated: boolean;
+}
+
+/** A condição como linha, ou `null` se é uma combinação. */
+export function asLine(condition: RuleCondition): ConditionLine | null {
+  if (condition.kind === 'not') {
+    const inner = condition.condition;
+    return isSimple(inner) ? { condition: inner, negated: true } : null;
+  }
+  return isSimple(condition) ? { condition, negated: false } : null;
+}
+
+/** A linha de volta como condição (negada, dentro de `not`). */
+export function fromLine(line: ConditionLine): RuleCondition {
+  return line.negated ? { kind: 'not', condition: line.condition } : line.condition;
+}
+
+function isSimple(condition: RuleCondition): condition is SimpleCondition {
+  return condition.kind !== 'any' && condition.kind !== 'all' && condition.kind !== 'not';
+}
+
+/** O que a regra precisa saber da campanha para oferecer escolhas: quem existe e o que se pode citar. */
+export interface Choices {
+  campaign: Campaign;
+  /** As habilidades do sistema. */
+  skills: readonly string[];
+  /** Os recursos que todos veem (só eles entram em gatilho, condição e conta). */
+  publicResources: readonly string[];
+  /** Os itens que o sistema conhece (para dar ou tirar). */
+  items: readonly string[];
+}
+
+/** O tipo de condição ou de efeito, e o motivo de não dar para acrescentá-lo agora (não há o que citar), ou `''`. */
+export interface KindChoice<K> {
+  kind: K;
+  label: string;
+  reason: string;
+}
+
+/** As condições que dá para acrescentar: a que cita um tipo de item que a campanha não tem vem com o motivo. */
+export function conditionChoices(choices: Choices): KindChoice<ConditionKind>[] {
+  const { campaign } = choices;
+  const missing: Partial<Record<ConditionKind, string>> = {
+    npc_down: campaign.npcs.length === 0 ? 'Ainda não há NPCs' : '',
+    beat_done: campaign.beats.length === 0 ? 'Ainda não há marcos' : '',
+    check_passed: choices.skills.length === 0 ? 'O sistema não tem habilidades' : '',
+    resource: choices.publicResources.length === 0 ? 'Ainda não há recurso que todos veem' : '',
+  };
+  return CONDITIONS.map((c) => ({ ...c, reason: missing[c.kind] ?? '' }));
+}
+
+/** Os efeitos que dá para acrescentar: o que cita um tipo de item que a campanha não tem vem com o motivo. */
+export function effectChoices(choices: Choices): KindChoice<EffectKind>[] {
+  const { campaign } = choices;
+  const noResource = campaign.resources.length + choices.publicResources.length === 0;
+  const missing: Partial<Record<EffectKind, string>> = {
+    change_resource: noResource ? 'Ainda não há recursos' : '',
+    set_resource: noResource ? 'Ainda não há recursos' : '',
+    item: choices.items.length === 0 ? 'O sistema não tem itens' : '',
+    reveal_fact: campaign.facts.length === 0 ? 'Ainda não há fatos' : '',
+    beat: campaign.beats.length === 0 ? 'Ainda não há marcos' : '',
+  };
+  return EFFECTS.map((e) => ({ ...e, reason: missing[e.kind] ?? '' }));
+}
+
+/**
+ * A condição padrão de um tipo: a mesma dos marcos e fatos (`defaultCondition`, o primeiro item que existe), e a de
+ * recurso sobre "essa pessoa" quando o gatilho afeta alguém.
+ */
+export function newCondition(kind: ConditionKind, choices: Choices, actor: boolean): ConditionLine {
+  const base = defaultCondition(
+    kind === 'resource' ? 'resource_at_least' : kind,
+    choices.campaign,
+    choices.skills,
+    '',
+    choices.publicResources,
+  );
+  const condition: SimpleCondition =
+    base.kind === 'resource_at_least' && actor ? { ...base, who: 'actor' } : base;
+  return { condition, negated: false };
+}
+
+// --- efeitos ---------------------------------------------------------------------------
+
+/** O tipo de efeito que o "então" oferece. */
+export type EffectKind =
+  | 'change_resource'
+  | 'set_resource'
+  | 'damage'
+  | 'heal'
+  | 'change_disposition'
+  | 'item'
+  | 'reveal_fact'
+  | 'beat';
+
+/** Os tipos de efeito, como o botão "+ efeito" os oferece. */
+export const EFFECTS: readonly { kind: EffectKind; label: string }[] = [
+  { kind: 'change_resource', label: 'Ganhar ou perder um recurso' },
+  { kind: 'set_resource', label: 'Pôr um recurso num valor' },
+  { kind: 'damage', label: 'Dar dano' },
+  { kind: 'heal', label: 'Curar' },
+  { kind: 'change_disposition', label: 'Mudar o humor de um NPC' },
+  { kind: 'item', label: 'Dar ou tirar um item' },
+  { kind: 'reveal_fact', label: 'Revelar um fato' },
+  { kind: 'beat', label: 'Mover um marco' },
+];
+
+/** O tipo de um efeito. */
+export function effectKind(effect: Effect): EffectKind {
+  switch (effect.effect) {
+    case 'give_item':
+    case 'take_item':
+      return 'item';
+    case 'activate_beat':
+    case 'complete_beat':
+    case 'fail_beat':
+      return 'beat';
+    default:
+      return effect.effect;
+  }
+}
+
+/** O efeito padrão de um tipo: sobre "essa pessoa" se há, senão cada personagem (o humor, o primeiro NPC). */
+export function newEffect(kind: EffectKind, choices: Choices, actor: boolean): Effect {
+  const { campaign } = choices;
+  const target: Target = actor ? 'actor' : 'each_character';
+  const firstNpc = campaign.npcs[0]?.id;
+  const resource = campaign.resources[0]?.id ?? choices.publicResources[0] ?? '';
+  switch (kind) {
+    case 'change_resource':
+      return { effect: kind, target, npc_id: null, resource, by: '1' };
+    case 'set_resource':
+      return { effect: kind, target, npc_id: null, resource, to: '0' };
+    case 'damage':
+    case 'heal':
+      return { effect: kind, target, npc_id: null, amount: '1', source: 'regra' }; // o padrão do servidor
+    case 'change_disposition':
+      return firstNpc === undefined
+        ? { effect: kind, target: 'npcs_here', npc_id: null, by: '1' }
+        : { effect: kind, target: 'npc', npc_id: firstNpc, by: '1' };
+    case 'item':
+      return { effect: 'give_item', target, npc_id: null, item: choices.items[0] ?? '' };
+    case 'reveal_fact':
+      return { effect: kind, fact_id: campaign.facts[0]?.id ?? '' };
+    case 'beat':
+      return { effect: 'complete_beat', beat_id: campaign.beats[0]?.id ?? '' };
+  }
+}
+
+/** Uma escolha de alvo: o valor da lacuna (`npc:<id>` para um NPC), o texto e, se não vale, o motivo. */
+export interface TargetChoice {
+  value: string;
+  label: string;
+  reason: string;
+}
+
+/** O valor da lacuna de alvo de um efeito (`actor`, `each_character`, `npc:bram`...). */
+export function targetValue(effect: Effect): string {
+  if (!('target' in effect)) {
+    return '';
+  }
+  return effect.target === 'npc' ? `npc:${effect.npc_id ?? ''}` : effect.target;
+}
+
+/** O efeito com outro alvo, a partir do valor da lacuna. */
+export function withTarget(effect: Effect, value: string): Effect {
+  if (!('target' in effect)) {
+    return effect;
+  }
+  return value.startsWith('npc:')
+    ? { ...effect, target: 'npc', npc_id: value.slice(4) }
+    : { ...effect, target: value as Target, npc_id: null };
+}
+
+/**
+ * Os alvos de um efeito, com o motivo dos que não valem: "essa pessoa" só quando o gatilho afeta alguém; humor só de
+ * NPC; item só de personagem. O mesmo que `rules/rule_check.py` confere.
+ */
+export function targetChoices(effect: Effect, actor: boolean, campaign: Campaign): TargetChoice[] {
+  const kind = effectKind(effect);
+  const reason = (value: string): string => {
+    if (value === 'actor' && !actor) {
+      return 'Este gatilho não afeta ninguém';
+    }
+    if (kind === 'change_disposition' && value === 'each_character') {
+      return 'Personagem não tem humor';
+    }
+    if (kind === 'item' && (value === 'npcs_here' || value.startsWith('npc:'))) {
+      return 'NPC não carrega itens';
+    }
+    return '';
+  };
+  return [
+    { value: 'actor', label: 'essa pessoa' },
+    { value: 'each_character', label: 'cada personagem' },
+    { value: 'npcs_here', label: 'cada NPC do local' },
+    ...campaign.npcs.map((n) => ({ value: `npc:${n.id}`, label: n.name || n.id })),
+  ].map((c) => ({ ...c, reason: reason(c.value) }));
+}
+
+/** O motivo de o alvo atual não valer (o gatilho mudou, por exemplo), ou `''`. */
+export function targetProblem(effect: Effect, actor: boolean, campaign: Campaign): string {
+  const current = targetValue(effect);
+  return targetChoices(effect, actor, campaign).find((c) => c.value === current)?.reason ?? '';
+}
+
+// --- sinal de "ganha / perde", "melhora / piora" ---------------------------------------
+
+/** O texto é um número, um dado ou um nome sozinho (não precisa de parênteses para ganhar sinal). */
+const PLAIN = /^[A-Za-z0-9_]+$/;
+
+/**
+ * A quantia negada inteira, ou `null`: "-5" e "-1d4" dão "5" e "1d4"; "-(FOR + 1)" dá "FOR + 1" quando o parêntese
+ * vai até o fim. "-5 + FOR" (FOR menos 5) e "-(a) + (b)" não são negações da conta inteira: dão `null`.
+ */
+function negated(amount: string): string | null {
+  const text = amount.trim();
+  if (!text.startsWith('-')) {
+    return null;
+  }
+  const rest = text.slice(1).trim();
+  if (PLAIN.test(rest)) {
+    return rest;
+  }
+  if (!rest.startsWith('(') || !rest.endsWith(')')) {
+    return null;
+  }
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    depth += rest[i] === '(' ? 1 : rest[i] === ')' ? -1 : 0;
+    if (depth === 0 && i < rest.length - 1) {
+      return null; // o primeiro parêntese fecha antes do fim: "(a) + (b)"
+    }
+  }
+  return rest.slice(1, -1).trim();
+}
+
+/** O sentido de uma quantia: `-1` se ela é a negação de uma conta inteira ("-5", "-(FOR + 1)"), senão `1`. */
+export function signOf(amount: string): 1 | -1 {
+  return negated(amount) === null ? 1 : -1;
+}
+
+/** A quantia sem o sinal: "-5" vira "5", "-(FOR + 1)" vira "FOR + 1"; o resto fica como está ("-5 + FOR"). */
+export function magnitude(amount: string): string {
+  return negated(amount) ?? amount.trim();
+}
+
+/** A quantia com o sentido dado: "5" e `-1` dão "-5"; "FOR + 1" e `-1` dão "-(FOR + 1)". */
+export function withSign(amount: string, sign: 1 | -1): string {
+  const text = magnitude(amount);
+  if (sign > 0 || text === '') {
+    return text;
+  }
+  return PLAIN.test(text) ? `-${text}` : `-(${text})`;
+}
+
+// --- a regra inteira -------------------------------------------------------------------
+
+/**
+ * Uma regra nova: quando o grupo muda de local, cada personagem ganha 1 do primeiro recurso (ou sofre 1 de dano, sem
+ * recurso). Toda regra precisa de um efeito; este é só o ponto de partida que o autor troca.
+ */
+export function rule(id: string, name: string, choices: Choices): Rule {
+  const effect = newEffect(
+    choices.campaign.resources.length > 0 ? 'change_resource' : 'damage',
+    choices,
+    false,
+  );
+  return {
+    id,
+    name,
+    description: '',
+    on: newTrigger('move'),
+    when: [],
+    do: [effect],
+    cycle_ack: null,
+  };
+}
+
+/** Acrescenta uma regra; `reserved` são os ids das regras do sistema, que ela não pode repetir. */
+export function addRule(
+  campaign: Campaign,
+  choices: Omit<Choices, 'campaign'>,
+  reserved: readonly string[] = [],
+  name = 'Nova regra',
+): Campaign {
+  const id = freeId(campaign, 'rule', name, undefined, reserved);
+  return { ...campaign, rules: [...campaign.rules, rule(id, name, { ...choices, campaign })] };
+}

@@ -1,0 +1,168 @@
+@let e = $any(effect());
+<p class="line">
+  @switch (kind()) {
+    @case ('change_resource') {
+      <dv-blank
+        label="Quem"
+        [options]="targets(false)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      <dv-blank
+        label="Sentido"
+        [options]="gains"
+        [value]="sign()"
+        (valueChange)="setSign($event)"
+      />
+      <dv-blank-field
+        label="Quanto"
+        [wide]="true"
+        [value]="amount()"
+        [invalid]="amountProblem()"
+        (valueChange)="setAmount($event)"
+      />
+      de
+      <dv-blank
+        label="Recurso"
+        placeholder="qual recurso"
+        [options]="vocabulary().resources"
+        [value]="e.resource"
+        (valueChange)="patch({ resource: $event })"
+      />
+    }
+    @case ('set_resource') {
+      o recurso
+      <dv-blank
+        label="Recurso"
+        placeholder="qual recurso"
+        [options]="vocabulary().resources"
+        [value]="e.resource"
+        (valueChange)="patch({ resource: $event })"
+      />
+      <dv-blank
+        label="De quem"
+        [options]="targets(true)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      passa a
+      <dv-blank-field
+        label="Valor novo"
+        [wide]="true"
+        [value]="amount()"
+        [invalid]="amountProblem()"
+        (valueChange)="setAmount($event)"
+      />
+    }
+    @case ('damage') {
+      <dv-blank
+        label="Quem"
+        [options]="targets(false)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      sofre
+      <dv-blank-field
+        label="Quanto"
+        [wide]="true"
+        [value]="amount()"
+        [invalid]="amountProblem()"
+        (valueChange)="setAmount($event)"
+      />
+      de dano
+    }
+    @case ('heal') {
+      <dv-blank
+        label="Quem"
+        [options]="targets(false)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      recupera
+      <dv-blank-field
+        label="Quanto"
+        [wide]="true"
+        [value]="amount()"
+        [invalid]="amountProblem()"
+        (valueChange)="setAmount($event)"
+      />
+      de vida
+    }
+    @case ('change_disposition') {
+      o humor
+      <dv-blank
+        label="De quem"
+        [options]="targets(true)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      com o grupo
+      <dv-blank
+        label="Sentido"
+        [options]="moods"
+        [value]="sign()"
+        (valueChange)="setSign($event)"
+      />
+      em
+      <dv-blank-field
+        label="Quanto"
+        [wide]="true"
+        [value]="amount()"
+        [invalid]="amountProblem()"
+        (valueChange)="setAmount($event)"
+      />
+    }
+    @case ('item') {
+      <dv-blank
+        label="Quem"
+        [options]="targets(false)"
+        [value]="target()"
+        [invalid]="targetProblem()"
+        (valueChange)="setTarget($event)"
+      />
+      <dv-blank
+        label="Recebe ou perde"
+        [options]="itemMoves"
+        [value]="e.effect"
+        (valueChange)="patch({ effect: $event })"
+      />
+      <dv-blank
+        label="Item"
+        placeholder="qual item"
+        [options]="vocabulary().items"
+        [value]="e.item"
+        (valueChange)="patch({ item: $event })"
+      />
+    }
+    @case ('reveal_fact') {
+      o fato
+      <dv-blank
+        label="Fato"
+        [options]="vocabulary().facts"
+        [value]="e.fact_id"
+        (valueChange)="patch({ fact_id: $event })"
+      />
+      é revelado
+    }
+    @case ('beat') {
+      o marco
+      <dv-blank
+        label="Marco"
+        [options]="vocabulary().beats"
+        [value]="e.beat_id"
+        (valueChange)="patch({ beat_id: $event })"
+      />
+      <dv-blank
+        label="O que acontece"
+        [options]="beatMoves"
+        [value]="e.effect"
+        (valueChange)="patch({ effect: $event })"
+      />
+    }
+  }
+</p>

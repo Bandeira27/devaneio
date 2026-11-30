@@ -133,9 +133,9 @@ describe('referências entre itens', () => {
 
   it('onde um recurso é usado: regras, marcos e NPCs, e nada para quem não o cita', () => {
     expect(resourceUsage(base, 'ESTRESSE')).toEqual([
-      { where: 'regra', name: 'Estafa', exposes: true },
-      { where: 'marco', name: 'Chegada', exposes: true },
-      { where: 'npc', name: 'Bram', exposes: false },
+      { where: 'regra', name: 'Estafa', exposes: true, index: 0 },
+      { where: 'marco', name: 'Chegada', exposes: true, index: 0 },
+      { where: 'npc', name: 'Bram', exposes: false, index: 0 },
     ]);
     expect(resourceUsage(base, 'FE')).toEqual([]);
   });
@@ -247,8 +247,13 @@ describe('referências entre itens', () => {
       ],
     };
     const usage = resourceUsage(c, 'ESTRESSE');
-    expect(usage).toContainEqual({ where: 'regra', name: 'estafa', exposes: true });
-    expect(usage).toContainEqual({ where: 'fato', name: 'A chave está no poco.', exposes: true });
+    expect(usage).toContainEqual({ where: 'regra', name: 'estafa', exposes: true, index: 0 });
+    expect(usage).toContainEqual({
+      where: 'fato',
+      name: 'A chave está no poco.',
+      exposes: true,
+      index: 0,
+    });
   });
 
   it('nomes vizinhos numa fórmula ficam como estão, e o nome cortado não termina em _', () => {
@@ -271,7 +276,7 @@ describe('referências entre itens', () => {
       ...patch,
     });
     const usage = (rule: Rule) => resourceUsage({ ...base, rules: [rule] }, 'ESTRESSE')[0];
-    expect(usage(only({}))).toEqual({ where: 'regra', name: 'Estafa', exposes: false });
+    expect(usage(only({}))).toEqual({ where: 'regra', name: 'Estafa', exposes: false, index: 0 });
     expect(usage(only({ on: estafa.on }))?.exposes).toBe(true);
     expect(usage(only({ when: estafa.when }))?.exposes).toBe(true);
     expect(
@@ -281,5 +286,21 @@ describe('referências entre itens', () => {
         }),
       )?.exposes,
     ).toBe(true);
+  });
+
+  it('o uso diz a posição de cada lugar, para a tela levar até ele', () => {
+    const c: Campaign = {
+      ...base,
+      rules: [passagem, estafa],
+      npcs: base.npcs.map((n, i) => ({
+        ...n,
+        resources: (i === 1 ? { ESTRESSE: 2 } : {}) as Record<string, number>,
+      })),
+    };
+    expect(resourceUsage(c, 'ESTRESSE')).toEqual([
+      { where: 'regra', name: 'Estafa', exposes: true, index: 1 },
+      { where: 'marco', name: 'Chegada', exposes: true, index: 0 },
+      { where: 'npc', name: 'Vael', exposes: false, index: 1 },
+    ]);
   });
 });

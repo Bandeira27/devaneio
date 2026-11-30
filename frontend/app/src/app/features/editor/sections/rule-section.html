@@ -1,0 +1,203 @@
+<section class="dv-card dv-stack" aria-labelledby="regra-titulo">
+  <a class="dv-back" routerLink=".."><dv-icon name="back" size="sm" />Regras</a>
+  @if (rule(); as rule) {
+    @let words = vocabulary();
+    <h2 id="regra-titulo" class="dv-section">
+      Regra {{ index() + 1 }}: {{ rule.name || unnamed }}
+    </h2>
+    <p class="dv-note">
+      Toque nas partes sublinhadas para escolher. Só aparece o que vale naquele lugar.
+    </p>
+    <dv-item-problems word="regra" [id]="rule.id" [skip]="shownInPlace" />
+    <dv-name-id-fields
+      kind="rule"
+      label="Nome (só para você achar)"
+      [id]="rule.id"
+      [name]="rule.name"
+      [path]="'rules.' + index()"
+      (nameChange)="setName(rule, $event)"
+    />
+    <dv-field label="Para que serve" hint="Opcional." [announce]="false">
+      <textarea
+        dvInput
+        rows="2"
+        [value]="rule.description"
+        (input)="setDescription($event)"
+      ></textarea>
+    </dv-field>
+
+    @if (words) {
+      <div class="sentence dv-lede">
+        <section class="part" aria-labelledby="quando">
+          <h3 id="quando" class="part__key dv-note">Quando</h3>
+          <dv-rule-trigger [trigger]="rule.on" [vocabulary]="words" (edited)="setTrigger($event)" />
+        </section>
+
+        <section class="part" aria-labelledby="se" data-part="conditions">
+          <h3 id="se" class="part__key dv-note">Se</h3>
+          <div class="part__lines">
+            @for (line of lines(); track $index; let k = $index) {
+              <div class="row">
+                @if (line) {
+                  <dv-rule-condition
+                    [line]="line"
+                    [actor]="actor()"
+                    [vocabulary]="words"
+                    (edited)="setCondition(k, $event)"
+                  />
+                } @else {
+                  <p class="dv-note">
+                    Um grupo de condições (“ao menos uma destas”, “todas estas”). Por enquanto ele
+                    se muda no arquivo.
+                  </p>
+                }
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  class="row__remove"
+                  [attr.aria-label]="'Tirar a condição ' + (k + 1)"
+                  (click)="removeCondition(k)"
+                >
+                  <dv-icon name="close" size="sm" />
+                </button>
+              </div>
+            } @empty {
+              <p class="dv-note">Sempre (nenhuma condição).</p>
+            }
+            @if (lines().length > 1) {
+              <p class="dv-note">Todas precisam valer.</p>
+            }
+            <span class="add">
+              <dv-blank
+                label="Acrescentar condição"
+                placeholder="condição"
+                [action]="true"
+                [options]="conditionKinds()"
+                (picked)="addCondition($event)"
+              />
+            </span>
+          </div>
+        </section>
+
+        <section class="part" aria-labelledby="entao" data-part="effects">
+          <h3 id="entao" class="part__key dv-note">Então</h3>
+          <div class="part__lines">
+            @for (effect of rule.do; track $index; let k = $index) {
+              <div class="row">
+                <dv-rule-effect
+                  [effect]="effect"
+                  [actor]="actor()"
+                  [campaign]="store.campaign()!"
+                  [vocabulary]="words"
+                  [problem]="effectProblem(k)"
+                  (edited)="setEffect(k, $event)"
+                />
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  class="row__remove"
+                  [dvBlocked]="rule.do.length === 1"
+                  [attr.aria-label]="'Tirar o efeito ' + (k + 1)"
+                  [attr.aria-describedby]="rule.do.length === 1 ? 'um-efeito' : null"
+                  (click)="removeEffect(k)"
+                >
+                  <dv-icon name="close" size="sm" />
+                </button>
+              </div>
+            }
+            @if (rule.do.length === 1) {
+              <p id="um-efeito" class="dv-note">
+                Toda regra precisa de um efeito: acrescente outro antes de tirar este.
+              </p>
+            }
+            <p class="dv-note">
+              Quanto: um número (1), um dado (1d4) ou uma conta. Nomes que entram em contas:
+              {{ words.formulaNames || 'nenhum ainda' }}.
+            </p>
+            <span class="add">
+              <dv-blank
+                label="Acrescentar efeito"
+                placeholder="efeito"
+                [action]="true"
+                [options]="effectKinds()"
+                (picked)="addEffect($event)"
+              />
+            </span>
+          </div>
+        </section>
+      </div>
+    }
+
+    @if (cycle(); as cycle) {
+      <dv-notice kind="warn">
+        <div class="cycle">
+          <p>
+            @if (cycle.alone) {
+              Esta regra dispara a si mesma.
+            } @else {
+              Estas regras se disparam em roda: {{ cycle.names }}.
+            }
+            @if (cycle.confirmed && cycle.elsewhere) {
+              O ciclo já está confirmado em “{{ cycle.elsewhere }}”, com o motivo.
+            } @else {
+              Pode virar um laço. Se você sabe que ele para, diga por quê; senão, mude um efeito.
+            }
+          </p>
+          @if (cycle.stale) {
+            <p>A confirmação desta regra era de outro ciclo (as regras mudaram): confirme este.</p>
+          }
+          @if (!(cycle.confirmed && cycle.elsewhere)) {
+            <label class="cycle__check">
+              <input
+                type="checkbox"
+                [checked]="cycle.mine || confirming()"
+                (change)="confirmCycle($any($event.target).checked)"
+              />
+              O ciclo termina
+            </label>
+            @if (cycle.mine || confirming()) {
+              <dv-field
+                label="Por que termina"
+                [announce]="false"
+                [error]="rule.cycle_ack?.reason?.trim() ? '' : 'Diga por que o ciclo para.'"
+              >
+                <textarea
+                  dvInput
+                  rows="2"
+                  [value]="cycle.mine ? (rule.cycle_ack?.reason ?? '') : ''"
+                  (input)="setReason($event)"
+                ></textarea>
+              </dv-field>
+            }
+          }
+        </div>
+      </dv-notice>
+    } @else if (staleAck()) {
+      <dv-notice kind="warn">
+        <div class="cycle">
+          <p>Esta regra confirma um ciclo que não existe mais.</p>
+          <button dvButton dvSize="sm" type="button" (click)="dropStaleAck()">
+            Tirar a confirmação
+          </button>
+        </div>
+      </dv-notice>
+    }
+
+    <div class="reads" aria-live="polite">
+      <h3 class="dv-note">Como o jogo lê</h3>
+      <p class="dv-lede">{{ phrase() }}</p>
+    </div>
+
+    <div class="foot">
+      <a dvButton routerLink="..">Voltar às regras</a>
+      <button dvButton="danger" dvSize="sm" type="button" (click)="remove(rule)">
+        <dv-icon name="trash" size="sm" />Remover regra
+      </button>
+    </div>
+  } @else {
+    <p>Essa regra não existe mais.</p>
+    <a dvButton routerLink="..">Voltar às regras</a>
+  }
+</section>

@@ -15,7 +15,7 @@ import { EditorStore } from '../editor.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ItemProblems {
-  readonly word = input.required<'marco' | 'fato' | 'npc' | 'recurso'>();
+  readonly word = input.required<'marco' | 'fato' | 'npc' | 'recurso' | 'regra'>();
   readonly id = input.required<string>();
   /** Frases que a tela do item já explica em palavras (e por isso não se repetem aqui). */
   readonly skip = input<(text: string) => boolean>(() => false);

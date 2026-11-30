@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { Resource } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { resourceUsage, type Usage } from '@shared/game/references';
@@ -33,7 +34,16 @@ const WHERE: Record<Usage['where'], string> = {
  */
 @Component({
   selector: 'dv-resources-section',
-  imports: [DvChoice, DvField, DvInput, DvListEditor, DvNotice, ItemProblems, NameIdFields],
+  imports: [
+    DvChoice,
+    DvField,
+    DvInput,
+    DvListEditor,
+    DvNotice,
+    ItemProblems,
+    NameIdFields,
+    RouterLink,
+  ],
   templateUrl: './resources-section.html',
   styleUrl: './resources-section.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,9 +83,11 @@ export class ResourcesSection {
     return new Map(campaign.resources.map((r) => [r.id, resourceUsage(campaign, r.id)]));
   });
 
-  protected usageOf(resource: Resource): { label: string }[] {
+  /** Onde o recurso é usado, em palavras; a regra leva até a tela dela. */
+  protected usageOf(resource: Resource): { label: string; rule: number | null }[] {
     return (this.usages().get(resource.id) ?? []).map((u) => ({
       label: `${WHERE[u.where]} ${u.name}`,
+      rule: u.where === 'regra' ? u.index : null,
     }));
   }
 
@@ -92,7 +104,7 @@ export class ResourcesSection {
       return '';
     }
     const names = users.map((u) => `${WHERE[u.where].toLowerCase()} ${u.name}`).join(', ');
-    return `Usam ${resource.name || resource.id}: ${names}. Com o valor escondido eles dão erro, porque o que fazem contaria o valor a todos. Mude-os ou deixe todos verem.`;
+    return `Usam ${resource.name || resource.id}: ${names}. Com o valor escondido eles dão erro, porque o que fazem contaria o valor a todos. Mude-os (as regras se abrem pelo "Usado em") ou deixe todos verem.`;
   }
 
   /** O erro de um número: o da tela, que vem na hora, ou o do servidor naquele campo. */

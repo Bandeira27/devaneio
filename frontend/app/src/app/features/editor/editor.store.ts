@@ -1,9 +1,19 @@
-import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  InjectionToken,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
   Campaign,
   EditorCampaign,
   PreviewView,
+  RuleCycle,
+  RulePhrase,
   RulesView,
   SystemInfo,
   ValidationReport,
@@ -29,6 +39,7 @@ import {
   type ItemKind,
 } from '@shared/game/campaign-edit';
 import { slugify, uniqueId } from '@shared/game/names';
+import { addRule } from '@shared/game/rule-edit';
 import type { LoadState } from '@shared/game/load-state';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
@@ -44,6 +55,7 @@ const SECTION_OF: Record<string, string[]> = {
   beats: ['marcos'],
   facts: ['fatos'],
   resources: ['recursos'],
+  rules: ['regras'],
 };
 
 /** Quanto se espera (ms) depois da última edição para conferir a campanha no servidor. */
@@ -54,7 +66,7 @@ export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
 export { NEW_CAMPAIGN };
 
 /** As listas de itens da campanha que o editor mexe. */
-type ListName = 'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'resources';
+type ListName = 'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'resources' | 'rules';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -275,6 +287,7 @@ export class EditorStore {
       beat: addBeat,
       fact: addFact,
       resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
+      rule: (c: Campaign) => addRule(c, this.ruleChoices(), this.systemRuleIds()),
     }[kind](current);
     const list = {
       location: next.locations,
@@ -283,6 +296,7 @@ export class EditorStore {
       beat: next.beats,
       fact: next.facts,
       resource: next.resources,
+      rule: next.rules,
     }[kind];
     const created = list.at(-1);
     if (created !== undefined) {
@@ -323,7 +337,9 @@ export class EditorStore {
     }
     let next = apply(current);
     if (this.auto().has(key(kind, id))) {
-      const fresh = freeId(next, kind, name, id, kind === 'resource' ? this.systemNames() : []);
+      const reserved =
+        { resource: this.systemNames(), rule: this.systemRuleIds() }[kind as string] ?? [];
+      const fresh = freeId(next, kind, name, id, reserved);
       if (fresh !== id) {
         next = renameId(next, kind, id, fresh);
         this.setAuto(key(kind, id), false);
@@ -365,6 +381,50 @@ export class EditorStore {
     return rules === null
       ? []
       : [...rules.attributes.map((a) => a.id), ...rules.resources.map((r) => r.id)];
+  }
+
+  /** Os ids das regras do sistema (vêm nas frases da conferência): uma regra da campanha não pode repetir nenhum. */
+  systemRuleIds(): string[] {
+    return (this.knownRules() ?? []).filter((r) => r.origin === 'system').map((r) => r.id);
+  }
+
+  /**
+   * As frases e os ciclos da última conferência que conseguiu ler a estrutura. Quando ela não lê (`null`, "não sei"),
+   * fica o que se sabia antes, em vez de a tela dizer que não há regras nem ciclos.
+   */
+  readonly knownRules = linkedSignal<ValidationReport | null, RulePhrase[] | null>({
+    source: this.report,
+    computation: (report, previous) => report?.rules ?? previous?.value ?? null,
+  });
+  readonly knownCycles = linkedSignal<ValidationReport | null, RuleCycle[] | null>({
+    source: this.report,
+    computation: (report, previous) => report?.cycles ?? previous?.value ?? null,
+  });
+
+  /** O que uma regra pode citar: as habilidades do sistema e os recursos que todos veem, do sistema e da campanha. */
+  ruleChoices(): { skills: string[]; publicResources: string[]; items: string[] } {
+    const rules = this.rules();
+    const all = [...(rules?.resources ?? []), ...(this.campaign()?.resources ?? [])];
+    return {
+      skills: (rules?.skills ?? []).map((s) => s.id),
+      publicResources: all.filter((r) => r.visible_to === 'all').map((r) => r.id),
+      items: (rules?.weapons ?? []).map((w) => w.id),
+    };
+  }
+
+  /** Os eventos que afetam alguém ("essa pessoa"), como o servidor os diz no sistema carregado. */
+  eventsWithActor(): readonly string[] {
+    return this.rules()?.events_with_actor ?? [];
+  }
+
+  /** A frase de uma regra, como o servidor a disse na última conferência, ou `''` (estrutura ainda incompleta). */
+  phraseOf(ruleId: string): string {
+    return this.knownRules()?.find((r) => r.id === ruleId)?.phrase ?? '';
+  }
+
+  /** O ciclo de que a regra faz parte, segundo a última conferência, ou `null`. */
+  cycleOf(ruleId: string): RuleCycle | null {
+    return this.knownCycles()?.find((c) => c.rules.includes(ruleId)) ?? null;
   }
 
   /** O id acompanha o nome? (para a tela dizer que o id é automático.) */
@@ -432,7 +492,7 @@ export class EditorStore {
    * lista de recursos), inclusive a do marco que o usa escondido: ela é dos dois.
    */
   problemsOf(
-    word: 'marco' | 'fato' | 'npc' | 'recurso',
+    word: 'marco' | 'fato' | 'npc' | 'recurso' | 'regra',
     id: string,
   ): { errors: string[]; findings: { level: 'erro' | 'aviso'; text: string }[] } {
     const cites = [`recurso '${id}'`, `usa '${id}'`, `id '${id}'`, `id duplicado '${id}'`];
@@ -480,12 +540,17 @@ export class EditorStore {
   /** Onde mora cada erro, em palavras (`Locais › Floresta`), para a lista dizer em que seção e item o autor deve olhar. */
   readonly errorLines = computed(() => {
     const campaign = this.campaign();
-    return this.errors().map((e) => ({
-      where: campaign === null ? '' : whereIs(campaign, e.path),
-      /** A seção do roteiro onde o erro mora (o caminho depois de `roteiro`), para a linha levar até ela. */
-      section: SECTION_OF[e.path.split('.')[0] ?? ''] ?? [],
-      message: e.message,
-    }));
+    return this.errors().map((e) => {
+      const cycle = campaign === null ? null : cycleLine(campaign, e.message);
+      return (
+        cycle ?? {
+          where: campaign === null ? '' : whereIs(campaign, e.path),
+          /** A seção do roteiro onde o erro mora (o caminho depois de `roteiro`), para a linha levar até ela. */
+          section: SECTION_OF[e.path.split('.')[0] ?? ''] ?? [],
+          message: e.message,
+        }
+      );
+    });
   });
 
   /** As frases de erro de um campo (`locations.0.name`) ou de tudo dentro dele (`locations.0`). */
@@ -581,6 +646,7 @@ const SECTION_LABEL = {
   beats: 'Marcos',
   facts: 'Fatos',
   resources: 'Recursos',
+  rules: 'Regras',
 } as const;
 
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */
@@ -607,4 +673,36 @@ function whereIs(campaign: Campaign, path: string): string {
 
 function shorten(text: string | undefined): string | undefined {
   return text === undefined ? undefined : text.length > 30 ? `${text.slice(0, 30)}…` : text;
+}
+
+/**
+ * Os erros de ciclo do servidor ("regras em ciclo, … cycle_ack …") em palavras, levando à tela da primeira regra
+ * citada; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação; aqui só se diz onde ir.
+ */
+function cycleLine(
+  campaign: Campaign,
+  message: string,
+): { where: string; section: string[]; message: string } | null {
+  const ids = [...message.matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
+  const index = campaign.rules.findIndex((r) => ids.includes(r.id));
+  const name = (id: string): string =>
+    `“${campaign.rules.find((r) => r.id === id)?.name || '(sem nome)'}”`;
+  const where = index < 0 ? 'Regras' : `Regras › ${name(campaign.rules[index]?.id ?? '')}`;
+  const section = index < 0 ? ['regras'] : ['regras', String(index)];
+  if (message.startsWith('regras em ciclo')) {
+    const names = [...new Set(ids.filter((id) => campaign.rules.some((r) => r.id === id)))];
+    return {
+      where,
+      section,
+      message: `Regras em ciclo (${names.map(name).join(', ')}): confirme na tela da regra que o ciclo termina, ou mude um efeito.`,
+    };
+  }
+  if (message.includes('cycle_ack confirma')) {
+    return {
+      where,
+      section,
+      message: 'A regra confirma um ciclo que não existe mais: tire a confirmação na tela dela.',
+    };
+  }
+  return null;
 }

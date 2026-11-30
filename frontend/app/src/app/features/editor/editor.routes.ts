@@ -9,6 +9,8 @@ import { NpcsSection } from './sections/npcs-section';
 import { OverviewSection } from './sections/overview-section';
 import { PreviewSection } from './sections/preview-section';
 import { ResourcesSection } from './sections/resources-section';
+import { RuleSection } from './sections/rule-section';
+import { RulesSection } from './sections/rules-section';
 
 /** Sair da edição com alterações não gravadas pede confirmação. */
 const leave: CanDeactivateFn<EditorPage> = (page) => page.canLeave();
@@ -31,6 +33,8 @@ export const EDITOR_ROUTES: Routes = [
       { path: 'marcos', component: BeatsSection },
       { path: 'fatos', component: FactsSection },
       { path: 'recursos', component: ResourcesSection },
+      { path: 'regras', component: RulesSection },
+      { path: 'regras/:posicao', component: RuleSection },
       { path: 'previa', component: PreviewSection },
     ],
   },
