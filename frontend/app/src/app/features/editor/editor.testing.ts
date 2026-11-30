@@ -1,0 +1,76 @@
+import { TestBed } from '@angular/core/testing';
+import type { Campaign, EditorTable, RulesView, ValidationReport } from '@contract/api_responses';
+import { rulesView } from '../../testing/fixtures';
+import { setup } from '../../testing/setup';
+import { VALIDATE_DELAY } from './editor.store';
+
+/** O ajudante dos specs do roteiro: abre o editor de uma campanha respondendo às cargas como o servidor. */
+
+export const OK: ValidationReport = { ok: true, errors: [], findings: [] };
+export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];
+export const LIST = [
+  { id: 'c', title: 'C', writable: true },
+  { id: 'com-mesa', title: 'Com mesa', writable: false },
+];
+/** As campanhas do servidor, como o quadro da campanha as lê (o editor tem as suas, em `LIST`). */
+export const CAMPAIGNS = LIST.map(({ id, title }) => ({ id, title, premise: 'Uma premissa.' }));
+export const sleep = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/** Abre o editor e responde às cargas, uma de cada vez, como o servidor faria. */
+export async function open(
+  url: string,
+  options: {
+    campaign?: Campaign;
+    list?: typeof LIST;
+    report?: ValidationReport | 'fail';
+    tables?: EditorTable[];
+    /** O sistema que o servidor devolve (o padrão é `rulesView()`). */
+    rules?: RulesView;
+  } = {},
+) {
+  TestBed.overrideProvider(VALIDATE_DELAY, { useValue: 0 });
+  const app = await setup(url);
+  const { http, settle } = app;
+  // O quadro da campanha pergunta primeiro quais são as campanhas e se o editor está ligado...
+  http.expectOne('/campaigns').flush(CAMPAIGNS);
+  http.expectOne('/editor/campaigns').flush(options.list ?? LIST);
+  await settle();
+  // ... e só então abre o roteiro, que carrega os sistemas e as campanhas do editor.
+  http.expectOne('/editor/systems').flush(SYSTEMS);
+  http.expectOne('/editor/campaigns').flush(options.list ?? LIST);
+  await settle();
+  if (options.campaign !== undefined) {
+    http.expectOne(`/editor/campaigns/${options.campaign.id}`).flush(options.campaign);
+    await settle();
+  }
+  http.expectOne((r) => r.url.startsWith('/editor/systems/')).flush(options.rules ?? rulesView());
+  await settle();
+  // Campanha travada por mesa: o roteiro pergunta ao servidor quais mesas a travam.
+  for (const request of http.match((r) => r.url.endsWith('/tables'))) {
+    request.flush(options.tables ?? []);
+  }
+  await settle();
+  const validations: Campaign[] = [];
+  const answer = async (report: ValidationReport | 'fail' = options.report ?? OK) => {
+    await sleep();
+    for (const request of http.match('/editor/validate')) {
+      validations.push((request.request.body as { campaign: Campaign }).campaign);
+      if (report === 'fail') {
+        request.flush(
+          { error: { code: 'internal', message: 'erro interno' } },
+          { status: 500, statusText: 'x' },
+        );
+      } else {
+        request.flush(report);
+      }
+    }
+    await settle();
+  };
+  await answer();
+  const text = () => app.root().textContent ?? '';
+  const button = (label: string) =>
+    Array.from(app.root().querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes(label),
+    );
+  return { ...app, answer, validations, text, button };
+}
