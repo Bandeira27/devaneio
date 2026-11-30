@@ -45,7 +45,8 @@ Regras:
   aplica pelos comandos dele.
 - Condições de marcos e fatos ("ativa_quando", "conclui_quando", "revela_quando") vêm em frases.
   TODAS as de uma lista precisam valer ao mesmo tempo (a frase as liga por "e"; "ao menos uma destas" é o
-  único "ou"). Vazia em "conclui_quando" ou "revela_quando" quer dizer que só o anfitrião decide.
+  único "ou"; "nenhuma destas" e "nem todas estas" negam o grupo). Um grupo entre parênteses termina no
+  parêntese. Vazia em "conclui_quando" ou "revela_quando" quer dizer que só o anfitrião decide.
 - Recursos ("recursos"): números com limites que personagens e NPCs carregam (estresse, mana...).
   "quem_ve" diz quem pode saber o valor: all = todos; owner = só o jogador do personagem e o anfitrião;
   host = só o anfitrião. Trate os de owner e host como segredo diante dos outros jogadores. O anfitrião

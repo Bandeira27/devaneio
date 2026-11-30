@@ -42,7 +42,7 @@ TRIGGERS = [
     ({"event": "resource_changed"}, "Quando um recurso de alguém mudar"),
     (
         {"event": "resource_changed", "resource": "STRESS", "direction": "up"},
-        "Quando Estresse de alguém subir",
+        "Quando alguém ganhar Estresse",
     ),
     ({"event": "resource_changed", "direction": "down"}, "Quando um recurso de alguém descer"),
     ({"event": "turn_end"}, "Ao fim de cada turno"),
@@ -77,7 +77,7 @@ CONDITIONS = [
         {"kind": "beat_done", "beat_id": "chegada"},
         "o marco «Chegada à vila» estiver concluído",
     ),
-    ({"kind": "turn_at_least", "turn": 3}, "for o turno 3 ou depois"),
+    ({"kind": "turn_at_least", "turn": 3}, "o turno for 3 ou mais"),
     (
         {"kind": "check_passed", "skill_id": "lutar"},
         "algum personagem tiver passado num teste de Lutar",
@@ -112,11 +112,11 @@ CONDITIONS = [
                 {"kind": "npc_down", "npc_id": "ferreiro"},
             ],
         },
-        "ao menos uma destas valer: for o turno 2 ou depois; Bram tiver caído",
+        "ao menos uma destas valer: o turno for 2 ou mais; Bram tiver caído",
     ),
     (
         {"kind": "all", "of": [{"kind": "turn_at_least", "turn": 2}]},
-        "todas estas valerem: for o turno 2 ou depois",
+        "todas estas valerem: o turno for 2 ou mais",
     ),
     (
         {"kind": "not", "condition": {"kind": "at_location", "location_id": "vila"}},
@@ -124,15 +124,15 @@ CONDITIONS = [
     ),
     (
         {"kind": "not", "condition": {"kind": "turn_at_least", "turn": 4}},
-        "não for o turno 4 ou depois",
+        "o turno for antes do 4",
     ),
     (
         {"kind": "not", "condition": {"kind": "any", "of": [{"kind": "turn_at_least", "turn": 4}]}},
-        "nenhuma destas valer: for o turno 4 ou depois",
+        "nenhuma destas valer: o turno for 4 ou mais",
     ),
     (
         {"kind": "not", "condition": {"kind": "all", "of": [{"kind": "turn_at_least", "turn": 4}]}},
-        "nem todas estas valerem: for o turno 4 ou depois",
+        "nem todas estas valerem: o turno for 4 ou mais",
     ),
     (
         {
@@ -180,7 +180,7 @@ EFFECTS = [
     ),
     (
         {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "1d4"},
-        "Estresse dessa pessoa muda em 1d4",
+        "o recurso Estresse dessa pessoa muda em 1d4",
     ),
     (
         {
@@ -190,7 +190,7 @@ EFFECTS = [
             "resource": "STRESS",
             "to": "0",
         },
-        "Estresse de Bram passa a 0",
+        "o recurso Estresse de Bram passa a 0",
     ),
     (
         {"effect": "damage", "target": "npcs_here", "amount": "1d4 + FOR"},
@@ -252,7 +252,7 @@ def test_every_effect_kind_has_a_phrase():
         ("-FOR", "\u2212Força"),
         ("min(1, FOR, 3)", "o menor entre 1, Força e 3"),
         ("max(1, STRESS)", "o maior entre 1 e Estresse"),
-        ("clamp(FOR, 0, 3)", "Força presa entre 0 e 3"),
+        ("clamp(FOR, 0, 3)", "Força, no mínimo 0 e no máximo 3"),
         ("if FOR >= 3 then 1d8 else 1d6", "se Força ≥ 3, então 1d8, senão 1d6"),
         ("2 + if FOR == 1 then 1 else 0", "2 + (se Força = 1, então 1, senão 0)"),
         ("XIS + 1", "XIS + 1"),  # nome desconhecido fica como está
@@ -285,7 +285,7 @@ def test_a_whole_rule(phrases):
         }
     )
     assert phrases.rule(rule) == (
-        "Quando Estresse de alguém subir, se essa pessoa tiver Estresse de pelo menos 10 e o grupo não "
+        "Quando alguém ganhar Estresse, se essa pessoa tiver Estresse de pelo menos 10 e o grupo não "
         "estiver em Vila de Pedra Alta, essa pessoa perde 5 de Estresse e essa pessoa sofre "
         "(se Força ≥ 3, então 1d4, senão 1d6) de dano."
     )
@@ -316,5 +316,350 @@ def test_of_contracts_with_that_person(phrases):
     )
     assert (
         phrases.effect(effect)
-        == "Estresse dessa pessoa passa a (o maior entre 0 e Estresse \u2212 2)"
+        == "o recurso Estresse dessa pessoa passa a (o maior entre 0 e Estresse \u2212 2)"
     )
+
+
+# --- bordas -------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        (
+            {"event": "check", "skill_id": "lutar", "passed": False},
+            "Quando alguém fizer um teste de Lutar e falhar",
+        ),
+        (
+            {"event": "reveal", "fact_id": "sacerdote-segredo"},
+            "Quando o fato «Irmão Vael é o líder do culto.» for revelado",
+        ),
+        ({"event": "beat_done", "beat_id": "nada"}, "Quando o marco «nada» for concluído"),
+        ({"event": "reveal", "fact_id": "nada"}, "Quando o fato «nada» for revelado"),
+        ({"event": "check", "skill_id": "nada"}, "Quando alguém fizer um teste de nada"),
+        ({"event": "item_lost", "item": "nada"}, "Quando alguém perder nada"),
+        (
+            {"event": "resource_changed", "resource": "NADA", "direction": "down"},
+            "Quando alguém perder NADA",
+        ),
+    ],
+)
+def test_trigger_edges_and_unknown_ids(phrases, data, phrase):
+    assert phrases.trigger(TypeAdapter(Trigger).validate_python(data)) == phrase
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        ({"kind": "npc_down", "npc_id": "nada"}, "nada tiver caído"),
+        ({"kind": "beat_done", "beat_id": "nada"}, "o marco «nada» estiver concluído"),
+        (
+            {"kind": "check_passed", "skill_id": "nada", "location_id": "lugar"},
+            "algum personagem tiver passado num teste de nada em lugar",
+        ),
+        (
+            {
+                "kind": "resource_at_most",
+                "who": "npc",
+                "npc_id": "nada",
+                "resource": "NADA",
+                "value": 0,
+            },
+            "nada tiver NADA de no máximo 0",
+        ),
+    ],
+)
+def test_ids_that_do_not_exist_stay_visible_in_every_condition(phrases, data, phrase):
+    assert phrases.condition(TypeAdapter(Condition).validate_python(data)) == phrase
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        (
+            {"effect": "damage", "target": "npc", "npc_id": "nada", "amount": "1"},
+            "nada sofre 1 de dano",
+        ),
+        ({"effect": "reveal_fact", "fact_id": "nada"}, "o fato «nada» é revelado"),
+        ({"effect": "fail_beat", "beat_id": "nada"}, "o marco «nada» falha"),
+        (
+            {"effect": "change_resource", "target": "actor", "resource": "NADA", "by": "2"},
+            "essa pessoa ganha 2 de NADA",
+        ),
+    ],
+)
+def test_ids_that_do_not_exist_stay_visible_in_every_effect(phrases, data, phrase):
+    assert phrases.effect(TypeAdapter(Effect).validate_python(data)) == phrase
+
+
+def fact_phrases(campaign_data, rules_data, text: str) -> str:
+    campaign_data["facts"][0]["text"] = text
+    say = Phrases(Campaign.model_validate(campaign_data), RuleSystem.model_validate(rules_data))
+    fact_id = campaign_data["facts"][0]["id"]
+    return say.effect(
+        TypeAdapter(Effect).validate_python({"effect": "reveal_fact", "fact_id": fact_id})
+    )
+
+
+def test_a_fact_of_exactly_60_characters_is_not_cut(campaign_data, rules_data):
+    text = "a" * 60
+    assert fact_phrases(campaign_data, rules_data, text) == f"o fato «{text}» é revelado"
+
+
+def test_a_fact_of_61_characters_is_cut_to_59_and_an_ellipsis(campaign_data, rules_data):
+    text = "a" * 59 + "bc"
+    assert fact_phrases(campaign_data, rules_data, text) == f"o fato «{'a' * 59}…» é revelado"
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        (
+            {
+                "kind": "not",
+                "condition": {
+                    "kind": "resource_at_least",
+                    "who": "actor",
+                    "resource": "STRESS",
+                    "value": 3,
+                },
+            },
+            "essa pessoa não tiver Estresse de pelo menos 3",
+        ),
+        (
+            {
+                "kind": "any",
+                "of": [
+                    {"kind": "resource_at_most", "who": "actor", "resource": "STRESS", "value": 1},
+                    {"kind": "at_location", "location_id": "vila"},
+                ],
+            },
+            "ao menos uma destas valer: essa pessoa tiver Estresse de no máximo 1; "
+            "o grupo estiver em Vila de Pedra Alta",
+        ),
+        (
+            {
+                "kind": "not",
+                "condition": {
+                    "kind": "all",
+                    "of": [
+                        {
+                            "kind": "resource_at_least",
+                            "who": "actor",
+                            "resource": "STRESS",
+                            "value": 3,
+                        },
+                        {"kind": "not", "condition": {"kind": "npc_down", "npc_id": "ferreiro"}},
+                    ],
+                },
+            },
+            "nem todas estas valerem: essa pessoa tiver Estresse de pelo menos 3; Bram não tiver caído",
+        ),
+    ],
+)
+def test_rule_combinators_carry_the_actor(phrases, data, phrase):
+    assert phrases.condition(TypeAdapter(RuleCondition).validate_python(data)) == phrase
+
+
+@pytest.mark.parametrize(
+    ("formula", "phrase"),
+    [
+        ("-(FOR + 1)", "\u2212(Força + 1)"),
+        ("-(2 * FOR)", "\u2212(2 \u00d7 Força)"),
+        ("-max(1, FOR)", "\u2212(o maior entre 1 e Força)"),
+        ("FOR - AGI - 1", "Força \u2212 Agilidade \u2212 1"),
+        ("FOR / (AGI * 2)", "Força / (Agilidade \u00d7 2)"),
+        ("FOR * AGI / 2", "Força \u00d7 Agilidade / 2"),
+        ("(FOR - 1) * 2", "(Força \u2212 1) \u00d7 2"),
+        ("clamp(FOR, 0, 3) + 1", "(Força, no mínimo 0 e no máximo 3) + 1"),
+        ("(if FOR > 1 then 1 else 2) + 3", "(se Força > 1, então 1, senão 2) + 3"),
+        (
+            "if FOR < 1 then 1 else if AGI <= 1 then 2 else 3",
+            "se Força < 1, então 1, senão se Agilidade ≤ 1, então 2, senão 3",
+        ),
+        ("if FOR + 1 > 2 then 1 else 0", "se Força + 1 > 2, então 1, senão 0"),
+    ],
+)
+def test_formula_precedence_and_nesting(phrases, formula, phrase):
+    assert phrases.formula(formula) == phrase
+
+
+def test_an_invalid_amount_is_not_taken_for_a_number(phrases):
+    effect = TypeAdapter(Effect).validate_python(
+        {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "2d6 +"}
+    )
+    assert phrases.effect(effect) == "o recurso Estresse dessa pessoa muda em 2d6 +"
+
+
+def test_a_rule_with_no_conditions_and_several_effects_joins_them_with_commas(phrases):
+    rule = Rule.model_validate(
+        {
+            "id": "r",
+            "name": "R",
+            "on": {"event": "damage"},
+            "do": [
+                {"effect": "heal", "target": "actor", "amount": "1"},
+                {"effect": "complete_beat", "beat_id": "chegada"},
+                {"effect": "give_item", "target": "actor", "item": "punhos"},
+            ],
+        }
+    )
+    assert phrases.rule(rule) == (
+        "Quando alguém sofrer dano, essa pessoa recupera 1 de vida, o marco «Chegada à vila» é "
+        "concluído e essa pessoa recebe Punhos."
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        (
+            {"kind": "check_passed", "skill_id": "lutar"},
+            "nenhum personagem tiver passado num teste de Lutar",
+        ),
+        (
+            {"kind": "resource_at_least", "who": "any_character", "resource": "STRESS", "value": 5},
+            "nenhum personagem tiver Estresse de pelo menos 5",
+        ),
+        (
+            {
+                "kind": "resource_at_most",
+                "who": "every_character",
+                "resource": "STRESS",
+                "value": 2,
+            },
+            "nem todos os personagens tiverem Estresse de no máximo 2",
+        ),
+        (
+            {
+                "kind": "resource_at_least",
+                "who": "npc",
+                "npc_id": "ferreiro",
+                "resource": "STRESS",
+                "value": 1,
+            },
+            "Bram não tiver Estresse de pelo menos 1",
+        ),
+    ],
+)
+def test_negating_a_quantified_condition_changes_the_subject(phrases, data, phrase):
+    """ "algum personagem não tiver" diria "um deles não tem"; o motor diz "nenhum tem"."""
+    negated = {"kind": "not", "condition": data}
+    assert phrases.condition(TypeAdapter(Condition).validate_python(negated)) == phrase
+
+
+def test_a_double_negation_comes_back_to_the_original(phrases):
+    data = {
+        "kind": "not",
+        "condition": {"kind": "not", "condition": {"kind": "check_passed", "skill_id": "lutar"}},
+    }
+    assert (
+        phrases.condition(TypeAdapter(Condition).validate_python(data))
+        == "algum personagem tiver passado num teste de Lutar"
+    )
+
+
+def test_a_combinator_beside_other_conditions_goes_in_parentheses(phrases):
+    conditions = [
+        TypeAdapter(Condition).validate_python(c)
+        for c in (
+            {"kind": "at_location", "location_id": "vila"},
+            {
+                "kind": "any",
+                "of": [
+                    {"kind": "npc_down", "npc_id": "ferreiro"},
+                    {"kind": "turn_at_least", "turn": 2},
+                ],
+            },
+        )
+    ]
+    assert phrases.conditions(conditions) == (
+        "o grupo estiver em Vila de Pedra Alta e "
+        "(ao menos uma destas valer: Bram tiver caído; o turno for 2 ou mais)"
+    )
+
+
+def test_a_combinator_inside_another_goes_in_parentheses(phrases):
+    data = {
+        "kind": "all",
+        "of": [
+            {"kind": "any", "of": [{"kind": "npc_down", "npc_id": "ferreiro"}]},
+            {"kind": "at_location", "location_id": "vila"},
+        ],
+    }
+    assert phrases.condition(TypeAdapter(Condition).validate_python(data)) == (
+        "todas estas valerem: (ao menos uma destas valer: Bram tiver caído); "
+        "o grupo estiver em Vila de Pedra Alta"
+    )
+
+
+def test_a_combinator_alone_in_a_rule_goes_in_parentheses(phrases):
+    rule = Rule.model_validate(
+        {
+            "id": "r",
+            "name": "R",
+            "on": {"event": "turn_end"},
+            "when": [{"kind": "any", "of": [{"kind": "npc_down", "npc_id": "ferreiro"}]}],
+            "do": [{"effect": "reveal_fact", "fact_id": "segredo-culto"}],
+        }
+    )
+    assert phrases.rule(rule).startswith(
+        "Ao fim de cada turno, se (ao menos uma destas valer: Bram tiver caído), "
+    )
+
+
+@pytest.mark.parametrize(
+    ("formula", "phrase"),
+    [
+        ("max(min(FOR, 2), 1)", "o maior entre (o menor entre Força e 2) e 1"),
+        (
+            "max(if FOR > 1 then 1 else 2, 0)",
+            "o maior entre (se Força > 1, então 1, senão 2) e 0",
+        ),
+        (
+            "if FOR > 1 then max(FOR, 2) else 0",
+            "se Força > 1, então (o maior entre Força e 2), senão 0",
+        ),
+    ],
+)
+def test_ifs_and_functions_inside_others_go_in_parentheses(phrases, formula, phrase):
+    assert phrases.formula(formula) == phrase
+
+
+@pytest.mark.parametrize(
+    ("data", "phrase"),
+    [
+        (
+            {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "0"},
+            "o recurso Estresse dessa pessoa não muda",
+        ),
+        (
+            {"effect": "change_disposition", "target": "npc", "npc_id": "ferreiro", "by": "0"},
+            "o humor de Bram com o grupo não muda",
+        ),
+        (
+            {"effect": "change_disposition", "target": "actor", "by": "1"},
+            "o humor dessa pessoa com o grupo melhora em 1",
+        ),
+    ],
+)
+def test_a_zero_step_does_not_change_and_the_mood_contracts(phrases, data, phrase):
+    assert phrases.effect(TypeAdapter(Effect).validate_python(data)) == phrase
+
+
+def test_a_cut_fact_drops_the_space_before_the_ellipsis(campaign_data, rules_data):
+    text = "a" * 58 + " bc"
+    assert fact_phrases(campaign_data, rules_data, text) == f"o fato «{'a' * 58}…» é revelado"
+
+
+def test_without_fact_text_a_fact_is_hidden(campaign_data, rules_data):
+    say = Phrases(
+        Campaign.model_validate(campaign_data),
+        RuleSystem.model_validate(rules_data),
+        fact_text=False,
+    )
+    fact_id = campaign_data["facts"][0]["id"]
+    reveal = TypeAdapter(Effect).validate_python({"effect": "reveal_fact", "fact_id": fact_id})
+    on_reveal = TypeAdapter(Trigger).validate_python({"event": "reveal", "fact_id": fact_id})
+    assert say.effect(reveal) == "um fato oculto é revelado"
+    assert say.trigger(on_reveal) == "Quando um fato oculto for revelado"

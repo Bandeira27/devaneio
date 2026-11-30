@@ -2,8 +2,8 @@
 
 "Quando o grupo for para Ruínas, se algum personagem tiver Estresse de pelo menos 5, cada personagem
 ganha 1 de Estresse." Uma função só por peça (fórmula, condição, gatilho, efeito, regra), usada pela
-prévia do editor, pelo copiloto e pelo mestre de IA com segredos. Mora em ``rules`` (e não em ``game``,
-como o desenho dizia) porque o ``llm``, que monta esses contextos, não pode importar ``game``. Os ids viram nomes da campanha e do
+prévia do editor, pelo copiloto e pelo mestre de IA com segredos (que o ``llm`` monta, por isso mora em
+``rules``). Os ids viram nomes da campanha e do
 sistema; o que não se acha fica com o id, para a frase nunca esconder um erro. Quem o evento afeta
 (o ``actor``) é "essa pessoa": todo gatilho que tem actor começa por "alguém".
 
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 
 from devaneio.schema import (
     AllOf,
@@ -78,20 +79,39 @@ _PRECEDENCE = {"+": 1, "-": 1, "*": 2, "/": 2}
 _MINUS, _TIMES = "\u2212", "\u00d7"
 _SYMBOL = {"+": "+", "-": _MINUS, "*": _TIMES, "/": "/"}
 _FACT_CUT = 60
+# Negar uma condição com quantificador troca o sujeito, não o verbo: "algum personagem não tiver"
+# diria outra coisa ("um deles não tem") que o motor ("nenhum tem").
+_QUANTIFIED = {
+    "algum personagem": "nenhum personagem",
+    "todos os personagens": "nem todos os personagens",
+}
 
 
 @dataclass(frozen=True)
 class Phrases:
-    """Os nomes que as frases usam no lugar dos ids, de uma campanha e do sistema dela."""
+    """Os nomes que as frases usam no lugar dos ids, de uma campanha e do sistema dela.
+
+    ``fact_text`` diz se um fato aparece pelo texto (prévia e copiloto, só do anfitrião) ou como "um fato
+    oculto" (o que vai ao mestre de IA: a fala dele chega a todos, e o fato pode ser de alguém fora de cena).
+    """
 
     campaign: Campaign
     rules: RuleSystem
+    fact_text: bool = True
+
+    @cached_property
+    def _names(self) -> dict[str, str]:
+        """Atributos e recursos pelo id; calculado uma vez por ``Phrases``."""
+        return {a.id: a.name for a in self.rules.attributes} | {
+            r.id: r.name for r in declared_resources(self.rules, self.campaign)
+        }
 
     # --- regra --------------------------------------------------------------------------
 
     def rule(self, rule: Rule) -> str:
         """A regra inteira numa frase: quando, se, então."""
-        when = f", se {self.conditions(rule.when)}" if rule.when else ""
+        # Dentro da regra, uma combinação vai sempre entre parênteses: o "então" vem logo depois.
+        when = f", se {self.conditions(rule.when, grouped=True)}" if rule.when else ""
         return _sentence(
             f"{self.trigger(rule.on)}{when}, {_join([self.effect(e) for e in rule.do])}"
         )
@@ -118,9 +138,12 @@ class Phrases:
         if isinstance(trigger, OnHeal):
             return "Quando alguém for curado"
         if isinstance(trigger, OnResourceChanged):
-            what = self._resource(trigger.resource) if trigger.resource else "um recurso"
-            verb = {"up": "subir", "down": "descer", None: "mudar"}[trigger.direction]
-            return f"Quando {what} de alguém {verb}"
+            if trigger.resource is None:
+                verb = {"up": "subir", "down": "descer", None: "mudar"}[trigger.direction]
+                return f"Quando um recurso de alguém {verb}"
+            # Sem artigo ("o Estresse", "a Sanidade"): o gênero do recurso não se sabe.
+            verb = {"up": "ganhar", "down": "perder", None: "ganhar ou perder"}[trigger.direction]
+            return f"Quando alguém {verb} {self._resource(trigger.resource)}"
         if isinstance(trigger, OnTurnEnd):
             return "Ao fim de cada turno"
         if isinstance(trigger, OnBeat):
@@ -132,7 +155,7 @@ class Phrases:
             beat = f"o marco {self._beat(trigger.beat_id)}" if trigger.beat_id else "um marco"
             return f"Quando {beat} {verb}"
         if isinstance(trigger, OnReveal):
-            fact = f"o fato {self._fact(trigger.fact_id)}" if trigger.fact_id else "um fato"
+            fact = self._fact(trigger.fact_id) if trigger.fact_id else "um fato"
             return f"Quando {fact} for revelado"
         if isinstance(trigger, OnItem):
             verb = "ganhar" if trigger.event == "item_gained" else "perder"
@@ -142,26 +165,52 @@ class Phrases:
 
     # --- condições ----------------------------------------------------------------------
 
-    def conditions(self, conditions: Sequence[Condition | RuleCondition]) -> str:
-        """Uma lista de condições (todas precisam valer), ligadas por "e"."""
-        return _join([self.condition(c) for c in conditions])
+    def conditions(
+        self, conditions: Sequence[Condition | RuleCondition], *, grouped: bool = False
+    ) -> str:
+        """Uma lista de condições (todas precisam valer), ligadas por "e".
 
-    def condition(self, condition: Condition | RuleCondition, *, negated: bool = False) -> str:
+        Uma combinação (``any``, ``all``) ao lado de outra condição, ou com ``grouped``, vai entre
+        parênteses: senão não se veria onde ela termina.
+        """
+        nested = grouped or len(conditions) > 1
+        return _join([self.condition(c, nested=nested) for c in conditions])
+
+    def condition(
+        self,
+        condition: Condition | RuleCondition,
+        *,
+        negated: bool = False,
+        nested: bool = False,
+    ) -> str:
         """Uma condição no futuro do subjuntivo, para ler depois de "se" ou "quando".
 
-        "o grupo estiver em Vila"; negada, o "não" vai no verbo ("o grupo não estiver em Vila").
+        "o grupo estiver em Vila"; negada, o "não" vai no verbo ("o grupo não estiver em Vila"), e o
+        quantificador muda ("nenhum personagem tiver", "nem todos os personagens tiverem"), para a
+        frase dizer o mesmo que o motor. ``nested`` põe uma combinação entre parênteses.
         """
         if isinstance(condition, (Not, RuleNot)):
-            return self.condition(condition.condition, negated=not negated)
-        if isinstance(condition, (AnyOf, RuleAnyOf)):
-            head = "nenhuma destas valer" if negated else "ao menos uma destas valer"
-            return f"{head}: " + "; ".join(self.condition(c) for c in condition.of)
-        if isinstance(condition, (AllOf, RuleAllOf)):
-            head = "nem todas estas valerem" if negated else "todas estas valerem"
-            return f"{head}: " + "; ".join(self.condition(c) for c in condition.of)
+            return self.condition(condition.condition, negated=not negated, nested=nested)
+        if isinstance(condition, (AnyOf, RuleAnyOf, AllOf, RuleAllOf)):
+            anyone = isinstance(condition, (AnyOf, RuleAnyOf))
+            head = {
+                (True, False): "ao menos uma destas valer",
+                (True, True): "nenhuma destas valer",
+                (False, False): "todas estas valerem",
+                (False, True): "nem todas estas valerem",
+            }[(anyone, negated)]
+            inner = "; ".join(self.condition(c, nested=True) for c in condition.of)
+            text = f"{head}: {inner}"
+            return f"({text})" if nested else text
+        if isinstance(condition, TurnAtLeast):
+            bound = f"antes do {condition.turn}" if negated else f"{condition.turn} ou mais"
+            return f"o turno for {bound}"
         subject, verb, rest = self._clause(condition)
-        no = "não " if negated else ""
-        return " ".join(part for part in (subject, f"{no}{verb}", rest) if part)
+        if negated and subject in _QUANTIFIED:
+            subject = _QUANTIFIED[subject]
+        elif negated:
+            verb = f"não {verb}"
+        return " ".join(part for part in (subject, verb, rest) if part)
 
     def _clause(self, condition: Condition | RuleCondition) -> tuple[str, str, str]:
         """Sujeito, verbo e o resto de uma condição simples."""
@@ -171,8 +220,6 @@ class Phrases:
             return self._npc(condition.npc_id), "tiver", "caído"
         if isinstance(condition, BeatDone):
             return f"o marco {self._beat(condition.beat_id)}", "estiver", "concluído"
-        if isinstance(condition, TurnAtLeast):
-            return "", "for", f"o turno {condition.turn} ou depois"
         if isinstance(condition, CheckPassed):
             where = f" em {self._location(condition.location_id)}" if condition.location_id else ""
             return (
@@ -201,7 +248,7 @@ class Phrases:
     def effect(self, effect: Effect) -> str:
         """Um efeito, no presente ("cada personagem ganha 1 de Estresse")."""
         if isinstance(effect, RevealFact):
-            return f"o fato {self._fact(effect.fact_id)} é revelado"
+            return f"{self._fact(effect.fact_id)} é revelado"
         if isinstance(effect, BeatEffect):
             verb = {
                 "activate_beat": "é ativado",
@@ -211,29 +258,32 @@ class Phrases:
             return f"o marco {self._beat(effect.beat_id)} {verb}"
         who = self._target(effect.target, effect.npc_id)
         if isinstance(effect, ChangeResource):
-            return self._change(who, self._resource(effect.resource), effect.by, "ganha", "perde")
+            resource = self._resource(effect.resource)
+            step = _constant(effect.by)
+            if step == 0:
+                return f"o recurso {resource} {_of(who)} não muda"
+            if step is not None:
+                return f"{who} {'ganha' if step > 0 else 'perde'} {abs(step)} de {resource}"
+            return f"o recurso {resource} {_of(who)} muda em {self.formula(effect.by, inline=True)}"
         if isinstance(effect, SetResource):
-            return f"{self._resource(effect.resource)} {_of(who)} passa a {self.formula(effect.to, inline=True)}"
+            to = self.formula(effect.to, inline=True)
+            return f"o recurso {self._resource(effect.resource)} {_of(who)} passa a {to}"
         if isinstance(effect, DamageEffect):
             return f"{who} sofre {self.formula(effect.amount, inline=True)} de dano"
         if isinstance(effect, HealEffect):
             return f"{who} recupera {self.formula(effect.amount, inline=True)} de vida"
         if isinstance(effect, ChangeDisposition):
             step = _constant(effect.by)
+            mood = f"o humor {_of(who)} com o grupo"
+            if step == 0:
+                return f"{mood} não muda"
             if step is not None:
-                way = "melhora" if step > 0 else "piora"
-                return f"o humor de {who} com o grupo {way} em {abs(step)}"
-            return f"o humor de {who} com o grupo muda em {self.formula(effect.by, inline=True)}"
+                return f"{mood} {'melhora' if step > 0 else 'piora'} em {abs(step)}"
+            return f"{mood} muda em {self.formula(effect.by, inline=True)}"
         if isinstance(effect, ItemEffect):
             verb = "recebe" if effect.effect == "give_item" else "perde"
             return f"{who} {verb} {self._item(effect.item)}"
         raise ValueError(f"efeito sem frase: {effect!r}")
-
-    def _change(self, who: str, resource: str, by: str, gain: str, lose: str) -> str:
-        step = _constant(by)
-        if step is not None:
-            return f"{who} {gain if step > 0 else lose} {abs(step)} de {resource}"
-        return f"{resource} {_of(who)} muda em {self.formula(by, inline=True)}"
 
     # --- fórmulas -----------------------------------------------------------------------
 
@@ -262,15 +312,18 @@ class Phrases:
             tight = parent > level or (parent == level and right)
             return f"({text})" if tight else text
         if isinstance(node, Call):
-            args = [self._node(a) for a in node.args]
+            # Argumento que é ``se`` ou função vai entre parênteses (nível 1), senão os dois se misturam.
+            args = [self._node(a, 1) for a in node.args]
             if node.func == "clamp":
-                text = f"{args[0]} presa entre {args[1]} e {args[2]}"
+                text = f"{args[0]}, no mínimo {args[1]} e no máximo {args[2]}"
             else:
                 which = "o menor" if node.func == "min" else "o maior"
                 text = f"{which} entre {_join(args)}"
             return f"({text})" if parent else text
         if isinstance(node, If):
-            text = f"se {self._compare(node.cond)}, então {self._node(node.then)}, senão {self._node(node.other)}"
+            # O "senão se" encadeado fica sem parênteses (lê bem); o "então" aninhado, não.
+            other = self._node(node.other)
+            text = f"se {self._compare(node.cond)}, então {self._node(node.then, 1)}, senão {other}"
             return f"({text})" if parent else text
         raise ValueError(f"fórmula sem frase: {node!r}")
 
@@ -280,10 +333,7 @@ class Phrases:
     # --- nomes --------------------------------------------------------------------------
 
     def _name(self, ident: str) -> str:
-        found = {a.id: a.name for a in self.rules.attributes} | {
-            r.id: r.name for r in declared_resources(self.rules, self.campaign)
-        }
-        return found.get(ident, ident)
+        return self._names.get(ident, ident)
 
     def _resource(self, resource_id: str | None) -> str:
         return self._name(resource_id or "")
@@ -301,11 +351,16 @@ class Phrases:
         return f"«{found.title}»" if found else f"«{beat_id}»"
 
     def _fact(self, fact_id: str | None) -> str:
+        """O fato com o artigo: "o fato «…»", ou "um fato oculto" sem ``fact_text``."""
+        if not self.fact_text:
+            return "um fato oculto"
         found = next((x for x in self.campaign.facts if x.id == fact_id), None)
         if found is None:
-            return f"«{fact_id}»"
-        text = found.text if len(found.text) <= _FACT_CUT else found.text[: _FACT_CUT - 1] + "…"
-        return f"«{text}»"
+            return f"o fato «{fact_id}»"
+        text = found.text
+        if len(text) > _FACT_CUT:
+            text = text[: _FACT_CUT - 1].rstrip() + "…"
+        return f"o fato «{text}»"
 
     def _skill(self, skill_id: str | None) -> str:
         found = next((x for x in self.rules.skills if x.id == skill_id), None)

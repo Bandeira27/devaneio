@@ -291,3 +291,17 @@ def test_the_copilot_reads_the_rules_as_sentences(campaign_data, rules):
         "frase": "Quando o grupo for para Ruínas do Templo, cada personagem recebe vela.",
     }
     assert '"regras"' in COPILOT_SYSTEM
+
+
+def test_each_list_of_conditions_goes_as_its_own_sentence(campaign, rules, state):
+    context = ctx(campaign, rules, state)
+    beats = {b["id"]: b for b in context["marcos"]}
+    assert beats["chegada"]["ativa_quando"] == ""  # vazia: só o anfitrião decide
+    assert beats["confronto"]["ativa_quando"] == "o grupo estiver em Ruínas do Templo"
+    assert beats["confronto"]["conclui_quando"] == (
+        "o grupo estiver em Ruínas do Templo e Irmão Vael tiver caído"
+    )
+    hidden = next(f for f in context["fatos"] if f["id"] == "ferreiro-segredo")
+    assert hidden["revela_quando"] == (
+        "o grupo estiver em Vila de Pedra Alta e algum personagem tiver passado num teste de Persuadir"
+    )
