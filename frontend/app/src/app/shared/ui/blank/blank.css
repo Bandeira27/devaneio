@@ -1,0 +1,138 @@
+:host {
+  display: inline;
+}
+
+/* A lacuna é texto da frase que se toca: sublinhado sólido (é controle), fundo de painel, a fonte da frase. */
+.blank {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--dv-space-1);
+  max-width: 100%;
+  margin: 0 var(--dv-space-1) var(--dv-space-1) 0;
+  padding: 0 var(--dv-space-1);
+  border: 0;
+  border-bottom: var(--dv-border-width-strong) solid var(--dv-accent);
+  border-radius: var(--dv-radius) var(--dv-radius) 0 0;
+  background: var(--dv-surface-2);
+  color: var(--dv-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dv-duration-fast) var(--dv-ease-standard);
+}
+
+@media (hover: hover) {
+  .blank:hover {
+    background: var(--dv-surface-3);
+  }
+}
+
+/* Uma ação ("+ condição"): contorno sólido e o rosa, como um botão; não é uma lacuna sem resposta. */
+.blank--action {
+  border: var(--dv-border-width) solid var(--dv-border-control);
+  border-radius: var(--dv-radius);
+  background: transparent;
+  color: var(--dv-accent);
+  font-family: var(--dv-font-ui);
+  font-size: var(--dv-text-ui);
+}
+
+/* O motivo de a lacuna não valer, escrito ao lado dela (a cor sozinha não basta). */
+.blank__why {
+  margin-right: var(--dv-space-2);
+  font-family: var(--dv-font-ui);
+  font-size: var(--dv-text-note);
+  color: var(--dv-danger);
+}
+
+.blank__text {
+  overflow-wrap: anywhere;
+}
+
+.blank__caret {
+  color: var(--dv-accent);
+}
+
+.blank--empty {
+  border-bottom-style: dashed;
+  color: var(--dv-text-muted);
+  font-style: italic;
+}
+
+.blank--invalid {
+  border-bottom-color: var(--dv-danger);
+  color: var(--dv-danger);
+}
+
+.blank--invalid .blank__caret {
+  color: var(--dv-danger);
+}
+
+/* O menu ao lado (tela larga): flutua, por isso tem sombra. */
+.menu {
+  display: grid;
+  min-width: 14rem;
+  max-width: var(--dv-measure-dialog);
+  max-height: var(--dv-sheet-max-height);
+  overflow-y: auto;
+  padding: var(--dv-space-1);
+  border: var(--dv-border-width) dotted var(--dv-line);
+  border-radius: var(--dv-radius-lg);
+  background: var(--dv-surface-3);
+  box-shadow: var(--dv-shadow-float);
+}
+
+.menu__item {
+  display: grid;
+  gap: var(--dv-space-1);
+  min-height: var(--dv-control-height);
+  padding: var(--dv-space-2) var(--dv-space-3);
+  border: 0;
+  border-radius: var(--dv-radius);
+  background: transparent;
+  color: var(--dv-text);
+  font-family: var(--dv-font-ui);
+  font-size: var(--dv-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__item:focus-visible {
+  background: var(--dv-surface-2);
+}
+
+@media (hover: hover) {
+  .menu__item:hover {
+    background: var(--dv-surface-2);
+  }
+}
+
+.menu__item:focus-visible {
+  background: var(--dv-surface-2);
+}
+
+.menu__item[aria-checked='true'] {
+  color: var(--dv-accent);
+}
+
+.menu__item[aria-disabled='true'] {
+  color: var(--dv-text-disabled);
+  cursor: not-allowed;
+}
+
+.menu__hint {
+  font-size: var(--dv-text-note);
+  color: var(--dv-text-muted);
+}
+
+/* No toque, a lacuna e os itens são o controle principal: alvo de 44 px. */
+@media (pointer: coarse) {
+  .blank {
+    min-height: var(--dv-touch);
+    align-items: center;
+  }
+
+  .menu__item {
+    min-height: var(--dv-touch);
+  }
+}

@@ -1,0 +1,40 @@
+.choices {
+  display: grid;
+  gap: var(--dv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Alvos grandes: a folha é para o polegar. */
+.choice {
+  display: grid;
+  gap: var(--dv-space-1);
+  width: 100%;
+  min-height: var(--dv-touch);
+  padding: var(--dv-space-2) var(--dv-space-3);
+  border: var(--dv-border-width) solid var(--dv-border-control);
+  border-radius: var(--dv-radius);
+  background: transparent;
+  color: var(--dv-text);
+  font-family: var(--dv-font-ui);
+  font-size: var(--dv-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--dv-accent);
+  color: var(--dv-accent);
+}
+
+.choice[aria-disabled='true'] {
+  border-color: var(--dv-border-disabled);
+  color: var(--dv-text-disabled);
+  cursor: not-allowed;
+}
+
+.choice__hint {
+  font-size: var(--dv-text-note);
+  color: var(--dv-text-muted);
+}

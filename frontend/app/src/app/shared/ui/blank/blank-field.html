@@ -1,0 +1,17 @@
+<input
+  type="text"
+  class="field"
+  [attr.inputmode]="integer() ? 'numeric' : null"
+  [class.field--wide]="wide()"
+  [class.field--invalid]="problem() !== ''"
+  [id]="id"
+  [attr.aria-label]="label()"
+  [attr.aria-invalid]="problem() !== '' || null"
+  [attr.aria-describedby]="describedBy()"
+  [placeholder]="placeholder()"
+  [value]="value()"
+  (input)="write($event)"
+/>
+@if (problem()) {
+  <small class="why" [id]="id + '-why'">{{ problem() }}</small>
+}

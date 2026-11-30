@@ -1,0 +1,20 @@
+<dv-sheet-head [title]="data.title ?? 'Escolha'" />
+<ul class="choices">
+  @for (option of data.options; track option.value) {
+    <li>
+      <button
+        type="button"
+        class="choice"
+        [attr.cdkFocusInitial]="option.value === data.value ? '' : null"
+        [attr.aria-pressed]="option.value === data.value"
+        [attr.aria-disabled]="option.disabled || null"
+        (click)="option.disabled ? null : ref.close(option.value)"
+      >
+        <span>{{ option.label }}</span>
+        @if (option.hint) {
+          <small class="choice__hint">{{ option.hint }}</small>
+        }
+      </button>
+    </li>
+  }
+</ul>

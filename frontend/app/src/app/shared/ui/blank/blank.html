@@ -1,0 +1,80 @@
+@if (menu()) {
+  <button
+    type="button"
+    class="blank"
+    [class.blank--empty]="empty()"
+    [class.blank--action]="action()"
+    [class.blank--invalid]="problem() !== ''"
+    [attr.aria-label]="accessibleName()"
+    [attr.aria-invalid]="problem() !== '' || null"
+    [attr.aria-describedby]="problem() ? whyId : null"
+    [cdkMenuTriggerFor]="choices"
+  >
+    <ng-container [ngTemplateOutlet]="inside" />
+  </button>
+} @else {
+  <button
+    type="button"
+    class="blank"
+    aria-haspopup="dialog"
+    [class.blank--empty]="empty()"
+    [class.blank--action]="action()"
+    [class.blank--invalid]="problem() !== ''"
+    [attr.aria-label]="accessibleName()"
+    [attr.aria-invalid]="problem() !== '' || null"
+    [attr.aria-describedby]="problem() ? whyId : null"
+    (click)="openSheet()"
+  >
+    <ng-container [ngTemplateOutlet]="inside" />
+  </button>
+}
+@if (problem()) {
+  <small class="blank__why" [id]="whyId">{{ problem() }}</small>
+}
+
+<ng-template #inside>
+  @if (action()) {
+    <dv-icon name="add" size="sm" />
+  } @else if (problem()) {
+    <dv-icon name="warn" size="sm" />
+  }
+  <span class="blank__text">{{ shown() }}</span>
+  @if (!action()) {
+    <dv-icon class="blank__caret" name="down" size="sm" />
+  }
+</ng-template>
+
+<ng-template #choices>
+  <div cdkMenu class="menu" [attr.aria-label]="label()">
+    @for (option of options(); track option.value) {
+      @if (action()) {
+        <button
+          cdkMenuItem
+          type="button"
+          class="menu__item"
+          [cdkMenuItemDisabled]="option.disabled ?? false"
+          (cdkMenuItemTriggered)="pick(option.value)"
+        >
+          <span>{{ option.label }}</span>
+          @if (option.hint) {
+            <small class="menu__hint">{{ option.hint }}</small>
+          }
+        </button>
+      } @else {
+        <button
+          cdkMenuItemRadio
+          type="button"
+          class="menu__item"
+          [cdkMenuItemChecked]="option.value === value()"
+          [cdkMenuItemDisabled]="option.disabled ?? false"
+          (cdkMenuItemTriggered)="pick(option.value)"
+        >
+          <span>{{ option.label }}</span>
+          @if (option.hint) {
+            <small class="menu__hint">{{ option.hint }}</small>
+          }
+        </button>
+      }
+    }
+  </div>
+</ng-template>

@@ -84,6 +84,7 @@ está no JSDoc de cada um.
 | `dv-disclosure`                          | detalhe que abre e fecha (sobre `details`)                                                                                                                  |
 | `dv-choice`                              | escolha única em cartões grandes (rádios nativos)                                                                                                           |
 | `dv-select`                              | escolha de um item numa lista, com rótulo, dica e erro (`select` nativo); "(nenhum)" é a opção de valor vazio                                               |
+| `dv-blank`, `dv-blank-field`             | lacuna de uma frase montável (regra): menu ao lado na tela larga, folha no celular; e o campo curto dentro da frase                                         |
 | `dv-list-editor`                         | lista editável (locais, NPCs...): itens recolhidos, formulário projetado, subir, descer, remover e acrescentar                                              |
 | `dv-character-card`                      | a ficha (pontos de vida, atributos, inventário): na folha "Ficha" e no painel da mesa larga                                                                 |
 | `dv-steps`                               | os passos de um caminho curto (Mesa, Personagem, Sala), com o atual marcado                                                                                 |
