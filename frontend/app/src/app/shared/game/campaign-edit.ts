@@ -296,8 +296,9 @@ export const RESOURCE_HOLDERS: readonly { who: ResourceHolder; label: string }[]
 
 /**
  * Uma condição combinada em palavras, com o que tem dentro um nível abaixo ("Qualquer uma destas: o grupo está em
- * Floresta; um marco foi concluído: Chegada"). `named` diz como cada condição de dentro se lê; a frase completa de
- * qualquer profundidade é trabalho da fatia das frases. Montar e mudar combinações pela tela ainda não dá.
+ * Floresta; um marco foi concluído: Chegada"). `named` diz como cada condição de dentro se lê. A frase completa, de
+ * qualquer profundidade, é a do servidor (`rules/phrases.py`, que a prévia mostra); montar e mudar combinações pela
+ * tela fica para a fatia 6 do épico do editor.
  */
 export function describeCombined(
   condition: CombinedCondition,

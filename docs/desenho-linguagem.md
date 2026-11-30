@@ -239,8 +239,9 @@ Se um dia faltar poder, a saída é uma primitiva nova escrita pelo projeto, nã
 
 - **Visibilidade.** Recurso com `visible_to` entra no filtro por papel de `server/policy.py` e nas chaves de evento. Um
   efeito que revela fato segue a regra 4 de [visibilidade](desenho-visibilidade-revelacoes.md): só o motor revela.
-- **LLM e copiloto.** O contexto público passa a incluir os recursos visíveis e as frases das regras públicas; as regras
-  privadas entram só quando o anfitrião ativa os segredos. A lista de ações que o LLM pode propor não muda.
+- **LLM e copiloto.** O contexto público passa a incluir os recursos visíveis; as regras em frases entram só quando o
+  anfitrião liga os segredos (não há regra pública: todas adiantam perigos), com o fato como "um fato oculto" e um teto
+  de tamanho. O copiloto recebe todas, com o texto dos fatos. A lista de ações que o LLM pode propor não muda.
 - **Narração.** Cada efeito gera um `Event` com `kind` próprio, e o pacote de narração ganha chaves novas (o validador
   de autoria já avisa quando falta).
 - **Partidas salvas.** O hash do sistema e da campanha já avisa quando o conteúdo muda. Recurso novo com `default` vale
@@ -326,10 +327,12 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
 
 13. **Frases, na fatia 5** (2026-11-26). Uma só função por peça (fórmula, condição, gatilho, efeito, regra), em
     `rules/phrases.py`, com os nomes da campanha e do sistema no lugar dos ids (o que não se acha fica com o id). As
-    condições usam o futuro do subjuntivo ("se o grupo estiver em Vila"), com o "não" no verbo; quem o evento afeta é
-    "essa pessoa"; fórmulas têm nomes e símbolos, com `se`/`então`/`senão`, "o menor entre", "presa entre". O mestre de
-    IA dos jogadores só recebe as regras com os segredos ligados (elas adiantam perigos); o copiloto recebe sempre,
-    e as condições de marcos e fatos também em frases. A prévia do Roteiro lista as regras em frases, só leitura, até
+    condições usam o futuro do subjuntivo ("se o grupo estiver em Vila"), com o "não" no verbo, ou no quantificador
+    quando há um ("nenhum personagem", "nem todos os personagens"); um grupo (`any`, `all`) ao lado de outra condição
+    vai entre parênteses. Quem o evento afeta é "essa pessoa"; fórmulas têm nomes e símbolos, com `se`/`então`/`senão`,
+    "o menor entre", "no mínimo... e no máximo". O mestre de IA dos jogadores só recebe as regras com os segredos
+    ligados (elas adiantam perigos), com os fatos como "um fato oculto" e um teto de tamanho; o copiloto recebe sempre,
+    com o texto dos fatos, e as condições de marcos e fatos também em frases. A prévia do Roteiro lista as regras em frases, só leitura, até
     o editor por blocos (fatia 6). Um teste falha se um tipo de gatilho, condição ou efeito entrar sem frase.
 
 ## Perguntas em aberto

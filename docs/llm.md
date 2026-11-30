@@ -44,7 +44,10 @@ export DEVANEIO_LLM_TIMEOUT=60                           # opcional, em segundos
 `jogar --sem-llm` e `devaneio --sem-llm` ignoram a configuração. **Privacidade:** com LLM ligado, o contexto da partida
 (local, grupo, NPCs presentes, marcos ativos, eventos recentes) é enviado ao servidor configurado, e o CLI e a mesa avisam.
 Recursos vão só os que todos veem (`visible_to: all`), nem os do próprio personagem que só o dono vê, porque a fala do
-modelo chega a todos; com os segredos ligados, vão todos, e também as regras do autor em frases (sem segredos, nenhuma). Mudanças de recurso que nem todo jogador vê ficam fora dos
+modelo chega a todos; com os segredos ligados, vão todos, e também as regras do autor em frases (sem segredos, nenhuma).
+Nessas frases um fato aparece como "um fato oculto", nunca pelo texto, e a lista tem teto (`MAX_RULES_CHARS` em
+`llm/prompts.py`): as do fim saem com um aviso. O `jogar` do terminal é de uma pessoa só, que é o anfitrião, e liga os
+segredos. Mudanças de recurso que nem todo jogador vê ficam fora dos
 eventos recentes e da narração. O copiloto do anfitrião recebe todos, com quem pode ver cada um. A chave só viaja no cabeçalho da requisição. O
 cliente usa só a biblioteca padrão; pede `response_format: json_object` e, se o servidor recusar
 (HTTP 400/422), repete sem o campo e valida o JSON por conta própria.
