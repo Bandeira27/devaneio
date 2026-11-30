@@ -1,0 +1,89 @@
+<section class="dv-card dv-stack" aria-labelledby="recursos-titulo">
+  <h2 id="recursos-titulo" class="dv-section">Recursos</h2>
+  <p class="dv-note">
+    Números que cada personagem e NPC carrega, com mínimo e máximo: estresse, fé, munição. As regras
+    e as fórmulas usam os que todos veem.
+  </p>
+  @if (fromSystem(); as system) {
+    <p class="dv-note">{{ system }}</p>
+  }
+  @if (store.campaign(); as c) {
+    <dv-list-editor
+      noun="recurso"
+      empty="Ainda não há recursos nesta campanha."
+      [items]="c.resources"
+      [nameOf]="nameOf"
+      (add)="store.add('resource')"
+      (remove)="remove($event)"
+      (move)="store.moveIn('resources', $event.index, $event.delta)"
+    >
+      <ng-template let-resource let-i="index">
+        <dv-item-problems word="recurso" [id]="resource.id" [skip]="hiddenUse" />
+        <dv-name-id-fields
+          kind="resource"
+          [id]="resource.id"
+          [name]="resource.name"
+          [path]="'resources.' + i"
+          (nameChange)="setName(i, resource, $event)"
+        />
+        <dv-field label="Para que serve" hint="Opcional." [announce]="false">
+          <textarea
+            dvInput
+            rows="2"
+            [value]="resource.description"
+            (input)="patch(i, resource, { description: fieldValue($event) })"
+          ></textarea>
+        </dv-field>
+        <div class="bounds">
+          @for (bound of bounds; track bound.field) {
+            <dv-field
+              [label]="bound.label"
+              [announce]="false"
+              [error]="boundError(i, resource, bound.field)"
+            >
+              <input
+                dvInput
+                type="number"
+                step="1"
+                [value]="resource[bound.field]"
+                (input)="setBound(i, resource, bound.field, $event)"
+                (blur)="restore($event, resource[bound.field])"
+              />
+            </dv-field>
+          }
+        </div>
+        <p class="dv-note">Só números inteiros.</p>
+        <dv-choice
+          legend="Quem vê o valor"
+          [options]="visibility"
+          [value]="resource.visible_to"
+          (valueChange)="setVisibility(i, resource, $event)"
+        />
+        @if (brokenIfHidden(resource); as broken) {
+          <dv-notice kind="warn">{{ broken }}</dv-notice>
+        }
+        <div class="reads">
+          <h3 class="dv-note">Como fica</h3>
+          @if (hasBoundProblem(resource)) {
+            <p>Acerte os números acima para ver como fica.</p>
+          } @else {
+            <p class="dv-lede">{{ describe(resource) }}</p>
+          }
+        </div>
+        <div class="reads">
+          <h3 class="dv-note">Usado em</h3>
+          @let usage = usageOf(resource);
+          @if (usage.length === 0) {
+            <p>Ainda em nenhum lugar.</p>
+          } @else {
+            <ul class="usage">
+              @for (use of usage; track $index) {
+                <li>{{ use.label }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </ng-template>
+    </dv-list-editor>
+  }
+</section>

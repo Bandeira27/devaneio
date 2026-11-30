@@ -43,6 +43,7 @@ const SCRIPT: NavItem[] = [
   { label: 'Facções', icon: 'flag', path: ['roteiro', 'faccoes'], exact: false },
   { label: 'Marcos', icon: 'go', path: ['roteiro', 'marcos'], exact: false },
   { label: 'Fatos', icon: 'info', path: ['roteiro', 'fatos'], exact: false },
+  { label: 'Recursos', icon: 'sheet', path: ['roteiro', 'recursos'], exact: false },
   { label: 'Prévia', icon: 'eye', path: ['roteiro', 'previa'], exact: false },
 ];
 

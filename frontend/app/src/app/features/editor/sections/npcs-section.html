@@ -12,6 +12,7 @@
       (move)="store.moveIn('npcs', $event.index, $event.delta)"
     >
       <ng-template let-npc let-i="index">
+        <dv-item-problems word="npc" [id]="npc.id" />
         <dv-name-id-fields
           kind="npc"
           [id]="npc.id"
@@ -59,6 +60,44 @@
           [error]="store.errorAt('npcs.' + i + '.weapon_id')"
           (valueChange)="patch(i, npc, { weapon_id: $event === '' ? null : $event })"
         />
+        @if (resources().length > 0) {
+          <fieldset class="starts">
+            <legend class="dv-note">Recursos no começo</legend>
+            @for (res of resources(); track res.id) {
+              <dv-field
+                [label]="res.label"
+                [hint]="res.hint"
+                [error]="startError(npc, res)"
+                [announce]="false"
+              >
+                <input
+                  dvInput
+                  type="number"
+                  step="1"
+                  [value]="npc.resources[res.id] ?? ''"
+                  (input)="setStart(i, npc, res.id, $event)"
+                  (blur)="restoreStart($event, npc, res.id)"
+                />
+              </dv-field>
+            }
+          </fieldset>
+        }
+        @for (gone of orphans(npc); track gone) {
+          <div class="orphan">
+            <p>
+              {{ gone }} = {{ npc.resources[gone] }}: esse recurso não existe mais nesta campanha.
+            </p>
+            <button
+              dvButton
+              dvSize="sm"
+              type="button"
+              [attr.aria-label]="'Tirar o valor de ' + gone"
+              (click)="dropStart(i, npc, gone)"
+            >
+              Tirar
+            </button>
+          </div>
+        }
         <dv-lines-field
           label="Notas privadas"
           hint="Só o anfitrião vê. Uma por linha."

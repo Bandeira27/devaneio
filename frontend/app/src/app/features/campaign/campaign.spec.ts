@@ -81,6 +81,7 @@ describe('Campanha: a barra lateral', () => {
       'Facções',
       'Marcos',
       'Fatos',
+      'Recursos',
       'Prévia',
     ]);
     expect(root().querySelector('.campaign__group-title')?.textContent).toContain('Roteiro');
@@ -131,6 +132,7 @@ describe('Campanha: a barra lateral', () => {
       'Facções',
       'Marcos',
       'Fatos',
+      'Recursos',
       'Prévia',
     ]);
     expect(app.root().querySelector('.campaign__title')?.textContent).toContain('Nova campanha');

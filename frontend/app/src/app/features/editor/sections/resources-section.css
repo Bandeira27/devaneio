@@ -1,0 +1,21 @@
+/* Mínimo, máximo e "começa em" lado a lado: são números curtos e cabem até no celular. */
+.bounds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dv-space-3);
+}
+
+.reads {
+  display: grid;
+  gap: var(--dv-space-1);
+}
+
+.reads p,
+.reads h3 {
+  margin: 0;
+}
+
+.usage {
+  margin: 0;
+  padding-left: var(--dv-space-6);
+}

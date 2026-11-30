@@ -10,15 +10,11 @@
     <input dvInput type="text" [value]="name()" (input)="nameChange.emit(fieldValue($event))" />
   }
 </dv-field>
-<dv-disclosure label="Avançado: identificador" [(open)]="advancedOpen">
+<dv-disclosure [label]="'Avançado: ' + idLabel().toLowerCase()" [(open)]="advancedOpen">
   <dv-field
-    label="Identificador"
+    [label]="idLabel()"
     [announce]="false"
-    [hint]="
-      store.isAuto(kind(), id())
-        ? 'Acompanha ' + follows() + '. Escreva aqui para fixar outro.'
-        : 'Letras minúsculas sem acento, números, - e _.'
-    "
+    [hint]="idHint()"
     [error]="idError() || store.errorAt(path() + '.id')"
   >
     <input dvInput type="text" [value]="id()" (change)="commit($event)" />
