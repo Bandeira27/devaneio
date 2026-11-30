@@ -14,6 +14,7 @@ import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { focusElement } from '@shared/ui/focus';
 import { DvState } from '@shared/ui/state/state';
+import type { RulePhrase } from '@contract/api_responses';
 import { EditorStore } from '../editor.store';
 import { DvIcon } from '../../../shared/ui/icon/icon';
 
@@ -114,7 +115,7 @@ export class PreviewSection {
   }
 
   /** De onde vem a regra, entre parênteses depois do nome. */
-  protected originLabel(origin: 'system' | 'campaign'): string {
+  protected originLabel(origin: RulePhrase['origin']): string {
     return origin === 'system' ? '(do sistema de regras)' : '(da campanha)';
   }
 

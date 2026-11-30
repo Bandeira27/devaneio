@@ -725,6 +725,7 @@ describe('Editor de campanhas: edição', () => {
       const { root, text } = await openPreview();
       expect(root().querySelector('ol.rules')).toBeNull();
       expect(text()).toContain('Nem o sistema de regras nem a campanha têm regras');
+      expect(text()).toContain('reagir sozinho');
     });
 
     it('perto do limite e acima dele o aviso diz o que acontece, em texto e ícone', async () => {
