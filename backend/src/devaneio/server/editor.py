@@ -24,7 +24,7 @@ from devaneio.game import (
     preview_contexts,
     rules_ids,
 )
-from devaneio.rules import Phrases
+from devaneio.rules import Phrases, all_rules
 from devaneio.schema import ID_REGEX, Campaign, CampaignIntegrityError, load_campaign
 
 from .catalog import Catalog, CatalogError
@@ -284,16 +284,22 @@ class EditorService:
         campaign, rules = self._valid(data)
         contexts = preview_contexts(campaign, rules)
         say = Phrases(campaign, rules)
+        system_ids = {r.id for r in rules.rules}
         return PreviewView(
             player=CampaignView.of(campaign, contexts.state),
             llm=_pretty(contexts.llm),
             llm_secrets=_pretty(contexts.llm_secrets),
             copilot_chars=contexts.copilot_chars,
             copilot_limit=contexts.copilot_limit,
+            # A ordem é a do motor (``all_rules``); o id diz de onde veio (não se repete entre os dois).
             rules=[
-                RulePhrase(id=r.id, name=r.name, origin=origin, phrase=say.rule(r))
-                for origin, group in (("system", rules.rules), ("campaign", campaign.rules))
-                for r in group
+                RulePhrase(
+                    id=r.id,
+                    name=r.name,
+                    origin="system" if r.id in system_ids else "campaign",
+                    phrase=say.rule(r),
+                )
+                for r in all_rules(rules, campaign)
             ],
         )
 

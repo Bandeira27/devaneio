@@ -767,3 +767,39 @@ def test_a_rewritten_campaign_keeps_its_permission(api, folder):
 def test_an_id_with_a_trailing_newline_is_not_a_slug():
     assert CAMPAIGN_ID.fullmatch("abc")
     assert not CAMPAIGN_ID.fullmatch("abc\n")
+
+
+def test_the_preview_lists_the_system_rules_first_and_says_where_each_comes_from(api, folder):
+    (folder / "sistemas").mkdir()
+    system = {
+        "id": "meu-sistema",
+        "extends": "default",
+        "name": "Meu Sistema",
+        "rules": [
+            {
+                "id": "folego",
+                "name": "Fôlego",
+                "on": {"event": "turn_end"},
+                "do": [{"effect": "heal", "target": "each_character", "amount": "1"}],
+            }
+        ],
+    }
+    (folder / "sistemas" / "meu-sistema.json").write_text(json.dumps(system), encoding="utf-8")
+    campaign = campaign_json(folder, rules_id="meu-sistema")
+    campaign["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        }
+    ]
+    status, preview = api.call("POST", "/editor/preview", {"campaign": campaign})
+    assert status == 200
+    assert [(r["id"], r["origin"]) for r in preview["rules"]] == [
+        ("folego", "system"),
+        ("medo", "campaign"),
+    ]
+    assert (
+        preview["rules"][0]["phrase"] == "Ao fim de cada turno, cada personagem recupera 1 de vida."
+    )
