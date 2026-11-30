@@ -68,6 +68,13 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    recebe só com o público e o que recebe com `--segredos-no-llm`, e o tamanho do contexto do copiloto frente ao teto
    ("cabe com folga", "perto do limite" a partir de 80%, "passa do limite"). É pedida ao servidor quando a campanha não
    tem erros, fica marcada como antiga depois de uma edição e se atualiza pelo botão. Tudo é texto.
+5. **Recursos** (feito, fatia 6a do [épico](epico-editor.md)): a seção lista os recursos da campanha (os do sistema
+   aparecem numa frase, só para ler) com nome, para que serve, mínimo, máximo, "começa em" e quem vê, uma frase de como
+   fica e onde é usado. O nome nas fórmulas (`ESTRESSE`) acompanha o nome até o autor o escrever em "Avançado"; trocá-lo
+   leva junto condições, regras, fórmulas e valores iniciais dos NPCs (`shared/game/references.ts`, que também faz o
+   renomear de locais, NPCs, marcos e fatos chegar às regras), e nas mesas em andamento o recurso volta ao valor
+   inicial. Remover tira os valores iniciais dos NPCs e deixa condições e regras com o erro do servidor. A ficha do NPC
+   ganhou o valor inicial de cada recurso (vazio é o padrão).
 
 ## Alternativa futura: dois listeners
 

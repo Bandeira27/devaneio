@@ -1,6 +1,6 @@
 # Épico: o autor no controle da campanha
 
-**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatias 1 (recursos), 2 (expressões), 3 (condições) e 4 (regras) em 2026-11-23; fatia 5 (frases) em 2026-11-26.** O desenho técnico está em
+**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatias 1 (recursos), 2 (expressões), 3 (condições) e 4 (regras) em 2026-11-23; fatia 5 (frases) em 2026-11-26; 6a (recursos na tela) em 2026-11-30.** O desenho técnico está em
 [`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar, em que ordem e quando está pronto.
 
 ## Objetivo
@@ -49,7 +49,16 @@ o que se edita.
    obrigatória no editor (`cycle_ack`), a trava de segurança do motor e o evento `rule_limit`. É o grosso do trabalho.
 5. **Frases:** a função que transforma uma regra em português, usada pelo editor, pela prévia e pelo copiloto.
 6. **Editor por blocos e navegação nova.** A tela que monta regras por escolhas guiadas e a revisão da barra lateral, com
-   protótipo e conversa antes de construir. Segue as regras 11 e 12 (design system e movimento).
+   protótipo e conversa antes de construir. Segue as regras 11 e 12 (design system e movimento). Depois do protótipo
+   (2026-11-30), o dono a dividiu em quatro, cada uma com protótipo e resumo próprios, editando só o que é da campanha
+   (o sistema continua no arquivo):
+   - **6a Recursos** (concluída em 2026-11-30): a seção de recursos e o valor inicial na ficha do NPC; o nome nas
+     fórmulas acompanha o nome e, trocado à mão, leva junto regras, condições e fórmulas.
+   - **6b Regras:** a regra montada como frase com lacunas ("Quando [o grupo for para ▾] [Caverna ▾], …"), cada lacuna
+     só com as escolhas que valem ali, e a confirmação de ciclo na própria tela.
+   - **6c Combinações:** montar `any`, `all` e `not` no editor de condições.
+   - **6d Navegação:** o menu agrupado (Campanha, Roteiro, Mundo, História, Mecânica) e, no celular, uma barra presa
+     com a parte atual que abre uma folha com os grupos.
 
 Cada fatia que muda modelo regenera `contract/` e os tipos TS (skill `change-contract`). As que mudam comportamento passam
 por `test-engineer`; as que tocam a fronteira do LLM ou a visibilidade, por `security-reviewer`.
