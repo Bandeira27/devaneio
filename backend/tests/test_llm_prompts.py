@@ -3,8 +3,9 @@ import json
 import pytest
 
 from devaneio.engine import add_character, initial_state, move, reveal_fact
-from devaneio.llm import MAX_ACTIONS, build_context, build_messages, feedback_message
-from devaneio.llm.prompts import PROPOSER_SYSTEM
+from devaneio.llm import MAX_ACTIONS, build_context, build_messages, feedback_message, prompts
+from devaneio.llm.prompts import PROPOSER_SYSTEM, fit_rules
+from devaneio.rules import RuleSystem
 from devaneio.schema import BeatStatus, Campaign, Event, FactDef
 
 
@@ -253,3 +254,64 @@ def test_the_rules_reach_the_model_only_with_secrets(campaign_data, rules, state
     assert secret["regras"] == [
         "Quando o grupo for para Ruínas do Templo, cada personagem sofre 1d4 de dano."
     ]
+
+
+def test_with_secrets_the_system_rules_come_before_the_campaign_ones(
+    campaign_data, rules_data, state
+):
+    rules_data["rules"] = [
+        {
+            "id": "folego",
+            "name": "Fôlego",
+            "on": {"event": "turn_end"},
+            "do": [{"effect": "heal", "target": "each_character", "amount": "1"}],
+        }
+    ]
+    campaign_data["rules"] = [
+        {
+            "id": "medo",
+            "name": "Medo",
+            "on": {"event": "move", "to_location_id": "ruinas"},
+            "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        }
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    secret = build_context(
+        campaign, RuleSystem.model_validate(rules_data), state, "aria", include_private=True
+    )
+    assert secret["regras"] == [
+        "Ao fim de cada turno, cada personagem recupera 1 de vida.",
+        "Quando o grupo for para Ruínas do Templo, cada personagem sofre 1d4 de dano.",
+    ]
+
+
+def test_the_rules_name_a_fact_without_its_text_for_the_model(campaign_data, rules, state):
+    """A fala do mestre chega a todos: o texto do fato fica de fora, mesmo com segredos."""
+    campaign_data["rules"] = [
+        {
+            "id": "pista",
+            "name": "Pista",
+            "on": {"event": "turn_end"},
+            "do": [{"effect": "reveal_fact", "fact_id": "ferreiro-segredo"}],
+        }
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    text = next(f.text for f in campaign.facts if f.id == "ferreiro-segredo")
+    secret = build_context(campaign, rules, state, "aria", include_private=True)
+    assert secret["regras"] == ["Ao fim de cada turno, um fato oculto é revelado."]
+    assert text not in json.dumps(secret["regras"], ensure_ascii=False)
+
+
+def test_rules_within_the_cap_all_go(monkeypatch):
+    monkeypatch.setattr(prompts, "MAX_RULES_CHARS", 6)
+    assert fit_rules(["abc", "def"]) == ["abc", "def"]
+
+
+def test_rules_past_the_cap_are_cut_from_the_end_with_a_notice(monkeypatch):
+    monkeypatch.setattr(prompts, "MAX_RULES_CHARS", 6)
+    assert fit_rules(["abc", "def", "g", "h"]) == [
+        "abc",
+        "def",
+        "(mais 2 regras não couberam aqui)",
+    ]
+    assert fit_rules(["abc", "def", "g"]) == ["abc", "def", "(mais 1 regra não coube aqui)"]

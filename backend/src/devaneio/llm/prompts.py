@@ -11,6 +11,10 @@ from devaneio.schema import BeatStatus, Campaign, GameState, Resource, can_see
 
 from .actions import EXAMPLE_PROPOSAL, MAX_ACTIONS
 
+# Teto das regras em frases no prompt do mestre (cerca de mil tokens): campanha com muitas regras
+# não empurra o resto do contexto para fora da janela. As do fim saem, com aviso.
+MAX_RULES_CHARS = 4000
+
 PROPOSER_SYSTEM = f"""\
 Você é o mestre de um RPG de mesa. O jogador descreve o que seu personagem quer fazer.
 Traduza isso em AÇÕES MECÂNICAS permitidas e, se quiser, fale como mestre ou NPC.
@@ -185,8 +189,10 @@ def build_context(
     }
     if include_private:
         # As regras do autor adiantam perigos e consequências: só com os segredos ligados.
-        say = Phrases(campaign, rules)
-        context["regras"] = [say.rule(r) for r in all_rules(rules, campaign)]
+        # Fato pelo nome, nunca pelo texto: a fala do mestre chega a todos, e a regra pode citar
+        # um fato de quem está fora de cena (os de cena já vão em "privado").
+        say = Phrases(campaign, rules, fact_text=False)
+        context["regras"] = fit_rules([say.rule(r) for r in all_rules(rules, campaign)])
         # Só o que está em cena: fato sobre NPC ausente ou local distante entregaria o nome dele.
         active_beats = [b for b in campaign.beats if state.beats.get(b.id) is BeatStatus.ACTIVE]
         active_ids = [b.id for b in active_beats]
@@ -196,6 +202,22 @@ def build_context(
             *(f.text for f in hidden_facts if f.about in (None, here.id, *active_ids)),
         ]
     return context
+
+
+def fit_rules(phrases: Sequence[str]) -> list[str]:
+    """As frases na ordem do motor até ``MAX_RULES_CHARS``; as que sobram viram um aviso no fim."""
+    kept: list[str] = []
+    used = 0
+    for phrase in phrases:
+        used += len(phrase)
+        if used > MAX_RULES_CHARS:
+            left = len(phrases) - len(kept)
+            kept.append(
+                f"(mais {left} regra{'s' if left > 1 else ''} não coube{'ram' if left > 1 else ''} aqui)"
+            )
+            break
+        kept.append(phrase)
+    return kept
 
 
 def build_messages(
