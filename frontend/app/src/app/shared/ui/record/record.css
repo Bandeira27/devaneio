@@ -1,0 +1,53 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.record {
+  display: grid;
+  gap: var(--dv-space-3);
+}
+
+/* O texto toma o espaço e pode encolher: sem `min-width: 0` o nome longo alarga o cartão. */
+.record__info {
+  display: grid;
+  min-width: 0;
+}
+
+.record__name {
+  font-family: var(--dv-font-narration);
+  font-size: var(--dv-text-narration);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Fase, papel e quando: uma linha de anotações que quebra com calma. */
+.record__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-1) var(--dv-space-3);
+}
+
+.record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-2);
+}
+
+/* Com espaço, o nome fica à esquerda e as ações à direita, na mesma ordem em toda linha. */
+@container (min-width: 40rem) {
+  .record {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .record__actions {
+    justify-content: flex-end;
+  }
+}

@@ -112,7 +112,9 @@ seleção (o cartão escolhido de `dv-choice` também usa o rosa); tinta = quem 
 lê: mais clara, com filete de tinta no topo) e **sem caixa** (narração, grupo).
 
 O **cartão** e a **lista** não são componentes: são as classes `.dv-card` e `.dv-stack` (não havia comportamento a
-encapsular). Não há _tabs_ nem _toast_ (o feedback é contextual); o assunto está em reavaliação, em [`auditoria-padroes.md`](auditoria-padroes.md).
+encapsular). A **lista de registros com ação por linha** (mesas guardadas, só no servidor e arquivadas) é `<ul class="dv-records" role="list">` com `dv-record` por linha (`shared/ui/record`): nome (texto livre, até duas linhas), anotações (`dvRecordMeta`) e ações (`dvRecordActions`, a principal primeiro, no máximo 3). O arranjo vale em qualquer largura e não depende do texto: abaixo de 40rem de largura do quadro as ações ficam numa linha própria **abaixo**; acima, à direita. Nomes iguais na mesma lista mostram o dia e a hora exatos em vez de "ontem". O título da lista leva a contagem e a lista mostra todas as linhas, sem corte silencioso (o servidor limita as mesas ativas). Decisão (rule 13): uma lista, não cartões soltos nem tabela, porque são poucos campos e ações por linha; o menu de ações (3 ou mais secundárias) fica para quando houver caso real.
+
+Não há _tabs_ nem _toast_ (o feedback é contextual); o assunto está em reavaliação, em [`auditoria-padroes.md`](auditoria-padroes.md).
 
 ## Catálogo (Storybook)
 

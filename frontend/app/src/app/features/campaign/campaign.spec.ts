@@ -313,6 +313,32 @@ describe('Campanha: mesas', () => {
     expect(items).toEqual([TABLE_ID, '1111111111111111']);
   });
 
+  it('mesas com o mesmo nome mostram o dia e a hora exatos, e o título da lista leva a contagem', async () => {
+    const app = await setup('/c/sombra-do-vale/mesas');
+    app.session.save(TABLE_ID, { ...saved, campaignId: 'sombra-do-vale' });
+    app.session.save('1111111111111111', { ...saved, campaignId: 'sombra-do-vale', savedAt: 5 });
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush([]);
+    await app.settle();
+    await answerTables(app);
+    const notes = Array.from(app.root().querySelectorAll('.saved__item .dv-note')).map(
+      (el) => el.textContent ?? '',
+    );
+    expect(notes).toHaveLength(2);
+    expect(notes.every((text) => /\d{2}:\d{2}/.test(text))).toBe(true);
+    expect(app.root().querySelector('#titulo-guardadas')?.textContent).toContain('(2)');
+  });
+
+  it('mesa de nome único continua com o "quando" relativo, sem hora', async () => {
+    const app = await setup('/c/sombra-do-vale/mesas');
+    app.session.save(TABLE_ID, { ...saved, campaignId: 'sombra-do-vale' });
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush([]);
+    await app.settle();
+    await answerTables(app);
+    expect(app.root().querySelector('.saved__item .dv-note')?.textContent).toContain('hoje');
+  });
+
   it('a lista só aponta para a tela de criar: um botão, sem formulário nem passos', async () => {
     const app = await open('/c/sombra-do-vale/mesas');
     const link = app.root().querySelector('a[href="/c/sombra-do-vale/nova-mesa"]');

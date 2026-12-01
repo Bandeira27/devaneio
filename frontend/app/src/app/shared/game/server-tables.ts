@@ -1,5 +1,5 @@
 import type { ArchivedTable, EditorTable } from '@contract/api_responses';
-import { whenOf } from './when';
+import { whenOf, whenText } from './when';
 
 const PHASE = {
   lobby: 'na sala de espera',
@@ -20,15 +20,15 @@ export function tablePhase(table: EditorTable | ArchivedTable): {
   return { label: PHASE[table.phase], tone: tones[table.phase] };
 }
 
-/** Jogadores e quando, sem a fase (que vira selo): "2 jogadores · ontem". */
-export function tableMeta(table: EditorTable, now: number): string {
-  return `${playersOf(table)} · ${whenOf(table.updated_at * 1000, now)}`;
+/** Jogadores e quando, sem a fase (que vira selo): "2 jogadores · ontem". Com `exact`, o dia e a hora ("14 de nov., 21:05"). */
+export function tableMeta(table: EditorTable, now: number, exact = false): string {
+  return `${playersOf(table)} · ${whenText(table.updated_at * 1000, now, exact)}`;
 }
 
 /** O mesmo da arquivada: "2 jogadores · jogada pela última vez ontem · arquivada ontem". */
-export function archivedMeta(table: ArchivedTable, now: number): string {
+export function archivedMeta(table: ArchivedTable, now: number, exact = false): string {
   const archived = whenOf(table.archived_at * 1000, now);
-  const played = whenOf(table.updated_at * 1000, now);
+  const played = whenText(table.updated_at * 1000, now, exact);
   return `${playersOf(table)} · jogada pela última vez ${played} · arquivada ${archived}`;
 }
 

@@ -15,6 +15,21 @@ export function whenOf(time: number, now: number): string {
   return new Date(time).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 }
 
+/** O dia e a hora exatos ("14 de nov., 21:05"), para distinguir registros que cairiam no mesmo "ontem". */
+export function dateTimeOf(time: number): string {
+  return new Date(time).toLocaleString('pt-BR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** `dateTimeOf` se `exact`, senão `whenOf`: o "quando" de um registro, que se distingue pela hora quando o nome se repete. */
+export function whenText(time: number, now: number, exact: boolean): string {
+  return exact ? dateTimeOf(time) : whenOf(time, now);
+}
+
 function startOfDay(time: number): number {
   const date = new Date(time);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

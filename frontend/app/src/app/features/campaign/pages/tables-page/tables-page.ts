@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
@@ -18,11 +19,12 @@ import {
   tableName,
   tablePhase,
 } from '@shared/game/server-tables';
-import { whenOf } from '@shared/game/when';
+import { whenText } from '@shared/game/when';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement } from '@shared/ui/focus';
 import { DvNotice } from '@shared/ui/notice/notice';
+import { DvRecord } from '@shared/ui/record/record';
 import { CampaignStore } from '../../campaign.store';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
 
@@ -33,7 +35,7 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
  */
 @Component({
   selector: 'dv-campaign-tables-page',
-  imports: [DvBadge, DvIcon, RouterLink, DvButton, DvNotice],
+  imports: [DvBadge, DvIcon, RouterLink, DvButton, DvNotice, DvRecord],
   providers: [CampaignStore],
   templateUrl: './tables-page.html',
   styleUrl: './tables-page.css',
@@ -51,10 +53,24 @@ export class TablesPage {
     archivedLine(table, Date.now());
   protected readonly name = tableName;
   protected readonly phase = tablePhase;
-  protected readonly meta = (table: EditorTable): string => tableMeta(table, Date.now());
-  protected readonly archivedMeta = (table: ArchivedTable): string =>
-    archivedMeta(table, Date.now());
-  protected readonly when = (time: number): string => whenOf(time, Date.now());
+  protected readonly meta = (table: EditorTable, exact: boolean): string =>
+    tableMeta(table, Date.now(), exact);
+  protected readonly archivedMeta = (table: ArchivedTable, exact: boolean): string =>
+    archivedMeta(table, Date.now(), exact);
+  protected readonly when = (time: number, exact: boolean): string =>
+    whenText(time, Date.now(), exact);
+
+  /** Os nomes que aparecem mais de uma vez na lista de cima: essas linhas mostram o dia e a hora exatos para se distinguirem. */
+  protected readonly repeated = computed(() =>
+    repeatedNames([
+      ...this.store.tables().map((table) => table.title),
+      ...this.store.serverOnly().map((table) => tableName(table)),
+    ]),
+  );
+  /** O mesmo, para as mesas arquivadas. */
+  protected readonly repeatedArchived = computed(() =>
+    repeatedNames(this.store.archivedList().map((table) => tableName(table))),
+  );
 
   constructor() {
     effect(() => this.store.campaignId.set(this.campaignId()));
@@ -114,4 +130,14 @@ export class TablesPage {
       { injector: this.injector },
     );
   }
+}
+
+/** Os nomes que se repetem em `names`. */
+function repeatedNames(names: readonly string[]): Set<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const name of names) {
+    (seen.has(name) ? repeated : seen).add(name);
+  }
+  return repeated;
 }

@@ -58,7 +58,7 @@ Legenda: **existe**, **parcial**, **falta**, **excluído** (decidido não ter), 
 | Sobreposição/navegação | tabs                                          | excluído, **pendente de decisão do dono** | Mesma frase de `design-system.md`; sem motivo registrado.                                                                                                                                                                                                                                 |
 | Sobreposição/navegação | breadcrumb                                    | falta                                     |                                                                                                                                                                                                                                                                                           |
 | Dados                  | badge                                         | existe                                    | `dv-badge`; o selo de conexão é um uso dele na mesa.                                                                                                                                                                                                                                      |
-| Dados                  | lista de registros com ação por linha         | **falta, prioridade alta**                | Não há componente: cada tela monta o seu arranjo (3 em `tables-page`, uma lista dentro do aviso do Roteiro em `edit-page`). É a causa do aviso gigante. `dv-list-editor` serve só à edição de itens da campanha.                                                                          |
+| Dados                  | lista de registros com ação por linha         | existe (2026-12-01)                       | `dv-record` com `.dv-records` (`shared/ui/record`), usado nas três listas de `tables-page`; o Roteiro não hospeda mais lista. `dv-list-editor` segue só para a edição de itens da campanha.                                                                                               |
 | Dados                  | paginação ou "ver mais"                       | falta                                     | Não há. As listas têm teto fixo e cortam em silêncio (`slice`): mesas guardadas no navegador 20, eventos 200, falas 50, chat 200. O comportamento para quem passa do teto não está definido.                                                                                              |
 | Dados                  | reordenar                                     | parcial                                   | Subir e descer por botão (`list-editor`, `rules-section`). Se é decisão ou lacuna, o dono não definiu.                                                                                                                                                                                    |
 
@@ -87,13 +87,14 @@ Arquivar e abrir mesas ficam na página Mesas; o Roteiro só aponta para lá.
 Uma sessão por item. Cada uma registra a decisão de padrão (rule 13), confere no navegador ou no Storybook em 375, 768
 e 1280 px, e entrega spec e story por componente (rule 11).
 
-1. **Lista de registros com ação por linha, e o aviso das mesas no Roteiro.** **Parcial.**
+1. **Lista de registros com ação por linha, e o aviso das mesas no Roteiro.** **Feito (aviso do Roteiro e lista de registros); falta conferir o teclado e o movimento reduzido no navegador.**
    - **Feito em 2026-12-01 (aviso do Roteiro):** o aviso virou a faixa de estado "Só leitura", de tamanho fixo, com
      "Editar uma cópia" (`primary`) e "Ver as N mesas"; a lista de mesas saiu do Roteiro; o motivo do "Gravar" não repete
      o fato; o selo "Sem erros" some quando a campanha está travada. Decisão em
      [`desenho-editor.md`](desenho-editor.md). "Salvar como cópia" passou a "Editar uma cópia", porque o botão não grava.
-   - **Pendente (lista de registros):** padrão único para as três listas de `tables-page`, com ações sempre no mesmo
-     lugar, 0, 1 e muitos definidos e nomes repetidos distinguíveis. Proposta feita, aguardando aprovação.
+   - **Feito em 2026-12-01 (lista de registros):** `dv-record` + `.dv-records` (`shared/ui/record`) nas três listas de
+     `tables-page`, com ações sempre abaixo no estreito e à direita no largo, contagem no título, todas as linhas à
+     mostra e dia e hora exatos para nomes repetidos. Descrição em [`design-system.md`](design-system.md).
    - **Verificado:** "Editar uma cópia" não cria nada na hora. A campanha vira nova na mesma tela e só "Criar campanha"
      a grava; depois da gravação a URL troca para o id novo e a pessoa continua na mesma seção. O teto de 20 é do
      navegador; a contagem do Roteiro vem do servidor, sem esse teto (o servidor limita 100 mesas ativas no total).

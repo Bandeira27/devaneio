@@ -8,6 +8,7 @@ import * as brandS from '../shared/ui/brand/brand.stories';
 import * as ornamentS from '../shared/ui/ornament/ornament.stories';
 import * as stepsS from '../shared/ui/steps/steps.stories';
 import * as badgeS from '../shared/ui/badge/badge.stories';
+import * as recordS from '../shared/ui/record/record.stories';
 import * as keyValueS from '../shared/ui/key-value/key-value.stories';
 import * as disclosureS from '../shared/ui/disclosure/disclosure.stories';
 import * as stateS from '../shared/ui/state/state.stories';
@@ -36,6 +37,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/steps/steps.stories.ts': stepsS,
   'shared/ui/brand/brand.stories.ts': brandS,
   'shared/ui/ornament/ornament.stories.ts': ornamentS,
+  'shared/ui/record/record.stories.ts': recordS,
   'shared/ui/key-value/key-value.stories.ts': keyValueS,
   'shared/ui/disclosure/disclosure.stories.ts': disclosureS,
   'shared/ui/state/state.stories.ts': stateS,
