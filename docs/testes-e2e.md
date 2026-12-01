@@ -1,0 +1,47 @@
+# Testes ponta a ponta
+
+Os testes em `frontend/app/e2e/` abrem o app Angular já construído num Chrome de verdade e o fazem falar com o
+servidor Python de verdade. Cobrem o que nenhum teste de unidade vê: a soma de navegador, SPA, API HTTP, banco e o
+fluxo ao vivo entre duas pessoas.
+
+## O que rodam
+
+- **O app construído** (`npm run build`), servido pelo próprio servidor da mesa (`--web`), na porta `8799`
+  (`E2E_PORT` troca).
+- **Sem LLM** (`--sem-llm`): os fluxos usam só os botões da mesa. O mestre de IA tem testes próprios no backend, com
+  servidor falso; aqui ele não entra.
+- **Pastas descartáveis**: `e2e/serve.mjs` copia `campaigns/` para uma pasta temporária e grava as mesas noutra, que
+  somem ao fim. Nada do que o teste faz (nem no editor) toca `campaigns/` ou `mesas/`.
+- **O Chrome do sistema** (`channel: 'chrome'`): nenhum navegador é baixado só para o teste.
+
+## Como rodar
+
+```bash
+cd frontend/app && npm run build   # o teste serve o build; refaça-o depois de mudar o app
+cd frontend/app && npm run test:e2e
+```
+
+`E2E_VERBOSE=1` mostra o log de acesso do servidor. Uma falha guarda o _trace_ em
+`frontend/app/node_modules/.cache/e2e-results/` (`npx playwright show-trace <trace.zip>`). O `scripts/check` completo
+roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora dele, um `SKIP` visível.
+
+## Fluxos cobertos
+
+| Arquivo       | Fluxo                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `mesa.e2e.ts` | Anfitrião cria mesa e personagem, inicia a campanha e muda de cena                                  |
+|               | Convidado entra pelo link, cria o personagem; o grupo cresce na sala; a partida começa para os dois |
+|               | Anfitrião pausa, retoma e encerra; o convidado vê cada mudança sem recarregar                       |
+|               | Código de convite errado não deixa entrar                                                           |
+|               | Quem entra com a campanha já iniciada cai direto no jogo                                            |
+
+## Escrevendo um teste novo
+
+- O servidor é **um só** para todos os testes: cada teste cria a própria mesa e não presume o servidor vazio. Vá
+  direto à rota por hash (`/#/c/sombra-do-vale/nova-mesa`), porque a visão geral da campanha muda quando já há mesas.
+- Quem joga é um **contexto de navegador** (`browser.newContext()`): o `localStorage` de cada um guarda o acesso a
+  uma mesa, e o do anfitrião o levaria direto à mesa em vez do formulário de entrada.
+- Procure por **papel e nome acessível** (`getByRole`, `getByLabel`), como um leitor de tela faria; classe de CSS não.
+- Espere pelo **resultado visível** (`expect(...).toBeVisible()`), nunca por `waitForTimeout`. O cartão da cena
+  espera a história terminar de aparecer (`table.reveal.ts`), então mudanças de cena pedem um prazo maior.
+- Sem `skip` nem `fixme` para fazer o portão passar ([rule 07](../.agents/rules/07-qualidade-e-supressoes.md)).

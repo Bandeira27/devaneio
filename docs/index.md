@@ -13,6 +13,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | A IA: o que faz, o que nunca faz, configuração         | [`llm.md`](llm.md)                               |
 | Como a prosa é gerada                                  | [`narracao.md`](narracao.md)                     |
 | API HTTP da mesa em grupo                              | [`api-http.md`](api-http.md)                     |
+| Testes ponta a ponta (navegador + servidor reais)      | [`testes-e2e.md`](testes-e2e.md)                 |
 
 ## Por que foram feitas assim
 

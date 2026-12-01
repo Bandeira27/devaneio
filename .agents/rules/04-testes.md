@@ -45,6 +45,12 @@ Procedimento passo a passo na skill `tdd`.
 - Asserções simples e uma por linha (uma falha deve apontar o que quebrou); sem `assert a and b`.
 - Não faça mock do motor para testar o CLI: o CLI é testado contra o motor real.
 
+## Ponta a ponta
+
+`frontend/app/e2e/` (Playwright) roda o app construído contra o servidor de verdade, sem LLM, num Chrome. Fluxo novo
+do jogador ou do anfitrião que atravessa tela e servidor ganha um teste lá; detalhes e como escrever em
+[`docs/testes-e2e.md`](../../docs/testes-e2e.md). Lógica de uma tela sozinha continua nos testes de unidade do app.
+
 ## Prevenção de regressões
 
 - `scripts/check` roda tudo em hook de push e no CI (Python 3.12).
