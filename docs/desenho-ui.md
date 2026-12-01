@@ -41,7 +41,7 @@ anfitrião está em [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)
 
 ## Navegação por campanha
 
-`/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`, com a barra lateral) e
+`/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`: o menu em grupos, numa coluna presa a partir de 56rem e, no celular, numa barra presa que abre uma folha; trocar de parte leva só o conteúdo ao começo) e
 tem como filhas a visão geral, as mesas (`/mesas`) e o roteiro (`/roteiro/...`, o editor de campanhas, só para quem abre por localhost).
 A mesa em jogo (`/mesa/:tableId/...`) e as telas de entrada ficam fora do quadro, em tela cheia. As páginas de dentro
 leem o `campaignId` da rota de fora (`paramsInheritanceStrategy: 'always'`). Cada mesa guardada neste aparelho anota o id da
