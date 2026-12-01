@@ -60,10 +60,11 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    item. O app vive em `features/editor/`; os componentes novos são `dv-select` e `dv-list-editor`, e a folha de confirmar
    subiu para `shared/ui` (`dv-confirm-sheet`). O servidor é quem valida; o app só mostra.
 3. **App, marcos e fatos** (feito): marcos com requisitos e condições de começar e de terminar; fatos com o assunto
-   (local, NPC, facção ou marco) e as condições de revelar. O editor de condições é uma lista de linhas (tipo fechado e o
-   item que ele cita, ou o número do turno; `check_passed` usa as habilidades do sistema escolhido); todas as condições
-   de uma lista precisam valer, e lista vazia quer dizer "só o anfitrião move". Os erros de integridade e os avisos de
-   autoria que o servidor devolve em frases (`marco 'x', ...`) aparecem dentro do item.
+   (local, NPC, facção ou marco) e as condições de revelar. Desde a fatia 6c as condições se montam pela mesma árvore
+   por lacunas das regras (`dv-condition-tree`, ver a parte 6), sem "essa pessoa" e sem o próprio marco entre os
+   marcos; todas as condições da lista de fora precisam valer, e lista vazia quer dizer "só o anfitrião move". Os
+   erros de integridade e os avisos de autoria que o servidor devolve em frases (`marco 'x', ...`) aparecem dentro do
+   item.
 4. **Prévia** (feito): a aba mostra o que o jogador vê no começo da partida (`CampaignView`), o contexto que o mestre de IA
    recebe só com o público e o que recebe com `--segredos-no-llm`, e o tamanho do contexto do copiloto frente ao teto
    ("cabe com folga", "perto do limite" a partir de 80%, "passa do limite"). É pedida ao servidor quando a campanha não
@@ -79,12 +80,19 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    frase que o servidor diz na conferência (`ValidationReport.rules`, as do sistema só contadas numa frase), ↑ ↓ e
    "Editar". A regra se edita direto na campanha, em `roteiro/regras/<posição>`, como uma frase com lacunas
    (`dv-blank`, `dv-blank-field`): "quando" com os filtros do gatilho, "se" (todas precisam valer; um "não" simples fica
-   na linha, grupos `any`/`all` só se leem até a 6c) e "então". As lacunas só oferecem o que vale ali
+   na linha) e "então". As lacunas só oferecem o que vale ali
    (`shared/game/rule-edit.ts`: "essa pessoa" só em gatilho que afeta alguém, recurso escondido desabilitado, humor só de
    NPC, item só de personagem) e marcam o que ficou para trás quando o gatilho muda. O erro do servidor sobre o
    quanto de um efeito fica no próprio campo. Um ciclo (`ValidationReport.cycles`) pede a confirmação e o motivo, que
    vão para `cycle_ack`. Toda regra tem pelo menos um efeito; remover tem desfazer. O "Usado em" dos recursos leva à
    regra.
+7. **Grupos de condições** (feito, fatia 6c): o "se" das regras e as condições de marcos e fatos são a mesma árvore
+   (`features/editor/components/condition-tree`, sobre `shared/game/condition-tree.ts`). Um grupo é uma cabeça
+   "[ao menos uma destas ▾] valer:" com as condições recuadas dentro; os modos "ao menos uma", "todas", "nenhuma" e
+   "nem todas" são `any`, `all`, `not(any)` e `not(all)`. A tela monta até dois níveis; um grupo mais fundo, vindo do
+   arquivo, só se lê, dizendo quantas condições tem. O grupo nasce com uma condição e a última dele não sai (o servidor
+   recusa grupo vazio): tira-se o grupo pelo × da cabeça dele, com desfazer, como uma combinação que a tela não monta.
+   Cada grupo é um grupo com nome para o leitor de tela, e o fio que o marca é pontilhado (informação, não controle).
 
 ## Alternativa futura: dois listeners
 
