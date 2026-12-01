@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  max-width: min(20rem, 90vw);
+  margin: var(--dv-space-1);
+  padding: var(--dv-space-1) var(--dv-space-2);
+  border: var(--dv-border-width) solid var(--dv-border-control);
+  border-radius: var(--dv-radius);
+  background: var(--dv-surface-3);
+  color: var(--dv-text);
+  font-size: var(--dv-text-note);
+  line-height: var(--dv-leading-ui);
+  overflow-wrap: anywhere;
+  box-shadow: var(--dv-shadow-float);
+  animation: dv-tooltip-in var(--dv-duration-fast) var(--dv-ease-decelerate) both;
+}
+
+/* Só a opacidade (rule 12, pergunta 2: o sistema respondeu com o rótulo). Sai na hora, sem animação. */
+@keyframes dv-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -29,7 +29,7 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 | Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                 | `notice` warn (existe)            |
 | Explicação fixa de um estado                           | texto junto do que explica       | `.dv-note` (existe)               |
 | Explicação opcional de termo ou campo                  | popover por toque ou clique      | `dv-popover` (a criar)            |
-| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `dvTooltip` (a criar)             |
+| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `dvTooltip` (existe)              |
 | Três ou mais ações secundárias de um item              | menu                             | `dv-action-menu` (a criar)        |
 | Prévia de NPC ou fato ao apontar                       | hovercard; no toque vira popover | só com caso real                  |
 

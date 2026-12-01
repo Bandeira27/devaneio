@@ -16,6 +16,7 @@ import { DvButton } from '@shared/ui/button/button';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { TableStore } from '../../table.store';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /** O limite do texto de uma mensagem, o mesmo do servidor (`MAX_CHAT` em `server/models/requests.py`). */
 const MAX_CHAT_TEXT = 500;
@@ -31,7 +32,7 @@ const MAX_CHAT_TEXT = 500;
  */
 @Component({
   selector: 'dv-chat-dock',
-  imports: [DvBadge, DvButton, DvIcon],
+  imports: [DvTooltip, DvBadge, DvButton, DvIcon],
   templateUrl: './chat-dock.html',
   styleUrl: './chat-dock.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

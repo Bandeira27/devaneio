@@ -23,10 +23,10 @@ describe('DvRecord', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('mostra o nome e deixa o nome inteiro no title', () => {
+  it('mostra o nome, sem title nativo (o inteiro vai no tooltip quando cortado)', () => {
     const name = render().querySelector('.record__name');
     expect(name?.textContent).toBe('Mesa de Ana');
-    expect(name?.getAttribute('title')).toBe('Mesa de Ana');
+    expect(name?.hasAttribute('title')).toBe(false);
   });
 
   it('põe as anotações e as ações nos seus espaços, na ordem escrita', () => {

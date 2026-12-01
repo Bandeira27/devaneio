@@ -12,6 +12,7 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { DvState } from '@shared/ui/state/state';
 import { HomeStore } from '../../home.store';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /**
  * Tela inicial: as campanhas do servidor em cards (emblema, título, premissa e quantas mesas há neste aparelho). Tocar
@@ -21,6 +22,7 @@ import { HomeStore } from '../../home.store';
 @Component({
   selector: 'dv-home-page',
   imports: [
+    DvTooltip,
     RouterLink,
     DvBadge,
     DvButton,

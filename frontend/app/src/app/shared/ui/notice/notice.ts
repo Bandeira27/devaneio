@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { DvIcon, type IconName } from '../icon/icon';
+import { DvTooltip } from '../tooltip/tooltip';
 
 /** O tom de um aviso: informação, confirmação, atenção ou erro. */
 export type NoticeKind = 'info' | 'ok' | 'warn' | 'error';
@@ -33,7 +34,7 @@ const ICON: Record<NoticeKind, IconName> = {
  */
 @Component({
   selector: 'dv-notice',
-  imports: [DvIcon],
+  imports: [DvTooltip, DvIcon],
   templateUrl: './notice.html',
   styleUrl: './notice.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

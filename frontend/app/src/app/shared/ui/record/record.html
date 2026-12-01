@@ -1,6 +1,6 @@
 <div class="record dv-card dv-card--page">
   <div class="record__info">
-    <span class="record__name" [attr.title]="name()">{{ name() }}</span>
+    <span class="record__name" [dvTooltip]="name()" dvTooltipIfClipped>{{ name() }}</span>
     <span class="record__meta"><ng-content select="[dvRecordMeta]" /></span>
   </div>
   <div class="record__actions"><ng-content select="[dvRecordActions]" /></div>

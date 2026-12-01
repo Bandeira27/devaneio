@@ -37,6 +37,7 @@ import { ConditionTree } from '../components/condition-tree';
 import { RuleEffect } from '../components/rule-effect';
 import { RuleTrigger } from '../components/rule-trigger';
 import { EditorStore } from '../editor.store';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /** As frases do servidor que a tela já mostra no lugar dela: o quanto de um efeito e a confirmação de ciclo. */
 const SHOWN_IN_PLACE = /, efeito \d+:|cycle_ack confirma/;
@@ -57,6 +58,7 @@ export const UNNAMED = '(sem nome)';
 @Component({
   selector: 'dv-rule-section',
   imports: [
+    DvTooltip,
     DvBlank,
     DvButton,
     DvField,

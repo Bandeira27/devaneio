@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { DvTooltip } from '../tooltip/tooltip';
 
 /**
  * Uma linha de uma lista de registros (mesas, por exemplo): o nome, as anotações e as ações do registro. Vive dentro de
@@ -10,13 +11,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  *
  * O arranjo não depende do texto: abaixo de 40rem de largura do próprio quadro, o nome e as anotações ficam em cima e
  * as ações **sempre numa linha própria abaixo**; a partir daí, ao lado, alinhadas à direita. O nome é texto livre do
- * usuário: quebra em qualquer ponto e, passando de duas linhas, termina em reticências (o inteiro fica no `title`;
+ * usuário: quebra em qualquer ponto e, passando de duas linhas, termina em reticências (o inteiro aparece num tooltip, só quando está cortado;
  * quem usa deve pôr o nome nos rótulos das ações). Até 3 ações cabem; mais que isso pede o menu de ações (rule 13).
  * Sem estados próprios: carregando, vazio e erro são da lista, não da linha. O foco e a saída da linha (animação, foco
  * devolvido depois de uma ação) ficam com quem usa; a linha em si não tem comportamento de teclado.
  */
 @Component({
   selector: 'dv-record',
+  imports: [DvTooltip],
   host: { role: 'listitem' },
   templateUrl: './record.html',
   styleUrl: './record.css',

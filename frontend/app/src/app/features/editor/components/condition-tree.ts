@@ -34,6 +34,7 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorStore } from '../editor.store';
 import { RuleCondition as ConditionLineView } from './rule-condition';
 import type { RuleVocabulary } from './rule-vocabulary';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /**
  * Uma lista de condições montada por lacunas, com grupos: cada condição é uma linha ("o grupo estiver em [Vila ▾]") e
@@ -53,7 +54,7 @@ import type { RuleVocabulary } from './rule-vocabulary';
  */
 @Component({
   selector: 'dv-condition-tree',
-  imports: [ConditionLineView, DvBlank, DvButton, DvIcon, NgTemplateOutlet],
+  imports: [DvTooltip, ConditionLineView, DvBlank, DvButton, DvIcon, NgTemplateOutlet],
   templateUrl: './condition-tree.html',
   styleUrl: './condition-tree.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

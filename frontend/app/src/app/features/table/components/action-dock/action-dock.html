@@ -35,7 +35,13 @@
       </dv-badge>
     </p>
     @if (store.saying()) {
-      <p class="dock__said dv-note">Você: “{{ store.saying() }}”</p>
+      <p
+        class="dock__said dv-note"
+        [dvTooltip]="'Você: “' + store.saying() + '”'"
+        dvTooltipIfClipped
+      >
+        Você: “{{ store.saying() }}”
+      </p>
     }
   }
   <div class="dock__row">

@@ -13,6 +13,7 @@ import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorStore } from '../editor.store';
 import { UNNAMED } from './rule-section';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /**
  * As regras da campanha, numa lista na ordem em que o jogo as aplica: número, nome e a frase que o servidor disse na
@@ -21,7 +22,7 @@ import { UNNAMED } from './rule-section';
  */
 @Component({
   selector: 'dv-rules-section',
-  imports: [DvButton, DvIcon, RouterLink],
+  imports: [DvTooltip, DvButton, DvIcon, RouterLink],
   templateUrl: './rules-section.html',
   styleUrl: './rules-section.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

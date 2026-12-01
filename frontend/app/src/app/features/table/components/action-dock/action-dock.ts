@@ -18,11 +18,12 @@ import { CheckSheet } from '../sheets/check-sheet';
 import { CommandSheet } from '../sheets/command-sheet';
 import { GoSheet } from '../sheets/go-sheet';
 import { SaySheet } from '../sheets/say-sheet';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /** As ações da mesa em botões. Cada uma abre uma folha, monta a linha de comando e o servidor decide. */
 @Component({
   selector: 'dv-action-dock',
-  imports: [DvBadge, DvButton, DvIcon, DvNotice],
+  imports: [DvTooltip, DvBadge, DvButton, DvIcon, DvNotice],
   templateUrl: './action-dock.html',
   styleUrl: './action-dock.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

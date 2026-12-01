@@ -53,7 +53,9 @@
                 <dv-emblem [campaignId]="card.id" size="lg" />
                 <span class="card__body">
                   <span class="card__title">{{ card.title }}</span>
-                  <span class="card__premise">{{ card.premise }}</span>
+                  <span class="card__premise" [dvTooltip]="card.premise" dvTooltipIfClipped>{{
+                    card.premise
+                  }}</span>
                   @if (card.tables > 0) {
                     <dv-badge tone="info" icon="table">
                       {{ card.tables === 1 ? '1 mesa' : card.tables + ' mesas' }}
