@@ -39,7 +39,8 @@ import {
   type ItemKind,
 } from '@shared/game/campaign-edit';
 import { slugify, uniqueId } from '@shared/game/names';
-import { addRule } from '@shared/game/rule-edit';
+import { addRule, type Choices } from '@shared/game/rule-edit';
+import { vocabulary, type RuleVocabulary } from './components/rule-vocabulary';
 import type { LoadState } from '@shared/game/load-state';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
@@ -319,6 +320,14 @@ export class EditorStore {
     }
   }
 
+  /**
+   * Oferece desfazer uma edição que já foi aplicada (tirar um grupo de condições inteiro): `before` é a campanha de
+   * antes dela. Vale como o desfazer de `remove`, até a próxima edição.
+   */
+  offerUndo(message: string, before: Campaign): void {
+    this.removed.set({ message, before, autoBefore: this.auto() });
+  }
+
   /** Volta a campanha ao que era antes da última remoção. */
   undoRemove(): void {
     const removed = this.removed();
@@ -411,6 +420,18 @@ export class EditorStore {
       items: (rules?.weapons ?? []).map((w) => w.id),
     };
   }
+
+  /** O que uma regra ou condição pode citar, com a campanha (as lacunas só oferecem o que existe). */
+  readonly conditionChoices = computed<Choices | null>(() => {
+    const campaign = this.campaign();
+    return campaign === null ? null : { campaign, ...this.ruleChoices() };
+  });
+
+  /** As palavras das lacunas (lugares, NPCs, recursos...), da campanha e do sistema dela. */
+  readonly vocabulary = computed<RuleVocabulary | null>(() => {
+    const campaign = this.campaign();
+    return campaign === null ? null : vocabulary(campaign, this.rules());
+  });
 
   /** Os eventos que afetam alguém ("essa pessoa"), como o servidor os diz no sistema carregado. */
   eventsWithActor(): readonly string[] {

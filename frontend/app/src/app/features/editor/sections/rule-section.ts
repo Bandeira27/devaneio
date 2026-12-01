@@ -12,17 +12,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Rule } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
+import { hidesLines } from '@shared/game/condition-tree';
+import type { RuleCondition as RuleConditionData } from '@shared/game/references';
 import {
-  asLine,
-  conditionChoices,
   effectChoices,
-  fromLine,
   hasActor,
-  newCondition,
   newEffect,
   type Choices,
-  type ConditionKind,
-  type ConditionLine,
   type Effect,
   type EffectKind,
   type Trigger,
@@ -37,15 +33,14 @@ import { DvNotice } from '@shared/ui/notice/notice';
 import { map } from 'rxjs';
 import { ItemProblems } from '../components/item-problems';
 import { NameIdFields } from '../components/name-id-fields';
-import { RuleCondition } from '../components/rule-condition';
+import { ConditionTree } from '../components/condition-tree';
 import { RuleEffect } from '../components/rule-effect';
 import { RuleTrigger } from '../components/rule-trigger';
-import { vocabulary } from '../components/rule-vocabulary';
 import { EditorStore } from '../editor.store';
 
 /** As frases do servidor que a tela já mostra no lugar dela: o quanto de um efeito e a confirmação de ciclo. */
 const SHOWN_IN_PLACE = /, efeito \d+:|cycle_ack confirma/;
-/** O "essa pessoa" que sobrou: só se mostra no lugar quando todas as condições estão em linhas. */
+/** O "essa pessoa" que sobrou: só se mostra no lugar quando a tela mostra todas as condições em linhas. */
 const ACTOR_LEFT = /não tem quem o evento afeta/;
 
 /** Uma regra sem nome, como as telas a chamam (o id não é para o autor). */
@@ -56,8 +51,8 @@ export const UNNAMED = '(sem nome)';
  * "então", direto na campanha (cada mudança já vale e é conferida; erro só impede gravar). Mostra a frase do servidor,
  * o que ele disse da regra e, se ela está num ciclo, a confirmação de que o ciclo termina, com o motivo.
  *
- * Foco: depois de acrescentar uma linha ele vai à primeira lacuna dela; depois de tirar, ao × da linha que ocupou o
- * lugar (ou ao botão de acrescentar, se era a última).
+ * Foco (nos efeitos; as condições cuidam do seu em `dv-condition-tree`): depois de acrescentar uma linha ele vai à
+ * primeira lacuna dela; depois de tirar, ao × da linha que ocupou o lugar (ou ao botão de acrescentar, se era a última).
  */
 @Component({
   selector: 'dv-rule-section',
@@ -70,8 +65,8 @@ export const UNNAMED = '(sem nome)';
     DvNotice,
     ItemProblems,
     NameIdFields,
+    ConditionTree,
     RouterLink,
-    RuleCondition,
     RuleEffect,
     RuleTrigger,
   ],
@@ -98,23 +93,8 @@ export class RuleSection {
     const rule = this.rule();
     return rule !== null && hasActor(rule.on, this.store.eventsWithActor());
   });
-  protected readonly vocabulary = computed(() => {
-    const campaign = this.store.campaign();
-    return campaign === null ? null : vocabulary(campaign, this.store.rules());
-  });
-  protected readonly lines = computed(() => (this.rule()?.when ?? []).map(asLine));
-  private readonly choices = computed<Choices | null>(() => {
-    const campaign = this.store.campaign();
-    return campaign === null ? null : { campaign, ...this.store.ruleChoices() };
-  });
-  protected readonly conditionKinds = computed(() =>
-    (this.choices() === null ? [] : conditionChoices(this.choices() as Choices)).map((c) => ({
-      value: c.kind,
-      label: c.label,
-      disabled: c.reason !== '',
-      hint: c.reason || undefined,
-    })),
-  );
+  protected readonly vocabulary = this.store.vocabulary;
+  protected readonly choices = this.store.conditionChoices;
   protected readonly effectKinds = computed(() =>
     (this.choices() === null ? [] : effectChoices(this.choices() as Choices)).map((e) => ({
       value: e.kind,
@@ -126,7 +106,8 @@ export class RuleSection {
 
   /** As frases do servidor que já aparecem no lugar delas, e não se repetem em cima. */
   protected readonly shownInPlace = (text: string): boolean =>
-    SHOWN_IN_PLACE.test(text) || (ACTOR_LEFT.test(text) && this.lines().every((l) => l !== null));
+    SHOWN_IN_PLACE.test(text) ||
+    (ACTOR_LEFT.test(text) && (this.rule()?.when ?? []).every((c) => !hidesLines(c)));
 
   /** A frase da regra, ou o que a impede de aparecer (lacuna faltando, conferência a caminho ou que falhou). */
   protected readonly phrase = computed(() => {
@@ -224,30 +205,8 @@ export class RuleSection {
     this.save({ on });
   }
 
-  protected setCondition(position: number, line: ConditionLine): void {
-    const rule = this.rule();
-    if (rule !== null) {
-      this.save({ when: replaceAt(rule.when, position, fromLine(line)) });
-    }
-  }
-
-  protected addCondition(kind: string): void {
-    const rule = this.rule();
-    const choices = this.choices();
-    if (rule === null || choices === null) {
-      return;
-    }
-    const line = newCondition(kind as ConditionKind, choices, this.actor());
-    this.save({ when: [...rule.when, fromLine(line)] });
-    this.focusLater('conditions', rule.when.length, 'button.blank, input');
-  }
-
-  protected removeCondition(position: number): void {
-    const rule = this.rule();
-    if (rule !== null) {
-      this.save({ when: rule.when.filter((_, i) => i !== position) });
-      this.focusLater('conditions', position, '.row__remove');
-    }
+  protected setWhen(when: readonly RuleConditionData[]): void {
+    this.save({ when: [...when] });
   }
 
   protected setEffect(position: number, effect: Effect): void {
@@ -281,7 +240,7 @@ export class RuleSection {
    * Depois de desenhar, leva o foco a `selector` na linha `row` de uma parte; sem essa linha (a última saiu), ao botão
    * de acrescentar da parte. O nó que tinha o foco pode ter sido destruído: sem isso o foco cairia no topo da página.
    */
-  private focusLater(part: 'conditions' | 'effects', row: number, selector: string): void {
+  private focusLater(part: 'effects', row: number, selector: string): void {
     afterNextRender(
       () => {
         const root = this.host.nativeElement.querySelector(`[data-part="${part}"]`);

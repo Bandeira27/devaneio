@@ -1,0 +1,124 @@
+@if (label()) {
+  <p class="dv-note tree__label" [id]="noteId + '-label'">{{ label() }}</p>
+}
+<div
+  class="rows"
+  [class.dv-lede]="depth() === 1"
+  [attr.role]="label() ? 'group' : null"
+  [attr.aria-labelledby]="label() ? noteId + '-label' : null"
+>
+  @for (condition of conditions(); track $index; let i = $index) {
+    @let node = nodeOf(condition);
+    <div class="row">
+      <div class="row__body">
+        @switch (node.type) {
+          @case ('line') {
+            @if (node.type === 'line') {
+              <dv-rule-condition
+                [line]="node.line"
+                [actor]="actor()"
+                [vocabulary]="vocabulary()"
+                [problem]="lineError(i)"
+                (edited)="setLine(i, $event)"
+              />
+            }
+          }
+          @case ('group') {
+            @if (node.type === 'group') {
+              @if (depth() <= maxDepth) {
+                <div class="group" role="group" [attr.aria-labelledby]="noteId + '-head-' + i">
+                  <p class="group__head" [id]="noteId + '-head-' + i">
+                    <dv-blank
+                      label="Como se juntam"
+                      [options]="modes"
+                      [value]="node.mode"
+                      (valueChange)="setMode(i, $event)"
+                    />
+                    {{ verb(node.mode) }}:
+                    <ng-container
+                      [ngTemplateOutlet]="removeButton"
+                      [ngTemplateOutletContext]="{ index: i, group: true }"
+                    />
+                  </p>
+                  <dv-condition-tree
+                    [conditions]="node.of"
+                    [vocabulary]="vocabulary()"
+                    [choices]="choices()"
+                    [actor]="actor()"
+                    [depth]="depth() + 1"
+                    [ownBeatId]="ownBeatId()"
+                    [required]="true"
+                    [path]="childPath(i, node.mode)"
+                    (conditionsChange)="setChildren(i, $event)"
+                  />
+                </div>
+              } @else {
+                <p class="dv-note">
+                  Um grupo feito no arquivo, mais fundo do que a tela monta, com
+                  {{ node.of.length }} condiç{{ node.of.length === 1 ? 'ão' : 'ões' }}. Aqui só dá
+                  para tirá-lo (com desfazer); para mudá-lo, edite o arquivo.
+                </p>
+              }
+            }
+          }
+          @default {
+            <p class="dv-note">
+              Uma combinação feita no arquivo (um “não” dentro de outro), que a tela não monta. Aqui
+              só dá para tirá-la (com desfazer).
+            </p>
+          }
+        }
+      </div>
+      @if (!(node.type === 'group' && depth() <= maxDepth)) {
+        <ng-container
+          [ngTemplateOutlet]="removeButton"
+          [ngTemplateOutletContext]="{ index: i, group: node.type === 'group' }"
+        />
+      }
+    </div>
+  } @empty {
+    @if (empty()) {
+      <p class="dv-note">{{ empty() }}</p>
+    }
+  }
+  @if (lastOfGroup()) {
+    <p class="dv-note" [id]="noteId">Para tirar esta, tire o grupo.</p>
+  }
+  @if (depth() === 1 && conditions().length > 1) {
+    <p class="dv-note">Todas estas precisam valer. Para um “ou”, use um grupo.</p>
+  }
+  <span class="adds">
+    <dv-blank
+      label="Acrescentar condição"
+      placeholder="condição"
+      [action]="true"
+      [options]="kinds()"
+      (picked)="addCondition($event)"
+    />
+    @if (depth() <= maxDepth) {
+      <dv-blank
+        label="Acrescentar grupo"
+        placeholder="grupo"
+        [action]="true"
+        [options]="groupModes"
+        (picked)="addGroup($event)"
+      />
+    }
+  </span>
+</div>
+
+<!-- O × de uma linha; num grupo ele fica na cabeça, logo depois do que tira (a ordem do foco é a da tela). -->
+<ng-template #removeButton let-index="index" let-group="group">
+  <button
+    dvButton
+    dvSize="sm"
+    type="button"
+    class="row__remove"
+    [dvBlocked]="lastOfGroup()"
+    [attr.aria-label]="(group ? 'Tirar o grupo ' : 'Tirar a condição ') + (index + 1)"
+    [attr.aria-describedby]="lastOfGroup() ? noteId : null"
+    (click)="remove(index)"
+  >
+    <dv-icon name="close" size="sm" />
+  </button>
+</ng-template>

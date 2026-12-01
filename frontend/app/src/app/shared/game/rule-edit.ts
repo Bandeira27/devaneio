@@ -107,8 +107,8 @@ export const CONDITIONS: readonly { kind: ConditionKind; label: string }[] = [
 export type SimpleCondition = Exclude<RuleCondition, { kind: 'any' | 'all' | 'not' }>;
 
 /**
- * Uma linha do "se": a condição simples, e se ela vem negada (`not` em volta dela). Combinações mais fundas (`any`,
- * `all`, `not` de combinação) não viram linha: a tela as mostra em frase até a fatia 6c.
+ * Uma linha do "se": a condição simples, e se ela vem negada (`not` em volta dela). As combinações (`any`, `all`,
+ * `not` de combinação) são grupos da árvore de `condition-tree.ts`.
  */
 export interface ConditionLine {
   condition: SimpleCondition;
@@ -151,12 +151,17 @@ export interface KindChoice<K> {
   reason: string;
 }
 
-/** As condições que dá para acrescentar: a que cita um tipo de item que a campanha não tem vem com o motivo. */
-export function conditionChoices(choices: Choices): KindChoice<ConditionKind>[] {
+/**
+ * As condições que dá para acrescentar: a que cita um tipo de item que a campanha não tem vem com o motivo. Nas
+ * condições de um marco (`ownBeatId`), ele mesmo não conta como marco para citar.
+ */
+export function conditionChoices(choices: Choices, ownBeatId = ''): KindChoice<ConditionKind>[] {
   const { campaign } = choices;
+  const otherBeats = campaign.beats.filter((b) => b.id !== ownBeatId).length;
   const missing: Partial<Record<ConditionKind, string>> = {
     npc_down: campaign.npcs.length === 0 ? 'Ainda não há NPCs' : '',
-    beat_done: campaign.beats.length === 0 ? 'Ainda não há marcos' : '',
+    beat_done:
+      otherBeats === 0 ? (ownBeatId ? 'Ainda não há outro marco' : 'Ainda não há marcos') : '',
     check_passed: choices.skills.length === 0 ? 'O sistema não tem habilidades' : '',
     resource: choices.publicResources.length === 0 ? 'Ainda não há recurso que todos veem' : '',
   };
@@ -179,14 +184,20 @@ export function effectChoices(choices: Choices): KindChoice<EffectKind>[] {
 
 /**
  * A condição padrão de um tipo: a mesma dos marcos e fatos (`defaultCondition`, o primeiro item que existe), e a de
- * recurso sobre "essa pessoa" quando o gatilho afeta alguém.
+ * recurso sobre "essa pessoa" quando o gatilho afeta alguém. `ownBeatId` é o marco dono da lista: "marco concluído"
+ * nunca nasce apontando para ele.
  */
-export function newCondition(kind: ConditionKind, choices: Choices, actor: boolean): ConditionLine {
+export function newCondition(
+  kind: ConditionKind,
+  choices: Choices,
+  actor: boolean,
+  ownBeatId = '',
+): ConditionLine {
   const base = defaultCondition(
     kind === 'resource' ? 'resource_at_least' : kind,
     choices.campaign,
     choices.skills,
-    '',
+    ownBeatId,
     choices.publicResources,
   );
   const condition: SimpleCondition =

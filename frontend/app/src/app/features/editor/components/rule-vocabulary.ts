@@ -1,4 +1,5 @@
 import type { Campaign, RulesView } from '@contract/api_responses';
+import type { Condition, RuleCondition } from '@shared/game/references';
 import type { BlankOption } from '@shared/ui/blank/blank';
 
 /**
@@ -51,4 +52,33 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
 /** Uma lista com uma escolha "qualquer" na frente (o filtro ausente do gatilho). */
 export function withAny(label: string, options: readonly BlankOption[]): BlankOption[] {
   return [{ value: '', label }, ...options];
+}
+
+/** As condições de um marco ou fato vistas pela árvore (as mesmas de regra, sem "essa pessoa"). */
+export function asTree(conditions: readonly Condition[]): RuleCondition[] {
+  return [...conditions];
+}
+
+/** A condição não cita "essa pessoa" em nível nenhum (então também vale como condição de marco ou fato)? */
+function withoutActor(condition: RuleCondition): condition is Condition {
+  switch (condition.kind) {
+    case 'resource_at_least':
+    case 'resource_at_most':
+      return condition.who !== 'actor';
+    case 'any':
+    case 'all':
+      return condition.of.every(withoutActor);
+    case 'not':
+      return withoutActor(condition.condition);
+    default:
+      return true;
+  }
+}
+
+/**
+ * De volta às condições de um marco ou fato. A árvore de um marco ou fato não oferece "essa pessoa" (`actor` falso);
+ * se uma chegasse aqui mesmo assim, ela fica de fora em vez de virar uma condição que o servidor recusaria.
+ */
+export function fromTree(conditions: readonly RuleCondition[]): Condition[] {
+  return conditions.filter(withoutActor);
 }

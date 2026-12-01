@@ -5,6 +5,7 @@
     @case ('at_location') {
       o grupo
       <dv-blank
+        [invalid]="problem()"
         label="Valer ou não"
         [options]="negations('estiver', 'não estiver')"
         [value]="not"
@@ -20,6 +21,7 @@
     }
     @case ('npc_down') {
       <dv-blank
+        [invalid]="problem()"
         label="NPC"
         [options]="vocabulary().npcs"
         [value]="cond.npc_id"
@@ -35,6 +37,7 @@
     @case ('beat_done') {
       o marco
       <dv-blank
+        [invalid]="problem()"
         label="Marco"
         [options]="vocabulary().beats"
         [value]="cond.beat_id"
@@ -50,6 +53,7 @@
     @case ('turn_at_least') {
       o turno for
       <dv-blank
+        [invalid]="problem()"
         label="Quando"
         [options]="turnBounds"
         [value]="not"
@@ -63,7 +67,13 @@
       />
     }
     @case ('check_passed') {
-      <dv-blank label="Quem" [options]="checkers" [value]="not" (valueChange)="negate($event)" />
+      <dv-blank
+        [invalid]="problem()"
+        label="Quem"
+        [options]="checkers"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
       tiver passado num teste de
       <dv-blank
         label="Habilidade"
@@ -83,7 +93,7 @@
         label="Quem"
         [options]="holders()"
         [value]="holder()"
-        [invalid]="holderProblem()"
+        [invalid]="holderProblem() || problem()"
         (valueChange)="setHolder($event)"
       />
       @if (line().negated && (holder() === 'actor' || holder().startsWith('npc:'))) {

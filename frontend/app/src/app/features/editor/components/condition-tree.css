@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.rows {
+  display: grid;
+  gap: var(--dv-space-2);
+  justify-items: start;
+}
+
+/* O × fica logo depois do que ele tira. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: start;
+  gap: var(--dv-space-2);
+}
+
+.tree__label {
+  margin: 0 0 var(--dv-space-2);
+}
+
+.row__body {
+  min-width: 0;
+}
+
+/* Um grupo: as de dentro recuadas com um fio pontilhado à esquerda (é informação, não controle), mais fino no grupo
+   de dentro, para se ver onde cada um começa e termina. */
+.group {
+  display: grid;
+  gap: var(--dv-space-2);
+  padding-inline-start: var(--dv-space-3);
+  border-inline-start: var(--dv-border-width-strong) dotted var(--dv-line);
+}
+
+.group .group {
+  border-inline-start-width: var(--dv-border-width);
+}
+
+.group__head {
+  margin: 0;
+}
+
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-1) var(--dv-space-2);
+}
+
+@media (pointer: coarse) {
+  .row__remove {
+    min-width: var(--dv-touch);
+    min-height: var(--dv-touch);
+  }
+}

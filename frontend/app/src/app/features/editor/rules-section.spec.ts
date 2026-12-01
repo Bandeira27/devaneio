@@ -314,4 +314,59 @@ describe('Editor de campanhas: regras', () => {
     await answer();
     expect(last().rules[0]?.do[0]).toMatchObject({ by: '3' }); // era "perde 5": vira "ganha 3"
   });
+
+  for (const [name, when, shownAbove] of [
+    [
+      'dentro de um grupo, a frase de "essa pessoa" fica só na lacuna',
+      [
+        {
+          kind: 'any',
+          of: [
+            {
+              kind: 'resource_at_least',
+              who: 'actor',
+              npc_id: null,
+              resource: 'ESTRESSE',
+              value: 1,
+            },
+          ],
+        },
+      ],
+      false,
+    ],
+    [
+      'num "não" de "não", que a tela não monta, a frase de "essa pessoa" aparece em cima',
+      [
+        {
+          kind: 'not',
+          condition: {
+            kind: 'not',
+            condition: {
+              kind: 'resource_at_least',
+              who: 'actor',
+              npc_id: null,
+              resource: 'ESTRESSE',
+              value: 1,
+            },
+          },
+        },
+      ],
+      true,
+    ],
+  ] as const) {
+    it(name, async () => {
+      const message =
+        "regra 'estafa' (campanha): o gatilho 'turn_end' não tem quem o evento afeta (actor)";
+      const { section } = await openRules({
+        rule: true,
+        campaign: {
+          ...campaign,
+          rules: [{ ...estafa, on: { event: 'turn_end' }, when: when as unknown as Rule['when'] }],
+        },
+        report: report({ ok: false, errors: [{ path: '', message }] }),
+      });
+      const above = section().querySelector('dv-item-problems')?.textContent ?? '';
+      expect(above.includes('não tem quem o evento afeta')).toBe(shownAbove);
+    });
+  }
 });

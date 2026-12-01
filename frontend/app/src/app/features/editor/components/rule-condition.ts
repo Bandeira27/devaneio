@@ -23,6 +23,8 @@ export class RuleCondition {
   readonly line = input.required<ConditionLine>();
   readonly actor = input.required<boolean>();
   readonly vocabulary = input.required<RuleVocabulary>();
+  /** O que o servidor disse desta condição (vai à primeira lacuna dela, escrito ao lado e ligado a ela). */
+  readonly problem = input('');
   readonly edited = output<ConditionLine>();
 
   protected readonly c = computed(() => this.line().condition);

@@ -35,49 +35,17 @@
 
         <section class="part" aria-labelledby="se" data-part="conditions">
           <h3 id="se" class="part__key dv-note">Se</h3>
-          <div class="part__lines">
-            @for (line of lines(); track $index; let k = $index) {
-              <div class="row">
-                @if (line) {
-                  <dv-rule-condition
-                    [line]="line"
-                    [actor]="actor()"
-                    [vocabulary]="words"
-                    (edited)="setCondition(k, $event)"
-                  />
-                } @else {
-                  <p class="dv-note">
-                    Um grupo de condições (“ao menos uma destas”, “todas estas”). Por enquanto ele
-                    se muda no arquivo.
-                  </p>
-                }
-                <button
-                  dvButton
-                  dvSize="sm"
-                  type="button"
-                  class="row__remove"
-                  [attr.aria-label]="'Tirar a condição ' + (k + 1)"
-                  (click)="removeCondition(k)"
-                >
-                  <dv-icon name="close" size="sm" />
-                </button>
-              </div>
-            } @empty {
-              <p class="dv-note">Sempre (nenhuma condição).</p>
-            }
-            @if (lines().length > 1) {
-              <p class="dv-note">Todas precisam valer.</p>
-            }
-            <span class="add">
-              <dv-blank
-                label="Acrescentar condição"
-                placeholder="condição"
-                [action]="true"
-                [options]="conditionKinds()"
-                (picked)="addCondition($event)"
-              />
-            </span>
-          </div>
+          @if (choices(); as choices) {
+            <dv-condition-tree
+              empty="Sempre (nenhuma condição)."
+              [conditions]="rule.when"
+              [vocabulary]="words"
+              [choices]="choices"
+              [actor]="actor()"
+              [path]="'rules.' + index() + '.when'"
+              (conditionsChange)="setWhen($event)"
+            />
+          }
         </section>
 
         <section class="part" aria-labelledby="entao" data-part="effects">
