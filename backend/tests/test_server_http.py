@@ -574,7 +574,7 @@ def test_log_has_method_path_and_status_but_no_query_nor_headers(client, capsys)
     status, _, _ = client.call("GET", "/campaigns?senha=SEGREDO", auth="SEGREDO-TOKEN")
     assert status == 200
     err = capsys.readouterr().err
-    assert '"GET /campaigns" 200' in err
+    assert re.search(r"GET\s+/campaigns\s+200\s+\d+ (µs|ms)", err)
     assert "SEGREDO" not in err
 
 
@@ -649,11 +649,11 @@ def test_main_on_loopback_prints_the_port_and_the_llm_without_warning(
     assert main(main_args(tmp_path, "--porta", "0")) == 0
     out, err = capsys.readouterr()
     assert err == ""
-    port = re.search(r"Devaneio: mesa em http://127\.0\.0\.1:(\d+) \(1 campanha\(s\)\)", out)
+    port = re.search(r"Endereço\s+http://127\.0\.0\.1:(\d+)\n\s+Campanhas\s+1 em", out)
     assert port is not None
     assert int(port.group(1)) > 0
-    assert "LLM ligado (qwen3 em localhost:11434)" in out
-    assert "encerrando." in out
+    assert "qwen3 em localhost:11434" in out
+    assert "Encerrando." in out
 
 
 def test_main_sem_llm_ignores_the_environment(tmp_path, monkeypatch, capsys):
@@ -661,7 +661,7 @@ def test_main_sem_llm_ignores_the_environment(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DEVANEIO_LLM_MODEL", "qwen3")
     monkeypatch.setattr(ApiServer, "serve_forever", interrupt)
     assert main(main_args(tmp_path, "--porta", "0", "--sem-llm")) == 0
-    assert "LLM ligado" not in capsys.readouterr().out
+    assert "LLM        desligado" in capsys.readouterr().out
 
 
 class FakeServer:
@@ -689,7 +689,7 @@ def test_main_warns_on_stderr_when_listening_outside_loopback(tmp_path, monkeypa
     assert main(main_args(tmp_path, "--host", "192.0.2.10", "--porta", "0")) == 0
     out, err = capsys.readouterr()
     assert "aviso: escutando em 192.0.2.10: HTTP em claro, inclusive tokens." in err
-    assert "Devaneio: mesa em http://192.0.2.10:4242" in out
+    assert "http://192.0.2.10:4242" in out
     assert [s.closed for s in servers] == [True]
 
 

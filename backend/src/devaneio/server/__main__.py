@@ -19,7 +19,9 @@ from pathlib import Path
 
 from devaneio.game import LlmConfig, LlmError
 
+from .accesslog import use_color
 from .app import COPILOT_COOLDOWN, SAY_COOLDOWN, TableService
+from .banner import banner
 from .catalog import Catalog, CatalogError
 from .cli_tools import TOOLS, warn_about_old_saves
 from .database import DB_NAME, Database, acquire_instance_lock
@@ -158,30 +160,36 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
     url = browser_url(args.host, port)
-    print(f"Devaneio: mesa em http://{args.host}:{port} ({len(catalog.summaries())} campanha(s))")
-    print(f"Campanhas em {campaigns_dir.resolve()}; mesas em {data_dir.resolve()}.")
+    # Escutando só num endereço da rede, `localhost` nem conecta: o editor não está ao alcance e não se promete.
+    editor_reachable = (
+        editor is not None
+        and static is not None
+        and url.startswith(("http://localhost:", "http://[::1]:"))
+    )
+    llm = settings.effective()
+    print(
+        banner(
+            address=f"http://{args.host}:{port}",
+            campaigns=len(catalog.summaries()),
+            campaigns_dir=campaigns_dir,
+            data_dir=data_dir,
+            editor_url=url if editor_reachable else None,
+            llm=None if llm is None else llm.description,
+            color=use_color(sys.stdout),
+        )
+    )
     warn_about_old_saves(storage, catalog, data_dir)
     if static is None:
         print(
             "O app ainda não foi construído (cd frontend/app && npm run build): só a API responde.",
             file=sys.stderr,
         )
-    # Escutando só num endereço da rede, `localhost` nem conecta: o editor não está ao alcance e não se promete.
-    if (
-        editor is not None
-        and static is not None
-        and url.startswith(("http://localhost:", "http://[::1]:"))
-    ):
-        print(f"Para criar e editar campanhas, abra {url} neste computador.")
-    llm = settings.effective()
-    if llm is not None:
-        print(f"LLM ligado ({llm.description}): o contexto das mesas vai a esse servidor.")
     if static is not None and not args.sem_navegador:
         webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nencerrando.")
+        print("\nEncerrando.")
     finally:
         server.server_close()
         db.close()

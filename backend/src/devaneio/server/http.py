@@ -10,14 +10,17 @@ import json
 import re
 import socket
 import sys
+import time
 import traceback
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TypeAlias, TypeVar
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, ValidationError
 
+from .accesslog import access_line, use_color
 from .app import TableService
 from .auth import bearer_token
 from .editor import (
@@ -90,6 +93,7 @@ class Handler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 15  # segundos sem dados na conexão: cliente que some não prende a thread
     protocol_version = "HTTP/1.1"
+    _started: float | None = None  # relógio do início do pedido, para a duração no registro
     _body_read = False  # o corpo do pedido já foi lido? (senão, recusar exige fechar a conexão)
 
     # --- rotas -------------------------------------------------------------------
@@ -329,6 +333,7 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self, method: str) -> None:
         path = urlsplit(self.path).path
         self._body_read = False
+        self._started = time.perf_counter()
         try:
             self._guard_editor(method, path)
             found_route = None
@@ -365,7 +370,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send_error(exc.status, exc.code, exc.message, exc.retry_after)
             return
         except Exception:  # noqa: BLE001 — fronteira do handler HTTP: 500 genérico, traceback no stderr
+            sys.stderr.write(f"\nERRO interno em {method} {path}\n")
             traceback.print_exc(file=sys.stderr)
+            sys.stderr.write("\n")
             self._send_error(500, "internal", "erro interno")
             return
         self._send(status, payload)
@@ -541,12 +548,24 @@ class Handler(BaseHTTPRequestHandler):
     # --- log ---------------------------------------------------------------------
 
     def log_request(self, code: int | str = "-", _size: int | str = "-") -> None:
-        # Só método, rota e status: nunca cabeçalho, corpo nem query string.
-        """Registra só método, rota e status: nunca cabeçalho, corpo nem query string."""
-        self.log_message('"%s %s" %s', self.command, urlsplit(self.path).path, code)
+        """Registra uma linha por pedido: hora, método, rota, status e duração.
+
+        Nunca cabeçalho, corpo nem query string.
+        """
+        elapsed = None if self._started is None else time.perf_counter() - self._started
+        line = access_line(
+            when=datetime.now(),
+            client=self.address_string(),
+            method=self.command,
+            path=urlsplit(self.path).path,
+            status=code,
+            seconds=elapsed,
+            color=use_color(sys.stderr),
+        )
+        sys.stderr.write(line + "\n")
 
     def log_message(self, format: str, *args: object) -> None:
-        """Escreve o registro no erro padrão."""
+        """Escreve avisos do próprio ``http.server`` (pedido malformado, por exemplo) no erro padrão."""
         sys.stderr.write(f"{self.address_string()} {format % args}\n")
 
 

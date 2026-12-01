@@ -66,7 +66,7 @@ def test_free_text_end_to_end(tmp_path):
         result = play(save, 'entrar aria "Aria"\nvou até a floresta\nsair\n', llm_env(server))
     out = result.stdout
     assert result.returncode == 0, result.stderr
-    assert "LLM ligado (m-teste em 127.0.0.1:" in out
+    assert "m-teste em 127.0.0.1:" in out
     assert "enviado a esse servidor" in out
     assert "Mestre: Seguindo pela trilha." in out
     assert "(ações propostas: ir floresta)" in out
