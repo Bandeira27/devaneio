@@ -285,7 +285,7 @@ def world(tmp_path, db, data_dir):
     store = make_store(db, data_dir)
     service = TableService(catalog, storage, llm=store.effective)
     server = make_server("127.0.0.1", 0, service, None, EditorService(catalog, storage, store))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
     yield Api(server.server_address[1]), service, store
     server.shutdown()
     server.server_close()
@@ -363,7 +363,7 @@ def test_settings_routes_are_404_without_a_store(tmp_path):
     server = make_server(
         "127.0.0.1", 0, TableService(catalog, storage), None, EditorService(catalog, storage)
     )
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
     api = Api(server.server_address[1])
     assert api.call("GET", "/editor/settings/llm")[0] == 404
     server.shutdown()
@@ -516,7 +516,7 @@ def test_a_redirect_is_not_followed_so_the_key_does_not_travel(db, data_dir):
             pass
 
     target = ThreadingHTTPServer(("127.0.0.1", 0), Target)
-    threading.Thread(target=target.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: target.serve_forever(poll_interval=0.02), daemon=True).start()
 
     class Redirector(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -529,7 +529,9 @@ def test_a_redirect_is_not_followed_so_the_key_does_not_travel(db, data_dir):
             pass
 
     redirector = ThreadingHTTPServer(("127.0.0.1", 0), Redirector)
-    threading.Thread(target=redirector.serve_forever, daemon=True).start()
+    threading.Thread(
+        target=lambda: redirector.serve_forever(poll_interval=0.02), daemon=True
+    ).start()
     store = make_store(db, data_dir)
     store.save(update(base_url=f"http://127.0.0.1:{redirector.server_address[1]}/v1"))
     result = store.test()

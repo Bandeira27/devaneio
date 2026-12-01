@@ -78,7 +78,7 @@ def serve(setup, *, editor=True):
     server = make_server(
         "127.0.0.1", 0, service, None, EditorService(catalog, storage) if editor else None
     )
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
     return server
 
 
@@ -175,7 +175,7 @@ def serve_on_the_network(setup):
     """Escuta em todas as interfaces, como ``--host 0.0.0.0``: o editor tem de seguir só da própria máquina."""
     catalog, storage, service = setup
     server = make_server("0.0.0.0", 0, service, None, EditorService(catalog, storage))  # noqa: S104 — teste do --host 0.0.0.0
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
     return server
 
 
