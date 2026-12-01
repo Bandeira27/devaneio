@@ -88,14 +88,14 @@ if [[ $FAST -eq 0 ]]; then
         fi
     }
 
-    # O app Angular não depende do backend: roda em paralelo ao pytest, com a saída guardada
-    # em arquivo e mostrada inteira depois, para as duas não se misturarem.
+    # Lint e builds do app não dependem do backend nem do relógio: rodam em paralelo ao pytest, com a
+    # saída guardada em arquivo e mostrada inteira depois, para as duas não se misturarem. Os testes
+    # (unidade e e2e) têm prazo e ficam para depois do pytest: com os dois disputando a CPU, o primeiro
+    # teste de cada arquivo estourava os 5 s do vitest.
     app_gates() {
         run "lint (app)" in_dir frontend/app npm run --silent lint
         run "build (app)" in_dir frontend/app npm run --silent build
         run "build (catálogo)" in_dir frontend/app npm run --silent build-storybook
-        run "testes (app)" in_dir frontend/app npm run --silent test
-        e2e_gate
     }
     if [[ $HAS_APP -eq 1 ]]; then
         APP_LOG="$(mktemp)"
@@ -114,6 +114,8 @@ if [[ $FAST -eq 0 ]]; then
         while IFS= read -r name; do
             [[ -n "$name" ]] && FAILED+=("$name")
         done <"$APP_FAILED"
+        run "testes (app)" in_dir frontend/app npm run --silent test
+        e2e_gate
     fi
 fi
 
