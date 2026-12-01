@@ -13,6 +13,23 @@ Ferramenta: `pytest` (`backend/tests/`), cobertura de linhas **e ramos** via `py
 - Toda mudança de comportamento traz teste no mesmo commit. **Todo bug ganha um teste de regressão que falha
   antes da correção.**
 
+## TDD: teste primeiro, onde o comportamento é conhecido
+
+Procedimento passo a passo na skill `tdd`.
+
+- **Estrito** (o teste vem antes e é visto falhar pelo motivo certo): `engine/`, `rules/`, `game/` e a validação
+  das propostas do LLM em `llm/`. Ciclo: um teste vermelho, o mínimo para ficar verde, refatorar com o teste verde;
+  repita por comportamento, não por função.
+- **Bug**: o teste de regressão vem primeiro e falha antes da correção (já vale acima).
+- **Livre** (teste junto ou depois): UI Angular e CSS, onde a forma ainda está sendo descoberta (a lógica de estado
+  dos componentes entra no regime estrito), e código exploratório. Se for protótipo descartável, jogue-o fora e
+  reescreva com teste.
+- O teste nasce da **regra do jogo, do contrato ou do pedido**, nunca da forma da implementação. Escrever o teste
+  depois de ver o código e ajustá-lo ao que o código faz não é TDD: é cobertura.
+- Vermelho e verde entram **no mesmo commit** (o `scripts/check` barra commit com teste falhando). O ciclo acontece
+  na árvore de trabalho; o commit atômico leva o teste e a implementação juntos ([06](06-fluxo-de-trabalho.md)).
+- Teste vermelho nunca se resolve com `skip`, `xfail` ou apagando o teste ([07](07-qualidade-e-supressoes.md)).
+
 ## Como testar
 
 - `tests/` espelha `src/` (`test_damage.py` para `engine/damage.py`). Testes pela **API pública** do pacote;

@@ -31,6 +31,10 @@ ameaças ao LLM → `security-reviewer` (você escreve o teste depois que ele ap
    estilo do vizinho, um comportamento por teste, asserções simples e uma por linha.
 4. Para bug: escreva primeiro o teste, mostre que **falha** sem a correção (rode e cole a saída), depois
    confirme que passa com ela.
+   Para comportamento novo em `engine/`, `rules/`, `game/` ou na validação do LLM, prefira ser acionado **antes**
+   da implementação: escreva o teste a partir do pedido ou da regra, mostre-o vermelho pelo motivo certo
+   (skill `tdd`) e entregue-o ao coordenador. Se for acionado depois, verifique se cada teste falharia com a
+   lógica quebrada; teste ajustado ao que o código faz é achado `bloqueia`.
 5. Rode `scripts/check` de novo e reporte o resultado.
 
 ## Quando bloquear

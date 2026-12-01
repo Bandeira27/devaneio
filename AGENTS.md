@@ -47,7 +47,7 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 | propor ou criticar qualquer desenho | [01 filosofia](.agents/rules/01-filosofia.md) |
 | escrever ou revisar código Python/TS | [02 estilo](.agents/rules/02-estilo-codigo.md) |
 | criar módulo, import entre pacotes, dependência ou mudar modelo | [03 arquitetura](.agents/rules/03-arquitetura.md) |
-| escrever testes ou corrigir bug | [04 testes](.agents/rules/04-testes.md) |
+| escrever testes, corrigir bug ou implementar comportamento no motor, regras, jogo ou validação do LLM (teste primeiro) | [04 testes](.agents/rules/04-testes.md) |
 | tocar `llm/`, arquivos de partida/campanha, rede ou segredos | [05 segurança](.agents/rules/05-seguranca-llm.md) |
 | commitar, abrir PR ou concluir tarefa | [06 fluxo](.agents/rules/06-fluxo-de-trabalho.md) |
 | silenciar ou configurar uma ferramenta | [07 qualidade e supressões](.agents/rules/07-qualidade-e-supressoes.md) |
@@ -59,7 +59,7 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 | escolher contêiner, tela, aviso ou ajuda (antes de construir) | [13 escolha de padrão](.agents/rules/13-escolha-de-padrao.md) |
 
 Procedimentos recorrentes em `.agents/skills/` (cada um é uma pasta com `SKILL.md`):
-`add-engine-action`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`.
+`add-engine-action`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`, `tdd`.
 
 ## Papéis de revisão (subagentes) e orquestração
 

@@ -26,7 +26,7 @@ com novo estado e um `Event`. Leia antes `engine/damage.py` e `engine/heal.py` c
 7. **Narração**: um `kind` novo precisa entrar em `EVENT_VARIABLES` (`narration/pack.py`) e ter regras
    `<kind>` / `<kind>.<variante>` em `narration/data/pt-br.json`. O pacote é validado na carga: referência
    indefinida quebra o teste. Sem regra, o evento sai com o texto mecânico (aceitável, mas decida de propósito).
-8. **Testes** em `backend/tests/test_<nome>.py` (modelo: `test_damage.py`): pureza (entrada intacta), evento
+8. **Testes, antes do código dos passos 2 a 5** (skill `tdd`), em `backend/tests/test_<nome>.py` (modelo: `test_damage.py`): pureza (entrada intacta), evento
    (kind, turn, text, data), `rng_draws`, e cada `EngineError` com `match=`. Fixtures de `conftest.py`.
 9. **Se mudou algum modelo** (campo novo no estado, em `Event` ou nas regras): skill `change-contract`.
 10. **Documentação**: nova linha na tabela "Motor" de `docs/motor.md` (ação, precisa de, evento).
