@@ -1,6 +1,4 @@
-import { TestBed } from '@angular/core/testing';
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
-import { SessionStore } from '@core/session/session-store';
 import { hostCampaign } from '../../testing/fixtures';
 import { LIST, OK, open, sleep } from './editor.testing';
 
@@ -82,16 +80,17 @@ describe('Editor de campanhas: edição', () => {
     expect([last?.name, last?.id]).toEqual(['Vila Velha', 'vila-velha']);
   });
 
-  it('campanha que já tem mesa mostra o aviso e bloqueia gravar; salvar como cópia a torna nova', async () => {
+  it('campanha que já tem mesa mostra a faixa de só leitura e bloqueia gravar; editar uma cópia a torna nova', async () => {
     const { text, button, root, settle, http, answer, validations } = await open(
       '/c/com-mesa/roteiro',
       {
         campaign: { ...hostCampaign, id: 'com-mesa', title: 'Com mesa' },
       },
     );
-    expect(text()).toContain('já tem mesa');
+    expect(text()).toContain('não pode ser regravada');
+    expect(text()).toContain('Só leitura');
     expect((button('Gravar') as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
-    (button('Salvar como cópia') as HTMLButtonElement).click();
+    (button('Editar uma cópia') as HTMLButtonElement).click();
     await settle();
     http.expectOne('/editor/campaigns').flush(LIST);
     await settle();
@@ -202,11 +201,11 @@ describe('Editor de campanhas: edição', () => {
     expect(root().textContent).not.toContain('Gravada');
   });
 
-  it('"Salvar como cópia" com falha de rede mostra o erro e não vira cópia', async () => {
+  it('"Editar uma cópia" com falha de rede mostra o erro e não vira cópia', async () => {
     const { http, button, settle, root } = await open('/c/com-mesa/roteiro', {
       campaign: { ...hostCampaign, id: 'com-mesa', title: 'Com mesa' },
     });
-    (button('Salvar como cópia') as HTMLButtonElement).click();
+    (button('Editar uma cópia') as HTMLButtonElement).click();
     await settle();
     http
       .expectOne('/editor/campaigns')
@@ -584,124 +583,45 @@ const TABLE: EditorTable = {
 };
 const LOCKED = { ...hostCampaign, id: 'com-mesa', title: 'Com mesa' };
 
-/** O botão de confirmar da folha aberta (ou o de voltar). */
-function sheetButton(label: string): HTMLButtonElement | undefined {
-  return Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button')).find(
-    (b) => b.textContent?.includes(label),
-  );
-}
-
 describe('Editor de campanhas: mesas que travam a campanha', () => {
-  it('lista as mesas do servidor no aviso, com o vocabulário do jogo e sem ids', async () => {
-    const { text } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
-    expect(text()).toContain('Mesa de Ana · em jogo · 2 jogadores · hoje');
-    expect(text()).toContain('Assumir como anfitrião');
-    expect(text()).toContain('Arquivar');
+  it('a faixa conta as mesas, sem listá-las nem mostrar ids, e aponta para a página Mesas', async () => {
+    const { text, root } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
+    expect(text()).toContain('1 mesa usa esta campanha, por isso ela não pode ser regravada.');
+    const link = Array.from(root().querySelectorAll('.editor__locked a')).find((a) =>
+      a.textContent?.includes('Ver a mesa'),
+    );
+    expect(link?.getAttribute('href')).toBe('/c/com-mesa/mesas');
+    expect(root().querySelector('.editor__locked li')).toBeNull();
+    expect(text()).not.toContain('Mesa de Ana');
     expect(text()).not.toContain(TABLE.table_id);
   });
 
-  it('uma mesa que o navegador conhece mostra "Abrir" em vez de "Assumir"', async () => {
-    const { text, harness, settle } = await open('/c/com-mesa/roteiro', {
-      campaign: LOCKED,
-      tables: [TABLE],
-    });
-    TestBed.inject(SessionStore).save(TABLE.table_id, {
-      token: 't',
-      playerId: 'p1',
-      role: 'host',
-      title: 'Com mesa',
-      savedAt: 1,
-    });
-    await settle();
-    harness.detectChanges();
-    expect(text()).toContain('Abrir');
+  it('com várias mesas a faixa continua do mesmo tamanho: só a contagem muda', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({ ...TABLE, table_id: `mesa-${i}` }));
+    const { text, root } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: many });
+    expect(text()).toContain('25 mesas usam esta campanha');
+    expect(text()).toContain('Ver as 25 mesas');
+    expect(root().querySelectorAll('.editor__locked button, .editor__locked a').length).toBe(2);
+  });
+
+  it('o caminho principal é "Editar uma cópia" (botão de destaque) e não há arquivar nem assumir aqui', async () => {
+    const { root, text } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
+    expect(root().querySelector('.editor__locked .dv-button--primary')?.textContent).toContain(
+      'Editar uma cópia',
+    );
+    expect(text()).not.toContain('Arquivar');
     expect(text()).not.toContain('Assumir como anfitrião');
   });
 
-  it('arquivar pede confirmação; cancelar não manda nada', async () => {
-    const { http, button, settle, harness } = await open('/c/com-mesa/roteiro', {
+  it('travada, o motivo fica só no Gravar e o selo "Sem erros" não aparece', async () => {
+    const { text, button, root } = await open('/c/com-mesa/roteiro', {
       campaign: LOCKED,
       tables: [TABLE],
     });
-    (button('Arquivar') as HTMLButtonElement).click();
-    await settle();
-    harness.detectChanges();
-    expect(document.body.textContent).toContain('O histórico fica guardado');
-    sheetButton('Voltar')?.click();
-    await settle();
-    http.expectNone(`/editor/tables/${TABLE.table_id}`);
-  });
-
-  it('arquivar a última mesa libera a campanha para gravar', async () => {
-    const { http, button, settle, text, harness } = await open('/c/com-mesa/roteiro', {
-      campaign: LOCKED,
-      tables: [TABLE],
-    });
-    (button('Arquivar') as HTMLButtonElement).click();
-    await settle();
-    harness.detectChanges();
-    sheetButton('Arquivar a mesa')?.click();
-    await settle();
-    const request = http.expectOne(`/editor/tables/${TABLE.table_id}`);
-    expect(request.request.method).toBe('DELETE');
-    request.flush({ table_id: TABLE.table_id });
-    await settle();
-    http
-      .expectOne('/editor/campaigns')
-      .flush(LIST.map((c) => (c.id === 'com-mesa' ? { ...c, writable: true } : c)));
-    await settle();
-    expect(text()).toContain('já pode ser regravada');
-    expect(text()).not.toContain('Esta campanha já tem mesa');
-  });
-
-  it('assumir como anfitrião guarda o token novo neste navegador e abre a mesa', async () => {
-    const { http, button, settle, harness, router } = await open('/c/com-mesa/roteiro', {
-      campaign: LOCKED,
-      tables: [TABLE],
-    });
-    (button('Assumir como anfitrião') as HTMLButtonElement).click();
-    await settle();
-    harness.detectChanges();
-    expect(document.body.textContent).toContain('deixam de valer');
-    sheetButton('Assumir')?.click();
-    await settle();
-    const request = http.expectOne(`/editor/tables/${TABLE.table_id}/host-access`);
-    expect(request.request.method).toBe('POST');
-    request.flush({
-      table_id: TABLE.table_id,
-      player_id: 'p1',
-      token: 'token-novo',
-      invite_code: 'convite-novo',
-    });
-    await settle();
-    const saved = TestBed.inject(SessionStore).get(TABLE.table_id);
-    expect([saved?.token, saved?.invite, saved?.role]).toEqual([
-      'token-novo',
-      'convite-novo',
-      'host',
-    ]);
-    expect(saved?.campaignId).toBe('com-mesa');
-    expect(router.url).toBe(`/mesa/${TABLE.table_id}`);
-  });
-
-  it('falha ao arquivar mostra o erro no aviso e mantém a mesa', async () => {
-    const { http, button, settle, text, harness } = await open('/c/com-mesa/roteiro', {
-      campaign: LOCKED,
-      tables: [TABLE],
-    });
-    (button('Arquivar') as HTMLButtonElement).click();
-    await settle();
-    harness.detectChanges();
-    sheetButton('Arquivar a mesa')?.click();
-    await settle();
-    http
-      .expectOne(`/editor/tables/${TABLE.table_id}`)
-      .flush(
-        { error: { code: 'internal', message: 'erro interno' } },
-        { status: 500, statusText: 'x' },
-      );
-    await settle();
-    expect(text()).toContain('O servidor falhou');
-    expect(text()).toContain('Mesa de Ana');
+    const save = button('Gravar') as HTMLButtonElement;
+    expect(
+      root().querySelector(`#${save.getAttribute('aria-describedby')}`)?.textContent,
+    ).toContain('Edite uma cópia para poder gravar.');
+    expect(text()).not.toContain('Sem erros');
   });
 });

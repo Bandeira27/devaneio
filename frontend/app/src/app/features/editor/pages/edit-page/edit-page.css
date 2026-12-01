@@ -27,30 +27,29 @@
   gap: var(--dv-space-2) var(--dv-space-4);
 }
 
-.editor__tables {
+/* Faixa de estado da campanha travada: o tamanho não depende de quantas mesas há. Abaixo de 48rem as ações descem para
+   uma linha própria; acima, ficam à direita, sempre na mesma ordem. */
+.editor__locked {
   display: grid;
-  gap: var(--dv-space-2);
-  margin: var(--dv-space-2) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.editor__table {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--dv-space-2) var(--dv-space-4);
+  align-items: center;
+  justify-items: start;
 }
 
-.editor__table-actions {
+.editor__locked-text {
+  margin: 0;
+}
+
+.editor__locked-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--dv-space-2);
 }
 
-.editor__copy {
-  margin-top: var(--dv-space-2);
+@media (min-width: 48rem) {
+  .editor__locked {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
 }
 
 .editor__problems {

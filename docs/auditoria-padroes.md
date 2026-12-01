@@ -79,7 +79,7 @@ Existem também, fora da lista pedida: `disclosure`, `copy-field`, `key-value`, 
 - **(c) Nomes:** popover, tooltip e menu.
 - **(d) Quais "falta" viram "excluído de propósito"**, cada um com o motivo registrado.
 
-Decidido em 2026-12-01: no aviso das mesas do Roteiro, o caminho principal é "Salvar como cópia" (botão `primary`).
+Decidido em 2026-12-01: no aviso das mesas do Roteiro, o caminho principal é "Editar uma cópia" (botão `primary`; chamava-se "Salvar como cópia").
 Arquivar e abrir mesas ficam na página Mesas; o Roteiro só aponta para lá.
 
 ## Backlog da fase 2
@@ -87,18 +87,16 @@ Arquivar e abrir mesas ficam na página Mesas; o Roteiro só aponta para lá.
 Uma sessão por item. Cada uma registra a decisão de padrão (rule 13), confere no navegador ou no Storybook em 375, 768
 e 1280 px, e entrega spec e story por componente (rule 11).
 
-1. **Lista de registros com ação por linha, e o aviso das mesas no Roteiro.** Os campos já não são editáveis quando a
-   campanha tem mesa. O aviso vira uma mensagem compacta de uma linha com "Salvar como cópia" em destaque (`primary`);
-   a lista de mesas sai do aviso e o Roteiro aponta para a página Mesas (que já tem Arquivar e Assumir como anfitrião;
-   conferir "Abrir"). Sem repetir o texto na linha de status; sem o selo "Sem erros" ao lado de um bloqueio. Verificar
-   antes:
-   - **O que "Salvar como cópia" faz hoje.** Não cria nada na hora: a campanha aberta vira nova na mesma tela (id
-     `<id>-copia`, título "(cópia)", nota "Agora é uma cópia: escolha o título e grave."), e a outra só nasce ao
-     gravar. Para onde a pessoa vai depois de gravar **não foi verificado**.
-   - **Teto de 20 mesas.** O `MAX_TABLES = 20` é da lista de mesas guardadas neste navegador (`SessionStore`); a lista
-     do aviso vem do servidor (`serverTables.list`), sem esse teto no cliente. O bloqueio de gravação, portanto, não
-     usa a mesma lista de 20; se o servidor limita, **não foi verificado**. Conferir também como a página Mesas
-     combina as duas fontes.
+1. **Lista de registros com ação por linha, e o aviso das mesas no Roteiro.** **Parcial.**
+   - **Feito em 2026-12-01 (aviso do Roteiro):** o aviso virou a faixa de estado "Só leitura", de tamanho fixo, com
+     "Editar uma cópia" (`primary`) e "Ver as N mesas"; a lista de mesas saiu do Roteiro; o motivo do "Gravar" não repete
+     o fato; o selo "Sem erros" some quando a campanha está travada. Decisão em
+     [`desenho-editor.md`](desenho-editor.md). "Salvar como cópia" passou a "Editar uma cópia", porque o botão não grava.
+   - **Pendente (lista de registros):** padrão único para as três listas de `tables-page`, com ações sempre no mesmo
+     lugar, 0, 1 e muitos definidos e nomes repetidos distinguíveis. Proposta feita, aguardando aprovação.
+   - **Verificado:** "Editar uma cópia" não cria nada na hora. A campanha vira nova na mesma tela e só "Criar campanha"
+     a grava; depois da gravação a URL troca para o id novo e a pessoa continua na mesma seção. O teto de 20 é do
+     navegador; a contagem do Roteiro vem do servidor, sem esse teto (o servidor limita 100 mesas ativas no total).
 2. **Popover e tooltip**, sobre o `overlay` do CDK.
 3. **Toast com desfazer**, se o dono aprovar: erros e ações nunca somem sozinhos; não cobrir o dock de ações da mesa.
 4. **Menu de ações**, extraindo o que já existe em `dv-blank` se fizer sentido.

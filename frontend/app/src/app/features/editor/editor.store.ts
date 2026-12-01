@@ -148,7 +148,7 @@ export class EditorStore {
       return 'Gravando…';
     }
     if (!this.isNew() && !this.writable()) {
-      return 'Esta campanha já tem mesa e não pode ser regravada: salve uma cópia.';
+      return 'Edite uma cópia para poder gravar.';
     }
     if (this.checkError() !== '') {
       return 'Não consegui conferir a campanha agora: tente conferir de novo.';
@@ -581,28 +581,6 @@ export class EditorStore {
   }
 
   // --- gravar ---------------------------------------------------------------------
-
-  /** Arquiva uma mesa (depois de confirmar) e, se era a última que travava a campanha, libera a gravação. */
-  async archiveTable(tableId: string): Promise<boolean> {
-    const done = await this.tables.archive(tableId, this.savedId());
-    if (done === null) {
-      return false;
-    }
-    this.writable.set(done.writable);
-    this.info.set(
-      done.writable ? 'Mesa arquivada. A campanha já pode ser regravada.' : 'Mesa arquivada.',
-    );
-    return true;
-  }
-
-  /** Assume o lugar de anfitrião de uma mesa (depois de confirmar) e vai para ela. */
-  async assumeHost(tableId: string): Promise<void> {
-    const campaign = this.campaign();
-    const id = this.savedId();
-    if (campaign !== null && id !== null) {
-      await this.tables.assumeHost(tableId, { id, title: campaign.title });
-    }
-  }
 
   /** Prepara a gravação como cópia: id novo, e a campanha passa a ser nova. */
   async startCopy(): Promise<boolean> {

@@ -19,6 +19,16 @@ autoria e uma prévia do que o jogador e o LLM veem. Um formato só: o editor l�
   (se existir) e abre o navegador em `localhost`; `--sem-navegador` não abre.
 - **Nova campanha ou cópia.** As mesas guardam o caminho da campanha e a relêem ao carregar, então o editor nunca
   sobrescreve uma campanha que já tem mesa (`409`, "salve uma cópia"). Campanha sem mesa pode ser regravada.
+- **Campanha travada: faixa de estado, não aviso** (2026-12-01, rule 13). Com mesa ativa, o Roteiro mostra, junto ao
+  título, o selo "Só leitura", uma frase com a contagem ("4 mesas usam esta campanha, por isso ela não pode ser
+  regravada.") e duas ações em ordem fixa: **"Editar uma cópia"** (destaque, o caminho principal) e **"Ver as 4 mesas"**
+  (leva à página Mesas). É estado permanente, então é texto junto do que explica (pergunta 5), de tamanho fixo: não lista
+  mesas. Descartado: `dv-notice` warn de uma linha (continua sendo aviso para um estado que aparece em toda visita, e é
+  ignorado); a lista de mesas dentro do aviso (cresce com os dados, e as ações ora ao lado ora abaixo do texto). Arquivar,
+  abrir e assumir como anfitrião vivem só na página Mesas; o Roteiro relê se a campanha está travada ao abrir. "Editar
+  uma cópia" não grava nada: a campanha aberta vira nova na mesma tela (id `-copia`, título "(cópia)") e só "Criar
+  campanha" a grava. Com a campanha travada, o motivo do "Gravar" bloqueado diz só a saída ("Edite uma cópia para poder
+  gravar."), e o selo "Sem erros" não aparece.
 - **Escopo completo** da campanha: título e premissa, locais, NPCs, facções, marcos e fatos, com as condições (`at_location`,
   `npc_down`, `beat_done`, `turn_at_least`, `check_passed`) escolhidas em listas guiadas.
 - **O servidor valida; o app só mostra.** `POST /editor/validate` devolve os erros em português (estrutura traduzida,
@@ -124,7 +134,7 @@ contradiziam (testar em dois navegadores deixava mesas que nenhum dos dois via, 
 - **Assumir como anfitrião** troca o token e o convite do anfitrião (o servidor guarda só hash, então reemite).
   O token antigo deixa de valer, e os links de convite já enviados também. A resposta mostra os novos uma única vez.
 - As três rotas ficam sob `/editor/*`: herdam o `404` fora da máquina, `Host` e `Origin`.
-- No app, o aviso "esta campanha já tem mesa", a Visão Geral e a página Mesas usam a lista do servidor; fora da máquina
+- No app, a faixa "Só leitura" do Roteiro (só a contagem), a Visão Geral e a página Mesas usam a lista do servidor; fora da máquina
   do servidor (`404`) caem de volta na lista do navegador.
 
 **Limite conhecido:** o token de **jogador** continua só no navegador dele. Perdê-lo exige entrar de novo com o convite e

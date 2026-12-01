@@ -33,59 +33,16 @@
         </header>
 
         @if (!store.isNew() && !store.writable()) {
-          <dv-notice kind="warn">
-            Esta campanha já tem mesa, e as mesas a relêem do arquivo: ela não pode ser regravada.
-            Arquive as mesas ou salve uma cópia para mudar.
-            @if (tables.list().length > 0) {
-              <ul class="editor__tables">
-                @for (table of tables.list(); track table.table_id) {
-                  <li class="editor__table">
-                    <span class="editor__table-line">{{ line(table) }}</span>
-                    <span class="editor__table-actions">
-                      @if (tables.knows(table.table_id)) {
-                        <a
-                          dvButton
-                          dvSize="sm"
-                          [routerLink]="['/mesa', table.table_id]"
-                          [attr.aria-label]="'Abrir: ' + line(table)"
-                        >
-                          <dv-icon name="go" size="sm" />Abrir
-                        </a>
-                      } @else {
-                        <button
-                          dvButton
-                          dvSize="sm"
-                          type="button"
-                          [dvBlocked]="tables.busy() !== null"
-                          [attr.aria-label]="'Assumir como anfitrião: ' + line(table)"
-                          (click)="store.assumeHost(table.table_id)"
-                        >
-                          <dv-icon name="person" size="sm" />Assumir como anfitrião
-                        </button>
-                      }
-                      <button
-                        dvButton
-                        dvSize="sm"
-                        type="button"
-                        [dvBlocked]="tables.busy() !== null"
-                        [dvLoading]="tables.busy() === table.table_id"
-                        [attr.aria-label]="'Arquivar: ' + line(table)"
-                        (click)="archiveTable(table.table_id)"
-                      >
-                        <dv-icon name="down" size="sm" />Arquivar
-                      </button>
-                    </span>
-                  </li>
-                }
-              </ul>
-            }
-            <button dvButton dvSize="sm" type="button" class="editor__copy" (click)="copy()">
-              <dv-icon name="copy" size="sm" />Salvar como cópia
-            </button>
-          </dv-notice>
-        }
-        @if (tables.error()) {
-          <dv-notice kind="error">{{ tables.error() }}</dv-notice>
+          <div class="editor__locked">
+            <dv-badge tone="warn" icon="warn">Só leitura</dv-badge>
+            <p class="editor__locked-text dv-note">{{ lockedText() }}</p>
+            <div class="editor__locked-actions">
+              <button dvButton="primary" type="button" (click)="copy()">
+                <dv-icon name="copy" size="sm" />Editar uma cópia
+              </button>
+              <a dvButton [routerLink]="['/c', campaignId(), 'mesas']">{{ tablesLink() }}</a>
+            </div>
+          </div>
         }
 
         @if (store.info()) {
@@ -152,7 +109,7 @@
                 <dv-badge tone="info" [pending]="true">Conferindo…</dv-badge>
               }
               <span class="editor__result" aria-live="polite">
-                @if (store.report()?.ok) {
+                @if (store.report()?.ok && (store.isNew() || store.writable())) {
                   <dv-badge tone="ok" icon="ok">Sem erros</dv-badge>
                 } @else if (store.errors().length > 0) {
                   <dv-badge tone="danger" icon="danger">
