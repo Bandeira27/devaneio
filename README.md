@@ -107,7 +107,7 @@ scripts/check                         # conferência completa: testes, tipos, co
 ```
 
 Para mexer só no backend: `cd backend && .venv/bin/pytest -q`, e `python -m devaneio.export_schema` regenera o contrato.
-Para o app em desenvolvimento: `cd frontend/app && npm start` (abre com proxy para o servidor na porta 8765).
+Para o app em desenvolvimento: `cd frontend/app && npm start` (abre com proxy para o servidor na porta 8765, que registra no terminal uma linha por pedido).
 
 `scripts/check` é a única definição de "pronto": os hooks e o CI chamam o mesmo script. As instruções para quem
 contribui, pessoa ou IA, estão em [`AGENTS.md`](AGENTS.md).
