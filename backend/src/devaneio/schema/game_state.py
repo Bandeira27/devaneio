@@ -1,6 +1,6 @@
 """Estado de jogo: tudo que muda durante a partida. Referencia a campanha por id."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import Field, model_validator
@@ -8,7 +8,7 @@ from pydantic import Field, model_validator
 from .common import Id, StrictModel
 
 
-class BeatStatus(str, Enum):
+class BeatStatus(StrEnum):
     """Em que ponto um marco da trama está."""
 
     PENDING = "pending"

@@ -14,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # requires-python é >=3.10: a menor e a mais recente suportadas.
-        python: ["3.10", "3.12"]
+        # requires-python é >=3.12: a menor suportada.
+        python: ["3.12"]
     steps:
       - uses: actions/checkout@v7
         with:

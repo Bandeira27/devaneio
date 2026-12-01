@@ -15,7 +15,7 @@ import traceback
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import TypeAlias, TypeVar
+from typing import TypeVar
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, ValidationError
@@ -56,8 +56,8 @@ MAX_WAIT = 30  # segundos de long-poll
 JSON = "application/json"
 M = TypeVar("M", bound=BaseModel)
 
-Payload: TypeAlias = BaseModel | Sequence[BaseModel]
-Route: TypeAlias = tuple[
+type Payload = BaseModel | Sequence[BaseModel]
+type Route = tuple[
     str, re.Pattern[str], Callable[["Handler", re.Match[str]], "tuple[int, Payload]"]
 ]
 

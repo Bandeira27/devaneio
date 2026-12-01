@@ -5,7 +5,7 @@ campo, pelo Pydantic); os identificadores são conferidos contra os atributos de
 ``validation.validate_rules``.
 """
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, model_validator
@@ -84,7 +84,7 @@ class Modifier(StrictModel):
     value: int
 
 
-class CheckOutcome(str, Enum):
+class CheckOutcome(StrEnum):
     """O grau de resultado de um teste."""
 
     CRITICAL_FAILURE = "critical_failure"

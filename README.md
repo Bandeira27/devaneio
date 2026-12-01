@@ -23,7 +23,7 @@ Para onde o projeto está indo (campanhas e sistemas criados por qualquer pessoa
 
 ## Jogar sozinho, no terminal
 
-Você precisa de Python 3.10 ou mais novo e do [uv](https://docs.astral.sh/uv/).
+Você precisa de Python 3.12 ou mais novo e do [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cd backend

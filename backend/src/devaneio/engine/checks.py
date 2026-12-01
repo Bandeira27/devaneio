@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 from devaneio.rng import Rng
 from devaneio.rules import (
@@ -197,10 +197,7 @@ class _HasId(Protocol):
     def id(self) -> str: ...
 
 
-T = TypeVar("T", bound=_HasId)
-
-
-def _find(items: Iterable[T], item_id: str, label: str) -> T:
+def _find[T: _HasId](items: Iterable[T], item_id: str, label: str) -> T:
     for item in items:
         if item.id == item_id:
             return item

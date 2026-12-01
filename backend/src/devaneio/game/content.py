@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -30,8 +30,6 @@ from devaneio.rules import (
 from devaneio.schema import ID_REGEX, Campaign, load_campaign
 
 from .errors import GameError
-
-_T = TypeVar("_T")
 
 MAX_CONTENT_BYTES = 256 * 1024
 RULES_DIR = "sistemas"
@@ -91,13 +89,13 @@ def joined(head: str, errors: list[str]) -> str:
     return head + ":\n" + "\n".join(f"- {e}" for e in errors)
 
 
-def _load(
+def _load[T](
     label: str,
     content_id: str,
     folder: Path,
     builtin: Callable[[str], dict[str, Any]],
-    loader: Callable[[Any, Callable[[str], dict[str, Any]]], _T],
-) -> _T:
+    loader: Callable[[Any, Callable[[str], dict[str, Any]]], T],
+) -> T:
     """Arquivo do autor (se houver) ou embutido; o pai de um ``extends`` segue a mesma regra."""
 
     def parent(parent_id: str) -> dict[str, Any]:

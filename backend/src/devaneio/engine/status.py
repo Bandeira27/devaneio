@@ -6,12 +6,12 @@ depois) consulta ``game_status`` e decide o que permitir.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from devaneio.schema import BeatStatus, GameState
 
 
-class GameStatus(str, Enum):
+class GameStatus(StrEnum):
     """Como a partida está: em andamento, vencida ou perdida."""
 
     ACTIVE = "active"

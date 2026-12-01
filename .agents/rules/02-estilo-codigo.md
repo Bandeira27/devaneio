@@ -9,7 +9,7 @@ O que `ruff`, `ruff format` e `mypy --strict` já cobrem **não é repetido aqui
   (`deal_damage`, `rng_draws`). Ids de domínio são slugs (`aria`, `vila`).
 - Nome diz o quê, não o como. Evite abreviações opacas (`l`, `x`); se o nome precisa de comentário, troque o nome.
 - Comentário explica o _porquê_ e é curto; contrato vai em docstring/JSDoc ([rule 10](10-documentacao.md)).
-- Compatível com **Python 3.10** (declarado em `requires-python`; o CI roda 3.10 e 3.12). Use
+- Compatível com **Python 3.12** (declarado em `requires-python`; o CI roda 3.12). Use
   `from __future__ import annotations` e tipos completos.
 
 ## Estrutura
