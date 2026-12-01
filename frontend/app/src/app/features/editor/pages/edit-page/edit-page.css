@@ -1,11 +1,10 @@
 /*
- * Celular: uma coluna; a barra de gravar fica fixa no pé da tela. Tela larga: a coluna fica mais larga.
+ * Celular: uma coluna; a barra de gravar fica fixa no pé da tela. Tela larga: o roteiro ocupa a largura ao lado do menu
+ * (é formulário, não leitura); textos, avisos e campos de texto guardam a medida de leitura (`.dv-wide-page`).
  */
 .editor {
   display: grid;
   gap: var(--dv-space-4);
-  max-width: var(--dv-measure-table);
-  margin-inline: auto;
 }
 
 .editor__bar {
@@ -85,11 +84,5 @@
 
   .editor__save dv-notice {
     grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 64rem) {
-  .editor {
-    max-width: var(--dv-measure-feed);
   }
 }

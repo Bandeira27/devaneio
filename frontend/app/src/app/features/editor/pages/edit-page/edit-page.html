@@ -24,7 +24,7 @@
   }
   @case ('ready') {
     @if (store.campaign(); as c) {
-      <div class="editor">
+      <div class="editor dv-wide-page">
         <header class="editor__bar">
           <h1 class="dv-title">{{ store.isNew() ? 'Nova campanha' : 'Roteiro' }}</h1>
           @if (!store.isNew()) {

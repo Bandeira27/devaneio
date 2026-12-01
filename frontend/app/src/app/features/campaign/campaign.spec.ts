@@ -61,6 +61,12 @@ function labels(root: HTMLElement): string[] {
 }
 
 describe('Campanha: a barra lateral', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  });
+
   it('sem o editor tem só Visão geral e Mesas, e marca a página atual', async () => {
     const { root } = await open('/c/sombra-do-vale');
     expect(labels(root())).toEqual(['Visão geral', 'Mesas']);
@@ -70,12 +76,13 @@ describe('Campanha: a barra lateral', () => {
     expect(root().querySelector('.campaign__title')?.textContent).toContain('A Sombra do Vale');
   });
 
-  it('com o editor ligado ganha o grupo Roteiro com as seções', async () => {
+  it('com o editor ligado ganha o roteiro em grupos: Roteiro, Mundo, História e Mecânica', async () => {
     const { root } = await open('/c/sombra-do-vale', { editor: true });
     expect(labels(root())).toEqual([
       'Visão geral',
       'Mesas',
       'Geral',
+      'Prévia',
       'Locais',
       'NPCs',
       'Facções',
@@ -83,9 +90,11 @@ describe('Campanha: a barra lateral', () => {
       'Fatos',
       'Recursos',
       'Regras',
-      'Prévia',
     ]);
-    expect(root().querySelector('.campaign__group-title')?.textContent).toContain('Roteiro');
+    const titles = Array.from(root().querySelectorAll('.campaign__group-title')).map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
   });
 
   it('navegar pela barra troca a página e a marca de atual', async () => {
@@ -95,16 +104,116 @@ describe('Campanha: a barra lateral', () => {
     expect(root().querySelector('[aria-current="page"]')?.textContent).toContain('Mesas');
   });
 
-  it('o botão Menu abre e fecha os itens (para o celular) e diz o estado', async () => {
+  it('a barra do celular diz a parte atual e abre o menu numa folha; tocar num item vai até ele', async () => {
+    const { root, settle } = await open('/c/sombra-do-vale', { editor: true });
+    const bar = root().querySelector('.campaign__switch') as HTMLButtonElement;
+    expect(bar.getAttribute('aria-label')).toBe('Partes da campanha. Aqui: Campanha, Visão geral');
+    expect(bar.getAttribute('aria-haspopup')).toBe('dialog');
+    bar.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    const items = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('dv-campaign-nav-sheet .item'),
+    );
+    const titles = Array.from(document.querySelectorAll('dv-campaign-nav-sheet h3')).map(
+      (h) => h.textContent,
+    );
+    expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
+    expect(items.find((i) => i.getAttribute('aria-current') === 'page')?.textContent).toContain(
+      'Visão geral',
+    );
+    const mesas = items.find((i) => i.textContent?.includes('Mesas'));
+    expect(mesas).toBeDefined();
+    mesas?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(root().querySelector('h1')?.textContent).toContain('Mesas');
+    expect(bar.getAttribute('aria-label')).toBe('Partes da campanha. Aqui: Campanha, Mesas');
+    expect(document.querySelector('dv-campaign-nav-sheet')).toBeNull();
+  });
+
+  it('trocar de parte leva o conteúdo ao começo dele, só se a página tinha passado dali', async () => {
     const { root, click } = await open('/c/sombra-do-vale');
-    const toggle = root().querySelector('.campaign__toggle') as HTMLElement;
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(root().querySelector('.campaign__nav--open')).toBeNull();
-    await click('.campaign__toggle');
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(root().querySelector('.campaign__nav--open')).not.toBeNull();
-    await click('a[href="/c/sombra-do-vale/mesas"]'); // escolher um item recolhe o menu
-    expect(root().querySelector('.campaign__nav--open')).toBeNull();
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 });
+    const main = root().querySelector('.campaign__main') as HTMLElement;
+    vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: -700 } as DOMRect);
+    await click('a[href="/c/sombra-do-vale/mesas"]');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 200 }); // o começo do conteúdo, não o topo da página
+    scrollTo.mockClear();
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 100 });
+    vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 300 } as DOMRect); // o conteúdo ainda está abaixo
+    await click('a[href="/c/sombra-do-vale"]');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollTo).not.toHaveBeenCalled(); // já estava acima do começo: nada se mexe
+  });
+
+  it('gravar a campanha nova (o id muda no endereço, a parte não) não rola o conteúdo', async () => {
+    const app = await setup('/c/nova/roteiro/locais');
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
+    await app.settle();
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: -700,
+    } as DOMRect);
+    await app.router.navigate(['/c', 'sombra-do-vale', 'roteiro', 'locais'], { replaceUrl: true });
+    await app.settle();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollTo).not.toHaveBeenCalled();
+    for (const request of app.http.match(() => true)) {
+      request.flush([]);
+    }
+  });
+
+  it('mudar só a busca do endereço não rola o conteúdo', async () => {
+    const { root, router, settle } = await open('/c/sombra-do-vale/mesas');
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 });
+    const main = root().querySelector('.campaign__main') as HTMLElement;
+    vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: -700 } as DOMRect);
+    await router.navigate([], { queryParams: { q: 'x' } });
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('a primeira carga não rola nada', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: -700,
+    } as DOMRect);
+    await open('/c/sombra-do-vale/mesas');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('fechar a folha sem escolher não navega', async () => {
+    const { root, router, settle } = await open('/c/sombra-do-vale/mesas');
+    (root().querySelector('.campaign__switch') as HTMLButtonElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(document.querySelector('dv-campaign-nav-sheet')).not.toBeNull();
+    (document.querySelector('dv-campaign-nav-sheet .dv-sheet__close') as HTMLButtonElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(document.querySelector('dv-campaign-nav-sheet')).toBeNull();
+    expect(router.url).toBe('/c/sombra-do-vale/mesas');
+  });
+
+  it('numa rota com parâmetro a barra diz a parte certa, e o roteiro usa o quadro largo', async () => {
+    const { root } = await open('/c/sombra-do-vale/roteiro/locais', { editor: true });
+    expect(root().querySelector('.campaign__switch')?.getAttribute('aria-label')).toBe(
+      'Partes da campanha. Aqui: Mundo, Locais',
+    );
+    expect(root().querySelector('.campaign')?.classList).toContain('campaign--wide');
   });
 
   it('uma campanha que o servidor não conhece diz isso e volta às campanhas', async () => {
@@ -128,6 +237,7 @@ describe('Campanha: a barra lateral', () => {
     await app.settle();
     expect(labels(app.root())).toEqual([
       'Geral',
+      'Prévia',
       'Locais',
       'NPCs',
       'Facções',
@@ -135,9 +245,11 @@ describe('Campanha: a barra lateral', () => {
       'Fatos',
       'Recursos',
       'Regras',
-      'Prévia',
     ]);
     expect(app.root().querySelector('.campaign__title')?.textContent).toContain('Nova campanha');
+    expect(app.root().querySelector('.campaign__switch')?.getAttribute('aria-label')).toBe(
+      'Partes da campanha. Aqui: Roteiro, Geral',
+    );
   });
 });
 

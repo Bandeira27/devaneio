@@ -108,6 +108,7 @@
   /* Medidas de leitura e de folha */
   --dv-measure-page: 36rem;
   --dv-measure-table: 40rem;
+  --dv-measure-studio: 87.5rem; /* o quadro do roteiro (menu + formulário): largo, com teto para monitor grande */
   --dv-measure-sheet: 40rem;
   --dv-measure-feed: 42rem;
   --dv-measure-ornament: 7.5rem; /* o filete com losango */

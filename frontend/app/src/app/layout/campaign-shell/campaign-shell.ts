@@ -2,59 +2,40 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import { DvButton } from '@shared/ui/button/button';
 import { DvEmblem } from '@shared/ui/emblem/emblem';
-import { DvIcon, type IconName } from '@shared/ui/icon/icon';
+import { DvIcon } from '@shared/ui/icon/icon';
+import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvState } from '@shared/ui/state/state';
-
-/** Um item da barra lateral: o rótulo, o ícone e o caminho depois de `/c/<campanha>`. */
-interface NavItem {
-  label: string;
-  icon: IconName;
-  path: string[];
-  /** Só fica "atual" na rota exata (a visão geral e o começo do roteiro são prefixo das outras). */
-  exact: boolean;
-}
-
-/** Um grupo de itens da barra lateral, com um título opcional. */
-interface NavGroup {
-  title: string;
-  items: NavItem[];
-}
-
-const PLAY: NavItem[] = [
-  { label: 'Visão geral', icon: 'book', path: [], exact: true },
-  { label: 'Mesas', icon: 'table', path: ['mesas'], exact: false },
-];
-
-const SCRIPT: NavItem[] = [
-  { label: 'Geral', icon: 'scroll', path: ['roteiro'], exact: true },
-  { label: 'Locais', icon: 'map', path: ['roteiro', 'locais'], exact: false },
-  { label: 'NPCs', icon: 'person', path: ['roteiro', 'npcs'], exact: false },
-  { label: 'Facções', icon: 'flag', path: ['roteiro', 'faccoes'], exact: false },
-  { label: 'Marcos', icon: 'go', path: ['roteiro', 'marcos'], exact: false },
-  { label: 'Fatos', icon: 'info', path: ['roteiro', 'fatos'], exact: false },
-  { label: 'Recursos', icon: 'sheet', path: ['roteiro', 'recursos'], exact: false },
-  { label: 'Regras', icon: 'scroll', path: ['roteiro', 'regras'], exact: false },
-  { label: 'Prévia', icon: 'eye', path: ['roteiro', 'previa'], exact: false },
-];
+import { filter, map } from 'rxjs';
+import { PLAY, SCRIPT, currentItem, partOf, pathOf, type NavGroup } from './campaign-nav';
+import { CampaignNavSheet, type CampaignNavSheetData } from './campaign-nav-sheet';
 
 /**
- * O quadro de uma campanha: a barra lateral para navegar entre as partes dela (visão geral, mesas e, com o editor
- * ligado, o roteiro) e, ao lado, a página escolhida. A partir de 56rem a barra é uma coluna fixa; abaixo disso ela fica
- * recolhida atrás do botão "Menu" e se abre no lugar, acima do conteúdo. A campanha nova (`nova`) só tem o roteiro.
+ * O quadro de uma campanha: o menu das partes dela (a campanha: visão geral e mesas; com o editor ligado, o roteiro em
+ * grupos: Roteiro, Mundo, História e Mecânica) e, ao lado, a página escolhida. A campanha nova (`nova`) só tem o roteiro.
  *
- * Teclado e leitor de tela: a barra é um `<nav>` com nome, o item da página atual leva `aria-current="page"` e o botão
- * do menu diz se está aberto (`aria-expanded`). Cada página tem o seu próprio `h1`.
+ * A partir de 56rem o menu é uma coluna presa na janela (com rolagem própria se for mais alto que ela). Abaixo disso
+ * uma barra presa no topo diz em que parte se está ("MECÂNICA · Regras") e abre o menu numa folha do pé da tela.
+ * Trocar de parte leva só o conteúdo ao começo dele: o menu fica onde estava. No roteiro o quadro fica mais largo
+ * (`--dv-measure-studio`): é formulário, não leitura.
+ *
+ * Teclado e leitor de tela: o menu é um `<nav>` com nome, o item atual leva `aria-current="page"`, a barra diz a parte
+ * atual no nome e abre um diálogo (a folha devolve o foco a ela). Cada página tem o seu próprio `h1`.
  */
 @Component({
   selector: 'dv-campaign-shell',
@@ -69,7 +50,17 @@ export class CampaignShell implements OnInit {
 
   protected readonly catalog = inject(CampaignCatalog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly menuOpen = signal(false);
+  private readonly router = inject(Router);
+  private readonly sheet = inject(Sheet);
+  private readonly injector = inject(Injector);
+  /** O endereço da página, atualizado a cada navegação. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
   /** A busca da campanha terminou (achando ou não). */
   protected readonly resolved = signal(false);
 
@@ -88,13 +79,40 @@ export class CampaignShell implements OnInit {
   protected readonly groups = computed<NavGroup[]>(() => {
     const groups: NavGroup[] = [];
     if (!this.isNew()) {
-      groups.push({ title: '', items: PLAY });
+      groups.push(PLAY);
     }
     if (this.isNew() || this.catalog.editorAvailable()) {
-      groups.push({ title: 'Roteiro', items: SCRIPT });
+      groups.push(...SCRIPT);
     }
     return groups;
   });
+  /** A parte atual e o grupo dela, para a barra do celular. */
+  protected readonly current = computed(() =>
+    currentItem(this.groups(), `/c/${this.campaignId()}`, this.url()),
+  );
+  /** O roteiro usa o quadro largo. */
+  protected readonly wide = computed(() => {
+    const part = partOf(this.url());
+    return part === 'roteiro' || part.startsWith('roteiro/');
+  });
+  /** O nome da barra do celular: o que ela faz e onde se está ("Aqui: Mecânica, Regras"). */
+  protected readonly switchLabel = computed(() => {
+    const here = this.current();
+    return `Partes da campanha. Aqui: ${here ? `${here.group.title}, ${here.item.label}` : this.title()}`;
+  });
+
+  constructor() {
+    // Trocar de parte (ou de regra) leva o conteúdo ao começo dele. Mudar só a busca ou a âncora não, nem gravar a
+    // campanha nova (o id muda no endereço, a parte continua a mesma).
+    let last: string | null = null;
+    effect(() => {
+      const part = partOf(this.url());
+      if (last !== null && part !== last) {
+        untracked(() => this.contentToTop());
+      }
+      last = part;
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.catalog.ensure();
@@ -104,22 +122,51 @@ export class CampaignShell implements OnInit {
     this.resolved.set(true);
   }
 
-  protected toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
+  /** Abre o menu numa folha (celular) e vai à parte escolhida; fechar sem escolher não navega. */
+  protected async openMenu(): Promise<void> {
+    const data: CampaignNavSheetData = {
+      groups: this.groups(),
+      current: this.current()?.item ?? null,
+    };
+    const path = await this.sheet.open<string[]>(CampaignNavSheet, {
+      label: 'Partes da campanha',
+      data,
+      injector: this.injector,
+    });
+    if (path === undefined) {
+      return;
+    }
+    const target = this.router.createUrlTree(['/c', this.campaignId(), ...path]);
+    if (this.router.serializeUrl(target) !== pathOf(this.router.url)) {
+      // A folha devolveu o foco à barra; solto-o para o quadro levá-lo ao título da página nova, como em toda troca.
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+    await this.router.navigateByUrl(target);
   }
 
   /**
-   * Fecha o menu. Se o foco estava num item dele (que some ao recolher), volta ao botão "Menu": clicar no item da página
-   * em que já se está não navega e não leva o foco a lugar nenhum.
+   * Leva o conteúdo ao começo dele, e só se a página já tinha passado dali: no computador o menu está preso e não se
+   * mexe; no celular o começo fica logo abaixo da barra presa. Sem animação: é a mesma página, e a troca já tem a dela.
    */
-  protected closeMenu(): void {
-    const toggle = this.host.nativeElement.querySelector<HTMLElement>('.campaign__toggle');
-    const focusInNav = this.host.nativeElement
-      .querySelector('.campaign__nav')
-      ?.contains(document.activeElement);
-    this.menuOpen.set(false);
-    if (focusInNav && toggle && toggle.offsetParent !== null) {
-      toggle.focus();
-    }
+  private contentToTop(): void {
+    afterNextRender(
+      () => {
+        const main = this.host.nativeElement.querySelector<HTMLElement>('.campaign__main');
+        if (main === null) {
+          return;
+        }
+        const bar = this.host.nativeElement.querySelector<HTMLElement>('.campaign__bar');
+        // A barra presa ocupa a altura dela mais o recuo de cima (a faixa do entalhe, em alguns aparelhos).
+        const barHeight =
+          bar && bar.offsetParent !== null
+            ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0)
+            : 0;
+        const top = main.getBoundingClientRect().top + window.scrollY - barHeight;
+        if (window.scrollY > top) {
+          window.scrollTo({ top: Math.max(0, top) });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }
