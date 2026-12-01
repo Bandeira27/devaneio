@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ArchivedTable, EditorTable } from '@contract/api_responses';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
@@ -13,10 +13,8 @@ import {
 } from '@shared/game/server-tables';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
+import { Toasts } from '@shared/ui/toast/toasts';
 import { HistorySheet } from './components/history-sheet/history-sheet';
-
-/** Por quanto tempo "Esquecer" ainda pode ser desfeito. */
-const UNDO_MS = 8000;
 
 /** Uma mesa guardada neste aparelho, com o id dela. */
 export type SavedTable = StoredTable & { tableId: string };
@@ -33,6 +31,7 @@ export class CampaignStore {
   private readonly catalog = inject(CampaignCatalog);
   private readonly serverTables = inject(ServerTables);
   private readonly sheet = inject(Sheet);
+  private readonly toasts = inject(Toasts);
 
   readonly campaignId = signal('');
   readonly campaign = computed(() => this.catalog.find(this.campaignId()));
@@ -75,16 +74,10 @@ export class CampaignStore {
   /** A mesa que está sendo arquivada, restaurada, apagada ou assumida agora (bloqueia os botões das mesas até acabar). */
   readonly serverBusy = this.tableActions.busy;
 
-  /** O que acabou de dar certo (arquivar, restaurar, apagar), para a tela avisar; some na próxima ação. */
-  readonly done = signal('');
-
-  /** A mesa que acabou de ser esquecida, para desfazer por alguns segundos. */
-  readonly forgotten = signal<{ tableId: string; title: string } | null>(null);
+  /** A mesa que acabou de ser esquecida, guardada até o toast de desfazer fechar. */
   private undo: { tableId: string; entry: StoredTable } | null = null;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.undoTimer));
     effect(() => {
       const id = this.campaignId();
       untracked(() => void this.loadServer(id));
@@ -115,10 +108,9 @@ export class CampaignStore {
     return (
       ok === true &&
       this.tableActions.run(tableId, async () => {
-        this.done.set('');
         await this.serverTables.archive(tableId);
         await this.loadServer();
-        this.done.set(
+        this.confirm(
           'Mesa arquivada. Ela está em “Mesas arquivadas”, de onde dá para restaurá-la.',
         );
       })
@@ -128,10 +120,9 @@ export class CampaignStore {
   /** Restaura uma mesa arquivada: volta para a lista e os acessos de antes voltam a valer. */
   restoreArchived(tableId: string): Promise<boolean> {
     return this.tableActions.run(tableId, async () => {
-      this.done.set('');
       await this.serverTables.restore(tableId);
       await this.loadServer();
-      this.done.set('Mesa restaurada. Ela voltou para a lista de mesas.');
+      this.confirm('Mesa restaurada. Ela voltou para a lista de mesas.');
     });
   }
 
@@ -144,10 +135,9 @@ export class CampaignStore {
     return (
       ok === true &&
       this.tableActions.run(table.table_id, async () => {
-        this.done.set('');
         await this.serverTables.purge(table.table_id);
         await this.loadServer();
-        this.done.set('Mesa apagada de vez.');
+        this.confirm('Mesa apagada de vez.');
       })
     );
   }
@@ -179,29 +169,38 @@ export class CampaignStore {
     }
   }
 
-  /** Esquece a mesa, mas guarda a entrada por alguns segundos: o token e o convite voltam se a pessoa desfizer. */
-  forget(tableId: string): void {
+  /**
+   * Esquece a mesa, mas guarda a entrada até a pessoa desfazer ou o aviso passar: o token e o convite voltam em
+   * `restore`. Devolve o título da mesa, ou `null` se este navegador não a conhecia. Um segundo "Esquecer" encerra o
+   * desfazer do primeiro: o aviso é um só.
+   */
+  forget(tableId: string): string | null {
     const entry = this.session.get(tableId);
     if (entry === null) {
-      return;
+      return null;
     }
-    this.settleForget(); // um segundo "Esquecer" encerra o desfazer do primeiro: o aviso é um só
     this.session.forget(tableId);
     this.undo = { tableId, entry };
-    this.forgotten.set({ tableId, title: entry.title });
-    this.undoTimer = setTimeout(() => this.settleForget(), UNDO_MS);
+    return entry.title;
   }
 
-  restore(): void {
-    if (this.undo !== null) {
-      this.session.save(this.undo.tableId, this.undo.entry);
+  /** Volta a guardar a mesa esquecida por último. */
+  restore(tableId: string): void {
+    if (this.undo?.tableId === tableId) {
+      this.session.save(tableId, this.undo.entry);
+      this.undo = null;
     }
-    this.settleForget();
   }
 
-  private settleForget(): void {
-    clearTimeout(this.undoTimer);
-    this.undo = null;
-    this.forgotten.set(null);
+  /** O desfazer desta mesa passou (o aviso fechou sem desfazer): a entrada guardada pode ir embora. */
+  settleForget(tableId: string): void {
+    if (this.undo?.tableId === tableId) {
+      this.undo = null;
+    }
+  }
+
+  /** Confirma uma ação por um toast passageiro (erro não passa por aqui: fica no aviso da página). */
+  private confirm(message: string): void {
+    this.toasts.show({ message, key: 'tables-done' });
   }
 }

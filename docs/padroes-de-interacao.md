@@ -101,7 +101,7 @@ Uma condição se escolhe, não se escreve: o tipo vem de uma lista fechada em f
 Pede confirmação **dentro do mesmo fluxo**, em uma frase completa que diz o efeito ("Mover o grupo para X.") e, em nota
 própria embaixo, o custo ("Gasta a sua ação."): nunca as duas coladas numa linha só. Com "Voltar" e "Confirmar". O foco
 vai ao texto, não ao "Confirmar". Ação que se desfaz sem custo (esquecer uma mesa guardada, remover um item do editor)
-não pergunta: oferece **Desfazer** por alguns segundos.
+não pergunta: oferece **Desfazer** (esquecer uma mesa: num toast, que pausa com o ponteiro ou o foco; o editor: no aviso junto da barra de gravar, até a próxima edição).
 
 **Ir não tem segundo passo.** A folha tem um passo só: as saídas como opções (a tocada na cena, ou a primeira, já
 marcada) e, no rodapé, o botão que diz para onde o grupo vai ("Ir para Floresta Cinzenta"). O botão do rodapé já é a

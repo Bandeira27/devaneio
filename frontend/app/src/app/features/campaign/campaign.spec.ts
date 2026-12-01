@@ -401,9 +401,24 @@ describe('Campanha: mesas', () => {
     await app.click('.saved__forget');
     expect(app.session.get(TABLE_ID)).toBeNull();
     expect(app.root().textContent).toContain('esquecida neste navegador');
-    await app.click('.tables__undo');
+    expect(document.activeElement?.classList.contains('toast__action')).toBe(true);
+    await app.click('.toast__action');
     expect(app.session.get(TABLE_ID)).not.toBeNull();
     expect(app.root().querySelector('.saved__item')).not.toBeNull();
+    expect(app.root().querySelector('.toast')).toBeNull();
+  });
+
+  it('dispensar o aviso de esquecer encerra o desfazer: a mesa fica esquecida', async () => {
+    const app = await setup('/c/sombra-do-vale/mesas');
+    app.session.save(TABLE_ID, { ...saved, campaignId: 'sombra-do-vale' });
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush([]);
+    await app.settle();
+    await answerTables(app);
+    await app.click('.saved__forget');
+    await app.click('.toast__close');
+    expect(app.root().querySelector('.toast')).toBeNull();
+    expect(app.session.get(TABLE_ID)).toBeNull();
   });
 });
 

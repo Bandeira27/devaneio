@@ -1,0 +1,37 @@
+<div class="toasts" role="status" aria-label="Avisos rápidos">
+  @for (toast of toasts.items(); track toast.id) {
+    <div
+      class="toast"
+      [attr.data-toast-id]="toast.id"
+      animate.enter="dv-enter"
+      animate.leave="dv-leave"
+      (pointerenter)="pointer(toast, true)"
+      (pointerleave)="pointer(toast, false)"
+      (focusin)="focusIn(toast)"
+      (focusout)="focusOut(toast)"
+    >
+      <span class="toast__text" [id]="'toast-text-' + toast.id">{{ toast.message }}</span>
+      @if (toast.action; as action) {
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          class="toast__action"
+          [attr.aria-describedby]="'toast-text-' + toast.id"
+          (click)="act(toast)"
+        >
+          <dv-icon name="undo" size="sm" />{{ action.label }}
+        </button>
+      }
+      <button
+        dvTooltip
+        class="toast__close"
+        type="button"
+        aria-label="Dispensar o aviso rápido"
+        (click)="dismiss(toast)"
+      >
+        <dv-icon name="close" size="sm" />
+      </button>
+    </div>
+  }
+</div>

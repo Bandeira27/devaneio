@@ -11,6 +11,7 @@ import { filter } from 'rxjs';
 import { DvBrand } from '@shared/ui/brand/brand';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
 import { DvState } from '@shared/ui/state/state';
+import { DvToastRegion } from '@shared/ui/toast/toast-region';
 import { OPENING_TEXT, RoutePending } from './route-pending';
 
 /**
@@ -20,7 +21,7 @@ import { OPENING_TEXT, RoutePending } from './route-pending';
  */
 @Component({
   selector: 'dv-shell',
-  imports: [RouterLink, RouterOutlet, DvBrand, DvState],
+  imports: [RouterLink, RouterOutlet, DvBrand, DvState, DvToastRegion],
   providers: [RoutePending],
   templateUrl: './shell.html',
   styleUrl: './shell.css',

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
@@ -24,13 +25,14 @@ import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement } from '@shared/ui/focus';
 import { DvNotice } from '@shared/ui/notice/notice';
+import { Toasts } from '@shared/ui/toast/toasts';
 import { DvRecord } from '@shared/ui/record/record';
 import { CampaignStore } from '../../campaign.store';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
 
 /**
  * As mesas de uma campanha, como o servidor as conhece quando este aparelho o enxerga (continuar, abrir, esquecer neste
- * navegador com desfazer, arquivar, ou assumir o lugar de anfitrião de uma que este navegador não conhece) e levar a criar uma mesa nova (a tela
+ * navegador com desfazer num toast, arquivar, ou assumir o lugar de anfitrião de uma que este navegador não conhece) e levar a criar uma mesa nova (a tela
  * própria, `NewTablePage`).
  */
 @Component({
@@ -46,6 +48,8 @@ export class TablesPage {
   readonly campaignId = input.required<string>();
 
   protected readonly store = inject(CampaignStore);
+  private readonly toasts = inject(Toasts);
+  private forgetToast: number | null = null;
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly line = (table: EditorTable): string => tableLine(table, Date.now());
@@ -74,12 +78,33 @@ export class TablesPage {
 
   constructor() {
     effect(() => this.store.campaignId.set(this.campaignId()));
+    inject(DestroyRef).onDestroy(() => {
+      if (this.forgetToast !== null) {
+        this.toasts.close(this.forgetToast, 'dismissed');
+      }
+    });
   }
 
-  /** Esquece a mesa e leva o foco ao "Desfazer" (o botão clicado some junto com a linha). */
+  /**
+   * Esquece a mesa e oferece desfazer num toast (que leva o foco à ação, porque o botão clicado some junto com a linha).
+   * O toast não fica depois que a tela sai: o desfazer guardado vive no store desta tela.
+   */
   protected forget(tableId: string): void {
-    this.store.forget(tableId);
-    this.focusLater('.tables__undo');
+    const title = this.store.forget(tableId);
+    if (title === null) {
+      return;
+    }
+    this.forgetToast = this.toasts.show({
+      key: 'forget',
+      message: `Mesa “${title}” esquecida neste navegador.`,
+      action: { label: 'Desfazer', run: () => this.restore(tableId) },
+      focus: true,
+      onClose: (reason) => {
+        if (reason !== 'action') {
+          this.store.settleForget(tableId);
+        }
+      },
+    });
   }
 
   /** Arquiva a mesa; a linha vai para “Mesas arquivadas”, então o foco vai à ação dela lá (ou ao título). */
@@ -106,10 +131,10 @@ export class TablesPage {
     }
   }
 
-  protected restore(): void {
-    const id = this.store.forgotten()?.tableId;
-    this.store.restore();
-    this.focusLater(id ? `[data-table-id="${id}"] .saved__link` : '.saved__link');
+  /** Desfaz o esquecer: a mesa volta para a lista e o foco vai à ação dela. */
+  private restore(tableId: string): void {
+    this.store.restore(tableId);
+    this.focusLater(`[data-table-id="${tableId}"] .saved__link`, '.saved__link');
   }
 
   /** Depois de renderizar, foca o primeiro elemento de `selector`; sem ele, o `fallback` (um título leva `tabindex`). */

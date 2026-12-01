@@ -17,21 +17,22 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 
 ## Escolha por situação
 
-| Situação                                               | Padrão                           | Componente                        |
-| ------------------------------------------------------ | -------------------------------- | --------------------------------- |
-| Confirmar o que gasta a vez ou não se desfaz           | folha de confirmação             | `confirm` (existe)                |
-| Decisão única, curta, no meio da mesa                  | folha                            | `sheet` (existe)                  |
-| Ferramenta consultada várias vezes na partida          | barra ≥ 80rem, folha abaixo      | `HostAside`/`HostSheet` (existe)  |
-| Ir a outra parte do app, sem ligação com a mesa        | rota                             | roteador                          |
-| Escolher um valor num formulário                       | seleção nativa                   | `select`, `choice` (existem)      |
-| Resultado de uma ação                                  | muda o próprio elemento          | rótulo, `badge` (existe)          |
-| Falha que bloqueia                                     | aviso de erro, com saída         | `notice` error, `state` (existem) |
-| Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                 | `notice` warn (existe)            |
-| Explicação fixa de um estado                           | texto junto do que explica       | `.dv-note` (existe)               |
-| Explicação opcional de termo ou campo                  | popover por toque ou clique      | `dv-popover` (a criar)            |
-| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `dvTooltip` (existe)              |
-| Três ou mais ações secundárias de um item              | menu                             | `dv-action-menu` (a criar)        |
-| Prévia de NPC ou fato ao apontar                       | hovercard; no toque vira popover | só com caso real                  |
+| Situação                                               | Padrão                                            | Componente                            |
+| ------------------------------------------------------ | ------------------------------------------------- | ------------------------------------- |
+| Confirmar o que gasta a vez ou não se desfaz           | folha de confirmação                              | `confirm` (existe)                    |
+| Decisão única, curta, no meio da mesa                  | folha                                             | `sheet` (existe)                      |
+| Ferramenta consultada várias vezes na partida          | barra ≥ 80rem, folha abaixo                       | `HostAside`/`HostSheet` (existe)      |
+| Ir a outra parte do app, sem ligação com a mesa        | rota                                              | roteador                              |
+| Escolher um valor num formulário                       | seleção nativa                                    | `select`, `choice` (existem)          |
+| Resultado de uma ação                                  | muda o próprio elemento                           | rótulo, `badge` (existe)              |
+| Confirmação passageira de uma ação, com desfazer       | toast: pausa com ponteiro e foco, nunca para erro | `Toasts` e `dv-toast-region` (existe) |
+| Falha que bloqueia                                     | aviso de erro, com saída                          | `notice` error, `state` (existem)     |
+| Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                                  | `notice` warn (existe)                |
+| Explicação fixa de um estado                           | texto junto do que explica                        | `.dv-note` (existe)                   |
+| Explicação opcional de termo ou campo                  | popover por toque ou clique                       | `dv-popover` (a criar)                |
+| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio                   | `dvTooltip` (existe)                  |
+| Três ou mais ações secundárias de um item              | menu                                              | `dv-action-menu` (a criar)            |
+| Prévia de NPC ou fato ao apontar                       | hovercard; no toque vira popover                  | só com caso real                      |
 
 `info` não é aviso: é nota ou popover. Os usos antigos ficam numa lista que só encolhe (`tools/notice-info.spec.ts`).
 

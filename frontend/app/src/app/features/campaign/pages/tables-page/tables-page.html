@@ -10,7 +10,7 @@
     </a>
   </header>
 
-  @if (store.tables().length > 0 || store.serverOnly().length > 0 || store.forgotten()) {
+  @if (store.tables().length > 0 || store.serverOnly().length > 0) {
     <section class="dv-stack" aria-labelledby="titulo-guardadas">
       <h2 class="dv-visually-hidden" id="titulo-guardadas">
         Mesas desta campanha
@@ -112,14 +112,6 @@
           acesso dela: assuma como anfitrião para abri-la, ou arquive.
         </p>
       }
-      @if (store.forgotten(); as gone) {
-        <dv-notice animate.leave="dv-leave">
-          Mesa “{{ gone.title }}” esquecida neste navegador.
-          <button dvButton dvSize="sm" type="button" class="tables__undo" (click)="restore()">
-            <dv-icon name="undo" size="sm" />Desfazer
-          </button>
-        </dv-notice>
-      }
     </section>
   } @else {
     <p class="dv-lede" id="sem-mesas">
@@ -193,8 +185,5 @@
 
   @if (store.serverError()) {
     <dv-notice kind="error">{{ store.serverError() }}</dv-notice>
-  }
-  @if (store.done()) {
-    <dv-notice kind="ok" animate.leave="dv-leave">{{ store.done() }}</dv-notice>
   }
 </div>

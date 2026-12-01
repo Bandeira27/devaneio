@@ -1,0 +1,67 @@
+/* Zero de altura e colada no pé da tela ao rolar: os toasts flutuam sobre a página sem empurrar nada nem cobrir o
+   título e as ações do alto. */
+:host {
+  position: sticky;
+  bottom: max(var(--dv-space-3), env(safe-area-inset-bottom));
+  z-index: var(--dv-z-overlay);
+  display: block;
+  height: 0;
+}
+
+.toasts {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--dv-space-2);
+  pointer-events: none; /* só o toast pega o ponteiro; a página por baixo continua clicável */
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-3);
+  box-sizing: border-box;
+  max-width: min(32rem, 100%);
+  padding: var(--dv-space-2) var(--dv-space-3) var(--dv-space-2) var(--dv-space-4);
+  border: var(--dv-border-width) solid var(--dv-border-control);
+  border-radius: var(--dv-radius);
+  background: var(--dv-surface-3);
+  color: var(--dv-text);
+  font-size: var(--dv-text-ui);
+  box-shadow: var(--dv-shadow-float);
+  pointer-events: auto;
+}
+
+.toast__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast__close {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--dv-touch);
+  min-height: var(--dv-touch);
+  margin-block: calc(-1 * var(--dv-space-2));
+  margin-inline: 0 calc(-1 * var(--dv-space-3));
+  border: 0;
+  background: transparent;
+  color: var(--dv-text-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .toast__close:hover {
+    color: var(--dv-text);
+  }
+}
+
+.toast__close:active {
+  color: var(--dv-text);
+}

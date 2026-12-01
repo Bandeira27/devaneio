@@ -11,7 +11,6 @@ const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
  * `[kind]` dinâmico (nenhum resolve para `info` hoje).
  */
 const ALLOWED: Record<string, number> = {
-  'app/features/campaign/pages/tables-page/tables-page.html': 1,
   'app/features/editor/pages/edit-page/edit-page.html': 1,
   'app/features/invite/pages/invite-page/invite-page.html': 1,
   'app/features/settings/pages/settings-page/settings-page.html': 3,
