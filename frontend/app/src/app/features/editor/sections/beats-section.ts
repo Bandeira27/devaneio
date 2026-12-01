@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import type { Beat } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
@@ -8,7 +8,8 @@ import { DvInput } from '@shared/ui/field/input';
 import { DvListEditor } from '@shared/ui/list-editor/list-editor';
 import type { SelectOption } from '@shared/ui/select/select';
 import { CheckList } from '../components/check-list';
-import { ConditionsEditor } from '../components/conditions-editor';
+import { ConditionTree } from '../components/condition-tree';
+import { asTree, fromTree } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
 import { LinesField } from '../components/lines-field';
 import { NameIdFields } from '../components/name-id-fields';
@@ -22,7 +23,7 @@ import { EditorStore } from '../editor.store';
   selector: 'dv-beats-section',
   imports: [
     CheckList,
-    ConditionsEditor,
+    ConditionTree,
     DvDisclosure,
     DvField,
     DvInput,
@@ -36,6 +37,26 @@ import { EditorStore } from '../editor.store';
 })
 export class BeatsSection {
   protected readonly store = inject(EditorStore);
+
+  protected readonly asTree = asTree;
+  protected readonly fromTree = fromTree;
+  protected readonly choices = this.store.conditionChoices;
+  protected readonly words = this.store.vocabulary;
+  /** As palavras para as condições de um marco: sem ele mesmo entre os marcos (um marco não depende de si). */
+  private readonly perBeat = computed(() => {
+    const words = this.words();
+    const beats = this.store.campaign()?.beats ?? [];
+    return new Map(
+      beats.map((b) => [
+        b.id,
+        words === null ? null : { ...words, beats: words.beats.filter((o) => o.value !== b.id) },
+      ]),
+    );
+  });
+
+  protected vocabularyFor(beatId: string) {
+    return this.perBeat().get(beatId) ?? this.words();
+  }
   protected readonly fieldValue = fieldValue;
   protected readonly nameOf = (beat: Beat): string => beat.title || beat.id;
 

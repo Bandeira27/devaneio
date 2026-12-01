@@ -36,14 +36,20 @@
           [error]="store.errorAt('facts.' + i + '.about')"
           (valueChange)="patch(i, fact, { about: $event === '' ? null : $event })"
         />
-        <dv-conditions-editor
-          label="Condições para revelar"
-          hint="Só o anfitrião revela o fato."
-          [owner]="'fato ' + nameOf(fact)"
-          [path]="'facts.' + i + '.reveal_when'"
-          [conditions]="fact.reveal_when"
-          (conditionsChange)="patch(i, fact, { reveal_when: [...$event] })"
-        />
+        @if (choices(); as choices) {
+          @let lexicon = words();
+          @if (lexicon) {
+            <dv-condition-tree
+              label="Condições para revelar"
+              empty="Nenhuma condição. Só o anfitrião revela o fato."
+              [conditions]="asTree(fact.reveal_when)"
+              [vocabulary]="lexicon"
+              [choices]="choices"
+              [path]="'facts.' + i + '.reveal_when'"
+              (conditionsChange)="patch(i, fact, { reveal_when: fromTree($event) })"
+            />
+          }
+        }
       </ng-template>
     </dv-list-editor>
   }

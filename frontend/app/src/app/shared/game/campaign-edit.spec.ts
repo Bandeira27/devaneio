@@ -3,12 +3,7 @@ import {
   addBeat,
   addFact,
   addFaction,
-  conditionTarget,
   defaultCondition,
-  describeCombined,
-  withHolder,
-  withTarget,
-  withValue,
   addLocation,
   addNpc,
   emptyCampaign,
@@ -211,16 +206,6 @@ describe('edição da campanha', () => {
     });
   });
 
-  it('o alvo de uma condição vai e volta', () => {
-    const cond = defaultCondition('beat_done', hostCampaign, []);
-    expect(conditionTarget(withTarget(cond, 'altar'))).toBe('altar');
-    expect(withTarget({ kind: 'turn_at_least', turn: 1 }, '4')).toEqual({
-      kind: 'turn_at_least',
-      turn: 4,
-    });
-    expect(conditionTarget({ kind: 'turn_at_least', turn: 4 })).toBeNull();
-  });
-
   it('a condição "marco concluído" nunca aponta para o próprio marco', () => {
     expect(defaultCondition('beat_done', hostCampaign, [], 'chegada')).toEqual({
       kind: 'beat_done',
@@ -230,23 +215,6 @@ describe('edição da campanha', () => {
     expect(defaultCondition('beat_done', alone, [], 'chegada')).toEqual({
       kind: 'beat_done',
       beat_id: '',
-    });
-  });
-
-  it('o alvo de uma condição troca em todos os tipos', () => {
-    expect(withTarget({ kind: 'at_location', location_id: 'a' }, 'b')).toEqual({
-      kind: 'at_location',
-      location_id: 'b',
-    });
-    expect(withTarget({ kind: 'npc_down', npc_id: 'a' }, 'b')).toEqual({
-      kind: 'npc_down',
-      npc_id: 'b',
-    });
-    // O local do teste, se a condição o tem, sobrevive à troca da habilidade.
-    expect(withTarget({ kind: 'check_passed', skill_id: 'a', location_id: 'vila' }, 'b')).toEqual({
-      kind: 'check_passed',
-      skill_id: 'b',
-      location_id: 'vila',
     });
   });
 
@@ -305,7 +273,7 @@ describe('edição da campanha', () => {
     ]);
   });
 
-  it('a condição de recurso nasce olhando algum personagem e troca de quem, de recurso e de valor', () => {
+  it('a condição de recurso nasce olhando algum personagem, no primeiro recurso que todos veem', () => {
     const fresh = defaultCondition('resource_at_least', hostCampaign, [], '', ['FE', 'MANA']);
     expect(fresh).toEqual({
       kind: 'resource_at_least',
@@ -314,31 +282,5 @@ describe('edição da campanha', () => {
       resource: 'FE',
       value: 1,
     });
-    if (fresh.kind !== 'resource_at_least') {
-      throw new Error('tipo errado');
-    }
-    const npc = withHolder(fresh, 'npc', hostCampaign);
-    expect(npc).toMatchObject({ who: 'npc', npc_id: hostCampaign.npcs[0]?.id });
-    expect(withHolder(npc, 'every_character', hostCampaign)).toMatchObject({
-      who: 'every_character',
-      npc_id: null,
-    });
-    expect(conditionTarget(withTarget(npc, 'MANA'))).toBe('MANA');
-    expect(withValue(npc, 7).value).toBe(7);
-  });
-
-  it('as condições combinadas viram uma frase, com o que têm dentro', () => {
-    const turn = { kind: 'turn_at_least' as const, turn: 1 };
-    const named = (c: Condition): string => `turno ${c.kind === 'turn_at_least' ? c.turn : '?'}`;
-    expect(describeCombined({ kind: 'any', of: [turn, turn] }, named)).toBe(
-      'Qualquer uma destas: turno 1; turno 1',
-    );
-    expect(describeCombined({ kind: 'all', of: [turn, turn, turn] }, named)).toBe(
-      'Todas estas 3 condições: turno 1; turno 1; turno 1',
-    );
-    expect(describeCombined({ kind: 'any', of: [turn] }, named)).toBe('Só esta: turno 1');
-    expect(describeCombined({ kind: 'not', condition: turn }, named)).toBe(
-      'Quando isto não acontece: turno 1',
-    );
   });
 });

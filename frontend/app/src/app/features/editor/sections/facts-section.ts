@@ -3,7 +3,8 @@ import type { FactDef } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { DvListEditor } from '@shared/ui/list-editor/list-editor';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
-import { ConditionsEditor } from '../components/conditions-editor';
+import { ConditionTree } from '../components/condition-tree';
+import { asTree, fromTree } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
 import { NameIdFields } from '../components/name-id-fields';
 import { EditorStore } from '../editor.store';
@@ -17,12 +18,17 @@ const SHORT = 40;
  */
 @Component({
   selector: 'dv-facts-section',
-  imports: [ConditionsEditor, DvListEditor, DvSelect, ItemProblems, NameIdFields],
+  imports: [ConditionTree, DvListEditor, DvSelect, ItemProblems, NameIdFields],
   templateUrl: './facts-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FactsSection {
   protected readonly store = inject(EditorStore);
+
+  protected readonly asTree = asTree;
+  protected readonly fromTree = fromTree;
+  protected readonly choices = this.store.conditionChoices;
+  protected readonly words = this.store.vocabulary;
   protected readonly nameOf = (fact: FactDef): string =>
     fact.text.length > SHORT ? `${fact.text.slice(0, SHORT)}…` : fact.text || fact.id;
   /** Os itens de que um fato pode falar, com o tipo no rótulo. */

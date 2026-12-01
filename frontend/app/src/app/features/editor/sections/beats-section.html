@@ -49,27 +49,39 @@
                 (selectedChange)="patch(i, beat, { requires: [...$event] })"
               />
             }
-            <dv-conditions-editor
-              label="Condições para começar"
-              hint="Começa assim que os requisitos estiverem concluídos."
-              [owner]="'marco ' + (beat.title || beat.id)"
-              [path]="'beats.' + i + '.activate_when'"
-              [ownBeatId]="beat.id"
-              [conditions]="beat.activate_when"
-              (conditionsChange)="patch(i, beat, { activate_when: [...$event] })"
-            />
+            @if (choices(); as choices) {
+              @let words = vocabularyFor(beat.id);
+              @if (words) {
+                <dv-condition-tree
+                  label="Condições para começar"
+                  empty="Nenhuma condição. Começa assim que os requisitos estiverem concluídos."
+                  [conditions]="asTree(beat.activate_when)"
+                  [vocabulary]="words"
+                  [ownBeatId]="beat.id"
+                  [choices]="choices"
+                  [path]="'beats.' + i + '.activate_when'"
+                  (conditionsChange)="patch(i, beat, { activate_when: fromTree($event) })"
+                />
+              }
+            }
           </div>
         </dv-disclosure>
         <dv-disclosure label="Quando termina" [open]="beat.complete_when.length > 0">
-          <dv-conditions-editor
-            label="Condições para terminar"
-            hint="Só o anfitrião conclui o marco."
-            [owner]="'marco ' + (beat.title || beat.id)"
-            [path]="'beats.' + i + '.complete_when'"
-            [ownBeatId]="beat.id"
-            [conditions]="beat.complete_when"
-            (conditionsChange)="patch(i, beat, { complete_when: [...$event] })"
-          />
+          @if (choices(); as choices) {
+            @let words = vocabularyFor(beat.id);
+            @if (words) {
+              <dv-condition-tree
+                label="Condições para terminar"
+                empty="Nenhuma condição. Só o anfitrião conclui o marco."
+                [conditions]="asTree(beat.complete_when)"
+                [vocabulary]="words"
+                [ownBeatId]="beat.id"
+                [choices]="choices"
+                [path]="'beats.' + i + '.complete_when'"
+                (conditionsChange)="patch(i, beat, { complete_when: fromTree($event) })"
+              />
+            }
+          }
         </dv-disclosure>
         <dv-disclosure label="Notas privadas" [open]="beat.private_notes.length > 0">
           <dv-lines-field
