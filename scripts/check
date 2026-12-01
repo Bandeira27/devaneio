@@ -69,16 +69,36 @@ if [[ $HAS_NODE -eq 1 ]]; then
 fi
 
 if [[ $FAST -eq 0 ]]; then
-    run "pytest + cobertura" in_dir backend .venv/bin/pytest -q --cov --cov-report=term:skip-covered
+    # tsc e o contrato reescrevem arquivos que o pytest lê: rodam antes, em série.
     if [[ $HAS_NODE -eq 1 ]]; then
         run "tsc" in_dir frontend npm run --silent typecheck
         run "contrato em dia" bash scripts/check_contract.sh
     fi
-    if [[ $HAS_APP -eq 1 ]]; then
+    # O app Angular não depende do backend: roda em paralelo ao pytest, com a saída guardada
+    # em arquivo e mostrada inteira depois, para as duas não se misturarem.
+    app_gates() {
         run "lint (app)" in_dir frontend/app npm run --silent lint
         run "build (app)" in_dir frontend/app npm run --silent build
         run "build (catálogo)" in_dir frontend/app npm run --silent build-storybook
         run "testes (app)" in_dir frontend/app npm run --silent test
+    }
+    if [[ $HAS_APP -eq 1 ]]; then
+        APP_LOG="$(mktemp)"
+        APP_FAILED="$(mktemp)"
+        trap 'rm -f "$APP_LOG" "$APP_FAILED"' EXIT
+        (
+            app_gates
+            printf '%s\n' "${FAILED[@]}" >"$APP_FAILED"
+        ) >"$APP_LOG" 2>&1 &
+        APP_PID=$!
+    fi
+    run "pytest + cobertura" in_dir backend .venv/bin/pytest -q -n auto --maxprocesses=4 --cov --cov-report=term:skip-covered
+    if [[ $HAS_APP -eq 1 ]]; then
+        wait "$APP_PID"
+        cat "$APP_LOG"
+        while IFS= read -r name; do
+            [[ -n "$name" ]] && FAILED+=("$name")
+        done <"$APP_FAILED"
     fi
 fi
 

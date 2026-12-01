@@ -1,7 +1,7 @@
 # 04. Qualidade e testes
 
 Ferramenta: `pytest` (`backend/tests/`), cobertura de linhas **e ramos** via `pytest-cov`. Rodar:
-`cd backend && .venv/bin/pytest -q` (rápido) ou `scripts/check` (com piso de cobertura).
+`cd backend && .venv/bin/pytest -q -n auto` (rápido) ou `scripts/check` (com piso de cobertura).
 
 ## Critérios mínimos
 

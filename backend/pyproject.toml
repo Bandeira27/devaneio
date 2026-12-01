@@ -20,6 +20,8 @@ devaneio-terminal = "devaneio.cli.__main__:main"  # joga sozinho, no terminal
 dev = [
     "pytest>=7",
     "pytest-cov>=5",
+    # Roda a suíte em processos paralelos (scripts/check usa -n auto); só desenvolvimento.
+    "pytest-xdist>=3.5",
     # O formatador do ruff muda entre versões menores: fixar a menor evita diff espúrio.
     "ruff>=0.17,<0.18",
     "mypy>=1.13",
