@@ -618,7 +618,19 @@ def test_api_failure_from_the_service_keeps_its_status(client, service, monkeypa
 
 
 def main_args(tmp_path, *extra):
-    return ["--campanhas", str(CAMPAIGN_PATH.parent), "--dados", str(tmp_path / "d"), *extra]
+    # Um app "construído" de mentira: sem ele o resultado dependeria de frontend/app/dist existir.
+    web = tmp_path / "web"
+    web.mkdir(exist_ok=True)
+    (web / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    return [
+        "--campanhas",
+        str(CAMPAIGN_PATH.parent),
+        "--dados",
+        str(tmp_path / "d"),
+        "--web",
+        str(web),
+        *extra,
+    ]
 
 
 def interrupt(_self):
