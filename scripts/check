@@ -74,6 +74,20 @@ if [[ $FAST -eq 0 ]]; then
         run "tsc" in_dir frontend npm run --silent typecheck
         run "contrato em dia" bash scripts/check_contract.sh
     fi
+    # Ponta a ponta: o app construído (acima) com o servidor Python de verdade, num Chrome de verdade.
+    # Sem Chrome, em CI é erro; fora dele, um SKIP em voz alta, como o do node_modules.
+    e2e_gate() {
+        run "tipos (e2e)" in_dir frontend/app npm run --silent typecheck:e2e
+        if command -v google-chrome >/dev/null 2>&1; then
+            run "e2e (app)" in_dir frontend/app npm run --silent test:e2e
+        elif [[ -n "${CI:-}" ]]; then
+            printf '\n=== e2e (app)\n!!! FALHA: google-chrome ausente em CI.\n'
+            FAILED+=("e2e sem Chrome")
+        else
+            printf '\n=== e2e (app)\n!!! SKIP: google-chrome não encontrado. Os testes ponta a ponta NÃO rodaram.\n'
+        fi
+    }
+
     # O app Angular não depende do backend: roda em paralelo ao pytest, com a saída guardada
     # em arquivo e mostrada inteira depois, para as duas não se misturarem.
     app_gates() {
@@ -81,6 +95,7 @@ if [[ $FAST -eq 0 ]]; then
         run "build (app)" in_dir frontend/app npm run --silent build
         run "build (catálogo)" in_dir frontend/app npm run --silent build-storybook
         run "testes (app)" in_dir frontend/app npm run --silent test
+        e2e_gate
     }
     if [[ $HAS_APP -eq 1 ]]; then
         APP_LOG="$(mktemp)"
