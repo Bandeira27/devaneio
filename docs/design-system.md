@@ -112,7 +112,7 @@ seleção (o cartão escolhido de `dv-choice` também usa o rosa); tinta = quem 
 lê: mais clara, com filete de tinta no topo) e **sem caixa** (narração, grupo).
 
 O **cartão** e a **lista** não são componentes: são as classes `.dv-card` e `.dv-stack` (não havia comportamento a
-encapsular). Não há _tabs_ nem _toast_ (o feedback é contextual).
+encapsular). Não há _tabs_ nem _toast_ (o feedback é contextual); o assunto está em reavaliação, em [`auditoria-padroes.md`](auditoria-padroes.md).
 
 ## Catálogo (Storybook)
 

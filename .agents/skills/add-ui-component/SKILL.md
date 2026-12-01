@@ -1,6 +1,6 @@
 ---
 name: add-ui-component
-description: Use ao criar ou mudar um componente de UI do app Angular (frontend/app/src/app/shared/ui), do contrato e dos tokens à story, ao spec e à documentação, com acessibilidade e movimento como critério de aceitação.
+description: Use ao criar ou mudar um componente de UI (frontend/app/src/app/shared/ui) ou uma tela (features/*) do app Angular, da escolha do padrão, do contrato e dos tokens à story, ao spec e à documentação, com acessibilidade e movimento como critério de aceitação.
 ---
 
 # Criar um componente de UI
@@ -10,7 +10,8 @@ reflexo: o contrato do que já existe cobre quase tudo.
 
 ## Passos
 
-1. **Procure antes.** Existe um componente, uma diretiva ou uma classe `.dv-*` que sirva (ou que sirva estendida)? O
+1. **Escolha o padrão pela [rule 13](../../rules/13-escolha-de-padrao.md) e depois procure um componente existente.**
+   Registre a alternativa descartada. Existe um componente, uma diretiva ou uma classe `.dv-*` que sirva (ou que sirva estendida)? O
    componente novo só se justifica com **dois ou mais usos reais** ou um problema de UX comprovado. Divisor e lista, por
    exemplo, são classes, não componentes.
 2. **Três arquivos, sempre:** `nome.ts`, `nome.html` e `nome.css`, com `templateUrl` e `styleUrl`; nada de `template:` ou

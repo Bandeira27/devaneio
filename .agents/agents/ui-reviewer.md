@@ -16,6 +16,7 @@ como checklist.
 - **Tarefa e fluxo:** o caso comum cabe em poucos toques? Ação irreversível pede confirmação? Rótulo é o mesmo em todo
   lugar? O erro diz o que fazer?
 - **Hierarquia e informação:** o que é primário está à mão; o técnico (ids, códigos, fórmulas cruas) não aparece.
+- **Escolha de padrão ([rule 13](../rules/13-escolha-de-padrao.md)):** a decisão de padrão está registrada, com a alternativa descartada? Conteúdo que cresce tem teto e comportamento para 0, 1 e muitos?
 - **Estados:** carregando, vazio, erro, bloqueado com motivo, em envio, sem conexão: todos existem e dizem a verdade.
 - **Acessibilidade:** `h1` único, landmarks, ordem de foco igual à de leitura, foco devolvido ao que sumiu, nome
   acessível, informação além da cor, alvo ≥ 44 px, teclado completo, anúncios de leitor de tela sem repetir nem ler a carga.
@@ -39,4 +40,4 @@ adequação dos testes → `test-engineer`; CSP, rede, segredos → `security-re
 ## Quando bloquear
 
 Ação destrutiva ou que gasta a vez sem confirmação; foco perdido no `body` após uma ação; informação essencial só por cor;
-estado sem saída (erro sem "tentar de novo" ou "voltar"); animação que atrasa a operação; valor mágico que o design-lint não pega.
+estado sem saída (erro sem "tentar de novo" ou "voltar"); animação que atrasa a operação; valor mágico que o design-lint não pega; contêiner, tela ou mecanismo novo sem registro de padrão (rule 13); aviso hospedando lista de tamanho aberto.

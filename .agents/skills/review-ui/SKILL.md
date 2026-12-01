@@ -20,6 +20,8 @@ escreve a mudança também deve passar por ela antes de pedir revisão.
 - [ ] O caso comum cabe em poucos toques (ação frequente: no máximo 3).
 - [ ] Ação que gasta a vez ou não se desfaz pede confirmação **dentro** do fluxo, ou oferece desfazer.
 - [ ] Rótulos iguais em todo lugar (botão = título da folha); verbo no imperativo.
+- [ ] A decisão de padrão está registrada, com a alternativa descartada? ([rule 13](../../rules/13-escolha-de-padrao.md))
+- [ ] Conteúdo que cresce tem teto e comportamento para 0, 1 e muitos itens; nenhum aviso hospeda lista de tamanho aberto.
 - [ ] Todo erro diz o que aconteceu e o que fazer; texto humano, sem id nem código.
 - [ ] Nenhum beco sem saída: erro e vazio têm ação (tentar de novo, voltar, criar).
 - [ ] **Caminho com passos** (entrada na mesa): todo passo prometido tem uma tela que o mostra como atual, e toda tela do caminho mostra os passos; o nome do passo diz onde a pessoa está.
