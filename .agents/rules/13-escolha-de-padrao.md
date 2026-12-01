@@ -28,12 +28,12 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 | Falha que bloqueia                                     | aviso de erro, com saída         | `notice` error, `state` (existem) |
 | Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                 | `notice` warn (existe)            |
 | Explicação fixa de um estado                           | texto junto do que explica       | `.dv-note` (existe)               |
-| Explicação opcional de termo ou campo                  | popover por toque ou clique      | `popover` (a criar)               |
-| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `tooltip` (a criar)               |
-| Três ou mais ações secundárias de um item              | menu                             | `menu` (a criar)                  |
+| Explicação opcional de termo ou campo                  | popover por toque ou clique      | `dv-popover` (a criar)            |
+| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `dvTooltip` (a criar)             |
+| Três ou mais ações secundárias de um item              | menu                             | `dv-action-menu` (a criar)        |
 | Prévia de NPC ou fato ao apontar                       | hovercard; no toque vira popover | só com caso real                  |
 
-`info` não é aviso: é nota ou popover.
+`info` não é aviso: é nota ou popover. Os usos antigos ficam numa lista que só encolhe (`tools/notice-info.spec.ts`).
 
 ## Conteúdo que cresce
 
