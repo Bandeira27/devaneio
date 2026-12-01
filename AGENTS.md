@@ -56,6 +56,7 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 | escrever docstring, JSDoc, comentário, README ou texto em `docs/` | [10 documentação](.agents/rules/10-documentacao.md) |
 | escrever CSS, criar componente de UI ou mudar uma tela | [11 design system](.agents/rules/11-design-system.md) |
 | animar, fazer transição ou mexer em estado visual | [12 movimento](.agents/rules/12-movimento.md) |
+| escolher contêiner, tela, aviso ou ajuda (antes de construir) | [13 escolha de padrão](.agents/rules/13-escolha-de-padrao.md) |
 
 Procedimentos recorrentes em `.agents/skills/` (cada um é uma pasta com `SKILL.md`):
 `add-engine-action`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`.

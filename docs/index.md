@@ -32,6 +32,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | Visual, componentes e catálogo do app                       | [`design-system.md`](design-system.md)                                     |
 | Movimento: o que anima e por quê                            | [`movimento.md`](movimento.md)                                             |
 | Como o app se comporta (estados, formulários, erros)        | [`padroes-de-interacao.md`](padroes-de-interacao.md)                       |
+| Auditoria dos padrões de interface e backlog                | [`auditoria-padroes.md`](auditoria-padroes.md)                             |
 
 ## O que já foi feito
 

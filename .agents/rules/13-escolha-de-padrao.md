@@ -1,0 +1,52 @@
+# 13. Escolha de padrão
+
+Interface não é montada com o que está à mão: cada contêiner, tela ou mecanismo de informação secundária é uma
+**escolha**, feita antes de construir. Vale para tela nova, folha, barra, aviso, ajuda e menu. O estado atual de cada
+padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
+
+## As seis perguntas
+
+1. **Tira a pessoa do que ela está fazendo?** Se sim, não é rota: use sobreposição ou barra. (Foi assim que o painel
+   do anfitrião virou barra lateral.)
+2. **Ela precisa ver o que está atrás enquanto usa?** Sim: não modal (barra, popover). Não: modal (folha, diálogo).
+3. **É decisão única ou consulta repetida?** Única: folha. Repetida durante a partida: barra persistente.
+4. **A informação é essencial para decidir?** Sim: fica visível. Não: sob demanda (tooltip, popover, disclosure).
+5. **É evento ou estado?** Evento (algo falhou, algo exige ação agora): aviso. Estado permanente: texto junto do que
+   explica, nunca aviso.
+6. **Já existe algo no app que resolve?** Reutilize antes de criar ([rule 11](11-design-system.md)).
+
+## Escolha por situação
+
+| Situação                                               | Padrão                           | Componente                        |
+| ------------------------------------------------------ | -------------------------------- | --------------------------------- |
+| Confirmar o que gasta a vez ou não se desfaz           | folha de confirmação             | `confirm` (existe)                |
+| Decisão única, curta, no meio da mesa                  | folha                            | `sheet` (existe)                  |
+| Ferramenta consultada várias vezes na partida          | barra ≥ 80rem, folha abaixo      | `HostAside`/`HostSheet` (existe)  |
+| Ir a outra parte do app, sem ligação com a mesa        | rota                             | roteador                          |
+| Escolher um valor num formulário                       | seleção nativa                   | `select`, `choice` (existem)      |
+| Resultado de uma ação                                  | muda o próprio elemento          | rótulo, `badge` (existe)          |
+| Falha que bloqueia                                     | aviso de erro, com saída         | `notice` error, `state` (existem) |
+| Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                 | `notice` warn (existe)            |
+| Explicação fixa de um estado                           | texto junto do que explica       | `.dv-note` (existe)               |
+| Explicação opcional de termo ou campo                  | popover por toque ou clique      | `popover` (a criar)               |
+| Rótulo de ícone ou de texto truncado                   | tooltip: hover e foco, só apoio  | `tooltip` (a criar)               |
+| Três ou mais ações secundárias de um item              | menu                             | `menu` (a criar)                  |
+| Prévia de NPC ou fato ao apontar                       | hovercard; no toque vira popover | só com caso real                  |
+
+`info` não é aviso: é nota ou popover.
+
+## Conteúdo que cresce
+
+Conteúdo que cresce com os dados do usuário (lista de mesas, feed) tem teto e comportamento definidos para 0, 1 e
+muitos itens. Aviso e outros componentes de tamanho fixo nunca hospedam lista de tamanho aberto.
+
+## Toque e teclado
+
+Nada essencial mora só em hover. Todo gatilho tem equivalente de toque e de teclado, e o conteúdo aberto por hover ou
+foco pode ser dispensado, continua visível sob o ponteiro e persiste até ser fechado (WCAG 1.4.13).
+
+## Como se registra
+
+Mudança que introduz contêiner, tela ou mecanismo novo diz, na seção "Decisões" do doc da feature (ou no PR), qual
+alternativa foi considerada e por que não serve: "barra lateral, não rota: o anfitrião não pode sair da história".
+Componente da coluna "a criar" só entra com dois ou mais usos reais ([rule 11](11-design-system.md)).
