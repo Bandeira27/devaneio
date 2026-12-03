@@ -41,13 +41,14 @@ anfitrião está em [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)
 
 ## Navegação por campanha
 
-> **Em mudança:** a barra lateral deixa de ser só da campanha e passa a ser global, em todas as telas, com botão de
-> minimizar no cabeçalho. O desenho e a ordem de construção estão em [`desenho-barra-lateral.md`](desenho-barra-lateral.md);
-> o texto abaixo descreve o que vale até as fatias 3 e 4 chegarem.
+A navegação é uma **barra lateral global** (`layout/sidebar`, hospedada pelo `layout/shell`), em todas as telas: no
+computador (a partir de 56rem) é uma coluna presa na janela, aberta ou só com ícones; no celular é uma gaveta da esquerda.
+O botão de abrir e recolher fica no cabeçalho (`Ctrl+B` faz o mesmo). Os menus, quem vê o quê e as decisões estão em
+[`desenho-barra-lateral.md`](desenho-barra-lateral.md).
 
-`/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`: o menu em grupos, numa coluna presa a partir de 56rem e, no celular, numa barra presa que abre uma folha; trocar de parte leva só o conteúdo ao começo) e
+`/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`: só o conteúdo da parte escolhida, o menu é a barra lateral do app; trocar de parte leva só o conteúdo ao começo) e
 tem como filhas a visão geral, as mesas (`/mesas`) e o roteiro (`/roteiro/...`, o editor de campanhas, só para quem abre por localhost).
-A mesa em jogo (`/mesa/:tableId/...`) e as telas de entrada ficam fora do quadro, em tela cheia. As páginas de dentro
+A mesa em jogo (`/mesa/:tableId/...`) e as telas de entrada ficam fora do quadro da campanha, mas dentro do shell, com a barra. As páginas de dentro
 leem o `campaignId` da rota de fora (`paramsInheritanceStrategy: 'always'`). Cada mesa guardada neste aparelho anota o id da
 campanha (`StoredTable.campaignId`; as antigas casam pelo título); o catálogo de campanhas e a pergunta "o editor atende
 este navegador?" vivem num serviço só (`core/catalog`). **Quais mesas existem** é do servidor: `core/tables` pergunta a ele (só da máquina do servidor; de fora vem `404` e a lista volta a ser só a do navegador), e o `localStorage` guarda apenas o token de quem entrou. O desenho de interação está em [`padroes-de-interacao.md`](padroes-de-interacao.md).
@@ -89,7 +90,7 @@ frontend/app/src/
     core/        singletons sem UI: api (HttpClient + interceptor de Bearer + ApiError), session, live (long-poll)
     shared/      ui/ (componentes dv-* sobre o CDK), game/ (lógica pura: commands, feed, rules, cena, nomes, convite...)
     features/    home/  campaign/  join/  invite/  character/  table/  editor/   (home/ lista as campanhas em cards; campaign/ é a visão geral e as mesas de uma campanha; table/host/ é a barra lateral do anfitrião; editor/ é o roteiro)
-    layout/      shell/ (cabeçalho e página)  campaign-shell/ (a barra lateral de uma campanha)
+    layout/      shell/ (a barra, o cabeçalho e a página)  sidebar/ (a barra lateral: modelo, estado e componente)  campaign-shell/ (o quadro de uma campanha)
 ```
 
 `features` e `layout` usam `shared` e `core`; `shared` e `core` não dependem de `features`, de `layout` nem um do outro;
