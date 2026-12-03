@@ -64,4 +64,16 @@ describe('CampaignCatalog', () => {
     await Promise.all([second, third]);
     http.expectNone('/campaigns');
   });
+
+  it('`ensure` durante uma leitura em andamento espera por ela, sem perguntar outra vez', async () => {
+    const { catalog, http } = setup();
+    const first = catalog.ensure();
+    const second = catalog.ensure(); // quem chega logo depois (a tela que abre com a barra lateral)
+    http.expectOne('/campaigns').flush([A]);
+    flushProbe(http);
+    await Promise.all([first, second]);
+    await tick();
+    http.expectNone('/campaigns');
+    expect(catalog.find('a')?.title).toBe('A');
+  });
 });

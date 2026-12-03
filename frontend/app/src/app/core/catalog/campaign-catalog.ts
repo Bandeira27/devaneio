@@ -32,9 +32,12 @@ export class CampaignCatalog {
     return this.campaigns().find((campaign) => campaign.id === id) ?? null;
   }
 
-  /** Pergunta ao servidor só se ainda não houver resposta (ou se a última falhou). */
+  /** Pergunta ao servidor só se ainda não houver resposta (ou se a última falhou); se já há uma pergunta em andamento, espera por ela. */
   ensure(): Promise<void> {
-    return this.state() === 'ready' ? Promise.resolve() : this.load();
+    if (this.state() === 'ready') {
+      return Promise.resolve();
+    }
+    return this.pending ?? this.load();
   }
 
   /**
