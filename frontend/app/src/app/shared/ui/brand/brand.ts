@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
 /** O tamanho da marca: no cabeçalho (`md`) ou na abertura de uma tela (`lg`). */
 export type BrandSize = 'md' | 'lg';
@@ -7,16 +7,19 @@ export type BrandSize = 'md' | 'lg';
  * A marca do Devaneio: um selo com a inicial e o nome. É só texto e CSS (sem imagem); o selo é decoração
  * (`aria-hidden`) e o nome é o que o leitor de tela lê. Usada no cabeçalho e na abertura de tela.
  *
- * Contrato: entrada `size` (`md` padrão, `lg`); sem estados nem teclado (quem a envolve num link a torna clicável);
+ * Contrato: entradas `size` (`md` padrão, `lg`) e `compact` (só o selo; o nome continua para o leitor de tela, escondido
+ * só da vista, para a barra lateral recolhida); sem estados nem teclado (quem a envolve num link a torna clicável);
  * sem movimento; em tela estreita não quebra (uma linha).
  */
 @Component({
   selector: 'dv-brand',
   templateUrl: './brand.html',
   styleUrl: './brand.css',
-  host: { '[class]': "'brand--' + size()" },
+  host: { '[class]': "'brand--' + size()", '[class.brand--compact]': 'compact()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DvBrand {
   readonly size = input<BrandSize>('md');
+  /** Só o selo, sem o nome à vista. */
+  readonly compact = input(false, { transform: booleanAttribute });
 }

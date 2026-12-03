@@ -7,6 +7,9 @@ class Host {
   readonly size = signal<BrandSize>('md');
 }
 
+@Component({ imports: [DvBrand], template: `<dv-brand compact />` })
+class CompactHost {}
+
 describe('DvBrand', () => {
   async function render() {
     const fixture = TestBed.createComponent(Host);
@@ -29,5 +32,15 @@ describe('DvBrand', () => {
     fixture.componentInstance.size.set('lg');
     await fixture.whenStable();
     expect(el.classList.contains('brand--lg')).toBe(true);
+  });
+
+  it('compacta: só o selo à vista, e o nome segue no texto', async () => {
+    const { el } = await render();
+    expect(el.classList.contains('brand--compact')).toBe(false);
+    const compact = TestBed.createComponent(CompactHost);
+    await compact.whenStable();
+    const brand = (compact.nativeElement as HTMLElement).querySelector('dv-brand') as HTMLElement;
+    expect(brand.classList.contains('brand--compact')).toBe(true);
+    expect(brand.querySelector('.word')?.textContent).toBe('Devaneio');
   });
 });
