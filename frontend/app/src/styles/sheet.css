@@ -168,3 +168,38 @@
     transform: translateY(var(--dv-motion-distance));
   }
 }
+
+/* A gaveta da esquerda (`side: 'start'`): a navegação do celular. Ocupa a altura da tela e entra pela borda; quem está
+   dentro (a barra lateral) cuida do próprio fundo, do respiro e da rolagem. */
+.cdk-overlay-pane.dv-sheet--side {
+  width: min(85vw, 20rem);
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  animation-name: dv-side-in;
+}
+
+.cdk-overlay-pane.dv-sheet--side .cdk-dialog-container {
+  height: 100%;
+}
+
+.dv-sheet--side.dv-sheet--leaving {
+  animation-name: dv-side-out;
+}
+
+@keyframes dv-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes dv-side-out {
+  to {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}

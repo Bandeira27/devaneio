@@ -19,10 +19,13 @@ export interface SheetOptions {
   data?: unknown;
   /** De onde o componente da folha herda seus provedores (por exemplo, o store da página que a abriu). */
   injector?: Injector;
+  /** `start`: uma gaveta presa à borda esquerda, na altura da tela (a navegação do celular), em vez da folha do pé. */
+  side?: 'start';
 }
 
 /**
- * Folha que sobe do pé da tela no celular e vira diálogo centralizado na tela larga. É um diálogo modal do CDK, com
+ * Folha que sobe do pé da tela no celular e vira diálogo centralizado na tela larga; com `side: 'start'` é uma gaveta
+ * que entra pela esquerda, na altura da tela, em qualquer largura. É um diálogo modal do CDK, com
  * foco preso e devolvido a quem abriu. O visual e o
  * movimento estão em `styles/sheet.css`. Resolve com o resultado, ou `undefined` se foi fechada sem escolher.
  *
@@ -36,19 +39,26 @@ export class Sheet {
   private readonly injector = inject(Injector);
 
   open<R = void>(component: Type<unknown>, options: SheetOptions): Promise<R | undefined> {
-    const dialog = isWide(); // tela larga: diálogo no meio
+    const side = options.side === 'start';
+    const dialog = !side && isWide(); // tela larga: diálogo no meio
     const ref = this.dialog.open<R>(component, {
       ariaLabel: options.label,
       data: options.data,
       injector: options.injector,
-      panelClass: dialog ? ['dv-sheet', 'dv-sheet--dialog'] : 'dv-sheet',
+      panelClass: side
+        ? ['dv-sheet', 'dv-sheet--side']
+        : dialog
+          ? ['dv-sheet', 'dv-sheet--dialog']
+          : 'dv-sheet',
       backdropClass: 'dv-sheet-backdrop',
       disableClose: true, // Esc e fundo passam por `leave`, abaixo, para animar a saída
       autoFocus: 'first-tabbable', // o primeiro campo da folha leva `cdkFocusInitial`
       restoreFocus: true,
-      positionStrategy: dialog
-        ? createGlobalPositionStrategy(this.injector).centerHorizontally().centerVertically()
-        : createGlobalPositionStrategy(this.injector).bottom('0').centerHorizontally(),
+      positionStrategy: side
+        ? createGlobalPositionStrategy(this.injector).left('0').top('0')
+        : dialog
+          ? createGlobalPositionStrategy(this.injector).centerHorizontally().centerVertically()
+          : createGlobalPositionStrategy(this.injector).bottom('0').centerHorizontally(),
       providers: (dialogRef) => [
         { provide: SheetRef, useValue: { close: (result?: R) => this.leave(dialogRef, result) } },
       ],
