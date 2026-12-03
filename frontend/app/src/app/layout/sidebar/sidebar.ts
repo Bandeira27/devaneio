@@ -1,5 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, booleanAttribute, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  booleanAttribute,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { DvBrand } from '@shared/ui/brand/brand';
 import { DvEmblem } from '@shared/ui/emblem/emblem';
@@ -15,6 +26,9 @@ import type { SidebarModel } from './sidebar-nav';
  * Entradas: `model` e `collapsed` (só ícones). Saída: `navigated`, quando alguém escolhe um destino (a folha do celular
  * se fecha por ela). A largura é da própria barra (aberta ou só ícones) e ela ocupa a altura que receber, com rolagem
  * por dentro; a configuração fica no pé.
+ *
+ * Quando o modelo muda (navegou, ou a barra acabou de abrir), a lista rola, por dentro, até o item atual, para ele não
+ * ficar abaixo da dobra numa campanha com o roteiro aberto; a página não se mexe.
  *
  * Estados: item atual (`aria-current="page"`, marca na borda e texto, não só cor), repouso, foco visível, `active` (apertado).
  * Recolhida: cada ícone ganha tooltip com o rótulo, que segue como texto para o leitor de tela, e as partes da
@@ -38,4 +52,33 @@ export class DvSidebar {
   readonly collapsed = input(false, { transform: booleanAttribute });
   /** Alguém escolheu um destino (clicou ou apertou Enter num link). */
   readonly navigated = output();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    effect(() => {
+      this.model();
+      // O roteador marca o item atual numa microtarefa depois de desenhar: espera por ela.
+      afterNextRender(() => void Promise.resolve().then(() => this.revealCurrent()), {
+        injector: this.injector,
+      });
+    });
+  }
+
+  /** Rola a lista, e só ela, o mínimo para o item atual ficar à vista. */
+  private revealCurrent(): void {
+    const list = this.host.nativeElement.querySelector<HTMLElement>('.side');
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) {
+      return;
+    }
+    const room = list.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (item.top < room.top) {
+      list.scrollTop -= room.top - item.top;
+    } else if (item.bottom > room.bottom) {
+      list.scrollTop += item.bottom - room.bottom;
+    }
+  }
 }

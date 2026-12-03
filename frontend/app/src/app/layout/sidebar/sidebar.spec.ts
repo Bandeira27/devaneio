@@ -170,4 +170,50 @@ describe('DvSidebar', () => {
     link(root, 'Mar de Cinzas')?.click();
     expect(fixture.componentInstance.navigated).toBe(1);
   });
+
+  describe('rolar até o item atual', () => {
+    /** A lista tem `room` de altura e o item atual fica em `item` (em coordenadas da janela). */
+    async function renderScrolled(item: { top: number; bottom: number }, scrolled = 0) {
+      TestBed.configureTestingModule({
+        providers: [provideRouter([{ path: '**', component: Blank }])],
+      });
+      const fixture = TestBed.createComponent(Host);
+      await TestBed.inject(Router).navigateByUrl('/c/vale/roteiro');
+      const root = fixture.nativeElement as HTMLElement;
+      const rect = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this.classList.contains('side')) {
+          return rect(0, 400)();
+        }
+        return this.getAttribute('aria-current') === 'page'
+          ? rect(item.top, item.bottom)()
+          : rect(0, 0)();
+      });
+      await fixture.whenStable();
+      (root.querySelector('.side') as HTMLElement).scrollTop = scrolled; // a lista já estava rolada
+      fixture.componentInstance.model.set(buildSidebar({ ...BASE, url: '/c/vale/roteiro' }));
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      return root.querySelector('.side') as HTMLElement;
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('item abaixo da dobra: rola o tanto que falta e nada além', async () => {
+      const side = await renderScrolled({ top: 560, bottom: 604 });
+      expect(side.scrollTop).toBe(204);
+    });
+
+    it('item acima do que se vê: rola de volta', async () => {
+      const side = await renderScrolled({ top: -50, bottom: -6 }, 300);
+      expect(side.scrollTop).toBe(250);
+    });
+
+    it('item já à vista: não mexe', async () => {
+      const side = await renderScrolled({ top: 100, bottom: 144 }, 80);
+      expect(side.scrollTop).toBe(80);
+    });
+  });
 });
