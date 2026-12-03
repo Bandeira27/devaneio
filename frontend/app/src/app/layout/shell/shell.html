@@ -1,6 +1,7 @@
 <div class="shell">
   <a class="dv-skip" href="#conteudo" (click)="skip($event)">Pular para o conteúdo</a>
   <dv-sidebar
+    #side
     class="shell__side"
     id="barra-lateral"
     [model]="content.model()"

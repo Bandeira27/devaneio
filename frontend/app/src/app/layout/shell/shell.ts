@@ -73,6 +73,7 @@ export class Shell {
   private sheetOpen = false;
   protected readonly openingText = OPENING_TEXT;
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly side = viewChild.required('side', { read: ElementRef<HTMLElement> });
   private waiting: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -84,12 +85,40 @@ export class Shell {
         untracked(() => void this.openDrawer());
       }
     });
+    this.publishSideWidth();
     const subscription = inject(Router)
       .events.pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.focusHeadingWhenReady());
     inject(DestroyRef).onDestroy(() => {
       subscription.unsubscribe();
       clearTimeout(this.waiting);
+    });
+  }
+
+  /**
+   * Publica a largura da barra lateral em `--dv-side-width` na raiz (zero quando não há coluna, no celular): quem está
+   * preso à janela (o cartão da conversa da mesa) precisa dela para achar o centro da página.
+   */
+  private publishSideWidth(): void {
+    effect((onCleanup) => {
+      const element = this.side().nativeElement as HTMLElement;
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const root = document.documentElement;
+      const publish = (): void => {
+        root.style.setProperty(
+          '--dv-side-width',
+          `${Math.round(element.getBoundingClientRect().width)}px`,
+        );
+      };
+      const observer = new ResizeObserver(publish);
+      observer.observe(element);
+      publish();
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--dv-side-width');
+      });
     });
   }
 

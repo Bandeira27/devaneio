@@ -198,6 +198,24 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       expect(side().classList.contains('sidebar--collapsed')).toBe(true);
     });
 
+    it('publica a largura da barra na raiz, para o que fica preso à janela, e limpa ao sair', async () => {
+      class Observer {
+        static last: Observer | undefined;
+        constructor(readonly callback: () => void) {
+          Observer.last = this;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+      vi.stubGlobal('ResizeObserver', Observer);
+      const { fixture, side } = await mount(true);
+      side().getBoundingClientRect = () => ({ width: 240 }) as DOMRect;
+      Observer.last?.callback();
+      expect(document.documentElement.style.getPropertyValue('--dv-side-width')).toBe('240px');
+      fixture.destroy();
+      expect(document.documentElement.style.getPropertyValue('--dv-side-width')).toBe('');
+    });
+
     it('não abre gaveta nenhuma', async () => {
       const { fixture, toggle } = await mount(true);
       toggle().click();

@@ -106,6 +106,16 @@ conhecida pela rota); em criar mesa a campanha dona fica expandida.
   ao botão ao fechar; a resposta do copiloto continua no quadro da mesa, como hoje. Em aberto até a fatia 5: com ou sem fundo
   escurecido que fecha ao clicar fora.
 
+## A mesa e a largura que sobra
+
+A barra tira largura da página, então a mesa decide a disposição pelo **quadro dela** (uma consulta de contêiner em
+`.table-box`), não pela janela: duas colunas a partir de 62rem de quadro, três a partir de 88rem (os mesmos pontos de antes,
+64rem e 90rem de janela, menos os 2rem de respiro). Com a barra aberta a mesa passa a três colunas só em janelas bem largas
+(a partir de uns 105rem); com a barra recolhida, a partir de uns 94rem. Sem a barra (celular) nada muda. O que o CSS decide é
+lido, não repetido, por quem precisa: `--table-wide` e `--table-three` (em `dock-height.ts`). O cartão da conversa, preso à
+janela, usa `data-table-three` na raiz e `--dv-side-width` (a largura da barra, publicada pelo shell) para achar a coluna da
+história. Não foi preciso abrir a mesa com a barra recolhida: o layout se adapta à escolha de quem joga.
+
 ## Construção
 
 Em fatias, uma de cada vez, cada uma com `scripts/check` verde e revisão de UI:

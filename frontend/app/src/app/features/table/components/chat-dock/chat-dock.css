@@ -166,14 +166,19 @@
 }
 
 /*
- * Tela muito larga (90rem): a coluna da direita é a ficha e as ações, que o cartão não pode cobrir. Ele passa para o pé
- * da coluna da história (só texto, que o cartão pode cobrir sem perder nada), terminando onde a coluna da direita começa.
+ * Mesa em três colunas (`data-table-three` na raiz, publicado por `dock-height.ts`; só pode haver com a janela a partir de
+ * 90rem): a coluna da direita é a ficha e as ações, que o cartão não pode cobrir. Ele passa para o pé da coluna da
+ * história (só texto, que o cartão pode cobrir sem perder nada), terminando onde a coluna da direita começa. A mesa fica
+ * centrada na página, que perde a largura da barra lateral do app (`--dv-side-width`).
  */
 @media (min-width: 90rem) {
-  :host {
+  :host-context([data-table-three]) {
     inset-inline-end: max(
       var(--dv-space-4),
-      calc(50% - var(--dv-measure-wide) / 2 + var(--dv-rail-width) + var(--dv-space-6))
+      calc(
+        (100% - var(--dv-side-width)) / 2 - var(--dv-measure-wide) / 2 + var(--dv-rail-width) +
+          var(--dv-space-6)
+      )
     );
   }
 }

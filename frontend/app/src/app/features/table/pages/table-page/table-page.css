@@ -1,15 +1,29 @@
 /*
  * A ordem do HTML é a ordem de leitura e de foco: situação, cena e grupo, a história e, por último, as ações.
  *
- * Celular (padrão): uma coluna; a barra de ações fica fixa no pé da tela e uma linha de situação (cena e turno) fica
+ * A disposição segue a largura do quadro da mesa (`.table-box`, uma consulta de contêiner), não a da janela: a barra
+ * lateral do app tira largura da página, e a mesa decide pelo que sobrou. Os pontos valem o que valiam na janela
+ * (64rem e 90rem) menos os 2rem de respiro dos lados da página.
+ *
+ * Estreito (padrão): uma coluna; a barra de ações fica fixa no pé da tela e uma linha de situação (cena e turno) fica
  * presa no topo, para a história longa não fazer o jogador perder onde está.
- * Tela larga (64rem): duas colunas; a lateral (situação, cena e grupo) fica presa no topo da janela e as ações presas
+ * Largo (62rem): duas colunas; a lateral (situação, cena e grupo) fica presa no topo da janela e as ações presas
  * no pé dela, as duas à esquerda e sempre à vista enquanto a história corre ao lado. A página rola: não há rolagem
  * aninhada (só a lateral rola por dentro se não couber na janela).
- * Tela muito larga (90rem): três painéis. Cena e grupo à esquerda (presos no topo), a história no meio e, à direita, a
+ * Muito largo (88rem): três painéis. Cena e grupo à esquerda (presos no topo), a história no meio e, à direita, a
  * ficha de quem joga com as ações presas logo abaixo.
  */
+.table-box {
+  container: table / inline-size;
+}
+
 .table {
+  /* Lidos por `dock-height.ts`: o CSS é quem decide a disposição (duas ou três colunas) pela largura do quadro. */
+  --table-wide: 0;
+  --table-three: 0;
+  /* A lateral e a largura da mesa valem pela disposição, não pela janela (a barra lateral do app tira largura). */
+  --table-rail: var(--dv-rail-width-two);
+  --table-measure: calc(var(--table-rail) + var(--dv-space-6) + var(--dv-measure-feed));
   display: grid;
   gap: var(--dv-space-4);
   max-width: var(--dv-measure-table);
@@ -128,12 +142,13 @@
   display: block;
 }
 
-@media (min-width: 64rem) {
+@container table (min-width: 62rem) {
   .table:has(.table__dock) {
     margin-bottom: 0; /* na tela larga a barra de ações está na lateral, não no pé da página */
   }
 
   .table {
+    --table-wide: 1;
     /*
      * A altura que a cena pode ter na lateral: a janela, menos onde a lateral começa na página e menos a barra de ações
      * logo abaixo, para a barra já abrir à vista. Passando disso a cena rola por dentro. Nunca abaixo de 12rem: numa
@@ -145,7 +160,7 @@
         100dvh - var(--dv-rail-top, 0rem) - var(--dv-rail-dock-height, 0rem) - 2 * var(--dv-space-4)
       )
     );
-    max-width: var(--dv-measure-wide);
+    max-width: var(--table-measure);
     /* A pílula da conversa flutua no canto: o fim da página sobe acima dela, para nada ficar sempre coberto. */
     padding-bottom: calc(var(--dv-touch) + 2 * var(--dv-space-4));
   }
@@ -162,7 +177,7 @@
    * janela com a barra embaixo, é ela que rola por dentro: a barra nunca a invade.
    */
   .table__layout {
-    grid-template-columns: var(--dv-rail-width) minmax(0, var(--dv-measure-feed));
+    grid-template-columns: var(--table-rail) minmax(0, var(--dv-measure-feed));
     grid-template-rows: auto;
     grid-template-areas: 'rail feed';
     gap: var(--dv-space-4) var(--dv-space-6);
@@ -201,11 +216,15 @@
   }
 }
 
-@media (min-width: 90rem) {
+@container table (min-width: 88rem) {
+  .table {
+    --table-three: 1;
+    --table-rail: var(--dv-rail-width-three);
+    --table-measure: calc(2 * var(--table-rail) + 2 * var(--dv-space-6) + var(--dv-measure-feed));
+  }
+
   .table__layout {
-    grid-template-columns: var(--dv-rail-width) minmax(0, var(--dv-measure-feed)) var(
-        --dv-rail-width
-      );
+    grid-template-columns: var(--table-rail) minmax(0, var(--dv-measure-feed)) var(--table-rail);
     grid-template-areas:
       'side feed mine'
       'side feed dock';
@@ -232,22 +251,23 @@
 }
 
 /*
- * A barra do anfitrião (`HostAside`, a partir de 80rem) é presa à direita da janela, à frente da mesa. A mesa abre espaço
- * com margem só na parte que a barra cobriria e, aberta a barra, volta às duas colunas (lateral e história): o painel da
- * direita ocuparia o lugar dela. Abaixo de 80rem a barra é um bottom sheet (`HostSheet`) e nada aqui vale.
+ * A barra do anfitrião (`HostAside`, a partir de 80rem da janela) é presa à direita da janela, à frente da mesa. A mesa
+ * abre espaço com margem só na parte que a barra cobriria (a folga é a do quadro da mesa, não a da janela: a barra
+ * lateral do app tira largura) e, aberta a barra, volta às duas colunas (lateral e história): o painel da direita
+ * ocuparia o lugar dela. Abaixo de 80rem a barra é um bottom sheet (`HostSheet`) e nada aqui vale.
  */
 @media (min-width: 80rem) {
   .table--host {
     padding-inline-end: max(
       0rem,
-      calc(var(--dv-host-width) + var(--dv-space-4) - (100vw - var(--dv-measure-wide)) / 2)
+      calc(var(--dv-host-width) + var(--dv-space-4) - (100cqw - var(--table-measure)) / 2)
     );
   }
 }
 
-@media (min-width: 90rem) {
+@container table (min-width: 88rem) {
   .table--host .table__layout {
-    grid-template-columns: var(--dv-rail-width) minmax(0, var(--dv-measure-feed));
+    grid-template-columns: var(--table-rail) minmax(0, var(--dv-measure-feed));
     grid-template-rows: auto;
     grid-template-areas: 'rail feed';
   }

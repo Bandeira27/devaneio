@@ -43,14 +43,15 @@
   color: var(--dv-text-muted);
 }
 
-@media (min-width: 64rem) {
+/* Os pontos acompanham a largura do quadro da mesa (`.table-box`), como o resto da disposição dela. */
+@container table (min-width: 62rem) {
   .dock__row .dv-button {
     flex: 0 1 auto;
   }
 }
 
-/* Na tela muito larga a ficha já está no painel ao lado: o botão sobra. */
-@media (min-width: 90rem) {
+/* Com três colunas a ficha já está no painel ao lado: o botão sobra. */
+@container table (min-width: 88rem) {
   .dock__sheet {
     display: none;
   }
