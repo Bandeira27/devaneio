@@ -1,6 +1,6 @@
 import type { IconName } from '@shared/ui/icon/icon';
 
-/** Um item do menu da campanha: o rótulo, o ícone e o caminho depois de `/c/<campanha>`. */
+/** Uma parte da campanha no menu: o rótulo, o ícone e o caminho depois de `/c/<campanha>`. */
 export interface NavItem {
   label: string;
   icon: IconName;
@@ -68,24 +68,4 @@ export function pathOf(url: string): string {
  */
 export function partOf(url: string): string {
   return pathOf(url).split('/').slice(3).join('/');
-}
-
-/** O item de `groups` em que o caminho da página (`/c/x/roteiro/regras/2`) está, e o grupo dele. */
-export function currentItem(
-  groups: readonly NavGroup[],
-  base: string,
-  url: string,
-): { group: NavGroup; item: NavItem } | null {
-  const path = pathOf(url);
-  let found: { group: NavGroup; item: NavItem; length: number } | null = null;
-  for (const group of groups) {
-    for (const item of group.items) {
-      const target = [base, ...item.path].join('/');
-      const hit = item.exact ? path === target : path === target || path.startsWith(`${target}/`);
-      if (hit && (found === null || target.length > found.length)) {
-        found = { group, item, length: target.length }; // o mais específico vence ("roteiro" é prefixo de tudo)
-      }
-    }
-  }
-  return found && { group: found.group, item: found.item };
 }

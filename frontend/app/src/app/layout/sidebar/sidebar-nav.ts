@@ -1,7 +1,7 @@
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import type { StoredRole } from '@core/session/session-store';
 import type { IconName } from '@shared/ui/icon/icon';
-import { PLAY, SCRIPT, pathOf, type NavGroup } from '../campaign-shell/campaign-nav';
+import { PLAY, SCRIPT, pathOf, type NavGroup } from './campaign-parts';
 
 /** Um item da barra: o rótulo, o ícone e o destino (os comandos do `routerLink`, já com a campanha ou a mesa). */
 export interface SidebarItem {

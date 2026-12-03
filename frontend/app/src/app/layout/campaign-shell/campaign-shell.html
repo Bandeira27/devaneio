@@ -18,52 +18,6 @@
   </div>
 } @else {
   <div class="campaign" [class.campaign--wide]="wide()">
-    <aside class="campaign__side">
-      <a class="dv-back" routerLink="/"> <dv-icon name="back" size="sm" />Campanhas </a>
-      <div class="campaign__head">
-        <dv-emblem [campaignId]="campaignId()" />
-        <p class="campaign__title">{{ title() }}</p>
-      </div>
-      <nav class="campaign__nav" aria-label="Partes da campanha">
-        @for (group of groups(); track group.title) {
-          <div class="campaign__group">
-            <p class="campaign__group-title">{{ group.title }}</p>
-            <ul class="campaign__list">
-              @for (item of group.items; track item.label) {
-                <li>
-                  <a
-                    class="campaign__link"
-                    [routerLink]="['/c', campaignId(), ...item.path]"
-                    routerLinkActive="campaign__link--active"
-                    ariaCurrentWhenActive="page"
-                    [routerLinkActiveOptions]="{ exact: item.exact }"
-                  >
-                    <dv-icon [name]="item.icon" size="sm" />{{ item.label }}
-                  </a>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      </nav>
-    </aside>
-    <div class="campaign__bar">
-      <button
-        type="button"
-        class="campaign__switch"
-        aria-haspopup="dialog"
-        [attr.aria-label]="switchLabel()"
-        (click)="openMenu()"
-      >
-        @if (current(); as here) {
-          <span class="campaign__where">{{ here.group.title }}</span>
-          <span class="campaign__page">{{ here.item.label }}</span>
-        } @else {
-          <span class="campaign__page">Partes da campanha</span>
-        }
-        <dv-icon class="campaign__caret" name="down" size="sm" />
-      </button>
-    </div>
     <div class="campaign__main"><router-outlet /></div>
   </div>
 }

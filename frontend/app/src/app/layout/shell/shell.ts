@@ -3,37 +3,87 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  computed,
+  effect,
   inject,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { DvBrand } from '@shared/ui/brand/brand';
+import { DvButton } from '@shared/ui/button/button';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
+import { DvIcon } from '@shared/ui/icon/icon';
+import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvState } from '@shared/ui/state/state';
 import { DvToastRegion } from '@shared/ui/toast/toast-region';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
+import { DvSidebar } from '../sidebar/sidebar';
+import { SidebarContent } from '../sidebar/sidebar-content';
+import { SidebarSheet } from '../sidebar/sidebar-sheet';
+import { SidebarState } from '../sidebar/sidebar-state';
 import { OPENING_TEXT, RoutePending } from './route-pending';
 
 /**
- * O shell do app: link de pular, cabeçalho com a marca e o contêiner por onde as páginas entram. Depois de cada
- * navegação o foco vai para o `h1` da nova tela, para o leitor de tela dizer onde o usuário chegou. Quando a troca de
+ * O shell do app: link de pular, a barra lateral de navegação, o cabeçalho e o contêiner por onde as páginas entram.
+ *
+ * A barra (`dv-sidebar`) está em todas as telas. No computador (a partir de 56rem) é uma coluna presa na janela, aberta
+ * ou só com ícones; no celular ela é uma gaveta da esquerda, aberta pelo mesmo botão. O botão fica na ponta esquerda do
+ * cabeçalho, onde está sempre, com a barra aberta, recolhida ou fechada; `Ctrl+B` (`Cmd+B`) faz o mesmo. No celular a
+ * marca fica no cabeçalho, porque a barra está fechada.
+ *
+ * Depois de cada navegação o foco vai para o `h1` da nova tela, para o leitor de tela dizer onde o usuário chegou. Quando a troca de
  * tela demora (`RoutePending`), uma folha de transição cobre a página que está saindo, em vez de deixá-la parada.
  */
 @Component({
   selector: 'dv-shell',
-  imports: [RouterLink, RouterOutlet, DvBrand, DvState, DvToastRegion],
+  imports: [
+    RouterLink,
+    RouterOutlet,
+    DvBrand,
+    DvButton,
+    DvIcon,
+    DvSidebar,
+    DvState,
+    DvToastRegion,
+    DvTooltip,
+  ],
   providers: [RoutePending],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'sidebar.onKeydown($event)' },
 })
 export class Shell {
   protected readonly pending = inject(RoutePending);
+  protected readonly sidebar = inject(SidebarState);
+  protected readonly content = inject(SidebarContent);
+  private readonly sheet = inject(Sheet);
+  private readonly injector = inject(Injector);
+  /** A barra está à vista: aberta no computador, ou com a gaveta aberta no celular. */
+  protected readonly expanded = computed(() =>
+    this.sidebar.docked() ? !this.sidebar.collapsed() : this.sidebar.mobileOpen(),
+  );
+  protected readonly toggleLabel = computed(() =>
+    this.expanded() ? 'Recolher a barra lateral' : 'Abrir a barra lateral',
+  );
+  private sheetOpen = false;
   protected readonly openingText = OPENING_TEXT;
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private waiting: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    // A barra lista as campanhas em todas as telas: pergunta ao servidor uma vez, para quem ainda não perguntou.
+    void inject(CampaignCatalog).ensure();
+    // No celular, "abrir" é abrir a gaveta; ela avisa quando fecha (Esc, toque no fundo ou um destino escolhido).
+    effect(() => {
+      if (this.sidebar.mobileOpen()) {
+        untracked(() => void this.openDrawer());
+      }
+    });
     const subscription = inject(Router)
       .events.pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.focusHeadingWhenReady());
@@ -41,6 +91,20 @@ export class Shell {
       subscription.unsubscribe();
       clearTimeout(this.waiting);
     });
+  }
+
+  private async openDrawer(): Promise<void> {
+    if (this.sheetOpen) {
+      return;
+    }
+    this.sheetOpen = true;
+    await this.sheet.open(SidebarSheet, {
+      label: 'Navegação principal',
+      side: 'start',
+      injector: this.injector,
+    });
+    this.sheetOpen = false;
+    this.sidebar.closeMobile();
   }
 
   /** O link "Pular para o conteúdo": com rota por hash, `href="#..."` navegaria, então o foco é movido à mão. */

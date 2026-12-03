@@ -56,18 +56,6 @@
   max-width: var(--dv-measure-table);
 }
 
-/* O cabeçalho do app se alinha ao quadro de uma campanha, que é mais largo que o das outras telas. */
-body:has(dv-campaign-shell) .shell__inner {
-  max-width: var(--dv-measure-studio);
-}
-
-/* No celular, a barra presa do quadro da campanha não cobre o que ganha foco (ir ao erro, Tab para trás). */
-@media (max-width: 55.99rem) {
-  html:has(.campaign__bar) {
-    scroll-padding-top: calc(var(--dv-touch) + 2 * var(--dv-space-2) + 2 * var(--dv-border-width));
-  }
-}
-
 /* O link de voltar de uma tela (a campanha, a lista): discreto, com o ícone de seta e o alvo de toque inteiro. */
 .dv-back {
   display: inline-flex;
