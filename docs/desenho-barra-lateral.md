@@ -25,12 +25,12 @@ já vale hoje está em [`desenho-ui.md`](desenho-ui.md).
 
 ### Escolha de padrão ([rule 13](../.agents/rules/13-escolha-de-padrao.md))
 
-| Pergunta                                   | Resposta                                                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Tira a pessoa do que está fazendo?         | Não: é navegação persistente, não rota nem folha modal (no computador).                              |
-| Precisa ver o que está atrás enquanto usa? | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).          |
-| Decisão única ou consulta repetida?        | Consulta repetida: persistente.                                                                      |
-| Já existe algo que resolva?                | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` e `SCRIPT` de `campaign-nav.ts`. Nada novo no CDK. |
+| Pergunta                                   | Resposta                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Tira a pessoa do que está fazendo?         | Não: é navegação persistente, não rota nem folha modal (no computador).                                       |
+| Precisa ver o que está atrás enquanto usa? | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).                   |
+| Decisão única ou consulta repetida?        | Consulta repetida: persistente.                                                                               |
+| Já existe algo que resolva?                | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` e `SCRIPT` (hoje em `campaign-parts.ts`). Nada novo no CDK. |
 
 Alternativas descartadas: **barra só dentro da campanha** (é o que existe, e deixa a home e a configuração órfãs);
 **barra que some em telas imersivas** (quebra "ou tem, ou não tem"); **menu no cabeçalho** (esconde a estrutura e não mostra
@@ -118,14 +118,17 @@ história. Não foi preciso abrir a mesa com a barra recolhida: o layout se adap
 
 ## Construção
 
-Em fatias, uma de cada vez, cada uma com `scripts/check` verde e revisão de UI:
+Feita em fatias, cada uma com `scripts/check` verde e conferida no navegador:
 
 0. Este desenho.
-1. Modelo (função pura que monta os menus por perfil) e estado (recolhida, aberta no celular, `Ctrl+B`), sem tela.
-2. O componente da barra (aberta e recolhida), com story, fora do app.
-3. A barra no shell, com o botão no cabeçalho; o quadro da campanha perde a coluna própria.
-4. O grupo "Mesa atual" e o encaixe da mesa na largura que sobra.
-5. O painel do anfitrião em overlay. Independe da 3 e da 4.
-6. Fechamento: matriz de telas e larguras, e2e, limpeza e docs.
+1. Modelo (função pura que monta os menus por perfil) e estado (recolhida, aberta no celular, `Ctrl+B`).
+2. O componente da barra (aberta e recolhida), com story.
+3. A barra no shell, com o botão no cabeçalho; o quadro da campanha perdeu a coluna própria. No celular a barra é uma gaveta
+   (`Sheet` com `side: 'start'`).
+4. O grupo "Mesa atual" e o encaixe da mesa na largura que sobra (consulta de contêiner).
+5. O painel do anfitrião em overlay, sem fundo escurecido.
+6. Fechamento: a lista rola até o item atual; as telas de dois painéis (entrada, convite, ficha, sala de espera) também
+   decidem pela largura da página (62rem de página, o antigo 64rem de janela menos os respiros); e2e da barra
+   (`e2e/barra-lateral.e2e.ts`).
 
 Fora do escopo: busca na barra, favoritar ou reordenar campanhas, atalhos além de `Ctrl+B` e qualquer item novo de menu.
