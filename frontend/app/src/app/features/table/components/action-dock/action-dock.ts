@@ -11,6 +11,7 @@ import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { Sheet } from '@shared/ui/sheet/sheet';
+import { HostSession } from '../../host/host-session';
 import { TableStore } from '../../table.store';
 import { AttackSheet } from '../sheets/attack-sheet';
 import { CharacterSheet } from '../sheets/character-sheet';
@@ -31,6 +32,9 @@ import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 export class ActionDock {
   protected readonly store = inject(TableStore);
   private readonly sheet = inject(Sheet);
+  private readonly hostPanel = inject(HostSession, { optional: true });
+  /** O painel do anfitrião está aberto e mostra o resultado das ações por conta própria: aqui não se repete. */
+  protected readonly panelShowsFeedback = computed(() => this.hostPanel?.open() ?? false);
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   /**

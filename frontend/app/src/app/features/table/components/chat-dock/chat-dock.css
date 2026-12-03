@@ -183,7 +183,8 @@
   }
 }
 
-@media (min-width: 80rem) {
+/* O painel do anfitrião flutua à direita: o cartão cede o canto a ele (em tela estreita o painel o cobre inteiro). */
+@media (min-width: 48rem) {
   :host(.chat--aside) {
     inset-inline-end: calc(var(--dv-host-width) + 2 * var(--dv-space-4));
   }

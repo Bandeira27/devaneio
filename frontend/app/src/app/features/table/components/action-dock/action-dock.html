@@ -1,5 +1,5 @@
 <section #root class="dock" aria-label="Ações" tabindex="-1">
-  @if (store.actionError()) {
+  @if (store.actionError() && !panelShowsFeedback()) {
     <dv-notice
       kind="error"
       dismissible
@@ -10,7 +10,7 @@
       {{ store.actionError() }}
     </dv-notice>
   }
-  @if (store.reply()) {
+  @if (store.reply() && !panelShowsFeedback()) {
     <dv-notice
       dismissible
       (dismissed)="dismissFeedback()"

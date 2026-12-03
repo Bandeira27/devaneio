@@ -19,16 +19,16 @@
   }
   @case ('ready') {
     <p class="dv-visually-hidden" role="status">{{ copilotAlert() }}</p>
-    @if (session.open() && session.docked() && store.isHost()) {
+    @if (session.open() && store.isHost()) {
       <dv-host-aside
         (closed)="closeHost()"
         animate.enter="dv-slide-in"
         animate.leave="dv-slide-out"
       />
     }
-    <dv-chat-dock [asideOpen]="session.open() && session.docked()" />
+    <dv-chat-dock [asideOpen]="session.open()" />
     <div class="table-box">
-      <div class="table" [class.table--host]="session.open() && session.docked()">
+      <div class="table">
         <a class="dv-skip" href="#acoes" (click)="skipToActions($event)">Pular para as ações</a>
         <header class="table__bar">
           <a class="dv-back table__back" [routerLink]="store.backLink()">

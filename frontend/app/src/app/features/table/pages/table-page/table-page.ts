@@ -19,7 +19,6 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvPlayClock } from '@shared/ui/play-clock/play-clock';
 import { DvState } from '@shared/ui/state/state';
-import { Sheet } from '@shared/ui/sheet/sheet';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
 import { connectionBlockOf } from '../../table.derived';
 import { publishDockHeight, publishRailHeights, publishSituationHeight } from './dock-height';
@@ -32,8 +31,7 @@ import { Lobby } from '../../components/lobby/lobby';
 import { PartyStrip } from '../../components/party-strip/party-strip';
 import { SceneCard } from '../../components/scene-card/scene-card';
 import { HostAside } from '../../host/host-aside';
-import { HostSession, canDock } from '../../host/host-session';
-import { HostSheet } from '../../host/host-sheet';
+import { HostSession } from '../../host/host-session';
 import { TableStore } from '../../table.store';
 
 /** Tela da mesa: cena, grupo, feed ao vivo e as ações. */
@@ -66,7 +64,6 @@ export class TablePage {
 
   protected readonly store = inject(TableStore);
   protected readonly session = inject(HostSession);
-  private readonly sheet = inject(Sheet);
 
   private readonly documentTitle = inject(Title);
   private readonly feed = viewChild(FeedList);
@@ -150,7 +147,7 @@ export class TablePage {
     });
   }
 
-  /** Abre ou fecha a barra do anfitrião: ao lado da mesa na tela larga, um bottom sheet nas outras. */
+  /** Abre ou fecha o painel do anfitrião (flutua sobre a mesa); ao abrir, o foco vai para o título dele. */
   protected toggleHost(): void {
     if (this.session.open()) {
       this.session.open.set(false);
@@ -163,20 +160,11 @@ export class TablePage {
     if (this.session.open()) {
       return;
     }
-    const docked = canDock();
-    this.session.docked.set(docked);
-    if (docked) {
-      this.session.open.set(true);
-      this.focusAfterRender('.host-aside__title');
-      return;
-    }
     this.session.open.set(true);
-    void this.sheet
-      .open(HostSheet, { label: 'Painel do anfitrião', injector: this.injector })
-      .then(() => this.session.open.set(false));
+    this.focusAfterRender('.host-aside__title');
   }
 
-  /** Fecha a barra encaixada e devolve o foco ao botão que a abriu. */
+  /** Fecha o painel e devolve o foco ao botão que o abriu. */
   protected closeHost(): void {
     this.session.open.set(false);
     this.focusAfterRender('.table__host');

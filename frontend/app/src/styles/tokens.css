@@ -132,6 +132,7 @@
   --dv-z-base: 0;
   --dv-z-raised: 1;
   --dv-z-sticky: 10;
+  --dv-z-panel: 100; /* o painel lateral flutuante do anfitrião: acima do que é preso (barras, dock), abaixo das folhas */
   --dv-z-overlay: 1000;
 
   /* Elevação: só o que flutua ou está pressionado tem sombra; o que repousa se separa por superfície e contorno */

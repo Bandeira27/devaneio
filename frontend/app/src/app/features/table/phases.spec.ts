@@ -80,9 +80,8 @@ async function open(
         r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
     );
   await app.settle();
-  // O painel do anfitrião abre como folha sobre a mesa: texto e botões valem para a mesa e para ela.
-  const scopes = (): Element[] =>
-    [app.root(), document.querySelector('dv-host-sheet')].filter((el) => el !== null);
+  // O painel do anfitrião flutua sobre a mesa, dentro da mesma raiz: texto e botões valem para a mesa e para ele.
+  const scopes = (): Element[] => [app.root()];
   const text = () =>
     scopes()
       .map((el) => el.textContent ?? '')
@@ -275,7 +274,7 @@ describe('Controles da partida (barra do anfitrião)', () => {
     expect(app.buttons('Retomar')).toEqual([]);
     expect(app.buttons('Encerrar a partida').length).toBe(1);
     expect(
-      document.querySelector('dv-host-sheet dv-lifecycle-tools dv-play-clock')?.textContent,
+      document.querySelector('dv-host-aside dv-lifecycle-tools dv-play-clock')?.textContent,
     ).toContain('Rodando');
   });
 

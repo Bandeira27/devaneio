@@ -16,7 +16,7 @@ const ALLOWED: Record<string, number> = {
   'app/features/settings/pages/settings-page/settings-page.html': 3,
   'app/features/table/components/action-dock/action-dock.html': 1,
   'app/features/table/components/lobby/lobby.html': 1,
-  'app/features/table/host/host-sheet.html': 1,
+  'app/features/table/host/host-aside.html': 1,
   'app/features/table/pages/table-page/table-page.html': 2,
 };
 

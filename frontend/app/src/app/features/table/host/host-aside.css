@@ -1,27 +1,24 @@
-:host {
-  display: none;
-}
-
 /*
- * Presa à direita da janela e à frente da mesa. O próprio elemento é o que fica fixo (e o que desliza ao entrar e sair:
- * um `transform` num ancestral prenderia um filho fixo). Abaixo de 80rem a barra é um bottom sheet e isto não aparece.
+ * Presa à direita da janela e à frente de tudo que é preso: flutua sobre a mesa, sem escurecer nem empurrar. O próprio
+ * elemento é o que fica fixo (e o que desliza ao entrar e sair: um `transform` num ancestral prenderia um filho fixo).
+ * Em tela estreita ocupa a largura toda. Flutua, então leva sombra.
  */
-@media (min-width: 80rem) {
-  :host {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-end: 0;
-    z-index: var(--dv-z-sticky);
-    display: grid;
-    align-content: start;
-    gap: var(--dv-space-4);
-    width: var(--dv-host-width);
-    padding: var(--dv-space-4);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-inline-start: var(--dv-border-width) dotted var(--dv-line);
-    background: var(--dv-surface-1);
-  }
+:host {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: var(--dv-z-panel);
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-4);
+  width: min(var(--dv-host-width), 100vw);
+  padding: var(--dv-space-4);
+  padding-bottom: max(var(--dv-space-4), env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-inline-start: var(--dv-border-width) dotted var(--dv-line);
+  background: var(--dv-surface-1);
+  box-shadow: var(--dv-shadow-float);
 }
 
 aside {
@@ -37,5 +34,10 @@ aside {
 }
 
 .host-aside__title:focus {
-  outline: none; /* recebe o foco por código, ao abrir a barra */
+  outline: none; /* recebe o foco por código, ao abrir o painel */
+}
+
+dv-notice {
+  max-height: 10rem;
+  overflow-y: auto;
 }

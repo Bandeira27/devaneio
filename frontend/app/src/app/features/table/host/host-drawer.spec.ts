@@ -1,6 +1,8 @@
+import { By } from '@angular/platform-browser';
 import type { TableView } from '@contract/api_responses';
 import { TABLE_ID, hostCampaign, hostState, rulesView, tableView } from '../../../testing/fixtures';
 import { setup } from '../../../testing/setup';
+import { TableStore } from '../table.store';
 
 const url = `/mesa/${TABLE_ID}/anfitriao`;
 
@@ -14,7 +16,7 @@ function hostTable(over: Partial<TableView> = {}): TableView {
   });
 }
 
-/** O painel abre como folha por cima da mesa (a rota antiga leva à mesa e pede a barra): `root` é a folha. */
+/** O painel abre por cima da mesa (a rota antiga leva à mesa e pede o painel): `root` é o painel. */
 async function open(table: TableView = hostTable(), role: 'host' | 'player' = 'host') {
   const app = await setup(url);
   app.session.save(TABLE_ID, { token: 'tk', playerId: 'p1', role, title: 'x', savedAt: 1 });
@@ -32,7 +34,7 @@ async function open(table: TableView = hostTable(), role: 'host' | 'player' = 'h
       );
   live();
   await app.settle();
-  const root = (): HTMLElement => document.querySelector('dv-host-sheet') as HTMLElement;
+  const root = (): HTMLElement => document.querySelector('dv-host-aside') as HTMLElement;
   const text = () => root()?.textContent ?? '';
   const type = async (selector: string, value: string): Promise<void> => {
     const input = root().querySelector(selector) as HTMLTextAreaElement;
@@ -62,8 +64,8 @@ async function confirm(settle: () => Promise<void>, label: string): Promise<void
   await settle();
 }
 
-describe('Barra do anfitrião (bottom sheet)', () => {
-  it('abre como folha sobre a mesa, com as seções e a partida no topo', async () => {
+describe('Painel do anfitrião (flutua sobre a mesa)', () => {
+  it('abre como painel sobre a mesa, com as seções e a partida no topo', async () => {
     const { root, page, router } = await open();
     expect(router.url).toBe(`/mesa/${TABLE_ID}`); // a rota antiga leva à própria mesa
     expect(page().querySelector('h1')?.textContent).toContain('A Sombra do Vale'); // a mesa continua por baixo
@@ -84,7 +86,7 @@ describe('Barra do anfitrião (bottom sheet)', () => {
     const { router, settle } = await open(tableView({ role: 'player', you: 'p2' }), 'player');
     await settle();
     expect(router.url).toBe(`/mesa/${TABLE_ID}`);
-    expect(document.querySelector('dv-host-sheet')).toBeNull(); // jogador não tem painel
+    expect(document.querySelector('dv-host-aside')).toBeNull(); // jogador não tem painel
   });
 
   it('marcos mostram o status em texto e bloqueiam o botão que não vale com o motivo', async () => {
@@ -151,7 +153,7 @@ describe('Barra do anfitrião (bottom sheet)', () => {
     app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaign);
     await app.settle();
-    const root = document.querySelector('dv-host-sheet') as HTMLElement;
+    const root = document.querySelector('dv-host-aside') as HTMLElement;
     expect(root.querySelector('dv-world-panel img')).toBeNull();
     expect(root.querySelector('dv-world-panel b')).toBeNull();
     expect(root.textContent).toContain('<img src=x onerror=alert(1)>');
@@ -254,7 +256,7 @@ describe('Barra do anfitrião (bottom sheet)', () => {
     expect(http.expectOne(`/tables/${TABLE_ID}/commands`).request.body.line).toBe('fim');
   });
 
-  it('fechar a folha não perde a resposta do copiloto: reabrir mostra a mesma', async () => {
+  it('fechar o painel não perde a resposta do copiloto: reabrir mostra a mesma', async () => {
     const llm = { enabled: true, description: 'x', notice: null, secrets: false };
     const { root, page, http, type, submit, settle, text } = await open(hostTable({ llm }));
     await type('dv-copilot-panel textarea', 'E agora?');
@@ -262,9 +264,9 @@ describe('Barra do anfitrião (bottom sheet)', () => {
     http.expectOne(`/tables/${TABLE_ID}/copilot`).flush({ text: 'Revele o poço.' });
     await settle();
     expect(text()).toContain('Revele o poço.');
-    root().querySelector<HTMLButtonElement>('button[aria-label="Fechar"]')?.click();
+    root().querySelector<HTMLButtonElement>('button[aria-label="Fechar o painel"]')?.click();
     await settle();
-    expect(document.querySelector('dv-host-sheet')).toBeNull();
+    expect(document.querySelector('dv-host-aside')).toBeNull();
     // Fechada, a mesa avisa que há resposta nova (texto, não só cor) e o leitor de tela é avisado.
     const toggle = page().querySelector<HTMLButtonElement>('.table__host');
     expect(toggle?.textContent).toContain('resposta nova');
@@ -361,42 +363,73 @@ describe('Barra do anfitrião (bottom sheet)', () => {
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
     await app.settle();
     expect(app.router.url).toBe(`/mesa/${TABLE_ID}`);
-    expect(document.querySelector('dv-host-sheet')).toBeNull();
+    expect(document.querySelector('dv-host-aside')).toBeNull();
   });
 
-  it('na tela larga a barra se encaixa ao lado, leva o foco e o devolve ao fechar', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    try {
-      const app = await setup(`/mesa/${TABLE_ID}`);
-      app.session.save(TABLE_ID, {
-        token: 'tk',
-        playerId: 'p1',
-        role: 'host',
-        title: 'x',
-        savedAt: 1,
-      });
-      app.http.expectOne(`/tables/${TABLE_ID}`).flush(hostTable());
-      app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
-      app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
-      await app.settle();
-      const toggle = () => app.root().querySelector<HTMLButtonElement>('.table__host');
-      expect(app.root().querySelector('dv-host-aside')).toBeNull(); // fechada por padrão
-      toggle()?.click();
-      await app.settle();
-      const aside = app.root().querySelector('dv-host-aside');
-      expect(aside).not.toBeNull(); // a classe de entrada sai sozinha: o jsdom não tem animação
-      expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
-      expect(document.querySelector('dv-host-sheet')).toBeNull(); // sem folha: a barra está encaixada
-      expect(app.root().querySelector('.host-aside__title')?.getAttribute('tabindex')).toBe('-1'); // recebe o foco ao abrir
-      app
-        .root()
-        .querySelector<HTMLButtonElement>('dv-host-aside [aria-label="Fechar o painel"]')
-        ?.click();
-      await app.settle();
-      expect(app.root().querySelector('dv-host-aside')).toBeNull(); // sem animação no jsdom, sai na hora
-      expect(document.activeElement).toBe(toggle());
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  /** Abre a mesa como anfitrião, com o painel fechado e o botão dele à mão. */
+  async function openTable() {
+    const app = await setup(`/mesa/${TABLE_ID}`);
+    app.session.save(TABLE_ID, {
+      token: 'tk',
+      playerId: 'p1',
+      role: 'host',
+      title: 'x',
+      savedAt: 1,
+    });
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(hostTable());
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
+    await app.settle();
+    const toggle = () => app.root().querySelector<HTMLButtonElement>('.table__host');
+    const panel = () => app.root().querySelector('dv-host-aside');
+    return { app, toggle, panel };
+  }
+
+  it('o painel flutua sobre a mesa, leva o foco e o devolve ao fechar', async () => {
+    const { app, toggle, panel } = await openTable();
+    expect(panel()).toBeNull(); // fechado por padrão
+    toggle()?.click();
+    await app.settle();
+    expect(panel()).not.toBeNull(); // a classe de entrada sai sozinha: o jsdom não tem animação
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.cdk-overlay-backdrop')).toBeNull(); // sem fundo: a cena segue à vista
+    expect(app.root().querySelector('.host-aside__title')?.getAttribute('tabindex')).toBe('-1'); // recebe o foco ao abrir
+    app
+      .root()
+      .querySelector<HTMLButtonElement>('dv-host-aside [aria-label="Fechar o painel"]')
+      ?.click();
+    await app.settle();
+    expect(panel()).toBeNull(); // sem animação no jsdom, sai na hora
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('Esc com o foco dentro do painel o fecha', async () => {
+    const { app, toggle, panel } = await openTable();
+    toggle()?.click();
+    await app.settle();
+    (app.root().querySelector('.host-aside__title') as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await app.settle();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('com o painel aberto o resultado de uma ação aparece nele, e a barra de ações não o repete', async () => {
+    const { app, toggle, panel } = await openTable();
+    toggle()?.click();
+    await app.settle();
+    const store = app.harness.fixture.debugElement
+      .query(By.css('dv-table-page'))
+      .injector.get(TableStore);
+    store.reply.set('O mestre respondeu.');
+    await app.settle();
+    expect(panel()?.querySelector('dv-notice')?.textContent).toContain('O mestre respondeu.');
+    expect(app.root().querySelector('dv-action-dock dv-notice')).toBeNull();
+    toggle()?.click();
+    await app.settle();
+    expect(app.root().querySelector('dv-action-dock dv-notice')?.textContent).toContain(
+      'O mestre respondeu.',
+    );
   });
 });
