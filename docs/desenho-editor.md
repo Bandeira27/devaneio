@@ -60,6 +60,11 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 | `DELETE /editor/archived-tables/{id}`          | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                   |
 | `POST /editor/tables/{id}/host-access`         | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                 |
 
+O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
+(`rules.N`) ou o de um efeito dela (`rules.N.do.M`), posições de 0; nos outros erros de integridade ele vem vazio ("a
+campanha toda"). O app acha a regra e o efeito por ele, sem ler a frase; de quem cita um recurso e do ciclo, o app
+ainda lê o texto.
+
 Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O corpo vai até 512 KiB. O catálogo passa a ver a campanha salva sem reiniciar.
 
 ## Partes

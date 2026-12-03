@@ -91,6 +91,24 @@ describe('Editor de campanhas: regras', () => {
     expect(section().textContent).toContain('Precisa de atenção');
   });
 
+  it('um erro com o caminho da regra a marca na lista, mesmo sem citar o id dela', async () => {
+    const message = 'o gatilho não tem quem o evento afeta';
+    const { section } = await openRules({
+      report: report({ ok: false, errors: [{ path: 'rules.0', message }] }),
+    });
+    expect(section().textContent).toContain('Precisa de atenção');
+  });
+
+  it('um erro de outra regra não marca esta', async () => {
+    const { section } = await openRules({
+      report: report({
+        ok: false,
+        errors: [{ path: 'rules.1.do.0', message: 'fórmula inválida' }],
+      }),
+    });
+    expect(section().textContent).not.toContain('Precisa de atenção');
+  });
+
   it('"Nova regra" acrescenta uma regra com efeito e abre a tela dela', async () => {
     const { button, settle, answer, last, section } = await openRules();
     button('Nova regra')?.click();
@@ -143,7 +161,7 @@ describe('Editor de campanhas: regras', () => {
       "regra 'estafa' (campanha), efeito 1: fórmula usa 'XYZ', que não é atributo nem recurso";
     const { section } = await openRules({
       rule: true,
-      report: report({ ok: false, errors: [{ path: '', message }] }),
+      report: report({ ok: false, errors: [{ path: 'rules.0.do.0', message }] }),
     });
     const amount = section().querySelector('dv-blank-field input') as HTMLInputElement;
     expect(amount.getAttribute('aria-invalid')).toBe('true');
@@ -363,7 +381,7 @@ describe('Editor de campanhas: regras', () => {
           ...campaign,
           rules: [{ ...estafa, on: { event: 'turn_end' }, when: when as unknown as Rule['when'] }],
         },
-        report: report({ ok: false, errors: [{ path: '', message }] }),
+        report: report({ ok: false, errors: [{ path: 'rules.0', message }] }),
       });
       const above = section().querySelector('dv-item-problems')?.textContent ?? '';
       expect(above.includes('não tem quem o evento afeta')).toBe(shownAbove);

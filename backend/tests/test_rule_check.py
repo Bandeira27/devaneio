@@ -8,6 +8,7 @@ from devaneio.rules import (
     RuleSystem,
     builtin_rules_dict,
     campaign_cycles,
+    campaign_issues,
     load_rules_extending,
     validate_campaign_against_rules,
     validate_rules,
@@ -299,3 +300,54 @@ def test_a_campaign_ack_confirms_a_cycle_through_the_system(campaign_data, rules
     )
     (found,) = cycles(campaign_data, rules_data, [system], [campaign])
     assert found.confirmed is True
+
+
+def issues(campaign_data, rules_data, *rules) -> list[tuple[str, str]]:
+    rules_data["resources"] = [STRESS, SECRET]
+    campaign_data["rules"] = list(rules)
+    system = RuleSystem.model_validate(rules_data)
+    return campaign_issues(Campaign.model_validate(campaign_data), system)
+
+
+def test_effect_errors_say_which_rule_and_effect_they_are_in(campaign_data, rules_data):
+    fine = rule(id="boa")
+    broken = rule(
+        id="ruim",
+        do=[
+            RAISE,
+            {"effect": "damage", "target": "each_character", "amount": "XIS"},
+            {"effect": "complete_beat", "beat_id": "nada"},
+        ],
+    )
+    assert [path for path, _ in issues(campaign_data, rules_data, fine, broken)] == [
+        "rules.1.do.1",
+        "rules.1.do.2",
+    ]
+
+
+def test_trigger_and_condition_errors_say_which_rule_they_are_in(campaign_data, rules_data):
+    fine = rule(id="boa")
+    broken = rule(id="ruim", on={"event": "check", "skill_id": "magia"})
+    assert [path for path, _ in issues(campaign_data, rules_data, fine, broken)] == ["rules.1"]
+
+
+def test_cycle_errors_say_the_first_campaign_rule_in_the_cycle(campaign_data, rules_data):
+    fine = rule(id="boa")
+    on_stress = {"event": "resource_changed", "resource": "STRESS"}
+    loop = rule(id="estafa", on=on_stress)
+    stale = rule(id="velha", cycle_ack={"cycle": ["velha"], "reason": "termina"})
+    assert [path for path, _ in issues(campaign_data, rules_data, fine, loop, stale)] == [
+        "rules.1",
+        "rules.2",
+    ]
+
+
+def test_errors_outside_one_rule_keep_an_empty_path_and_messages_match_the_plain_list(
+    campaign_data, rules_data
+):
+    twin = rule(id="gemea")
+    found = issues(campaign_data, rules_data, twin, twin)
+    assert [path for path, _ in found] == [""]
+    assert [message for _, message in found] == campaign_errors(
+        campaign_data, rules_data, twin, twin
+    )

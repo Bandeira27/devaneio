@@ -175,13 +175,7 @@ export class RuleSection {
 
   /** O que o servidor disse do quanto de um efeito ("…, efeito 2: fórmula usa 'XYZ'…"), sem o começo. */
   protected effectProblem(position: number): string {
-    const rule = this.rule();
-    if (rule === null) {
-      return '';
-    }
-    const tag = `, efeito ${position + 1}:`;
-    const found = this.store.problemsOf('regra', rule.id).errors.find((e) => e.includes(tag));
-    return found === undefined ? '' : found.slice(found.indexOf(tag) + tag.length).trim();
+    return this.store.effectProblem(this.index(), position);
   }
 
   private save(patch: Partial<Rule>): void {

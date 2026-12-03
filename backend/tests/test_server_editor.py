@@ -870,7 +870,7 @@ def test_the_check_lists_the_cycles_and_whether_they_are_confirmed(api, folder):
     campaign["rules"] = [ESTAFA]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["cycles"] == [{"rules": ["estafa"], "confirmed": False}]
-    assert any("regras em ciclo" in e["message"] for e in report["errors"])
+    assert [e["path"] for e in report["errors"] if "regras em ciclo" in e["message"]] == ["rules.0"]
     campaign["rules"] = [{**ESTAFA, "cycle_ack": {"cycle": ["estafa"], "reason": "baixa e para"}}]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["ok"] is True
@@ -966,3 +966,15 @@ def test_a_campaign_with_a_rule_error_shows_its_sentences_but_is_never_saved(api
     assert not (folder / "nova.json").exists()
     status, _ = api.call("POST", "/editor/preview", {"campaign": campaign})
     assert status == 422
+
+
+def test_a_rule_error_carries_the_path_of_its_rule_and_effect(api, folder):
+    campaign = campaign_json(folder)
+    campaign["resources"] = [STRESS]
+    bad = {"effect": "damage", "target": "each_character", "amount": "XIS"}
+    campaign["rules"] = [
+        {"id": "boa", "name": "Boa", "on": {"event": "turn_end"}, "do": [{**bad, "amount": "1"}]},
+        {"id": "ruim", "name": "Ruim", "on": {"event": "turn_end"}, "do": [bad]},
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert [e["path"] for e in report["errors"]] == ["rules.1.do.0"]

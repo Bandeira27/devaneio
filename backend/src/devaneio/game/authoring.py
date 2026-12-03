@@ -15,7 +15,7 @@ from typing import Any, Literal, get_args
 from pydantic import ValidationError
 
 from devaneio.narration import NarrationPack, lint_pack
-from devaneio.rules import RuleSystem, validate_campaign_against_rules
+from devaneio.rules import RuleSystem, campaign_issues
 from devaneio.schema import (
     AtLocation,
     Campaign,
@@ -147,7 +147,7 @@ def check_campaign_data(data: Any, campaign_dir: Path) -> CampaignCheck:
         pack = load_pack_for(campaign, campaign_dir)
     except GameError as exc:
         return CampaignCheck([("", str(exc))], [])
-    errors = [("", message) for message in validate_campaign_against_rules(campaign, rules)]
+    errors = campaign_issues(campaign, rules)
     findings = check_content(campaign, rules, pack)
     if errors:
         return CampaignCheck(errors, findings, parsed=campaign, system=rules)

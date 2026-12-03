@@ -507,10 +507,11 @@ export class EditorStore {
   }
 
   /**
-   * O que o servidor disse de um item: erros de integridade e avisos de autoria, que vêm em frases sem caminho, para
-   * aparecerem junto dele. Marco, fato e NPC são as frases que começam por `marco 'id'`, `fato 'id'`, `npc 'id'`; um
-   * recurso é toda frase que o cita (`recurso 'ID'`, a fórmula que `usa 'ID'`, `id 'ID'` e `id duplicado 'ID'` na
-   * lista de recursos), inclusive a do marco que o usa escondido: ela é dos dois.
+   * O que o servidor disse de um item: erros de integridade e avisos de autoria, para aparecerem junto dele. Marco,
+   * fato e NPC são as frases sem caminho que começam por `marco 'id'`, `fato 'id'`, `npc 'id'`; um recurso é toda
+   * frase que o cita (`recurso 'ID'`, a fórmula que `usa 'ID'`, `id 'ID'` e `id duplicado 'ID'` na lista de
+   * recursos), inclusive a do marco que o usa escondido: ela é dos dois. Os erros de uma regra vêm com o caminho
+   * dela (`rules.N`) ou de um efeito (`rules.N.do.M`), e é por ele que se acham; os avisos continuam em frases.
    */
   problemsOf(
     word: 'marco' | 'fato' | 'npc' | 'recurso' | 'regra',
@@ -519,9 +520,18 @@ export class EditorStore {
     const cites = [`recurso '${id}'`, `usa '${id}'`, `id '${id}'`, `id duplicado '${id}'`];
     const about = (text: string): boolean =>
       word === 'recurso' ? cites.some((c) => text.includes(c)) : text.startsWith(`${word} '${id}'`);
+    const rule =
+      word === 'regra' ? (this.campaign()?.rules.findIndex((r) => r.id === id) ?? -1) : -1;
+    const ofRule = (path: string): boolean =>
+      rule >= 0 &&
+      (path === `rules.${rule}` || new RegExp(`^rules\\.${rule}\\.do\\.\\d+$`).test(path));
     return {
       errors: this.errors()
-        .filter((e) => e.path === '' && about(e.message))
+        .filter((e) =>
+          word === 'regra'
+            ? ofRule(e.path)
+            : (e.path === '' || inRules(e.path)) && about(e.message),
+        )
         .map((e) => e.message),
       findings: this.findings().filter((f) => about(f.text)),
     };
@@ -562,17 +572,26 @@ export class EditorStore {
   readonly errorLines = computed(() => {
     const campaign = this.campaign();
     return this.errors().map((e) => {
-      const cycle = campaign === null ? null : cycleLine(campaign, e.message);
+      const cycle = campaign === null ? null : cycleLine(campaign, e);
       return (
         cycle ?? {
           where: campaign === null ? '' : whereIs(campaign, e.path),
           /** A seção do roteiro onde o erro mora (o caminho depois de `roteiro`), para a linha levar até ela. */
-          section: SECTION_OF[e.path.split('.')[0] ?? ''] ?? [],
+          section: sectionOf(e.path),
           message: e.message,
         }
       );
     });
   });
+
+  /**
+   * O que o servidor disse do efeito `effect` (de 0) da regra `rule` (de 0), sem o começo da frase, que diz onde
+   * ("regra 'id' (campanha), efeito 2: fórmula usa 'XYZ'…" vira "fórmula usa 'XYZ'…"); `''` se não disse nada.
+   */
+  effectProblem(rule: number, effect: number): string {
+    const found = this.errors().find((e) => e.path === `rules.${rule}.do.${effect}`);
+    return found === undefined ? '' : found.message.slice(found.message.indexOf(': ') + 2).trim();
+  }
 
   /** As frases de erro de um campo (`locations.0.name`) ou de tudo dentro dele (`locations.0`). */
   errorAt(path: string): string {
@@ -648,6 +667,18 @@ const SECTION_LABEL = {
   rules: 'Regras',
 } as const;
 
+/** O caminho é de uma regra (`rules.N`, `rules.N.do.M`)? Os erros de integridade delas vêm com ele, e podem citar um recurso. */
+function inRules(path: string): boolean {
+  return path === 'rules' || path.startsWith('rules.');
+}
+
+/** A seção do roteiro de um erro; o erro de uma regra leva à tela dela (`rules.2.do.0` → `regras`, `2`). */
+function sectionOf(path: string): string[] {
+  const [head, index] = path.split('.');
+  const section = SECTION_OF[head ?? ''] ?? [];
+  return head === 'rules' && /^\d+$/.test(index ?? '') ? [...section, index ?? ''] : section;
+}
+
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */
 function whereIs(campaign: Campaign, path: string): string {
   const [head, index] = path.split('.');
@@ -675,15 +706,17 @@ function shorten(text: string | undefined): string | undefined {
 }
 
 /**
- * Os erros de ciclo do servidor ("regras em ciclo, … cycle_ack …") em palavras, levando à tela da primeira regra
- * citada; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação; aqui só se diz onde ir.
+ * Os erros de ciclo do servidor ("regras em ciclo, … cycle_ack …") em palavras, levando à tela da regra a que o
+ * caminho do erro (`rules.N`) aponta; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação;
+ * aqui só se diz onde ir. Quais regras formam o ciclo ainda se lê da frase.
  */
 function cycleLine(
   campaign: Campaign,
-  message: string,
+  error: { path: string; message: string },
 ): { where: string; section: string[]; message: string } | null {
+  const { message } = error;
   const ids = [...message.matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
-  const index = campaign.rules.findIndex((r) => ids.includes(r.id));
+  const index = /^rules\.(\d+)$/.test(error.path) ? Number(error.path.slice('rules.'.length)) : -1;
   const name = (id: string): string =>
     `“${campaign.rules.find((r) => r.id === id)?.name || '(sem nome)'}”`;
   const where = index < 0 ? 'Regras' : `Regras › ${name(campaign.rules[index]?.id ?? '')}`;

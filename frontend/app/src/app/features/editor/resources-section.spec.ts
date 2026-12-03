@@ -142,7 +142,12 @@ describe('Editor de campanhas: recursos', () => {
       rules: [],
       cycles: [],
       ok: false,
-      errors: [message, collision, other, hidden].map((m) => ({ path: '', message: m })),
+      errors: [
+        { path: '', message },
+        { path: '', message: collision },
+        { path: 'rules.1', message: other },
+        { path: 'rules.0.do.0', message: hidden },
+      ],
       findings: [],
     });
     expect(section().textContent).toContain(message);

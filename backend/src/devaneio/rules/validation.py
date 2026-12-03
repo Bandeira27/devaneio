@@ -22,8 +22,8 @@ from devaneio.schema import (
 
 from .expression import ExpressionError, identifiers, parse
 from .resources import all_rules, declared_resources
-from .rule_check import Known, World, rule_errors
-from .rule_graph import Cycle, cycle_errors, rule_cycles
+from .rule_check import Known, World, rule_errors, rule_issues
+from .rule_graph import Cycle, cycle_errors, cycle_issues, rule_cycles
 from .schema import Attribute, RuleSystem
 
 
@@ -115,11 +115,17 @@ def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterat
 
 
 def _rule_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[str, str]]:
-    for rule in rules:
+    for _, _, label, formula in _located_formulas(rules, where):
+        yield label, formula
+
+
+def _located_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[int, int, str, str]]:
+    """As fórmulas dos efeitos: ``(posição da regra, posição do efeito, lugar, texto)``, posições de 0."""
+    for position, rule in enumerate(rules):
         for index, effect in enumerate(rule.do):
             formula = effect_formula(effect)
             if formula is not None:
-                yield f"regra '{rule.id}' ({where}), efeito {index + 1}", formula
+                yield position, index, f"regra '{rule.id}' ({where}), efeito {index + 1}", formula
 
 
 def _formula_errors(
@@ -198,7 +204,24 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
 
     Recurso da campanha não pode repetir o id de um atributo nem de um recurso do sistema.
     """
-    errors: list[str] = []
+    return [message for _, message in campaign_issues(campaign, rules)]
+
+
+def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[tuple[str, str]]:
+    """Os mesmos erros de ``validate_campaign_against_rules``, cada um com o caminho do campo na campanha.
+
+    O erro de uma regra leva ``rules.N`` e, se é de um efeito, ``rules.N.do.M`` (posições de 0); os
+    outros levam o caminho vazio ("a campanha toda").
+    """
+    issues: list[tuple[str, str]] = []
+    errors: list[
+        str
+    ] = []  # os erros gerais, que ainda vêm como frase; ``flush`` os leva a ``issues``
+
+    def flush() -> None:
+        issues.extend(("", message) for message in errors)
+        errors.clear()
+
     if campaign.rules_id != rules.id:
         errors.append(
             f"campanha pede o sistema '{campaign.rules_id}', mas o sistema é '{rules.id}'"
@@ -225,23 +248,34 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
     errors += _collisions(
         "rules", (x.id for x in campaign.rules), {x.id for x in rules.rules}, "uma regra do sistema"
     )
-    errors += _formula_errors(
-        iter_formulas(rules, campaign), rules.attributes, declared_resources(rules, campaign)
-    )
+    flush()
+    index_of: dict[str, int] = {}
+    for position, rule in enumerate(campaign.rules):
+        index_of.setdefault(rule.id, position)
+    for position, effect, label, formula in _located_formulas(campaign.rules, "campanha"):
+        found = _formula_errors(
+            [(label, formula)], rules.attributes, declared_resources(rules, campaign)
+        )
+        issues.extend((f"rules.{position}.do.{effect}", message) for message in found)
     world = World(
         locations=frozenset(x.id for x in campaign.locations),
         npcs=frozenset(x.id for x in campaign.npcs),
         beats=frozenset(x.id for x in campaign.beats),
         facts=frozenset(x.id for x in campaign.facts),
     )
-    errors += rule_errors(
+    for issue in rule_issues(
         campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)
-    )
-    errors += cycle_errors(
+    ):
+        path = f"rules.{index_of[issue.rule_id]}"
+        issues.append(
+            (path if issue.effect is None else f"{path}.do.{issue.effect}", issue.message)
+        )
+    for rule_id, message in cycle_issues(
         all_rules(rules, campaign),
         resources,
         only=frozenset(x.id for x in campaign.rules),
-    )
+    ):
+        issues.append((f"rules.{index_of[rule_id]}" if rule_id in index_of else "", message))
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
         errors += _bounded_errors(
@@ -256,7 +290,8 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
             errors.append(
                 f"npc '{npc.id}' não tem arma e o sistema não define combat.default_weapon"
             )
-    return errors
+    flush()
+    return issues
 
 
 def validate_state_against_rules(
@@ -348,6 +383,7 @@ def _duplicates(collection: str, ids: Iterable[str]) -> list[str]:
 __all__ = [
     "RulesIntegrityError",
     "builtin_rules_json",
+    "campaign_issues",
     "iter_formulas",
     "load_builtin_rules",
     "load_rules",
