@@ -1,0 +1,138 @@
+<nav class="side" aria-label="Navegação principal">
+  <a class="side__brand" routerLink="/" aria-label="Devaneio, início" (click)="navigated.emit()">
+    <dv-brand [compact]="collapsed()" />
+  </a>
+
+  <div class="side__body">
+    <div class="group" role="group" aria-labelledby="side-start">
+      <p class="group__title" id="side-start" [class.dv-visually-hidden]="collapsed()">
+        {{ model().start.title }}
+      </p>
+      <ul class="list">
+        @for (item of model().start.items; track item.id) {
+          <li>
+            <ng-container
+              [ngTemplateOutlet]="itemLink"
+              [ngTemplateOutletContext]="{ $implicit: item }"
+            />
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="group" role="group" aria-labelledby="side-campaigns">
+      <p class="group__title" id="side-campaigns" [class.dv-visually-hidden]="collapsed()">
+        Campanhas
+      </p>
+      <ul class="list">
+        @for (campaign of model().campaigns; track campaign.id) {
+          <li>
+            <ng-container
+              [ngTemplateOutlet]="campaignEntry"
+              [ngTemplateOutletContext]="{ $implicit: campaign, create: false }"
+            />
+          </li>
+        }
+        @if (model().create; as create) {
+          <li>
+            <ng-container
+              [ngTemplateOutlet]="campaignEntry"
+              [ngTemplateOutletContext]="{ $implicit: create, create: true }"
+            />
+          </li>
+        }
+      </ul>
+    </div>
+
+    @if (model().table; as table) {
+      <div class="group" role="group" aria-labelledby="side-table">
+        <p class="group__title" id="side-table" [class.dv-visually-hidden]="collapsed()">
+          {{ table.title }}
+        </p>
+        <ul class="list">
+          @for (item of table.items; track item.id) {
+            <li>
+              <ng-container
+                [ngTemplateOutlet]="itemLink"
+                [ngTemplateOutletContext]="{ $implicit: item }"
+              />
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+
+  @if (model().footer; as footer) {
+    <div class="side__foot" role="group" [attr.aria-label]="footer.title">
+      <ul class="list">
+        @for (item of footer.items; track item.id) {
+          <li>
+            <ng-container
+              [ngTemplateOutlet]="itemLink"
+              [ngTemplateOutletContext]="{ $implicit: item }"
+            />
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</nav>
+
+<ng-template #itemLink let-item>
+  <a
+    class="item"
+    (click)="navigated.emit()"
+    [routerLink]="item.link"
+    routerLinkActive="item--active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="{ exact: item.exact }"
+    [dvTooltip]="item.label"
+    [dvTooltipIfClipped]="!collapsed()"
+  >
+    <dv-icon [name]="item.icon" size="sm" />
+    <span class="item__label" [class.dv-visually-hidden]="collapsed()">{{ item.label }}</span>
+  </a>
+</ng-template>
+
+<ng-template #campaignEntry let-campaign let-create="create">
+  <a
+    class="item item--campaign"
+    (click)="navigated.emit()"
+    [class.item--open]="campaign.active"
+    [routerLink]="campaign.link"
+    [attr.aria-expanded]="collapsed() ? null : campaign.active"
+    [dvTooltip]="campaign.title"
+    [dvTooltipIfClipped]="!collapsed()"
+  >
+    @if (create) {
+      <span class="item__plus" aria-hidden="true"><dv-icon name="add" size="sm" /></span>
+    } @else {
+      <dv-emblem [campaignId]="campaign.id" />
+    }
+    <span class="item__label" [class.dv-visually-hidden]="collapsed()">{{ campaign.title }}</span>
+  </a>
+  @if (campaign.active && !collapsed()) {
+    <div class="parts">
+      @for (group of campaign.groups; track group.title; let i = $index) {
+        <div
+          class="group group--part"
+          role="group"
+          [attr.aria-labelledby]="'side-' + campaign.id + '-' + i"
+        >
+          <p class="group__title" [id]="'side-' + campaign.id + '-' + i">{{ group.title }}</p>
+          <ul class="list">
+            @for (item of group.items; track item.id) {
+              <li>
+                <ng-container
+                  [ngTemplateOutlet]="itemLink"
+                  [ngTemplateOutletContext]="{ $implicit: item }"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</ng-template>

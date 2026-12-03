@@ -16,7 +16,8 @@ já vale hoje está em [`desenho-ui.md`](desenho-ui.md).
 - **O botão de minimizar e abrir fica no cabeçalho da página**, na ponta esquerda, antes do título (o `SidebarTrigger` do
   shadcn), e não dentro da barra. Assim ele continua no mesmo lugar com a barra aberta, recolhida ou fechada. Atalho `Ctrl+B`.
 - **Recolher é uma coluna só de ícones, não sumir.** No computador a barra alterna entre aberta e só ícones (cada ícone com
-  tooltip), e a escolha fica guardada no navegador. No celular a barra é uma folha que sai do lado, aberta pelo mesmo botão.
+  tooltip), e a escolha fica guardada no navegador. Recolhida, as partes da campanha ativa somem (a entrada dela leva à visão geral);
+  para navegar entre elas, a barra se abre. No celular a barra é uma folha que sai do lado, aberta pelo mesmo botão.
 - **O painel do anfitrião vira overlay.** Continua sendo uma barra lateral à direita da mesa, mas **sobrepõe** a tela em vez
   de empurrar o layout, em qualquer largura. Com duas barras fixas (esta e a do anfitrião) a mesa não teria espaço, e o
   ajuste de layout já foi rejeitado uma vez ([`movimento.md`](movimento.md)); a sobreposição evita o problema em vez de
@@ -24,12 +25,12 @@ já vale hoje está em [`desenho-ui.md`](desenho-ui.md).
 
 ### Escolha de padrão ([rule 13](../.agents/rules/13-escolha-de-padrao.md))
 
-| Pergunta                                          | Resposta                                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Tira a pessoa do que está fazendo?                | Não: é navegação persistente, não rota nem folha modal (no computador).                           |
-| Precisa ver o que está atrás enquanto usa?        | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).       |
-| Decisão única ou consulta repetida?               | Consulta repetida: persistente.                                                                   |
-| Já existe algo que resolva?                       | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` e `SCRIPT` de `campaign-nav.ts`. Nada novo no CDK. |
+| Pergunta                                   | Resposta                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Tira a pessoa do que está fazendo?         | Não: é navegação persistente, não rota nem folha modal (no computador).                              |
+| Precisa ver o que está atrás enquanto usa? | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).          |
+| Decisão única ou consulta repetida?        | Consulta repetida: persistente.                                                                      |
+| Já existe algo que resolva?                | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` e `SCRIPT` de `campaign-nav.ts`. Nada novo no CDK. |
 
 Alternativas descartadas: **barra só dentro da campanha** (é o que existe, e deixa a home e a configuração órfãs);
 **barra que some em telas imersivas** (quebra "ou tem, ou não tem"); **menu no cabeçalho** (esconde a estrutura e não mostra
@@ -41,47 +42,53 @@ justamente para consultar sem tirar os olhos da história).
 De cima para baixo. O botão de minimizar fica no cabeçalho da página (acima); a barra tem a marca no topo.
 
 ### 1. Início
-| Item | Ícone | Destino | Quando aparece |
-| --- | --- | --- | --- |
-| Campanhas | `book` | `/` | sempre |
-| Continuar: título da mesa | `go` | `/mesa/:tableId` | só se há mesa salva neste navegador (a mais recente, a mesma da tela inicial) |
+
+| Item                      | Ícone  | Destino          | Quando aparece                                                                                                                                       |
+| ------------------------- | ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Campanhas                 | `book` | `/`              | sempre                                                                                                                                               |
+| Continuar: título da mesa | `go`   | `/mesa/:tableId` | só se há mesa salva neste navegador (a mais recente, a mesma da tela inicial) e se não é a mesa que já está aberta (o grupo "Mesa atual" leva a ela) |
 
 ### 2. Campanhas
+
 Uma entrada por campanha do catálogo, com o emblema pequeno e o título, levando a `/c/:id`. **Só a campanha ativa
 expande**; as outras ficam recolhidas. A ativa mostra os grupos de hoje (`PLAY` e `SCRIPT`), com os mesmos ícones e destinos:
 
-| Grupo | Itens | Só no computador do servidor? |
-| --- | --- | --- |
-| Campanha | Visão geral (`/c/:id`, exato), Mesas (`/c/:id/mesas`) | não |
-| Roteiro | Geral (`roteiro`, exato), Prévia (`roteiro/previa`) | sim |
-| Mundo | Locais, NPCs, Facções (`roteiro/locais`, `roteiro/npcs`, `roteiro/faccoes`) | sim |
-| História | Marcos, Fatos (`roteiro/marcos`, `roteiro/fatos`) | sim |
-| Mecânica | Recursos, Regras (`roteiro/recursos`, `roteiro/regras`) | sim |
+| Grupo    | Itens                                                                       | Só no computador do servidor? |
+| -------- | --------------------------------------------------------------------------- | ----------------------------- |
+| Campanha | Visão geral (`/c/:id`, exato), Mesas (`/c/:id/mesas`)                       | não                           |
+| Roteiro  | Geral (`roteiro`, exato), Prévia (`roteiro/previa`)                         | sim                           |
+| Mundo    | Locais, NPCs, Facções (`roteiro/locais`, `roteiro/npcs`, `roteiro/faccoes`) | sim                           |
+| História | Marcos, Fatos (`roteiro/marcos`, `roteiro/fatos`)                           | sim                           |
+| Mecânica | Recursos, Regras (`roteiro/recursos`, `roteiro/regras`)                     | sim                           |
 
 No fim da lista, e também só no computador do servidor, **Nova campanha** (`/c/nova/roteiro`). Com a campanha `nova` ativa a
 barra mostra só os grupos do roteiro, como o quadro faz hoje.
 
 ### 3. Mesa atual
+
 Grupo contextual, só nas rotas `/mesa/:tableId/...`. Não expande a campanha da mesa: a mesa não é filha de campanha na rota.
 
-| Item | Ícone | Destino | Quem vê |
-| --- | --- | --- | --- |
-| Mesa | `table` | `/mesa/:tableId` | todos |
-| Seu personagem | `person` | `/mesa/:tableId/personagem` | todos |
-| Convidar | `add` | `/mesa/:tableId/convite` | só o anfitrião |
+| Item           | Ícone    | Destino                     | Quem vê        |
+| -------------- | -------- | --------------------------- | -------------- |
+| Mesa           | `table`  | `/mesa/:tableId`            | todos          |
+| Seu personagem | `person` | `/mesa/:tableId/personagem` | todos          |
+| Convidar       | `add`    | `/mesa/:tableId/convite`    | só o anfitrião |
 
 O painel do anfitrião (copiloto, marcos, fatos, mundo) **não é item de menu**: abre pelo botão que já existe na mesa.
 
 ### 4. Rodapé
-| Item | Ícone | Destino | Quando aparece |
-| --- | --- | --- | --- |
+
+| Item         | Ícone | Destino         | Quando aparece               |
+| ------------ | ----- | --------------- | ---------------------------- |
 | Configuração | `say` | `/configuracao` | só no computador do servidor |
 
 ### Quem só joga
+
 Campanhas e Continuar, a lista de campanhas com Visão geral e Mesas da ativa e, dentro da mesa, Mesa e Seu personagem. Sem Roteiro,
 Nova campanha, Convidar nem Configuração.
 
 ### Telas sem item próprio
+
 Convite, entrar na mesa e criar mesa têm a barra como as outras. Nada fica ativo em convite e entrar (a campanha ainda não é
 conhecida pela rota); em criar mesa a campanha dona fica expandida.
 
@@ -92,8 +99,9 @@ conhecida pela rota); em criar mesa a campanha dona fica expandida.
   `aria-controls`. O link "Pular para o conteúdo" continua sendo o primeiro foco. O foco vai ao `h1` depois de cada navegação,
   como hoje.
 - **Pontos de quebra:** a barra fixa vale a partir de 56rem (o ponto que o quadro da campanha já usa); abaixo disso, folha.
-- **Movimento:** a barra desliza ao abrir e fechar no celular e muda de largura ao recolher, mas o conteúdo da página
-  se ajusta sem animação ([`movimento.md`](movimento.md)). `prefers-reduced-motion` desliga a animação da barra.
+- **Movimento:** no computador a barra muda de largura ao recolher e o conteúdo se ajusta, tudo sem animação (animar largura
+  força layout, e o ajuste do conteúdo já foi rejeitado: [`movimento.md`](movimento.md)). No celular a folha entra e sai
+  deslizando, e `prefers-reduced-motion` desliga isso.
 - **Painel do anfitrião em overlay:** começa fechado (o conteúdo é privado); Esc e o botão fecham; o foco entra ao abrir e volta
   ao botão ao fechar; a resposta do copiloto continua no quadro da mesa, como hoje. Em aberto até a fatia 5: com ou sem fundo
   escurecido que fecha ao clicar fora.
