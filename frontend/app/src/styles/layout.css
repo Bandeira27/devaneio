@@ -12,7 +12,7 @@
   margin-inline: auto;
 }
 
-/* O palco da home e das telas de entrada: uma coluna; a partir de 64rem, contexto e tarefa lado a lado. */
+/* O palco das telas de entrada: uma coluna; com espaço (62rem de página), contexto e tarefa lado a lado. */
 .dv-stage {
   display: grid;
   gap: var(--dv-space-6);
@@ -31,7 +31,20 @@
   gap: var(--dv-space-4);
 }
 
-@media (min-width: 64rem) {
+/*
+ * Os dois painéis valem pela largura da página que sobrou (a barra lateral do app tira largura), não pela da janela: o
+ * contêiner é o elemento de cada tela (ou, na sala de espera, o quadro da mesa). 62rem é o antigo ponto de 64rem da janela
+ * menos os 2rem de respiro dos lados.
+ */
+dv-new-table-page,
+dv-join-page,
+dv-invite-page,
+dv-character-page {
+  display: block;
+  container-type: inline-size;
+}
+
+@container (min-width: 62rem) {
   .dv-stage__extra {
     display: block;
   }
