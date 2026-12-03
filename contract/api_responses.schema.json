@@ -1,6 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "AboutItem": {
+      "additionalProperties": false,
+      "description": "Um item da campanha de que um erro ou aviso fala: o tipo e o id (o de um recurso é `ESTRESSE`, não um slug).",
+      "properties": {
+        "kind": {
+          "enum": [
+            "beat",
+            "fact",
+            "npc",
+            "resource",
+            "rule"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "AboutItem",
+      "type": "object"
+    },
     "AllOf": {
       "additionalProperties": false,
       "description": "Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``).",
@@ -291,11 +316,18 @@
         },
         "text": {
           "type": "string"
+        },
+        "about": {
+          "items": {
+            "$ref": "#/$defs/AboutItem"
+          },
+          "type": "array"
         }
       },
       "required": [
         "level",
-        "text"
+        "text",
+        "about"
       ],
       "title": "AuthoringFinding",
       "type": "object"
@@ -3860,7 +3892,7 @@
     },
     "ValidationIssue": {
       "additionalProperties": false,
-      "description": "Um erro que impede de salvar.\n\n``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é\ngeral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).\n``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que\nguarda a confirmação velha) ou ``general``.",
+      "description": "Um erro que impede de salvar.\n\n``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é\ngeral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).\n``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que\nguarda a confirmação velha) ou ``general``. ``about`` são os itens de que o erro fala, para o editor mostrá-lo\njunto de cada um.",
       "properties": {
         "path": {
           "type": "string"
@@ -3885,6 +3917,12 @@
         },
         "detail": {
           "type": "string"
+        },
+        "about": {
+          "items": {
+            "$ref": "#/$defs/AboutItem"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3892,7 +3930,8 @@
         "message",
         "kind",
         "rules",
-        "detail"
+        "detail",
+        "about"
       ],
       "title": "ValidationIssue",
       "type": "object"

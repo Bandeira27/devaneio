@@ -254,7 +254,9 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       } as Campaign;
       const { tree } = await openBeats(campaign, {
         ok: false,
-        errors: [issue(path, "npc 'ferreiro' não existe")],
+        errors: [
+          issue(path, "npc 'ferreiro' não existe", { about: [{ kind: 'npc', id: 'ferreiro' }] }),
+        ],
         findings: [],
         rules: [],
         cycles: [],

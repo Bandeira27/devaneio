@@ -24,13 +24,14 @@ from devaneio.game import (
     preview_contexts,
     rules_ids,
 )
-from devaneio.rules import Phrases, RuleSystem, campaign_cycles
+from devaneio.rules import ItemRef, Phrases, RuleSystem, campaign_cycles
 from devaneio.schema import ID_REGEX, Campaign, CampaignIntegrityError, load_campaign
 
 from .catalog import Catalog, CatalogError
 from .editor_tables import EditorTables
 from .errors import ApiFailure
 from .models import (
+    AboutItem,
     AuthoringFinding,
     CampaignView,
     EditorCampaign,
@@ -110,6 +111,10 @@ def origin_allowed(origin: str | None, host_header: str | None) -> bool:
     )
 
 
+def _about(refs: tuple[ItemRef, ...]) -> list[AboutItem]:
+    return [AboutItem(kind=r.kind, id=r.id) for r in refs]
+
+
 class EditorService:
     """As operações do editor sobre a pasta de campanhas, sem HTTP."""
 
@@ -186,7 +191,12 @@ class EditorService:
         result = check_campaign_data(data, self.root)
         errors = [
             ValidationIssue(
-                path=i.path, message=i.message, kind=i.kind, rules=list(i.rules), detail=i.detail
+                path=i.path,
+                message=i.message,
+                kind=i.kind,
+                rules=list(i.rules),
+                detail=i.detail,
+                about=_about(i.about),
             )
             for i in result.errors
         ]
@@ -198,9 +208,13 @@ class EditorService:
                     kind="general",
                     rules=[],
                     detail=f"'id' passa de {MAX_ID} caracteres (vira o nome do arquivo)",
+                    about=[],
                 )
             )
-        findings = [AuthoringFinding(level=f.level, text=f.text) for f in result.findings]
+        findings = [
+            AuthoringFinding(level=f.level, text=f.text, about=_about(f.about))
+            for f in result.findings
+        ]
         phrases: list[RulePhrase] | None = None
         cycles: list[RuleCycle] | None = None
         if result.parsed is not None and result.system is not None:

@@ -143,10 +143,15 @@ describe('Editor de campanhas: recursos', () => {
       cycles: [],
       ok: false,
       errors: [
-        issue('', message),
-        issue('', collision),
+        issue('', message, { about: [{ kind: 'resource', id: 'ESTRESSE' }] }),
+        issue('', collision, { about: [{ kind: 'resource', id: 'ESTRESSE' }] }),
         issue('rules.1', other),
-        issue('rules.0.do.0', hidden),
+        issue('rules.0.do.0', hidden, {
+          about: [
+            { kind: 'resource', id: 'ESTRESSE' },
+            { kind: 'rule', id: 'estafa' },
+          ],
+        }),
       ],
       findings: [],
     });
@@ -252,7 +257,13 @@ describe('Editor de campanhas: recursos', () => {
     const message = "npc 'ferreiro': ESTRESSE = 12 fora de [0, 10]";
     const { root, click, settle, answer } = await open('/c/c/roteiro', {
       campaign: withStress,
-      report: { rules: [], cycles: [], ok: false, errors: [issue('', message)], findings: [] },
+      report: {
+        rules: [],
+        cycles: [],
+        ok: false,
+        errors: [issue('', message, { about: [{ kind: 'npc', id: 'ferreiro' }] })],
+        findings: [],
+      },
     });
     await click('a[href="/c/c/roteiro/npcs"]');
     (root().querySelector('dv-npcs-section summary') as HTMLElement).click();

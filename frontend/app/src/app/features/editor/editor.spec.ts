@@ -1,6 +1,6 @@
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { LIST, OK, issue, open, sleep } from './editor.testing';
+import { LIST, OK, finding, issue, open, sleep } from './editor.testing';
 
 describe('Editor de campanhas: edição', () => {
   it('uma campanha nova abre em branco e é criada com o corpo da campanha', async () => {
@@ -38,7 +38,7 @@ describe('Editor de campanhas: edição', () => {
         issue('title', "'title' precisa ser um texto"),
         issue('', "local 'x' conecta a 'y', que não existe"),
       ],
-      findings: [{ level: 'aviso', text: 'marco depende da queda de um NPC' }],
+      findings: [finding('aviso', 'marco depende da queda de um NPC')],
     };
     const { root, text, button, type, answer } = await open('/c/nova/roteiro', { report });
     expect(text()).not.toContain('2 erros'); // numa campanha nova ainda intocada o que falta não é "erro"
@@ -298,7 +298,9 @@ describe('Editor de campanhas: edição', () => {
       ok: true,
       errors: [],
       findings: [
-        { level: 'aviso', text: "marco 'chegada', complete_when: depende da queda de 'ferreiro'" },
+        finding('aviso', "marco 'chegada', complete_when: depende da queda de 'ferreiro'", [
+          { kind: 'beat', id: 'chegada' },
+        ]),
       ],
     };
     const { root, click, settle } = await open('/c/c/roteiro', {
@@ -311,6 +313,31 @@ describe('Editor de campanhas: edição', () => {
     await settle();
     expect(root().querySelector('dv-beats-section dv-item-problems')?.textContent).toContain(
       "depende da queda de 'ferreiro'",
+    );
+  });
+
+  it('o aviso fica no item que o servidor aponta em about, qualquer que seja a frase', async () => {
+    const report: ValidationReport = {
+      rules: [],
+      cycles: [],
+      ok: true,
+      errors: [],
+      findings: [
+        finding('aviso', "depende da queda de 'ferreiro' (frase que não diz de quem é)", [
+          { kind: 'beat', id: 'chegada' },
+        ]),
+      ],
+    };
+    const { root, click, settle } = await open('/c/c/roteiro', {
+      campaign: { ...hostCampaign, id: 'c' },
+      report,
+    });
+    await click('a[href="/c/c/roteiro/marcos"]');
+    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(root().querySelector('dv-beats-section dv-item-problems')?.textContent).toContain(
+      'frase que não diz de quem é',
     );
   });
 
@@ -340,8 +367,12 @@ describe('Editor de campanhas: edição', () => {
       cycles: [],
       ok: false,
       errors: [
-        issue('', "marco 'chegada', activate_when: local 'x' não existe"),
-        issue('', "fato 'culto' fala de 'x', que não existe"),
+        issue('', "marco 'chegada', activate_when: local 'x' não existe", {
+          about: [{ kind: 'beat', id: 'chegada' }],
+        }),
+        issue('', "fato 'culto' fala de 'x', que não existe", {
+          about: [{ kind: 'fact', id: 'culto' }],
+        }),
       ],
       findings: [],
     };

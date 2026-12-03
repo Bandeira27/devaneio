@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type {
+  AboutItem,
+  AuthoringFinding,
   Campaign,
   EditorTable,
   RulesView,
@@ -16,9 +18,18 @@ import { VALIDATE_DELAY } from './editor.store';
 export function issue(
   path: string,
   message: string,
-  over: Partial<Pick<ValidationIssue, 'kind' | 'rules' | 'detail'>> = {},
+  over: Partial<Pick<ValidationIssue, 'kind' | 'rules' | 'detail' | 'about'>> = {},
 ): ValidationIssue {
-  return { path, message, kind: 'general', rules: [], detail: message, ...over };
+  return { path, message, kind: 'general', rules: [], detail: message, about: [], ...over };
+}
+
+/** Um achado de autoria como o app o recebe; `about` diz de quais itens ele fala. */
+export function finding(
+  level: AuthoringFinding['level'],
+  text: string,
+  about: AboutItem[] = [],
+): AuthoringFinding {
+  return { level, text, about };
 }
 
 export const OK: ValidationReport = { rules: [], cycles: [], ok: true, errors: [], findings: [] };

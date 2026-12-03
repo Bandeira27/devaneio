@@ -508,19 +508,18 @@ export class EditorStore {
   }
 
   /**
-   * O que o servidor disse de um item: erros de integridade e avisos de autoria, para aparecerem junto dele. Marco,
-   * fato e NPC são as frases sem caminho que começam por `marco 'id'`, `fato 'id'`, `npc 'id'`; um recurso é toda
-   * frase que o cita (`recurso 'ID'`, a fórmula que `usa 'ID'`, `id 'ID'` e `id duplicado 'ID'` na lista de
-   * recursos), inclusive a do marco que o usa escondido: ela é dos dois. Os erros de uma regra vêm com o caminho
-   * dela (`rules.N`) ou de um efeito (`rules.N.do.M`), e é por ele que se acham; os avisos continuam em frases.
+   * O que o servidor disse de um item (marco, fato, NPC, recurso ou regra): erros de integridade e avisos de autoria,
+   * para aparecerem junto dele. O servidor diz de quais itens cada um fala (`about`), e é por isso que se acham; a
+   * frase não se lê. Os erros de uma regra se acham também pelo caminho dela (`rules.N`) ou de um efeito
+   * (`rules.N.do.M`), e os de recurso aceitam os que moram numa regra, porque uma regra pode citar um recurso.
    */
   problemsOf(
     word: 'marco' | 'fato' | 'npc' | 'recurso' | 'regra',
     id: string,
   ): { errors: string[]; findings: { level: 'erro' | 'aviso'; text: string }[] } {
-    const cites = [`recurso '${id}'`, `usa '${id}'`, `id '${id}'`, `id duplicado '${id}'`];
-    const about = (text: string): boolean =>
-      word === 'recurso' ? cites.some((c) => text.includes(c)) : text.startsWith(`${word} '${id}'`);
+    const kind = ABOUT_KIND[word];
+    const about = (items: { kind: string; id: string }[]): boolean =>
+      items.some((item) => item.kind === kind && item.id === id);
     const rule =
       word === 'regra' ? (this.campaign()?.rules.findIndex((r) => r.id === id) ?? -1) : -1;
     const ofRule = (path: string): boolean =>
@@ -528,13 +527,9 @@ export class EditorStore {
       (path === `rules.${rule}` || new RegExp(`^rules\\.${rule}\\.do\\.\\d+$`).test(path));
     return {
       errors: this.errors()
-        .filter((e) =>
-          word === 'regra'
-            ? ofRule(e.path)
-            : (e.path === '' || inRules(e.path)) && about(e.message),
-        )
+        .filter((e) => (word === 'regra' ? ofRule(e.path) : about(e.about)))
         .map((e) => e.message),
-      findings: this.findings().filter((f) => about(f.text)),
+      findings: this.findings().filter((f) => about(f.about)),
     };
   }
 
@@ -657,6 +652,15 @@ function copyTitle(title: string): string {
   return title.endsWith('(cópia)') ? title : `${title} (cópia)`;
 }
 
+/** O tipo de item do servidor (`about`) de cada palavra que as telas usam. */
+const ABOUT_KIND = {
+  marco: 'beat',
+  fato: 'fact',
+  npc: 'npc',
+  recurso: 'resource',
+  regra: 'rule',
+} as const;
+
 const SECTION_LABEL = {
   locations: 'Locais',
   npcs: 'NPCs',
@@ -666,11 +670,6 @@ const SECTION_LABEL = {
   resources: 'Recursos',
   rules: 'Regras',
 } as const;
-
-/** O caminho é de uma regra (`rules.N`, `rules.N.do.M`)? Os erros de integridade delas vêm com ele, e podem citar um recurso. */
-function inRules(path: string): boolean {
-  return path === 'rules' || path.startsWith('rules.');
-}
 
 /** A seção do roteiro de um erro; o erro de uma regra leva à tela dela (`rules.2.do.0` → `regras`, `2`). */
 function sectionOf(path: string): string[] {

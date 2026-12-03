@@ -8,7 +8,7 @@ from .extends import (
     load_rules_extending,
     merge_rules,
 )
-from .issue import Issue, IssueKind
+from .issue import Issue, IssueKind, ItemKind, ItemRef
 from .phrases import Phrases
 from .resources import all_rules, declared_resources
 from .rule_graph import Cycle
@@ -50,6 +50,8 @@ __all__ = [
     "ExpressionError",
     "Issue",
     "IssueKind",
+    "ItemKind",
+    "ItemRef",
     "Modifier",
     "Outcomes",
     "Phrases",

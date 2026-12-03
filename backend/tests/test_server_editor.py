@@ -982,3 +982,18 @@ def test_a_rule_error_carries_the_path_of_its_rule_and_effect(api, folder):
     assert (error["path"], error["kind"]) == ("rules.1.do.0", "general")
     assert error["detail"] == "fórmula usa 'XIS', que não é atributo nem recurso"
     assert error["message"].endswith(error["detail"])
+
+
+def test_errors_and_findings_say_which_items_they_are_about(api, folder):
+    campaign = campaign_json(folder)
+    campaign["beats"][0]["complete_when"] = [
+        {"kind": "check_passed", "skill_id": "nao-existe", "location_id": "vila"}
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    cites = [f["about"] for f in report["findings"]]
+    assert [{"kind": "beat", "id": campaign["beats"][0]["id"]}] in cites
+    campaign["beats"][1]["requires"] = ["nao-existe"]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert [{"kind": "beat", "id": campaign["beats"][1]["id"]}] in [
+        e["about"] for e in report["errors"]
+    ]
