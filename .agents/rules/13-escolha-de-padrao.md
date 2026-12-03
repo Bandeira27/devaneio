@@ -21,7 +21,7 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 | ------------------------------------------------------ | ------------------------------------------------- | ------------------------------------- |
 | Confirmar o que gasta a vez ou não se desfaz           | folha de confirmação                              | `confirm` (existe)                    |
 | Decisão única, curta, no meio da mesa                  | folha                                             | `sheet` (existe)                      |
-| Ferramenta consultada várias vezes na partida          | barra ≥ 80rem, folha abaixo                       | `HostAside`/`HostSheet` (existe)      |
+| Ferramenta consultada várias vezes na partida          | barra lateral que flutua, sem fundo               | `HostAside` (existe)                  |
 | Ir a outra parte do app, sem ligação com a mesa        | rota                                              | roteador                              |
 | Escolher um valor num formulário                       | seleção nativa                                    | `select`, `choice` (existem)          |
 | Resultado de uma ação                                  | muda o próprio elemento                           | rótulo, `badge` (existe)              |

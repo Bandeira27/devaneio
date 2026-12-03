@@ -102,9 +102,9 @@ conhecida pela rota); em criar mesa a campanha dona fica expandida.
 - **Movimento:** no computador a barra muda de largura ao recolher e o conteúdo se ajusta, tudo sem animação (animar largura
   força layout, e o ajuste do conteúdo já foi rejeitado: [`movimento.md`](movimento.md)). No celular a folha entra e sai
   deslizando, e `prefers-reduced-motion` desliga isso.
-- **Painel do anfitrião em overlay:** começa fechado (o conteúdo é privado); Esc e o botão fecham; o foco entra ao abrir e volta
-  ao botão ao fechar; a resposta do copiloto continua no quadro da mesa, como hoje. Em aberto até a fatia 5: com ou sem fundo
-  escurecido que fecha ao clicar fora.
+- **Painel do anfitrião em overlay:** começa fechado (o conteúdo é privado); `Esc` e o botão fecham; o foco entra ao abrir
+  e volta ao botão ao fechar; a resposta do copiloto continua no quadro da mesa. Sem fundo escurecido: a cena segue à vista
+  (decisão do dono, 2026-12-03). Detalhes em [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md).
 
 ## A mesa e a largura que sobra
 
