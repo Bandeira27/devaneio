@@ -39,6 +39,19 @@ describe('a barra lateral: o início', () => {
   });
 });
 
+describe('a barra lateral: continuar dentro da mesa', () => {
+  it('não repete o atalho da mesa que já está aberta', () => {
+    const latestTable = { tableId: TABLE, title: 'Noite no Vale' };
+    expect(labels(build({ url: `/mesa/${TABLE}`, latestTable }).start.items)).toEqual([
+      'Campanhas',
+    ]);
+    expect(labels(build({ url: `/mesa/${OTHER}`, latestTable }).start.items)).toEqual([
+      'Campanhas',
+      'Continuar: Noite no Vale',
+    ]);
+  });
+});
+
 describe('a barra lateral: as campanhas', () => {
   it('lista uma entrada por campanha, levando à visão geral', () => {
     const model = build();

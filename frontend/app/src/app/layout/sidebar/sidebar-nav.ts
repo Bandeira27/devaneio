@@ -79,7 +79,7 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
   const creating = activeId === NEW_CAMPAIGN && !known;
 
   return {
-    start: startGroup(input),
+    start: startGroup(input, tableId),
     campaigns,
     create: input.editorAvailable
       ? {
@@ -108,11 +108,12 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
   };
 }
 
-function startGroup(input: SidebarInput): SidebarGroup {
+/** O início da barra. "Continuar" some dentro da própria mesa: o grupo "Mesa atual" já leva a ela. */
+function startGroup(input: SidebarInput, openTableId: string | null): SidebarGroup {
   const items: SidebarItem[] = [
     { id: 'start:campaigns', label: 'Campanhas', icon: 'book', link: ['/'], exact: true },
   ];
-  if (input.latestTable !== null) {
+  if (input.latestTable !== null && input.latestTable.tableId !== openTableId) {
     items.push({
       id: 'start:continue',
       label: `Continuar: ${input.latestTable.title}`,
