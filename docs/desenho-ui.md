@@ -41,6 +41,10 @@ anfitrião está em [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)
 
 ## Navegação por campanha
 
+> **Em mudança:** a barra lateral deixa de ser só da campanha e passa a ser global, em todas as telas, com botão de
+> minimizar no cabeçalho. O desenho e a ordem de construção estão em [`desenho-barra-lateral.md`](desenho-barra-lateral.md);
+> o texto abaixo descreve o que vale até as fatias 3 e 4 chegarem.
+
 `/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`: o menu em grupos, numa coluna presa a partir de 56rem e, no celular, numa barra presa que abre uma folha; trocar de parte leva só o conteúdo ao começo) e
 tem como filhas a visão geral, as mesas (`/mesas`) e o roteiro (`/roteiro/...`, o editor de campanhas, só para quem abre por localhost).
 A mesa em jogo (`/mesa/:tableId/...`) e as telas de entrada ficam fora do quadro, em tela cheia. As páginas de dentro
