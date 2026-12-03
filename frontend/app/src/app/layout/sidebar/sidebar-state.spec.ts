@@ -154,4 +154,21 @@ describe('o estado da barra lateral', () => {
       expect(event.defaultPrevented).toBe(false);
     });
   });
+
+  describe('acompanhar a janela', () => {
+    it('diz se a barra cabe fixa e muda quando a janela muda', () => {
+      let listener: ((event: MediaQueryListEvent) => void) | null = null;
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: (_: string, fn: (event: MediaQueryListEvent) => void) => (listener = fn),
+        removeEventListener: () => undefined,
+      }));
+      const sidebar = state(new FakeStorage());
+      expect(sidebar.docked()).toBe(true);
+      (listener as unknown as (event: MediaQueryListEvent) => void)({
+        matches: false,
+      } as MediaQueryListEvent);
+      expect(sidebar.docked()).toBe(false);
+    });
+  });
 });

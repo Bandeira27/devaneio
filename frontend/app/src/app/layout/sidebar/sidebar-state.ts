@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { SESSION_STORAGE } from '@core/session/session-store';
 
 /** Onde fica guardado se a barra está recolhida (`collapsed`) ou aberta (`expanded`). */
@@ -25,6 +25,21 @@ export class SidebarState {
   readonly collapsed = signal(this.read());
   /** A folha da barra está aberta (celular). */
   readonly mobileOpen = signal(false);
+  /** A barra cabe fixa ao lado da página (computador); acompanha a janela. */
+  readonly docked = signal(isDocked());
+
+  constructor() {
+    if (typeof matchMedia !== 'function') {
+      return;
+    }
+    const query = matchMedia(DOCKED_QUERY);
+    if (typeof query.addEventListener !== 'function') {
+      return;
+    }
+    const follow = (event: MediaQueryListEvent): void => this.docked.set(event.matches);
+    query.addEventListener('change', follow);
+    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+  }
 
   /** O botão do cabeçalho: recolhe ou abre a barra do computador, ou a folha do celular. */
   toggle(): void {
