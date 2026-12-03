@@ -107,9 +107,17 @@
     color var(--dv-duration-fast) var(--dv-ease-standard);
 }
 
+/* Recolhida o item é um círculo, como o emblema: o fundo do hover e a marca do atual seguem o contorno do ícone. */
 :host(.sidebar--collapsed) .item {
   justify-content: center;
   padding-inline: 0;
+  border: var(--dv-border-width-strong) solid transparent;
+  border-radius: var(--dv-radius-round);
+}
+
+:host(.sidebar--collapsed) .item--active,
+:host(.sidebar--collapsed) .item--open {
+  border-color: var(--dv-accent);
 }
 
 @media (hover: hover) {
