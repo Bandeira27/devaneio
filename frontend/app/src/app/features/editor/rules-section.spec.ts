@@ -1,6 +1,6 @@
 import type { Campaign, Resource, Rule, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { open } from './editor.testing';
+import { issue, open } from './editor.testing';
 
 const stress: Resource = {
   id: 'ESTRESSE',
@@ -94,7 +94,7 @@ describe('Editor de campanhas: regras', () => {
   it('um erro com o caminho da regra a marca na lista, mesmo sem citar o id dela', async () => {
     const message = 'o gatilho não tem quem o evento afeta';
     const { section } = await openRules({
-      report: report({ ok: false, errors: [{ path: 'rules.0', message }] }),
+      report: report({ ok: false, errors: [issue('rules.0', message)] }),
     });
     expect(section().textContent).toContain('Precisa de atenção');
   });
@@ -103,10 +103,37 @@ describe('Editor de campanhas: regras', () => {
     const { section } = await openRules({
       report: report({
         ok: false,
-        errors: [{ path: 'rules.1.do.0', message: 'fórmula inválida' }],
+        errors: [issue('rules.1.do.0', 'fórmula inválida')],
       }),
     });
     expect(section().textContent).not.toContain('Precisa de atenção');
+  });
+
+  it('um erro de ciclo na lista diz quem está na roda pelo campo rules, não pela frase', async () => {
+    const { text } = await openRules({
+      report: report({
+        ok: false,
+        cycles: [{ rules: ['estafa'], confirmed: false }],
+        errors: [
+          issue('rules.0', 'qualquer frase', {
+            kind: 'rule_cycle',
+            rules: ['estafa', 'do-sistema'],
+          }),
+        ],
+      }),
+    });
+    expect(text()).toContain('Regras em ciclo (“Estafa”)');
+    expect(text()).not.toContain('qualquer frase');
+  });
+
+  it('uma confirmação velha vira a frase própria, sem depender do texto do servidor', async () => {
+    const { text } = await openRules({
+      report: report({
+        ok: false,
+        errors: [issue('rules.0', 'qualquer frase', { kind: 'rule_ack_stale', rules: ['estafa'] })],
+      }),
+    });
+    expect(text()).toContain('A regra confirma um ciclo que não existe mais');
   });
 
   it('"Nova regra" acrescenta uma regra com efeito e abre a tela dela', async () => {
@@ -161,7 +188,14 @@ describe('Editor de campanhas: regras', () => {
       "regra 'estafa' (campanha), efeito 1: fórmula usa 'XYZ', que não é atributo nem recurso";
     const { section } = await openRules({
       rule: true,
-      report: report({ ok: false, errors: [{ path: 'rules.0.do.0', message }] }),
+      report: report({
+        ok: false,
+        errors: [
+          issue('rules.0.do.0', message, {
+            detail: "fórmula usa 'XYZ', que não é atributo nem recurso",
+          }),
+        ],
+      }),
     });
     const amount = section().querySelector('dv-blank-field input') as HTMLInputElement;
     expect(amount.getAttribute('aria-invalid')).toBe('true');
@@ -381,7 +415,7 @@ describe('Editor de campanhas: regras', () => {
           ...campaign,
           rules: [{ ...estafa, on: { event: 'turn_end' }, when: when as unknown as Rule['when'] }],
         },
-        report: report({ ok: false, errors: [{ path: 'rules.0', message }] }),
+        report: report({ ok: false, errors: [issue('rules.0', message)] }),
       });
       const above = section().querySelector('dv-item-problems')?.textContent ?? '';
       expect(above.includes('não tem quem o evento afeta')).toBe(shownAbove);

@@ -3860,18 +3860,39 @@
     },
     "ValidationIssue": {
       "additionalProperties": false,
-      "description": "Um erro que impede de salvar: o caminho do campo (`locations.2.name`, vazio se é geral) e a frase.",
+      "description": "Um erro que impede de salvar.\n\n``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é\ngeral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).\n``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que\nguarda a confirmação velha) ou ``general``.",
       "properties": {
         "path": {
           "type": "string"
         },
         "message": {
           "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "general",
+            "rule_cycle",
+            "rule_ack_stale"
+          ],
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "detail": {
+          "type": "string"
         }
       },
       "required": [
         "path",
-        "message"
+        "message",
+        "kind",
+        "rules",
+        "detail"
       ],
       "title": "ValidationIssue",
       "type": "object"

@@ -16,6 +16,7 @@ import type {
   RulePhrase,
   RulesView,
   SystemInfo,
+  ValidationIssue,
   ValidationReport,
 } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
@@ -586,11 +587,10 @@ export class EditorStore {
 
   /**
    * O que o servidor disse do efeito `effect` (de 0) da regra `rule` (de 0), sem o começo da frase, que diz onde
-   * ("regra 'id' (campanha), efeito 2: fórmula usa 'XYZ'…" vira "fórmula usa 'XYZ'…"); `''` se não disse nada.
+   * (o `detail`: "fórmula usa 'XYZ'…"); `''` se não disse nada.
    */
   effectProblem(rule: number, effect: number): string {
-    const found = this.errors().find((e) => e.path === `rules.${rule}.do.${effect}`);
-    return found === undefined ? '' : found.message.slice(found.message.indexOf(': ') + 2).trim();
+    return this.errors().find((e) => e.path === `rules.${rule}.do.${effect}`)?.detail ?? '';
   }
 
   /** As frases de erro de um campo (`locations.0.name`) ou de tudo dentro dele (`locations.0`). */
@@ -706,35 +706,33 @@ function shorten(text: string | undefined): string | undefined {
 }
 
 /**
- * Os erros de ciclo do servidor ("regras em ciclo, … cycle_ack …") em palavras, levando à tela da regra a que o
+ * Os erros de ciclo do servidor (`rule_cycle`, `rule_ack_stale`) em palavras, levando à tela da regra a que o
  * caminho do erro (`rules.N`) aponta; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação;
- * aqui só se diz onde ir. Quais regras formam o ciclo ainda se lê da frase.
+ * aqui só se diz onde ir e quem está na roda.
  */
 function cycleLine(
   campaign: Campaign,
-  error: { path: string; message: string },
+  error: ValidationIssue,
 ): { where: string; section: string[]; message: string } | null {
-  const { message } = error;
-  const ids = [...message.matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
+  if (error.kind === 'general') {
+    return null;
+  }
   const index = /^rules\.(\d+)$/.test(error.path) ? Number(error.path.slice('rules.'.length)) : -1;
   const name = (id: string): string =>
     `“${campaign.rules.find((r) => r.id === id)?.name || '(sem nome)'}”`;
   const where = index < 0 ? 'Regras' : `Regras › ${name(campaign.rules[index]?.id ?? '')}`;
   const section = index < 0 ? ['regras'] : ['regras', String(index)];
-  if (message.startsWith('regras em ciclo')) {
-    const names = [...new Set(ids.filter((id) => campaign.rules.some((r) => r.id === id)))];
+  if (error.kind === 'rule_cycle') {
+    const names = error.rules.filter((id) => campaign.rules.some((r) => r.id === id));
     return {
       where,
       section,
       message: `Regras em ciclo (${names.map(name).join(', ')}): confirme na tela da regra que o ciclo termina, ou mude um efeito.`,
     };
   }
-  if (message.includes('cycle_ack confirma')) {
-    return {
-      where,
-      section,
-      message: 'A regra confirma um ciclo que não existe mais: tire a confirmação na tela dela.',
-    };
-  }
-  return null;
+  return {
+    where,
+    section,
+    message: 'A regra confirma um ciclo que não existe mais: tire a confirmação na tela dela.',
+  };
 }

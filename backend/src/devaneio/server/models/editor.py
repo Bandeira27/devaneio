@@ -34,10 +34,19 @@ class SaveRequest(StrictModel):
 
 
 class ValidationIssue(StrictModel):
-    """Um erro que impede de salvar: o caminho do campo (`locations.2.name`, vazio se é geral) e a frase."""
+    """Um erro que impede de salvar.
+
+    ``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é
+    geral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).
+    ``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que
+    guarda a confirmação velha) ou ``general``.
+    """
 
     path: str
     message: str
+    kind: Literal["general", "rule_cycle", "rule_ack_stale"]
+    rules: list[Id]
+    detail: str
 
 
 class AuthoringFinding(StrictModel):

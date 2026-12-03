@@ -184,11 +184,20 @@ class EditorService:
 
     def _check(self, data: dict[str, Any]) -> tuple[ValidationReport, Campaign | None, Any]:
         result = check_campaign_data(data, self.root)
-        errors = [ValidationIssue(path=p, message=m) for p, m in result.errors]
+        errors = [
+            ValidationIssue(
+                path=i.path, message=i.message, kind=i.kind, rules=list(i.rules), detail=i.detail
+            )
+            for i in result.errors
+        ]
         if result.campaign is not None and len(result.campaign.id) > MAX_ID:
             errors.append(
                 ValidationIssue(
-                    path="id", message=f"'id' passa de {MAX_ID} caracteres (vira o nome do arquivo)"
+                    path="id",
+                    message=f"'id' passa de {MAX_ID} caracteres (vira o nome do arquivo)",
+                    kind="general",
+                    rules=[],
+                    detail=f"'id' passa de {MAX_ID} caracteres (vira o nome do arquivo)",
                 )
             )
         findings = [AuthoringFinding(level=f.level, text=f.text) for f in result.findings]

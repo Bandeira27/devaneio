@@ -62,8 +62,9 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 
 O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
 (`rules.N`) ou o de um efeito dela (`rules.N.do.M`), posições de 0; nos outros erros de integridade ele vem vazio ("a
-campanha toda"). O app acha a regra e o efeito por ele, sem ler a frase; de quem cita um recurso e do ciclo, o app
-ainda lê o texto.
+campanha toda"). `kind` diz o tipo (`general`, `rule_cycle` com as regras da roda em `rules`, `rule_ack_stale` com a regra
+que guarda a confirmação velha) e `detail` é a frase sem o começo que diz onde. O app acha a regra, o efeito e o ciclo por
+esses campos, sem ler a frase; só o que cita um recurso e os avisos de autoria ainda se leem do texto.
 
 Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O corpo vai até 512 KiB. O catálogo passa a ver a campanha salva sem reiniciar.
 

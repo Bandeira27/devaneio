@@ -21,6 +21,7 @@ from devaneio.schema import (
 )
 
 from .expression import ExpressionError, identifiers, parse
+from .issue import Issue
 from .resources import all_rules, declared_resources
 from .rule_check import Known, World, rule_errors, rule_issues
 from .rule_graph import Cycle, cycle_errors, cycle_issues, rule_cycles
@@ -204,22 +205,22 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
 
     Recurso da campanha não pode repetir o id de um atributo nem de um recurso do sistema.
     """
-    return [message for _, message in campaign_issues(campaign, rules)]
+    return [issue.message for issue in campaign_issues(campaign, rules)]
 
 
-def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[tuple[str, str]]:
-    """Os mesmos erros de ``validate_campaign_against_rules``, cada um com o caminho do campo na campanha.
+def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
+    """Os mesmos erros de ``validate_campaign_against_rules``, cada um com o que o editor precisa para achá-lo.
 
     O erro de uma regra leva ``rules.N`` e, se é de um efeito, ``rules.N.do.M`` (posições de 0); os
-    outros levam o caminho vazio ("a campanha toda").
+    outros levam o caminho vazio ("a campanha toda"). Os de ciclo dizem que são e quais regras envolvem.
     """
-    issues: list[tuple[str, str]] = []
+    issues: list[Issue] = []
     errors: list[
         str
     ] = []  # os erros gerais, que ainda vêm como frase; ``flush`` os leva a ``issues``
 
     def flush() -> None:
-        issues.extend(("", message) for message in errors)
+        issues.extend(Issue("", message) for message in errors)
         errors.clear()
 
     if campaign.rules_id != rules.id:
@@ -256,7 +257,12 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[tuple[str, st
         found = _formula_errors(
             [(label, formula)], rules.attributes, declared_resources(rules, campaign)
         )
-        issues.extend((f"rules.{position}.do.{effect}", message) for message in found)
+        issues.extend(
+            Issue(
+                f"rules.{position}.do.{effect}", message, detail=message.removeprefix(f"{label}: ")
+            )
+            for message in found
+        )
     world = World(
         locations=frozenset(x.id for x in campaign.locations),
         npcs=frozenset(x.id for x in campaign.npcs),
@@ -267,15 +273,21 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[tuple[str, st
         campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)
     ):
         path = f"rules.{index_of[issue.rule_id]}"
+        place = f"regra '{issue.rule_id}' (campanha): "
         issues.append(
-            (path if issue.effect is None else f"{path}.do.{issue.effect}", issue.message)
+            Issue(
+                path if issue.effect is None else f"{path}.do.{issue.effect}",
+                issue.message,
+                detail=issue.message.removeprefix(place),
+            )
         )
-    for rule_id, message in cycle_issues(
+    for cycle in cycle_issues(
         all_rules(rules, campaign),
         resources,
         only=frozenset(x.id for x in campaign.rules),
     ):
-        issues.append((f"rules.{index_of[rule_id]}" if rule_id in index_of else "", message))
+        path = f"rules.{index_of[cycle.rule_id]}" if cycle.rule_id in index_of else ""
+        issues.append(Issue(path, cycle.message, kind=cycle.kind, rules=cycle.rules))
     weapon_ids = {w.id for w in rules.weapons}
     for npc in campaign.npcs:
         errors += _bounded_errors(

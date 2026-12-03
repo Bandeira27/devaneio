@@ -870,7 +870,8 @@ def test_the_check_lists_the_cycles_and_whether_they_are_confirmed(api, folder):
     campaign["rules"] = [ESTAFA]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["cycles"] == [{"rules": ["estafa"], "confirmed": False}]
-    assert [e["path"] for e in report["errors"] if "regras em ciclo" in e["message"]] == ["rules.0"]
+    (cycle,) = (e for e in report["errors"] if "regras em ciclo" in e["message"])
+    assert (cycle["path"], cycle["kind"], cycle["rules"]) == ("rules.0", "rule_cycle", ["estafa"])
     campaign["rules"] = [{**ESTAFA, "cycle_ack": {"cycle": ["estafa"], "reason": "baixa e para"}}]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["ok"] is True
@@ -977,4 +978,7 @@ def test_a_rule_error_carries_the_path_of_its_rule_and_effect(api, folder):
         {"id": "ruim", "name": "Ruim", "on": {"event": "turn_end"}, "do": [bad]},
     ]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
-    assert [e["path"] for e in report["errors"]] == ["rules.1.do.0"]
+    (error,) = report["errors"]
+    assert (error["path"], error["kind"]) == ("rules.1.do.0", "general")
+    assert error["detail"] == "fórmula usa 'XIS', que não é atributo nem recurso"
+    assert error["message"].endswith(error["detail"])

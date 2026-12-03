@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal, NamedTuple
 
 from devaneio.schema import (
     BeatEffect,
@@ -76,17 +77,26 @@ def cycle_errors(
     ``only`` limita aos ciclos (e confirmações) que tenham alguma dessas regras: a campanha confere
     os que envolvem as regras dela, e os só do sistema ficam com a carga do sistema.
     """
-    return [message for _, message in cycle_issues(rules, resources, only=only)]
+    return [issue.message for issue in cycle_issues(rules, resources, only=only)]
+
+
+class CycleIssue(NamedTuple):
+    """Um erro de ciclo: a regra dona dele, se é ciclo sem confirmação ou confirmação velha, as regras e a frase."""
+
+    rule_id: str
+    kind: Literal["rule_cycle", "rule_ack_stale"]
+    rules: tuple[str, ...]
+    message: str
 
 
 def cycle_issues(
     rules: Sequence[Rule], resources: Mapping[str, Resource], *, only: frozenset[str] | None = None
-) -> list[tuple[str, str]]:
+) -> list[CycleIssue]:
     """Os mesmos erros de ``cycle_errors``, cada um com a regra a que pertence.
 
     A do ciclo é a primeira dele que está em ``only`` (ou a primeira); a da confirmação velha é a que a guarda.
     """
-    errors: list[tuple[str, str]] = []
+    errors: list[CycleIssue] = []
     every = _all_cycles(rules, resources)
     for found in _with_confirmation(rules, every, only):
         if found.confirmed:
@@ -100,8 +110,10 @@ def cycle_issues(
             how = "estas regras se disparam entre si: " + ", ".join(f"'{r}'" for r in cycle)
         owner = next((r for r in cycle if only is None or r in only), cycle[0])
         errors.append(
-            (
+            CycleIssue(
                 owner,
+                "rule_cycle",
+                tuple(cycle),
                 f"regras em ciclo, {how}. Mude uma delas ou confirme que o ciclo termina em "
                 f"cycle_ack de uma delas, com cycle {sorted(cycle)} e o motivo",
             )
@@ -115,8 +127,10 @@ def cycle_issues(
             and frozenset(ack.cycle) not in real
         ):
             errors.append(
-                (
+                CycleIssue(
                     rule.id,
+                    "rule_ack_stale",
+                    (rule.id,),
                     f"regra '{rule.id}': cycle_ack confirma o ciclo {sorted(ack.cycle)}, que não "
                     "existe mais; tire a confirmação ou confira o ciclo",
                 )

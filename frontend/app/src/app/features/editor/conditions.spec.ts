@@ -1,6 +1,6 @@
 import type { Campaign, Resource, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { open } from './editor.testing';
+import { issue, open } from './editor.testing';
 
 const resource = (id: string, name: string, visible: Resource['visible_to']): Resource => ({
   id,
@@ -254,7 +254,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       } as Campaign;
       const { tree } = await openBeats(campaign, {
         ok: false,
-        errors: [{ path, message: "npc 'ferreiro' não existe" }],
+        errors: [issue(path, "npc 'ferreiro' não existe")],
         findings: [],
         rules: [],
         cycles: [],

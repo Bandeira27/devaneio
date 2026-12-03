@@ -1,6 +1,6 @@
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { LIST, OK, open, sleep } from './editor.testing';
+import { LIST, OK, issue, open, sleep } from './editor.testing';
 
 describe('Editor de campanhas: edição', () => {
   it('uma campanha nova abre em branco e é criada com o corpo da campanha', async () => {
@@ -35,8 +35,8 @@ describe('Editor de campanhas: edição', () => {
       cycles: [],
       ok: false,
       errors: [
-        { path: 'title', message: "'title' precisa ser um texto" },
-        { path: '', message: "local 'x' conecta a 'y', que não existe" },
+        issue('title', "'title' precisa ser um texto"),
+        issue('', "local 'x' conecta a 'y', que não existe"),
       ],
       findings: [{ level: 'aviso', text: 'marco depende da queda de um NPC' }],
     };
@@ -158,7 +158,7 @@ describe('Editor de campanhas: edição', () => {
       rules: [],
       cycles: [],
       ok: false,
-      errors: [{ path: 'locations.0.name', message: "falta preencher 'name'" }],
+      errors: [issue('locations.0.name', "falta preencher 'name'")],
       findings: [],
     };
     const { root, type, answer } = await open('/c/nova/roteiro', { report });
@@ -340,8 +340,8 @@ describe('Editor de campanhas: edição', () => {
       cycles: [],
       ok: false,
       errors: [
-        { path: '', message: "marco 'chegada', activate_when: local 'x' não existe" },
-        { path: '', message: "fato 'culto' fala de 'x', que não existe" },
+        issue('', "marco 'chegada', activate_when: local 'x' não existe"),
+        issue('', "fato 'culto' fala de 'x', que não existe"),
       ],
       findings: [],
     };
@@ -480,7 +480,7 @@ describe('Editor de campanhas: edição', () => {
         rules: [],
         cycles: [],
         ok: false,
-        errors: [{ path: '', message: 'algo está errado' }],
+        errors: [issue('', 'algo está errado')],
         findings: [],
       };
       const { http, text } = await open('/c/c/roteiro/previa', {

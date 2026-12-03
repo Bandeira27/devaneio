@@ -1,0 +1,29 @@
+"""Um erro de conferência da campanha, com o que o editor precisa para achá-lo sem ler a frase."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+IssueKind = Literal["general", "rule_cycle", "rule_ack_stale"]
+
+
+@dataclass(frozen=True)
+class Issue:
+    """Um erro da campanha.
+
+    ``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio
+    para "a campanha toda". ``kind`` diz de que tipo de erro se trata: ``rule_cycle`` (``rules`` são as regras da
+    roda), ``rule_ack_stale`` (``rules`` é a regra que guarda a confirmação velha) ou ``general``. ``detail`` é a
+    frase sem o começo que diz onde (a regra e o efeito); igual a ``message`` quando não há começo.
+    """
+
+    path: str
+    message: str
+    kind: IssueKind = "general"
+    rules: tuple[str, ...] = ()
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.detail:
+            object.__setattr__(self, "detail", self.message)
