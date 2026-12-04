@@ -96,6 +96,15 @@ describe('DvSidebar', () => {
       expect(root.querySelectorAll('.parts')).toHaveLength(1);
     });
 
+    it('a campanha ativa também se diz atual (aria-current="true"), aberta ou recolhida', async () => {
+      const open = await render({ url: '/c/vale/mesas' });
+      expect(link(open.root, 'A Sombra do Vale')?.getAttribute('aria-current')).toBe('true');
+      expect(link(open.root, 'Mar de Cinzas')?.hasAttribute('aria-current')).toBe(false);
+      TestBed.resetTestingModule();
+      const rail = await render({ url: '/c/vale/mesas' }, true);
+      expect(link(rail.root, 'A Sombra do Vale')?.getAttribute('aria-current')).toBe('true');
+    });
+
     it('marca o item atual com aria-current, e só ele', async () => {
       const { root } = await render({ url: '/c/vale/roteiro/regras/2' });
       const current = [...root.querySelectorAll('[aria-current="page"]')];

@@ -155,6 +155,13 @@
   color: var(--dv-danger);
 }
 
+/* Com a barra lateral fixa (56rem) o cartão começa depois dela, não por cima. */
+@media (min-width: 56rem) {
+  :host {
+    inset-inline-start: calc(var(--dv-side-width) + var(--dv-space-4));
+  }
+}
+
 /* Tela larga: um cartão estreito no canto inferior direito, que cede o canto à barra do anfitrião quando ela está aberta. */
 @media (min-width: 64rem) {
   :host {

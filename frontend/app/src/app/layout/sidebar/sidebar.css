@@ -52,9 +52,14 @@
 }
 
 .side__foot {
+  position: sticky;
+  bottom: calc(
+    -1 * var(--dv-space-3)
+  ); /* cola no pé da barra, sobre o respiro de baixo, mesmo com a lista rolando */
   margin-top: auto;
-  padding-top: var(--dv-space-3);
+  padding-block: var(--dv-space-3);
   border-top: var(--dv-border-width) dotted var(--dv-line);
+  background: var(--dv-surface-0);
 }
 
 .group {

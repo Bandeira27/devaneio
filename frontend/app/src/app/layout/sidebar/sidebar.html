@@ -102,6 +102,7 @@
     [class.item--open]="campaign.active"
     [routerLink]="campaign.link"
     [attr.aria-expanded]="collapsed() ? null : campaign.active"
+    [attr.aria-current]="campaign.active ? 'true' : null"
     [dvTooltip]="campaign.title"
     [dvTooltipIfClipped]="!collapsed()"
   >
