@@ -20,6 +20,7 @@ import { DvNotice } from '@shared/ui/notice/notice';
 import { DvPlayClock } from '@shared/ui/play-clock/play-clock';
 import { DvState } from '@shared/ui/state/state';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
+import { mediaMatches } from '@shared/ui/media';
 import { connectionBlockOf } from '../../table.derived';
 import { publishDockHeight, publishRailHeights, publishSituationHeight } from './dock-height';
 import { ActionDock } from '../../components/action-dock/action-dock';
@@ -87,6 +88,8 @@ export class TablePage {
   protected readonly copilotAlert = computed(() =>
     !this.session.open() && this.session.copilot.answer() ? 'A resposta do copiloto chegou.' : '',
   );
+  /** A janela é estreita a ponto de o painel do anfitrião cobrir quase tudo: o que fica atrás dele não deve receber foco. */
+  protected readonly narrow = mediaMatches('(max-width: 47.99rem)');
   /** A ficha do painel da mesa larga está aberta? Só vale na sessão: ao reabrir a mesa ela volta aberta. */
   protected readonly mineOpen = signal(true);
 

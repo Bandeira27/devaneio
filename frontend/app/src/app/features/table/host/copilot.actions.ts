@@ -12,6 +12,8 @@ export class CopilotActions {
   readonly answer = signal('');
   /** A pergunta que gerou `answer`, para a tela mostrar sobre o que é a resposta. */
   readonly asked = signal('');
+  /** O que o anfitrião está escrevendo: mora aqui, e não no painel, para fechar o painel sem querer não apagar a pergunta. */
+  readonly draft = signal('');
   readonly busy = signal(false);
   readonly error = signal('');
 

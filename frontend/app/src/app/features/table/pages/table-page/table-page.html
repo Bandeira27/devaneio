@@ -26,8 +26,11 @@
         animate.leave="dv-slide-out"
       />
     }
-    <dv-chat-dock [asideOpen]="session.open()" />
-    <div class="table-box">
+    <dv-chat-dock
+      [asideOpen]="session.open()"
+      [attr.inert]="session.open() && narrow() ? '' : null"
+    />
+    <div class="table-box" [attr.inert]="session.open() && narrow() ? '' : null">
       <div class="table">
         <a class="dv-skip" href="#acoes" (click)="skipToActions($event)">Pular para as ações</a>
         <header class="table__bar">
@@ -52,7 +55,7 @@
               dvButton
               type="button"
               class="table__host"
-              aria-controls="painel-anfitriao"
+              [attr.aria-controls]="session.open() ? 'painel-anfitriao' : null"
               [attr.aria-expanded]="session.open()"
               (click)="toggleHost()"
             >

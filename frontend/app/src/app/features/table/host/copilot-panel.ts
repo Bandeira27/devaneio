@@ -37,7 +37,7 @@ export class CopilotPanel {
   protected readonly copilot = inject(HostSession).copilot;
   protected readonly fieldValue = fieldValue;
   protected readonly max = MAX_LINE;
-  protected readonly text = signal('');
+  protected readonly text = this.copilot.draft;
   protected readonly hint = signal('');
   private readonly injector = inject(Injector);
   private readonly question = viewChild<ElementRef<HTMLElement>>('question');

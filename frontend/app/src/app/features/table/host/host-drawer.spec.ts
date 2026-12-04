@@ -432,4 +432,104 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       'O mestre respondeu.',
     );
   });
+
+  it('Esc fecha o painel de onde estiver o foco, mas não quando uma folha está aberta nem se outro já tratou a tecla', async () => {
+    const { app, toggle, panel } = await openTable();
+    toggle()?.click();
+    await app.settle();
+    const press = (target: EventTarget, prevent = false) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      if (prevent) {
+        event.preventDefault();
+      }
+      target.dispatchEvent(event);
+    };
+    const sheet = document.createElement('div');
+    sheet.className = 'dv-sheet';
+    document.body.append(sheet);
+    press(document.body);
+    await app.settle();
+    expect(panel()).not.toBeNull(); // há uma folha aberta: o Esc é dela
+    sheet.remove();
+    press(document.body, true);
+    await app.settle();
+    expect(panel()).not.toBeNull(); // já tratado por quem veio antes
+    press(document.body); // o foco está fora do painel (no corpo da página)
+    await app.settle();
+    expect(panel()).toBeNull();
+  });
+
+  it('fechar o painel não apaga a pergunta que estava sendo escrita ao copiloto', async () => {
+    const llm = { enabled: true, description: 'x', notice: null, secrets: false };
+    const app = await setup(`/mesa/${TABLE_ID}`);
+    app.session.save(TABLE_ID, {
+      token: 'tk',
+      playerId: 'p1',
+      role: 'host',
+      title: 'x',
+      savedAt: 1,
+    });
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(hostTable({ llm }));
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
+    await app.settle();
+    const toggle = () => app.root().querySelector<HTMLButtonElement>('.table__host');
+    toggle()?.click();
+    await app.settle();
+    const field = () =>
+      app.root().querySelector('dv-copilot-panel textarea') as HTMLTextAreaElement;
+    field().value = 'Quem é o ferreiro?';
+    field().dispatchEvent(new Event('input'));
+    await app.settle();
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await app.settle();
+    expect(app.root().querySelector('dv-host-aside')).toBeNull();
+    toggle()?.click();
+    await app.settle();
+    expect(field().value).toBe('Quem é o ferreiro?'); // a pergunta continua lá
+  });
+
+  it('o botão do painel só liga o painel ao botão quando ele existe', async () => {
+    const { app, toggle } = await openTable();
+    expect(toggle()?.hasAttribute('aria-controls')).toBe(false);
+    toggle()?.click();
+    await app.settle();
+    expect(toggle()?.getAttribute('aria-controls')).toBe('painel-anfitriao');
+    expect(app.root().querySelector('#painel-anfitriao')).not.toBeNull();
+  });
+
+  describe('em tela estreita, onde o painel cobre quase tudo', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('o que fica atrás dele não recebe foco nem é lido (inert), e volta ao fechar', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+      const { app, toggle } = await openTable();
+      const box = () => app.root().querySelector('.table-box') as HTMLElement;
+      expect(box().hasAttribute('inert')).toBe(false); // fechado: a mesa é toda de quem joga
+      toggle()?.click();
+      await app.settle();
+      expect(box().hasAttribute('inert')).toBe(true);
+      expect(app.root().querySelector('dv-chat-dock')?.hasAttribute('inert')).toBe(true);
+      expect(app.root().querySelector('dv-host-aside')?.hasAttribute('inert')).toBe(false);
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await app.settle();
+      expect(box().hasAttribute('inert')).toBe(false);
+    });
+
+    it('em tela larga a cena segue ativa por trás do painel', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      const { app, toggle } = await openTable();
+      toggle()?.click();
+      await app.settle();
+      expect(app.root().querySelector('.table-box')?.hasAttribute('inert')).toBe(false);
+    });
+  });
 });
