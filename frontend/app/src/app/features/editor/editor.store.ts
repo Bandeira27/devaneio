@@ -25,6 +25,7 @@ import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import {
   addBeat,
   addFact,
+  addLore,
   addFaction,
   addLocation,
   addNpc,
@@ -56,6 +57,7 @@ const SECTION_OF: Record<string, string[]> = {
   factions: ['faccoes'],
   beats: ['marcos'],
   facts: ['fatos'],
+  lore: ['cronica'],
   resources: ['recursos'],
   rules: ['regras'],
 };
@@ -68,7 +70,8 @@ export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
 export { NEW_CAMPAIGN };
 
 /** As listas de itens da campanha que o editor mexe. */
-type ListName = 'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'resources' | 'rules';
+type ListName =
+  'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'lore' | 'resources' | 'rules';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -288,6 +291,7 @@ export class EditorStore {
       faction: addFaction,
       beat: addBeat,
       fact: addFact,
+      lore: addLore,
       resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
       rule: (c: Campaign) => addRule(c, this.ruleChoices(), this.systemRuleIds()),
     }[kind](current);
@@ -297,6 +301,7 @@ export class EditorStore {
       faction: next.factions,
       beat: next.beats,
       fact: next.facts,
+      lore: next.lore,
       resource: next.resources,
       rule: next.rules,
     }[kind];
@@ -667,6 +672,7 @@ const SECTION_LABEL = {
   factions: 'Facções',
   beats: 'Marcos',
   facts: 'Fatos',
+  lore: 'Crônica',
   resources: 'Recursos',
   rules: 'Regras',
 } as const;

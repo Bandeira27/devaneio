@@ -93,6 +93,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Facções',
       'Marcos',
       'Fatos',
+      'Crônica',
       'Recursos',
       'Regras',
     ]);
@@ -204,6 +205,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Facções',
       'Marcos',
       'Fatos',
+      'Crônica',
       'Recursos',
       'Regras',
     ]);

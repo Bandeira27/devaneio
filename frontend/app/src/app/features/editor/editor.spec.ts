@@ -361,6 +361,55 @@ describe('Editor de campanhas: edição', () => {
     expect(options).toContain('Marco: Chegada');
   });
 
+  it('uma página da crônica nova ganha id do título, guarda o texto e a seção está no menu', async () => {
+    const { root, click, type, answer, validations, settle } = await open('/c/c/roteiro', {
+      campaign: { ...hostCampaign, id: 'c' },
+    });
+    expect(root().querySelector('a[href="/c/c/roteiro/cronica"]')?.textContent).toContain(
+      'Crônica',
+    );
+    await click('a[href="/c/c/roteiro/cronica"]');
+    await click('dv-lore-section .add');
+    await new Promise((resolve) => setTimeout(resolve)); // o item novo abre por um efeito
+    await settle();
+    await type('dv-lore-section details[open] input[type=text]', 'A queda do reino');
+    await type('dv-lore-section details[open] textarea', 'O reino caiu.\nEm silêncio.');
+    await answer();
+    const page = validations.at(-1)?.lore.at(-1);
+    expect([page?.title, page?.id, page?.text]).toEqual([
+      'A queda do reino',
+      'a-queda-do-reino',
+      'O reino caiu.\nEm silêncio.',
+    ]);
+    expect(root().querySelector('dv-lore-section details[open]')?.textContent).toContain(
+      'de 2000 caracteres',
+    );
+  });
+
+  it('o erro de texto de uma página aparece no campo e leva à Crônica; no teto de páginas o botão bloqueia', async () => {
+    const report: ValidationReport = {
+      rules: [],
+      cycles: [],
+      ok: false,
+      errors: [issue('lore.0.text', 'String should have at least 1 character')],
+      findings: [],
+    };
+    const pages = Array.from({ length: 20 }, (_, n) => ({
+      id: `p${n}`,
+      title: `Página ${n}`,
+      text: n === 0 ? '' : 'x',
+    }));
+    const { root, click } = await open('/c/c/roteiro', {
+      campaign: { ...hostCampaign, id: 'c', lore: pages },
+      report,
+    });
+    await click('a[href="/c/c/roteiro/cronica"]');
+    const add = root().querySelector('dv-lore-section .add') as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(root().querySelector('dv-lore-section')?.textContent).toContain('Limite de 20 atingido');
+    expect(root().textContent).toContain('Crônica › Página 0');
+  });
+
   it('os erros de integridade de um marco e de um fato aparecem dentro do item (frases reais do servidor)', async () => {
     const report: ValidationReport = {
       rules: [],

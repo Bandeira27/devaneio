@@ -77,7 +77,7 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    acompanham o nome e atualizam as referências quando renomeados; remover pede confirmação e solta o que apontava para o
    item. O app vive em `features/editor/`; os componentes novos são `dv-select` e `dv-list-editor`, e a folha de confirmar
    subiu para `shared/ui` (`dv-confirm-sheet`). O servidor é quem valida; o app só mostra.
-3. **App, marcos e fatos** (feito): marcos com requisitos e condições de começar e de terminar; fatos com o assunto
+3. **App, marcos e fatos** (feito; a seção **Crônica**, páginas públicas da história do mundo, veio depois, com o Livro: [`desenho-livro.md`](desenho-livro.md)): marcos com requisitos e condições de começar e de terminar; fatos com o assunto
    (local, NPC, facção ou marco) e as condições de revelar. Desde a fatia 6c as condições se montam pela mesma árvore
    por lacunas das regras (`dv-condition-tree`, ver a parte 6), sem "essa pessoa" e sem o próprio marco entre os
    marcos; todas as condições da lista de fora precisam valer, e lista vazia quer dizer "só o anfitrião move". Os

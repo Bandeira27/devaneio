@@ -10,6 +10,7 @@ import { DvListEditor, type ListMove } from './list-editor';
       empty="Sem locais."
       [items]="items()"
       [nameOf]="nameOf"
+      [max]="max()"
       (add)="adds = adds + 1"
       (remove)="removed.push($event)"
       (move)="moved.push($event)"
@@ -22,6 +23,7 @@ import { DvListEditor, type ListMove } from './list-editor';
 })
 class Host {
   readonly items = signal<string[]>(['Vila', 'Floresta', 'Ruínas']);
+  readonly max = signal<number | null>(null);
   nameOf = (item: string): string => item;
   adds = 0;
   removed: number[] = [];
@@ -133,5 +135,20 @@ describe('DvListEditor', () => {
     await settle();
     const open = Array.from(el.querySelectorAll('details')).map((d) => d.open);
     expect(open).toEqual([false, true]);
+  });
+
+  it('no teto de itens o botão de acrescentar bloqueia e diz o motivo', async () => {
+    const { el, host, settle } = await render();
+    const add = () => el.querySelector<HTMLButtonElement>('button.add') as HTMLButtonElement;
+    expect(add().disabled).toBe(false);
+    host.max.set(3);
+    await settle();
+    expect(add().disabled).toBe(true);
+    expect(add().getAttribute('aria-describedby')).toBe('list-max');
+    expect(el.querySelector('#list-max')?.textContent).toContain('Limite de 3 atingido');
+    host.max.set(4);
+    await settle();
+    expect(add().disabled).toBe(false);
+    expect(el.querySelector('#list-max')).toBeNull();
   });
 });

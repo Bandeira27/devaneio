@@ -6,6 +6,7 @@ import {
   Injector,
   TemplateRef,
   afterNextRender,
+  computed,
   contentChild,
   effect,
   inject,
@@ -54,6 +55,12 @@ export class DvListEditor<T> {
   readonly noun = input.required<string>();
   /** O que mostrar sem itens. */
   readonly empty = input('Nada por aqui ainda.');
+  /** O máximo de itens, quando a lista tem teto: no teto o botão de acrescentar bloqueia e diz o motivo. */
+  readonly max = input<number | null>(null);
+  protected readonly full = computed(() => {
+    const max = this.max();
+    return max !== null && this.items().length >= max;
+  });
   readonly add = output();
   readonly remove = output<number>();
   readonly move = output<ListMove>();

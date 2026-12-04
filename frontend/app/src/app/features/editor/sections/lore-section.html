@@ -1,0 +1,51 @@
+<section class="dv-card dv-stack" aria-labelledby="cronica-titulo">
+  <h2 id="cronica-titulo" class="dv-section">Crônica</h2>
+  <p class="dv-note">
+    A história do mundo, em páginas que todo jogador lê no Livro, desde o começo. Segredo não vai
+    aqui: use os Fatos. Até {{ limits.pages }} páginas, com título de até {{ limits.title }}
+    caracteres.
+  </p>
+  @if (store.campaign(); as c) {
+    <dv-list-editor
+      noun="página"
+      empty="Ainda não há páginas. A crônica é opcional."
+      [items]="c.lore"
+      [max]="limits.pages"
+      [nameOf]="nameOf"
+      (add)="store.add('lore')"
+      (remove)="remove($event)"
+      (move)="store.moveIn('lore', $event.index, $event.delta)"
+    >
+      <ng-template let-page let-i="index">
+        <dv-name-id-fields
+          kind="lore"
+          label="Título"
+          field="title"
+          follows="o título"
+          [id]="page.id"
+          [name]="page.title"
+          [path]="'lore.' + i"
+          (nameChange)="setTitle(i, page, $event)"
+        />
+        <dv-field
+          label="Texto"
+          [announce]="false"
+          [hint]="
+            page.text.length +
+            ' de ' +
+            limits.text +
+            ' caracteres. As quebras de linha são mantidas.'
+          "
+          [error]="store.errorAt('lore.' + i + '.text')"
+        >
+          <textarea
+            dvInput
+            rows="6"
+            [value]="page.text"
+            (input)="setText(i, page, fieldValue($event))"
+          ></textarea>
+        </dv-field>
+      </ng-template>
+    </dv-list-editor>
+  }
+</section>

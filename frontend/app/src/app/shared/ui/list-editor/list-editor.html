@@ -54,6 +54,17 @@
     }
   </ul>
 }
-<button #addButton dvButton type="button" class="add" (click)="add.emit()">
+<button
+  #addButton
+  dvButton
+  type="button"
+  class="add"
+  [disabled]="full()"
+  [attr.aria-describedby]="full() ? 'list-max' : null"
+  (click)="add.emit()"
+>
   <dv-icon name="add" size="sm" />Acrescentar {{ noun() }}
 </button>
+@if (full()) {
+  <p id="list-max" class="dv-note">Limite de {{ max() }} atingido.</p>
+}

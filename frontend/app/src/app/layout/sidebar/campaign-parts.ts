@@ -46,6 +46,7 @@ export const SCRIPT: readonly NavGroup[] = [
     items: [
       { label: 'Marcos', icon: 'go', path: ['roteiro', 'marcos'], exact: false },
       { label: 'Fatos', icon: 'info', path: ['roteiro', 'fatos'], exact: false },
+      { label: 'Crônica', icon: 'book', path: ['roteiro', 'cronica'], exact: false },
     ],
   },
   {

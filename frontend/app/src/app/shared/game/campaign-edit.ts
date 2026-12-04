@@ -4,6 +4,7 @@ import type {
   FactDef,
   Faction,
   Location,
+  LoreEntry,
   Npc,
   Resource,
 } from '@contract/api_responses';
@@ -89,6 +90,14 @@ export function fact(id: string, text: string): FactDef {
   return { id, text, about: null, reveal_when: [] };
 }
 
+/** Os tetos de uma crônica, os mesmos do servidor (`MAX_LORE_*`): o que passar deles ele recusa. */
+export const LORE_LIMITS = { pages: 20, title: 80, text: 2000 } as const;
+
+/** Uma página nova da crônica, em branco: o jogador a lê no Livro, então o autor escreve o texto. */
+export function lorePage(id: string, title: string): LoreEntry {
+  return { id, title, text: '' };
+}
+
 /** Um recurso novo: de 0 a 10, começa em 0, todos veem. */
 export function resource(id: string, name: string): Resource {
   return { id, name, description: '', min: 0, max: 10, default: 0, visible_to: 'all' };
@@ -102,6 +111,7 @@ export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
     faction: campaign.factions,
     beat: campaign.beats,
     fact: campaign.facts,
+    lore: campaign.lore,
     resource: campaign.resources,
     rule: campaign.rules,
   };
@@ -130,6 +140,20 @@ export function formulaName(name: string): string {
   return /^[0-9]/.test(base) ? `R_${base}` : base;
 }
 
+/** Os tipos que o `about` de um fato nunca cita (ele fala de local, NPC, facção ou marco). */
+const NOT_ABOUT: readonly ItemKind[] = ['fact', 'lore', 'resource', 'rule'];
+
+/** O id de um item sem nome aproveitável. */
+const ID_FALLBACK: Record<Exclude<ItemKind, 'resource'>, string> = {
+  location: 'location',
+  npc: 'npc',
+  faction: 'faction',
+  beat: 'beat',
+  fact: 'fact',
+  lore: 'pagina',
+  rule: 'regra',
+};
+
 /**
  * Um id livre para um item do tipo, a partir do nome ("Vila Velha" vira `vila-velha`, `vila-velha-2`...; um recurso,
  * `ESTRESSE`, `ESTRESSE_2`). `reserved` são ids que o item também não pode tomar (de um recurso, os atributos e
@@ -146,7 +170,7 @@ export function freeId(
   if (kind === 'resource') {
     return uniqueId(formulaName(name), taken, '_');
   }
-  return uniqueId(slugify(name, kind === 'rule' ? 'regra' : kind), taken);
+  return uniqueId(slugify(name, ID_FALLBACK[kind]), taken);
 }
 
 /** Acrescenta um local com um nome padrão. */
@@ -171,6 +195,12 @@ export function addBeat(campaign: Campaign, title = 'Novo marco'): Campaign {
 export function addFact(campaign: Campaign, text = 'Novo fato'): Campaign {
   const id = freeId(campaign, 'fact', text);
   return { ...campaign, facts: [...campaign.facts, fact(id, text)] };
+}
+
+/** Acrescenta uma página à crônica. */
+export function addLore(campaign: Campaign, title = 'Nova página'): Campaign {
+  const id = freeId(campaign, 'lore', title);
+  return { ...campaign, lore: [...campaign.lore, lorePage(id, title)] };
 }
 
 /** Acrescenta um recurso; `reserved` são os nomes do sistema que ele não pode repetir. */
@@ -246,13 +276,11 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
       activate_when: conditions(b.activate_when),
       complete_when: conditions(b.complete_when),
     })),
+    lore: own(campaign.lore, 'lore'),
     facts: own(campaign.facts, 'fact').map((f) => ({
       ...f,
-      // `about` pode apontar para qualquer tipo que não seja fato nem recurso; ids iguais em tipos diferentes são ambíguos
-      about:
-        f.about === null || kind === 'fact' || kind === 'resource' || kind === 'rule'
-          ? f.about
-          : swap(f.about),
+      // `about` só cita local, NPC, facção ou marco (`NOT_ABOUT` são os outros tipos); ids iguais em tipos diferentes são ambíguos
+      about: f.about === null || NOT_ABOUT.includes(kind) ? f.about : swap(f.about),
       reveal_when: conditions(f.reveal_when),
     })),
     rules: own(campaign.rules, 'rule').map((item) => ({
@@ -300,12 +328,10 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
       ...b,
       requires: kind === 'beat' ? b.requires.filter((r) => r !== id) : b.requires,
     })),
+    lore: keep(campaign.lore, 'lore'),
     facts: keep(campaign.facts, 'fact').map((f) => ({
       ...f,
-      about:
-        kind !== 'fact' && kind !== 'resource' && kind !== 'rule' && f.about === id
-          ? null
-          : f.about,
+      about: !NOT_ABOUT.includes(kind) && f.about === id ? null : f.about,
     })),
   };
 }

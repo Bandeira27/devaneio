@@ -19,7 +19,10 @@
           [path]="'locations.' + i"
           (nameChange)="setName(i, loc, $event)"
         />
-        <dv-field label="Descrição" hint="O que os jogadores veem ao chegar.">
+        <dv-field
+          label="Descrição"
+          hint="O jogador lê isto ao chegar e no Livro. Segredo vai nas notas privadas."
+        >
           <textarea
             dvInput
             rows="3"

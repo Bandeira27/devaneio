@@ -3,6 +3,7 @@ import {
   addBeat,
   addFact,
   addFaction,
+  addLore,
   defaultCondition,
   addLocation,
   addNpc,
@@ -282,5 +283,34 @@ describe('edição da campanha', () => {
       resource: 'FE',
       value: 1,
     });
+  });
+
+  it('uma página nova da crônica ganha id do título, sem repetir, e não mexe na campanha original', () => {
+    const base = emptyCampaign('n', 'N');
+    const c = addLore(addLore(base, 'A queda'), 'A queda');
+    expect(c.lore.map((p) => [p.id, p.title])).toEqual([
+      ['a-queda', 'A queda'],
+      ['a-queda-2', 'A queda'],
+    ]);
+    expect(c.lore[0]?.text).toBe('');
+    expect(base.lore).toEqual([]);
+  });
+
+  it('renomear o id de uma página só muda a página; ids iguais de outros tipos ficam', () => {
+    const base = addFact(addLore(emptyCampaign('n', 'N'), 'Culto'), 'Culto');
+    const withAbout = {
+      ...base,
+      facts: base.facts.map((f) => ({ ...f, about: 'inicio' })),
+    };
+    const c = renameId(withAbout, 'lore', 'culto', 'seita');
+    expect(c.lore.map((p) => p.id)).toEqual(['seita']);
+    expect(c.facts[0]).toEqual(withAbout.facts[0]);
+  });
+
+  it('remover uma página tira só ela e não apaga o assunto de nenhum fato', () => {
+    const base = addFact(addLore(addLore(emptyCampaign('n', 'N'), 'A'), 'B'), 'F');
+    const c = removeItem(base, 'lore', 'a');
+    expect(c.lore.map((p) => p.id)).toEqual(['b']);
+    expect(c.facts).toEqual(base.facts);
   });
 });

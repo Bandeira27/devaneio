@@ -38,7 +38,7 @@ o que já vale hoje está em [`desenho-ui.md`](desenho-ui.md) e [`desenho-painel
   aberto e relido a cada revisão da mesa enquanto estiver aberto. Partes do jogador: NPCs, Locais, Fatos e Marcos.
 - **Um só modelo de leitura no app.** O Livro lê um modelo normalizado (`shared/game/book.ts`) montado por dois adaptadores: o do
   anfitrião (campanha inteira e estado) e o do jogador (resposta da rota do Livro). Uma tela, sem divergência entre papéis.
-- **Crônica pública, já feita.** `Campaign.lore` é uma lista de páginas (`id`, `title` de até 80 caracteres, `text` de até 2000, no máximo 20 páginas: o teto cabe no contexto do copiloto, que tem 60 mil caracteres). Vai inteira na resposta do Livro, igual para todos, e aparece como a parte **Crônica** (jogador e anfitrião, com busca). O texto guarda as quebras de linha do autor e é sempre exibido como texto. Campanha antiga, sem `lore`, segue válida. Só quem edita o JSON escreve a crônica até a fatia do editor. A página aparece inteira, sem recolher: é leitura, e o teto de 2000 caracteres a mantém curta (alternativa descartada: "Ler mais", que esconde o texto atrás de um clique a cada página).
+- **Crônica pública, já feita.** `Campaign.lore` é uma lista de páginas (`id`, `title` de até 80 caracteres, `text` de até 2000, no máximo 20 páginas: o teto cabe no contexto do copiloto, que tem 60 mil caracteres). Vai inteira na resposta do Livro, igual para todos, e aparece como a parte **Crônica** (jogador e anfitrião, com busca). O texto guarda as quebras de linha do autor e é sempre exibido como texto. Campanha antiga, sem `lore`, segue válida. O autor a escreve na seção **Crônica** do editor (menu História, com contador de caracteres e o botão de acrescentar bloqueado nas 20 páginas), e as descrições de NPC e de local no editor avisam que o jogador as lê no Livro. A página aparece inteira, sem recolher: é leitura, e o teto de 2000 caracteres a mantém curta (alternativa descartada: "Ler mais", que esconde o texto atrás de um clique a cada página).
 - **O LLM da mesa não recebe a crônica por enquanto.** O copiloto do anfitrião sim, dentro do limite do contexto. Mandar a história do
   mundo a cada turno custa tokens e fica para uma decisão à parte.
 
@@ -75,6 +75,6 @@ Fatias pequenas, uma por commit, cada uma com os portões verdes:
 3. A partida lembra o que o grupo viu (`known_npcs` e `known_locations`, `note_known`).
 4. Livro do jogador: rota `GET /tables/{id}/book` e o painel.
 5. Crônica pública (feita): `Campaign.lore`, parte **Crônica** no Livro e contexto do copiloto.
-6. Seção Crônica no editor (só aqui o autor escreve a crônica sem mexer no JSON).
+6. Seção Crônica no editor (feita): o autor escreve as páginas sem mexer no JSON.
 7. Depois, se fizer falta: crônica oculta com `reveal_when`.
 8. Depois: inimigos como molde, em desenho próprio.

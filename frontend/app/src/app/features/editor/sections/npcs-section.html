@@ -20,7 +20,10 @@
           [path]="'npcs.' + i"
           (nameChange)="setName(i, npc, $event)"
         />
-        <dv-field label="Descrição" hint="O que os jogadores veem ao encontrá-lo.">
+        <dv-field
+          label="Descrição"
+          hint="O jogador lê isto no Livro depois de encontrá-lo. Segredo vai nas notas privadas."
+        >
           <textarea
             dvInput
             rows="3"
