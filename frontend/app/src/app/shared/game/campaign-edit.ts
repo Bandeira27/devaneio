@@ -41,6 +41,7 @@ export function emptyCampaign(id: string, title: string): Campaign {
     npcs: [],
     beats: [],
     facts: [],
+    lore: [],
   };
 }
 

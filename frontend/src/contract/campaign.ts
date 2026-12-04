@@ -23,6 +23,10 @@ export interface Campaign {
   beats?: Beat[];
   facts?: FactDef[];
   /**
+   * @maxItems 20
+   */
+  lore?: LoreEntry[];
+  /**
    * @maxItems 200
    */
   rules?: Rule[];
@@ -268,6 +272,17 @@ export interface FactDef {
   reveal_when?: (
     AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
   )[];
+}
+/**
+ * Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.
+ *
+ * Segredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a
+ * crônica viaja inteira na resposta do Livro e no contexto do copiloto.
+ */
+export interface LoreEntry {
+  id: string;
+  title: string;
+  text: string;
 }
 /**
  * Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.

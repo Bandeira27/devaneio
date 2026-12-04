@@ -403,6 +403,10 @@ export interface Campaign {
   beats: Beat[];
   facts: FactDef[];
   /**
+   * @maxItems 20
+   */
+  lore: LoreEntry[];
+  /**
    * @maxItems 200
    */
   rules: Rule[];
@@ -648,6 +652,17 @@ export interface FactDef {
   reveal_when: (
     AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
   )[];
+}
+/**
+ * Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.
+ *
+ * Segredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a
+ * crônica viaja inteira na resposta do Livro e no contexto do copiloto.
+ */
+export interface LoreEntry {
+  id: string;
+  title: string;
+  text: string;
 }
 /**
  * Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
@@ -1005,7 +1020,7 @@ export interface FactInfo {
   about: string | null;
 }
 /**
- * O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.
+ * O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados, fatos revelados e a crônica pública.
  *
  * Igual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas
  * delas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não
@@ -1017,6 +1032,7 @@ export interface BookView {
   npcs: BookNpc[];
   beats: BeatInfo[];
   facts: FactInfo[];
+  lore: LoreEntry[];
 }
 /**
  * Um local por onde o grupo já passou (ou onde está agora), na ordem da campanha.

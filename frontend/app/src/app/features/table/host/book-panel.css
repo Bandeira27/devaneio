@@ -10,3 +10,14 @@
 .book__tab {
   flex: 1;
 }
+
+/* Título de uma página da crônica: um h3 com a aparência do nome de um item, sem a margem de título. */
+.book__page-title {
+  margin: 0;
+  font-weight: inherit;
+}
+
+/* O texto da página guarda as quebras de linha do autor. */
+.book__page-text {
+  white-space: pre-line;
+}

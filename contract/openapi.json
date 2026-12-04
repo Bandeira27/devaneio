@@ -4222,7 +4222,7 @@
       },
       "BookView": {
         "additionalProperties": false,
-        "description": "O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.\n\nIgual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas\ndelas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não\nconheceu (sem lacuna que mostre que algo existe). O que está guardado no estado soma-se à cena\natual, então uma partida salva antes de o motor lembrar já mostra onde o grupo está.",
+        "description": "O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados, fatos revelados e a crônica pública.\n\nIgual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas\ndelas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não\nconheceu (sem lacuna que mostre que algo existe). O que está guardado no estado soma-se à cena\natual, então uma partida salva antes de o motor lembrar já mostra onde o grupo está.",
         "properties": {
           "locations": {
             "items": {
@@ -4247,13 +4247,20 @@
               "$ref": "#/components/schemas/FactInfo"
             },
             "type": "array"
+          },
+          "lore": {
+            "items": {
+              "$ref": "#/components/schemas/LoreEntry"
+            },
+            "type": "array"
           }
         },
         "required": [
           "locations",
           "npcs",
           "beats",
-          "facts"
+          "facts",
+          "lore"
         ],
         "title": "BookView",
         "type": "object"
@@ -4333,6 +4340,14 @@
             },
             "type": "array"
           },
+          "lore": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoreEntry"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
           "rules": {
             "default": [],
             "items": {
@@ -4356,6 +4371,7 @@
           "npcs",
           "beats",
           "facts",
+          "lore",
           "rules"
         ],
         "title": "Campaign",
@@ -5960,6 +5976,33 @@
           "text"
         ],
         "title": "LogEvent",
+        "type": "object"
+      },
+      "LoreEntry": {
+        "additionalProperties": false,
+        "description": "Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.\n\nSegredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a\ncrônica viaja inteira na resposta do Livro e no contexto do copiloto.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "title": "LoreEntry",
         "type": "object"
       },
       "ModifierInfo": {

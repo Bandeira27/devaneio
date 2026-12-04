@@ -15,12 +15,14 @@ from devaneio.llm import (
 from devaneio.llm.copilot import (
     COPILOT_SYSTEM,
     MAX_ANSWER_CHARS,
+    MAX_CONTEXT_CHARS,
     RECENT_EVENTS,
     TEXT_CUT,
     fit_context,
 )
+from devaneio.llm.prompts import build_messages
 from devaneio.llm.text import clean_multiline
-from devaneio.schema import Campaign, Event
+from devaneio.schema import MAX_LORE_PAGES, Campaign, Event
 from fakes import ScriptedClient
 
 
@@ -305,3 +307,32 @@ def test_each_list_of_conditions_goes_as_its_own_sentence(campaign, rules, state
     assert hidden["revela_quando"] == (
         "o grupo estiver em Vila de Pedra Alta e algum personagem tiver passado num teste de Persuadir"
     )
+
+
+def test_the_copilot_reads_the_chronicle(campaign, rules, state):
+    data = campaign.model_dump()
+    data["lore"] = [{"id": "queda", "title": "A queda", "text": "O reino caiu em silêncio."}]
+    told = type(campaign).model_validate(data)
+    assert ctx(told, rules, state)["cronica"] == [
+        {"id": "queda", "titulo": "A queda", "texto": "O reino caiu em silêncio."}
+    ]
+    bare = type(campaign).model_validate({**campaign.model_dump(), "lore": []})
+    assert ctx(bare, rules, state)["cronica"] == []
+
+
+def test_a_full_chronicle_still_fits_the_copilot_context(campaign, rules, state):
+    pages = [
+        {"id": f"pagina-{n}", "title": "t" * 80, "text": "x" * 2000} for n in range(MAX_LORE_PAGES)
+    ]
+    told = type(campaign).model_validate({**campaign.model_dump(), "lore": pages})
+    reduced, text = fit_context(ctx(told, rules, state))
+    assert len(text) <= MAX_CONTEXT_CHARS
+    assert len(reduced["cronica"]) == MAX_LORE_PAGES
+
+
+def test_the_table_llm_never_gets_the_chronicle(campaign, rules, state):
+    pages = [{"id": "queda", "title": "TITULO-CRONICA", "text": "TEXTO-CRONICA"}]
+    told = type(campaign).model_validate({**campaign.model_dump(), "lore": pages})
+    actor = next(iter(state.characters))
+    for message in build_messages(told, rules, state, actor, "olhar"):
+        assert "CRONICA" not in message["content"]

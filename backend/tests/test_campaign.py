@@ -319,3 +319,47 @@ def test_malformed_new_conditions_are_structural_errors(campaign_data, condition
     campaign_data["beats"][0]["activate_when"] = [condition]
     with pytest.raises(ValidationError, match=message):
         Campaign.model_validate(campaign_data)
+
+
+def test_a_campaign_without_lore_is_valid_and_has_none(campaign_data):
+    campaign_data.pop("lore", None)
+    old = Campaign.model_validate(campaign_data)
+    assert old.lore == []
+    assert validate_campaign(old) == []
+
+
+def _page(n: int, **over) -> dict:
+    return {"id": f"pagina-{n}", "title": f"Página {n}", "text": "Era uma vez.", **over}
+
+
+def test_lore_pages_round_trip_in_order(campaign_data):
+    campaign_data["lore"] = [_page(1), _page(2)]
+    campaign = Campaign.model_validate(campaign_data)
+    assert [p.id for p in campaign.lore] == ["pagina-1", "pagina-2"]
+    assert validate_campaign(campaign) == []
+
+
+def test_duplicate_lore_ids_are_reported(campaign_data):
+    campaign_data["lore"] = [_page(1), _page(1)]
+    assert any("lore: id duplicado 'pagina-1'" in e for e in errors_of(campaign_data))
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        _page(1, title=""),
+        _page(1, title="t" * 81),
+        _page(1, text=""),
+        _page(1, text="x" * 2001),
+    ],
+)
+def test_lore_pages_have_size_caps(campaign_data, page):
+    campaign_data["lore"] = [page]
+    with pytest.raises(ValidationError):
+        Campaign.model_validate(campaign_data)
+
+
+def test_lore_has_a_page_ceiling(campaign_data):
+    campaign_data["lore"] = [_page(n) for n in range(21)]
+    with pytest.raises(ValidationError):
+        Campaign.model_validate(campaign_data)

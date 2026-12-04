@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from devaneio.engine import npc_ids_at
 from devaneio.rules import RuleSystem
-from devaneio.schema import Campaign, GameState, Id, StrictModel
+from devaneio.schema import Campaign, GameState, Id, LoreEntry, StrictModel
 
 from .campaign import BeatInfo, FactInfo, revealed_facts, started_beats
 
@@ -33,7 +33,7 @@ class BookNpc(StrictModel):
 
 
 class BookView(StrictModel):
-    """O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.
+    """O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados, fatos revelados e a crônica pública.
 
     Igual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas
     delas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não
@@ -45,6 +45,7 @@ class BookView(StrictModel):
     npcs: list[BookNpc]
     beats: list[BeatInfo]
     facts: list[FactInfo]
+    lore: list[LoreEntry]
 
     @classmethod
     def of(cls, campaign: Campaign, state: GameState, rules: RuleSystem) -> BookView:
@@ -75,4 +76,5 @@ class BookView(StrictModel):
             ],
             beats=started_beats(campaign, state),
             facts=revealed_facts(campaign, state),
+            lore=list(campaign.lore),
         )

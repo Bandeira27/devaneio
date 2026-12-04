@@ -98,6 +98,23 @@ class FactDef(StrictModel):
     reveal_when: list[Condition] = []
 
 
+MAX_LORE_PAGES = 20
+MAX_LORE_TITLE = 80
+MAX_LORE_TEXT = 2000
+
+
+class LoreEntry(StrictModel):
+    """Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.
+
+    Segredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a
+    crônica viaja inteira na resposta do Livro e no contexto do copiloto.
+    """
+
+    id: Id
+    title: str = Field(min_length=1, max_length=MAX_LORE_TITLE)
+    text: str = Field(min_length=1, max_length=MAX_LORE_TEXT)
+
+
 class Campaign(StrictModel):
     """A campanha: locais, NPCs, marcos e fatos, tudo estático (o que muda fica no `GameState`)."""
 
@@ -117,12 +134,17 @@ class Campaign(StrictModel):
     npcs: list[Npc] = []
     beats: list[Beat] = []
     facts: list[FactDef] = []
+    # Crônica pública, na ordem em que o autor a escreveu; campanha antiga sem ela segue válida.
+    lore: list[LoreEntry] = Field(default=[], max_length=MAX_LORE_PAGES)
     # Regras que citam o mundo desta campanha; somam-se às do sistema (que valem para toda campanha dele).
     rules: list[Rule] = Field(default=[], max_length=MAX_RULES)
 
 
 __all__ = [
     "MAX_CONDITION_DEPTH",
+    "MAX_LORE_PAGES",
+    "MAX_LORE_TEXT",
+    "MAX_LORE_TITLE",
     "AllOf",
     "AnyOf",
     "AtLocation",
@@ -134,6 +156,7 @@ __all__ = [
     "FactDef",
     "Faction",
     "Location",
+    "LoreEntry",
     "Not",
     "Npc",
     "NpcDown",

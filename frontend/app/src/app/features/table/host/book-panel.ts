@@ -9,7 +9,7 @@ import { DvInput } from '@shared/ui/field/input';
 import { DvPips } from '@shared/ui/pips/pips';
 import { TableStore } from '../table.store';
 
-type Part = 'npcs' | 'locais' | 'faccoes' | 'fatos' | 'marcos';
+type Part = 'npcs' | 'locais' | 'faccoes' | 'fatos' | 'marcos' | 'cronica';
 
 const NOUNS: Record<Part, [string, string]> = {
   npcs: ['NPC', 'NPCs'],
@@ -17,12 +17,13 @@ const NOUNS: Record<Part, [string, string]> = {
   faccoes: ['facção', 'facções'],
   fatos: ['fato', 'fatos'],
   marcos: ['marco', 'marcos'],
+  cronica: ['página', 'páginas'],
 };
 
 /**
  * O Livro: onde se consulta o mundo da campanha, sem sair da mesa. O anfitrião lê a campanha toda (NPCs com vida,
  * disposição, facção e notas privadas; locais com o atual marcado; facções com metas e notas) e o jogador, o que o
- * grupo já conheceu (NPCs, locais, fatos e marcos). Uma parte de cada vez, com busca por nome e descrição e, para o
+ * grupo já conheceu (NPCs, locais, fatos e marcos). Os dois leem também a crônica (a história do mundo, páginas públicas). Uma parte de cada vez, com busca por nome e descrição e, para o
  * anfitrião, o filtro de NPCs caídos (a busca e o filtro valem para todas as partes e ficam ao trocar de uma para
  * outra). Só leitura. Estados: sem nada, nenhum resultado e nenhum NPC caído; a contagem do resultado é anunciada
  * (`role="status"`). Teclado: as partes e o filtro são botões com `aria-pressed`, e a busca é um campo `search`
@@ -56,6 +57,7 @@ export class BookPanel {
       { id: 'faccoes', label: 'Facções', total: book.factions?.length ?? null },
       { id: 'fatos', label: 'Fatos', total: book.facts?.length ?? null },
       { id: 'marcos', label: 'Marcos', total: book.beats?.length ?? null },
+      { id: 'cronica', label: 'Crônica', total: book.lore.length },
     ];
     return all.filter((item) => item.total !== null);
   });
@@ -75,6 +77,7 @@ export class BookPanel {
   protected readonly beats = computed(() =>
     bookFilter(this.store.book()?.beats ?? [], this.query()),
   );
+  protected readonly lore = computed(() => bookFilter(this.store.book()?.lore ?? [], this.query()));
 
   /** Quantos resultados a parte aberta tem, dito em palavras (anunciado quando a busca ou o filtro muda). */
   protected readonly count = computed(() => {
@@ -85,6 +88,7 @@ export class BookPanel {
       faccoes: this.factions(),
       fatos: this.facts(),
       marcos: this.beats(),
+      cronica: this.lore(),
     }[part].length;
     return `${n} ${NOUNS[part][n === 1 ? 0 : 1]}`;
   });

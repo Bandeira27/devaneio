@@ -160,5 +160,17 @@
         }
       ]
     }
+  ],
+  "lore": [
+    {
+      "id": "o-vale",
+      "title": "O Vale de Pedra Alta",
+      "text": "Há gerações o vale vive da forja e do pasto. As estradas são poucas, e todo mundo conhece todo mundo."
+    },
+    {
+      "id": "as-ruinas",
+      "title": "As ruínas da floresta",
+      "text": "Os mais velhos dizem que ali existiu um templo antes da vila. Ninguém lembra de quem era, e as crianças são proibidas de chegar perto."
+    }
   ]
 }

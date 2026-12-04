@@ -159,6 +159,7 @@ export const hostCampaign: Campaign = {
     beatDef('altar', 'O altar', { requires: ['chegada'], private_notes: ['a chave está no poco'] }),
   ],
   facts: [fact('culto', 'Bram é do culto.', 'ferreiro'), fact('poco', 'A chave está no poco.')],
+  lore: [],
 };
 
 export function hostState(over: Partial<GameState> = {}): GameState {

@@ -2,6 +2,7 @@
 
 from .campaign import (
     MAX_CONDITION_DEPTH,
+    MAX_LORE_PAGES,
     AllOf,
     AnyOf,
     AtLocation,
@@ -13,6 +14,7 @@ from .campaign import (
     FactDef,
     Faction,
     Location,
+    LoreEntry,
     Not,
     Npc,
     NpcDown,
@@ -64,6 +66,7 @@ __all__ = [
     "EVENTS_WITH_ACTOR",
     "ID_REGEX",
     "MAX_CONDITION_DEPTH",
+    "MAX_LORE_PAGES",
     "AllOf",
     "AnyOf",
     "AtLocation",
@@ -91,6 +94,7 @@ __all__ = [
     "Id",
     "ItemEffect",
     "Location",
+    "LoreEntry",
     "Not",
     "Npc",
     "NpcDown",

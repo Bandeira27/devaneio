@@ -794,6 +794,33 @@
       "title": "Location",
       "type": "object"
     },
+    "LoreEntry": {
+      "additionalProperties": false,
+      "description": "Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.\n\nSegredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a\ncrônica viaja inteira na resposta do Livro e no contexto do copiloto.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text"
+      ],
+      "title": "LoreEntry",
+      "type": "object"
+    },
     "Not": {
       "additionalProperties": false,
       "description": "Vale quando a condição não vale.",
@@ -1996,6 +2023,14 @@
       "items": {
         "$ref": "#/$defs/FactDef"
       },
+      "type": "array"
+    },
+    "lore": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LoreEntry"
+      },
+      "maxItems": 20,
       "type": "array"
     },
     "rules": {

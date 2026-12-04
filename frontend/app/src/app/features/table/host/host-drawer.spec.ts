@@ -189,7 +189,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       const tabs = Array.from(app.root().querySelectorAll('dv-book-panel .book__tab')).map((t) =>
         t.textContent?.replace(/\s+/g, ' ').trim(),
       );
-      expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Facções (0)']);
+      expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Facções (0)', 'Crônica (0)']);
       const names = Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
         n.textContent?.trim(),
       );

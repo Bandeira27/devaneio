@@ -199,6 +199,21 @@
           }
         </ul>
       }
+      @case ('cronica') {
+        @if (book.lore.length === 0) {
+          <p class="dv-note">A crônica ainda não tem páginas.</p>
+        } @else if (lore().length === 0) {
+          <p class="dv-note">Nenhuma página corresponde à busca. Apague a busca para ver todas.</p>
+        }
+        <ul class="list">
+          @for (page of lore(); track page.id) {
+            <li class="item">
+              <h3 class="item__name book__page-title">{{ page.name }}</h3>
+              <p class="item__text book__page-text">{{ page.description }}</p>
+            </li>
+          }
+        </ul>
+      }
     }
   </section>
 }

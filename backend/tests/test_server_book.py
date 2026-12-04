@@ -6,6 +6,7 @@ import pytest
 
 from conftest import open_for_play, save_session
 from devaneio.engine import change_disposition, initial_state, move, reveal_fact
+from devaneio.schema import Campaign
 from devaneio.server import ApiFailure
 from devaneio.server.models import BookView, CreateTableRequest, JoinRequest
 from devaneio.server.models.book import BookLocation, BookNpc
@@ -128,9 +129,24 @@ def test_the_book_never_carries_what_belongs_to_the_host(campaign, rules):
     for fact in secret.facts:
         assert fact.text not in dumped  # nenhum foi revelado
     # Lista fechada: um campo novo no Livro exige decidir, aqui, que o jogador pode lê-lo.
-    assert set(BookView.model_fields) == {"locations", "npcs", "beats", "facts"}
+    assert set(BookView.model_fields) == {"locations", "npcs", "beats", "facts", "lore"}
     assert set(BookLocation.model_fields) == {"id", "name", "description", "current"}
     assert set(BookNpc.model_fields) == {"id", "name", "description", "here", "hostile"}
+
+
+def test_the_chronicle_is_public_and_in_the_authors_order(campaign, rules):
+    pages = [
+        {"id": "queda", "title": "A queda", "text": "O reino caiu."},
+        {"id": "culto", "title": "O culto", "text": "Nasceu depois."},
+    ]
+    told = Campaign.model_validate({**campaign.model_dump(), "lore": pages})
+    book = BookView.of(told, initial_state(told, rules, 1), rules)
+    assert [(p.id, p.title, p.text) for p in book.lore] == [
+        ("queda", "A queda", "O reino caiu."),
+        ("culto", "O culto", "Nasceu depois."),
+    ]
+    bare = Campaign.model_validate({**campaign.model_dump(), "lore": []})
+    assert BookView.of(bare, initial_state(bare, rules, 1), rules).lore == []
 
 
 def test_the_host_reads_the_same_book(service, created):

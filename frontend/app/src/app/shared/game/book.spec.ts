@@ -99,6 +99,7 @@ describe('Livro do grupo', () => {
     ],
     beats: [{ id: 'chegada', title: 'Chegada' }],
     facts: [{ id: 'culto', text: 'Bram é do culto.', about: 'ferreiro' }],
+    lore: [{ id: 'queda', title: 'A queda', text: 'O reino caiu.\nEm silêncio.' }],
   };
 
   it('só tem o que o servidor mandou: sem notas, facções, hp nem disposição', () => {
@@ -141,6 +142,42 @@ describe('Livro do grupo', () => {
     expect(book?.audience).toBe('host');
     expect(book?.facts).toBeNull();
     expect(book?.beats).toBeNull();
+  });
+});
+
+describe('Crônica do Livro', () => {
+  it('o grupo lê as páginas na ordem do servidor, título como nome e texto como descrição', () => {
+    const view = {
+      locations: [],
+      npcs: [],
+      beats: [],
+      facts: [],
+      lore: [
+        { id: 'a', title: 'A queda', text: 'O reino caiu.' },
+        { id: 'b', title: 'O culto', text: 'Nasceu depois.' },
+      ],
+    } satisfies BookView;
+    expect(groupBookOf(view).lore).toEqual([
+      { id: 'a', name: 'A queda', description: 'O reino caiu.' },
+      { id: 'b', name: 'O culto', description: 'Nasceu depois.' },
+    ]);
+  });
+
+  it('o anfitrião lê a mesma crônica da campanha; campanha sem crônica dá lista vazia', () => {
+    expect(hostBookOf(hostCampaign, state())?.lore).toEqual([]);
+    const told: Campaign = {
+      ...hostCampaign,
+      lore: [{ id: 'queda', title: 'A queda', text: 'O reino caiu.' }],
+    };
+    expect(hostBookOf(told, state())?.lore).toEqual([
+      { id: 'queda', name: 'A queda', description: 'O reino caiu.' },
+    ]);
+  });
+
+  it('a busca acha a página pelo texto', () => {
+    const pages = [{ name: 'A queda', description: 'O reino caiu.' }];
+    expect(bookFilter(pages, 'REINO')).toEqual(pages);
+    expect(bookFilter(pages, 'culto')).toEqual([]);
   });
 });
 

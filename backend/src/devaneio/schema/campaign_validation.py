@@ -76,6 +76,7 @@ def validate_campaign(campaign: Campaign) -> list[str]:
     npc_ids = {x.id for x in campaign.npcs}
     known = _KnownIds(location_ids, npc_ids, beat_ids)
     errors += _duplicates("facts", (x.id for x in campaign.facts))
+    errors += _duplicates("lore", (x.id for x in campaign.lore))
     about_ids = location_ids | faction_ids | npc_ids | beat_ids
     for fact in campaign.facts:
         if fact.about is not None and fact.about not in about_ids:

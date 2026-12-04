@@ -65,6 +65,13 @@ export interface BookBeat {
   name: string;
 }
 
+/** Uma página da crônica (a história do mundo, pública): `name` é o título e `description`, o texto. */
+export interface BookLore {
+  id: string;
+  name: string;
+  description: string;
+}
+
 /**
  * O Livro de quem lê. `factions`, `facts` e `beats` são `null` onde aquela parte não existe para o papel: o
  * anfitrião tem facções (e marcos e fatos no painel Trama); o grupo tem fatos e marcos (e nunca facções).
@@ -77,6 +84,13 @@ export interface Book {
   factions: BookFaction[] | null;
   facts: BookFact[] | null;
   beats: BookBeat[] | null;
+  /** A crônica, na ordem do autor; os dois papéis a leem. */
+  lore: BookLore[];
+}
+
+/** As páginas da crônica como linhas do Livro (o mesmo mapeamento para os dois papéis). */
+function loreOf(pages: readonly { id: string; title: string; text: string }[]): BookLore[] {
+  return pages.map((page) => ({ id: page.id, name: page.title, description: page.text }));
 }
 
 /** Monta o Livro do anfitrião; `null` enquanto a campanha ou o estado inteiros não chegaram. */
@@ -127,7 +141,15 @@ export function hostBookOf(
     notes: faction.private_notes,
   }));
 
-  return { audience: 'host', npcs, locations, factions, facts: null, beats: null };
+  return {
+    audience: 'host',
+    npcs,
+    locations,
+    factions,
+    facts: null,
+    beats: null,
+    lore: loreOf(campaign.lore),
+  };
 }
 
 /** O Livro do grupo, da resposta do servidor (que já traz só o que o grupo conheceu). */
@@ -157,6 +179,7 @@ export function groupBookOf(view: BookView): Book {
     factions: null,
     facts: view.facts.map<BookFact>((fact) => ({ id: fact.id, name: fact.text })),
     beats: view.beats.map<BookBeat>((beat) => ({ id: beat.id, name: beat.title })),
+    lore: loreOf(view.lore),
   };
 }
 

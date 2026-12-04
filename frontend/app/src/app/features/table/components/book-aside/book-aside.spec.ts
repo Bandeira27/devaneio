@@ -22,6 +22,7 @@ const bookView = (over: Partial<BookView> = {}): BookView => ({
   ],
   beats: [{ id: 'chegada', title: 'Chegada' }],
   facts: [{ id: 'culto', text: 'Bram é do culto.', about: null }],
+  lore: [{ id: 'queda', title: 'A queda', text: 'O reino caiu <b>em silêncio</b>.' }],
   ...over,
 });
 
@@ -87,13 +88,13 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
     expect(text).toContain('Aqui');
   });
 
-  it('as partes são NPCs, Locais, Fatos e Marcos, nunca Facções', async () => {
+  it('as partes são NPCs, Locais, Fatos, Marcos e Crônica, nunca Facções', async () => {
     const app = await open();
     await app.openBook();
     const tabs = Array.from(app.aside()?.querySelectorAll('.book__tab') ?? []).map((t) =>
       t.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Fatos (1)', 'Marcos (1)']);
+    expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Fatos (1)', 'Marcos (1)', 'Crônica (1)']);
   });
 
   it('fatos e marcos têm a sua parte, com texto', async () => {
@@ -223,5 +224,46 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
     );
     await app.settle();
     expect(app.aside()).toBeNull();
+  });
+
+  it('a Crônica é uma parte do Livro e mostra o texto da página como texto', async () => {
+    const app = await open();
+    await app.openBook();
+    const tab = Array.from(
+      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
+    ).find((t) => t.textContent?.includes('Crônica'));
+    expect(tab?.textContent).toContain('Crônica (1)');
+    tab?.click();
+    await app.settle();
+    expect(app.aside()?.querySelector('h3')?.textContent).toContain('A queda');
+    expect(app.aside()?.textContent).toContain('O reino caiu <b>em silêncio</b>.');
+    expect(app.aside()?.querySelector('b')).toBeNull();
+  });
+
+  it('sem páginas, a Crônica diz que está vazia', async () => {
+    const app = await open();
+    await app.openBook(bookView({ lore: [] }));
+    const tab = Array.from(
+      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
+    ).find((t) => t.textContent?.includes('Crônica'));
+    tab?.click();
+    await app.settle();
+    expect(app.aside()?.textContent).toContain('A crônica ainda não tem páginas.');
+  });
+
+  it('busca sem resultado na Crônica diz que nenhuma página corresponde e conta zero', async () => {
+    const app = await open();
+    await app.openBook();
+    const tab = Array.from(
+      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
+    ).find((t) => t.textContent?.includes('Crônica'));
+    tab?.click();
+    await app.settle();
+    const input = app.aside()?.querySelector('input[type=search]') as HTMLInputElement;
+    input.value = 'dragão';
+    input.dispatchEvent(new Event('input'));
+    await app.settle();
+    expect(app.aside()?.textContent).toContain('Nenhuma página corresponde à busca');
+    expect(app.aside()?.querySelector('[role=status]')?.textContent).toContain('0 páginas');
   });
 });

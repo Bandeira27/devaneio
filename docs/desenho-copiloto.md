@@ -39,7 +39,7 @@ volta aos jogadores.
 Sem ator e sem catálogo de ações, em JSON compacto: turno, local atual, grupo, todos os locais (descrição, saídas,
 `private_notes`), facções, todos os NPCs (local, vivo, hp, disposição, descrição, `private_notes`), todos os marcos
 (status, requisitos, condições, `private_notes`), todos os fatos (texto, sobre quem, revelado e quando,
-`reveal_when`) e os últimos 15 eventos, sem filtro. Sem `rng_seed` nem `rng_draws`.
+`reveal_when`), a crônica (id, título e texto de cada página) e os últimos 15 eventos, sem filtro. Sem `rng_seed` nem `rng_draws`.
 
 O prompt de sistema diz: você assessora o anfitrião e vê tudo, inclusive segredos; não altera nada nem afirma ter
 aplicado algo; não inventa fato fora do contexto; responde curto. Uma chamada só, sem as duas tentativas do
