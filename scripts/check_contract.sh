@@ -8,7 +8,6 @@ snapshot() { find contract frontend/src/contract -type f -print0 | sort -z | xar
 
 before="$(snapshot)"
 (cd backend && .venv/bin/python -m devaneio.export_schema >/dev/null)
-(cd backend && .venv/bin/python -m devaneio.openapi >/dev/null)
 (cd frontend && npm run --silent types >/dev/null)
 after="$(snapshot)"
 

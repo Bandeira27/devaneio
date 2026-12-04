@@ -1,16 +1,14 @@
 import json
 import re
-import subprocess
-import sys
 
 import pytest
 
 from devaneio.export_schema import DEFAULT_OUT
-from devaneio.openapi import build_document, render_document
 from devaneio.server.http import Handler
+from devaneio.server.openapi import build_document, render_document
 from devaneio.server.routes import ENDPOINTS
 
-REGENERATE = "contract/openapi.json desatualizado: rode `python -m devaneio.openapi`"
+REGENERATE = "contract/openapi.json desatualizado: rode `python -m devaneio.export_schema`"
 PATH_PARAM = re.compile(r"\{(\w+)\}")
 
 
@@ -157,14 +155,3 @@ def test_rendered_document_is_valid_json_with_the_declared_version():
     parsed = json.loads(render_document())
     assert parsed["openapi"] == "3.1.0"
     assert parsed["info"]["title"]
-
-
-def test_module_writes_the_document(tmp_path):
-    result = subprocess.run(
-        [sys.executable, "-m", "devaneio.openapi", "--out", str(tmp_path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert "openapi.json" in result.stdout
-    assert (tmp_path / "openapi.json").read_text(encoding="utf-8") == render_document()

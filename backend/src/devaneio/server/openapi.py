@@ -1,28 +1,27 @@
-"""Gera o documento OpenAPI da API HTTP em ``contract/openapi.json``.
+"""O documento OpenAPI da API HTTP.
 
-Uso: ``python -m devaneio.openapi [--out DIR]``
-
-As rotas vêm de ``server.routes`` (a mesma tabela que o roteador usa) e os corpos, dos modelos Pydantic: nada é
-escrito duas vezes. O documento alimenta a página de referência da API e os tipos do frontend.
+As rotas vêm de ``routes`` (a mesma tabela que o roteador usa) e os corpos, dos modelos Pydantic: nada é
+escrito duas vezes. ``export_schema`` o grava em ``contract/openapi.json`` e o servidor o entrega à página
+de referência (``/docs``).
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-from pathlib import Path
+from functools import cache
 from typing import Any
 
 from pydantic import BaseModel
 from pydantic.json_schema import JsonSchemaMode, models_json_schema
 
-from .export_schema import DEFAULT_OUT, NoFieldTitles
-from .server.models import ErrorResponse
-from .server.routes import ENDPOINTS, Endpoint, Failure, ListOf, OneOf
+from devaneio.schema.json_schema import NoFieldTitles
+
+from .models import ErrorResponse
+from .routes import ENDPOINTS, Endpoint, Failure, ListOf, OneOf
 
 # Sobe quando uma mudança na API quebrar quem a usa; não acompanha a versão do pacote.
 API_VERSION = "1"
-FILE_NAME = "openapi.json"
+OPENAPI_FILE = "openapi.json"
 
 _PATH_PARAMS = {
     "table_id": "Id da mesa.",
@@ -208,18 +207,7 @@ def render_document() -> str:
     return json.dumps(build_document(), indent=2, ensure_ascii=False) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Grava ``openapi.json`` na pasta de saída; devolve o código de saída do processo."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="pasta de saída")
-    args = parser.parse_args(argv)
-
-    args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / FILE_NAME
-    path.write_text(render_document(), encoding="utf-8")
-    print(f"escrito {path}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+@cache
+def document_bytes() -> bytes:
+    """O documento em bytes, montado uma vez: as rotas e os modelos não mudam com o servidor de pé."""
+    return render_document().encode("utf-8")

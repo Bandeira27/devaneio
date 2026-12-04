@@ -2,7 +2,8 @@
 
 Uso: ``python -m devaneio.export_schema [--out DIR]``
 
-Os tipos TypeScript do frontend são derivados desses arquivos; nada é escrito duas vezes.
+Também grava ``openapi.json`` (as rotas da API, de ``server/routes.py``). Os tipos TypeScript do frontend são
+derivados desses arquivos; nada é escrito duas vezes.
 """
 
 from __future__ import annotations
@@ -12,12 +13,14 @@ import json
 from pathlib import Path
 
 from pydantic import BaseModel
-from pydantic.json_schema import GenerateJsonSchema, JsonSchemaMode
+from pydantic.json_schema import JsonSchemaMode
 
 from .narration import NarrationPack, NarrationPackExtension
 from .rules import RuleSystem, RuleSystemExtension
 from .schema import Campaign, GameState
+from .schema.json_schema import NoFieldTitles
 from .server.models import ApiRequests, ApiResponses
+from .server.openapi import OPENAPI_FILE, render_document
 
 # <raiz>/backend/src/devaneio/export_schema.py -> <raiz>/contract
 DEFAULT_OUT = Path(__file__).resolve().parents[3] / "contract"
@@ -33,19 +36,6 @@ SCHEMAS: dict[str, tuple[type[BaseModel], JsonSchemaMode]] = {
     "api_requests.schema.json": (ApiRequests, "validation"),
     "api_responses.schema.json": (ApiResponses, "serialization"),
 }
-
-
-class NoFieldTitles(GenerateJsonSchema):
-    """Remove os títulos de campo do esquema gerado.
-
-    Sem ``title`` por campo, o gerador de tipos TS transformaria cada um em um alias ruidoso
-    (``Id1``, ``Turn2``).
-    Títulos de modelo (Character, Fact...) continuam.
-    """
-
-    def field_title_should_be_set(self, schema: object) -> bool:  # noqa: ARG002 — assinatura herdada de GenerateJsonSchema
-        """Nunca: nenhum campo leva ``title``."""
-        return False
 
 
 def render(model: type[BaseModel], mode: JsonSchemaMode) -> str:
@@ -68,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
         path = args.out / name
         path.write_text(render(model, mode), encoding="utf-8")
         print(f"escrito {path}")
+    path = args.out / OPENAPI_FILE
+    path.write_text(render_document(), encoding="utf-8")
+    print(f"escrito {path}")
     return 0
 
 

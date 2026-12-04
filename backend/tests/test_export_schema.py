@@ -33,7 +33,7 @@ def test_module_writes_every_schema(tmp_path):
     # entrada: defaults opcionais; saída: tudo presente
     assert "locations" not in campaign["required"]
     assert "characters" in state["required"]
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(SCHEMAS)
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([*SCHEMAS, "openapi.json"])
 
 
 def test_api_responses_never_carry_hashes():
