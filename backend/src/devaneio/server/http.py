@@ -15,6 +15,7 @@ import traceback
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import ClassVar, TypeVar
 from urllib.parse import parse_qs, urlsplit
 
@@ -48,11 +49,16 @@ from .models import (
     SayRequest,
     ValidateRequest,
 )
+from .openapi import document_bytes
 from .routes import ENDPOINTS
 from .settings_store import SettingsStore
 from .static import MAX_STATIC_BYTES, SECURITY_HEADERS, StaticFile, StaticSite
 
 MAX_BODY = 64 * 1024
+APIDOCS_DIR = (
+    Path(__file__).parent / "apidocs"
+)  # a página de referência da API (Scalar) e o seu OpenAPI
+DOCS = "/docs"
 MAX_WAIT = 30  # segundos de long-poll
 JSON = "application/json"
 M = TypeVar("M", bound=BaseModel)
@@ -84,6 +90,7 @@ class ApiServer(ThreadingHTTPServer):
         self.static = static  # o front, só com --web; sem ele a API é só JSON
         # Sempre, salvo --sem-editor; só atende a própria máquina. Sem ele, /editor/* é 404.
         self.editor = editor
+        self.apidocs = StaticSite(APIDOCS_DIR)  # /docs: só da própria máquina, como o editor
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -298,7 +305,7 @@ class Handler(BaseHTTPRequestHandler):
         self._body_read = False
         self._started = time.perf_counter()
         try:
-            self._guard_editor(method, path)
+            self._guard_local(method, path)
             found_route = None
             path_known = False
             for route_method, pattern, handler in self.ROUTES:
@@ -316,10 +323,12 @@ class Handler(BaseHTTPRequestHandler):
                 status, payload = handler(self, match)
             else:
                 # A API vem sempre antes: só o que nenhuma rota de API reconhece pode ser arquivo.
-                site = self.server.static
                 raw = self.path.split("?", 1)[
                     0
                 ]  # sem urlsplit: ``//x`` não vira "host x" e some o ``//``
+                if self._send_docs(method, raw):
+                    return
+                site = self.server.static
                 found = site.lookup(raw) if site and method in ("GET", "HEAD") else None
                 if found is None:
                     raise ApiFailure(404, "not_found", f"rota desconhecida: {path}")
@@ -340,8 +349,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send(status, payload)
 
-    def _guard_editor(self, method: str, path: str) -> None:
-        """``/editor/*`` só existe para pedidos de dentro desta máquina (rule 05, item 25).
+    def _guard_local(self, method: str, path: str) -> None:
+        """``/editor/*`` e ``/docs/*`` só existem para pedidos de dentro desta máquina (rule 05, item 25).
 
         Em ``/editor/*``, tudo precisa valer, e o que falha em quem nem devia saber do editor é ``404``: o
         servidor tem o editor (sem ``--sem-editor``), a conexão vem de loopback e não passou por proxy ou túnel
@@ -355,6 +364,9 @@ class Handler(BaseHTTPRequestHandler):
         editor = self.server.editor
         if path == "/editor" or path.startswith("/editor/"):
             if editor is None or not self._from_this_machine():
+                raise ApiFailure(404, "not_found", f"rota desconhecida: {path}")
+        elif path == DOCS or path.startswith(f"{DOCS}/"):
+            if not self._from_this_machine():
                 raise ApiFailure(404, "not_found", f"rota desconhecida: {path}")
         elif editor is None or not self.server.local_only:
             return
@@ -375,6 +387,26 @@ class Handler(BaseHTTPRequestHandler):
         if any(self.headers.get(name) is not None for name in FORWARDING_HEADERS):
             return False
         return peer_is_local(self.client_address[0])
+
+    def _send_docs(self, method: str, raw: str) -> bool:
+        """Entrega a página de referência (``/docs``) e o seu OpenAPI; ``False`` se o caminho não é dela.
+
+        A guarda já limitou ``/docs/*`` à própria máquina. O resto do caminho passa pelo mesmo confinamento
+        dos arquivos do app (``StaticSite``), então só os arquivos listados da pasta saem daqui.
+        """
+        if raw != DOCS and not raw.startswith(f"{DOCS}/"):
+            return False
+        if method not in ("GET", "HEAD"):
+            return False
+        inner = raw[len(DOCS) :] or "/"
+        if inner == "/openapi.json":
+            self._send_bytes(200, document_bytes())
+            return True
+        found = self.server.apidocs.lookup(inner)
+        if found is None:
+            return False
+        self._send_file(found, head_only=method == "HEAD")
+        return True
 
     # --- leitura -----------------------------------------------------------------
 

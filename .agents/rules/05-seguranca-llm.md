@@ -186,6 +186,11 @@ O LLM é **entrada não confiável**. O que ele devolve é um palpite a validar,
     a troca do arquivo de uma campanha passa a reler o arquivo novo. A prévia (`POST /editor/preview`) mostra ao autor o contexto do LLM **com** os segredos (`private_notes`, fatos
     ocultos) por desenho, para ele conferir o que vazaria com `--segredos-no-llm`: por isso ela só existe sob as mesmas
     guardas, não grava nada e o app a guarda só em memória. Os testes estão em `test_server_editor.py`.
+    A **referência da API** (`/docs`, com o `openapi.json` em `/docs/openapi.json`) segue a mesma regra de lugar: só a
+    própria máquina (`404` fora dela, `403` para `Host` de fora), mesmo sem editor, porque o documento lista as rotas do
+    anfitrião e do editor. Ela é o `scalar.js` de terceiros guardado em `server/apidocs/` (versão fixa, hash conferido por
+    teste, origem em `NOTICE.md`): o CSP só deixa a página falar com a própria origem, e `docs.js` desliga a telemetria, o
+    agente de IA e a barra de anúncios do Scalar. Atualizar o arquivo é decisão do dono. Os testes estão em `test_server_apidocs.py`.
 
 ## Checklist ao mexer em `llm/`, `game/`, `cli/` ou carga de arquivos
 

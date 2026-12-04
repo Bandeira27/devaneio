@@ -19,6 +19,14 @@ Referência da API que o servidor expõe para jogar em grupo. A fonte das rotas 
 | `GET /tables/{id}/rules`                                           | Bearer             | `RulesView`: o catálogo do sistema de regras (atributos com limites, recursos do sistema e da campanha, sem os de `host` para jogador comum, habilidades e armas com fórmula, dificuldades, modificadores, `combat`) para montar botões e o formulário de personagem                                                                                                             |
 | `GET /tables/{id}/campaign`                                        | Bearer             | anfitrião: a `Campaign` inteira; jogador: `CampaignView` (só o que o `olhar` mostra)                                                                                                                                                                                                                                                                                             |
 
+## Referência interativa (`/docs`)
+
+Com o servidor de pé, abra `http://localhost:<porta>/docs`: a referência da API (Scalar) lê o `openapi.json` do próprio servidor
+(`/docs/openapi.json`) e deixa ler cada rota, ver os campos e os erros, e chamá-la pelo botão "Test Request" (para as rotas com
+token, cole o token em "Authentication"). Só atende a própria máquina, como o editor: fora dela, ou atrás de proxy, responde `404`.
+O `scalar.js` vem no repositório (versão fixa, sem rede externa); a origem e o jeito de atualizar estão em
+[`NOTICE.md`](../backend/src/devaneio/server/apidocs/NOTICE.md).
+
 ## Fases da mesa
 
 A mesa nasce na **sala de espera** (`phase: "lobby"`): convidados entram (`POST /players`) e criam personagem (`entrar`),
