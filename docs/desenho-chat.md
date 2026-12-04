@@ -67,7 +67,7 @@ novas (o histórico que já existia ao abrir a mesa não conta); aberto é um ca
 para a história e as ações seguirem à vista. Foi escolhido no lugar de uma folha modal: conversar não pode bloquear o
 jogo.
 
-- **Celular:** o cartão fica acima da barra de ações (`--dv-dock-height`) e abaixo da linha de situação.
+- **Celular:** o cartão fica abaixo do cabeçalho e da linha de situação.
 - **Tela larga (64rem):** cartão estreito no canto inferior direito; com a barra do anfitrião aberta (80rem), cede o
   canto e fica à esquerda dela.
 - **Acessibilidade:** o cartão é uma região com nome; abrir leva o foco ao campo (ou ao cartão, se a mesa acabou),
