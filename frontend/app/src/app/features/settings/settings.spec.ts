@@ -186,14 +186,14 @@ describe('Configuração do LLM', () => {
     off.http.expectOne('/campaigns').flush([]);
     off.http.expectOne('/editor/campaigns').flush(NOT_FOUND, { status: 404, statusText: 'x' });
     await off.settle();
-    expect(off.root().querySelector('a[href="/configuracao"]')).toBeNull();
+    expect(off.root().querySelector('main a[href="/configuracao"]')).toBeNull();
 
     TestBed.resetTestingModule();
     const on = await setup('/');
     on.http.expectOne('/campaigns').flush([]);
     on.http.expectOne('/editor/campaigns').flush([]);
     await on.settle();
-    expect(on.root().querySelector('a[href="/configuracao"]')?.textContent).toContain(
+    expect(on.root().querySelector('main a[href="/configuracao"]')?.textContent).toContain(
       'Configurar o mestre de IA',
     );
   });
@@ -276,7 +276,9 @@ describe('Configuração do LLM', () => {
     fill(app);
     submit(app);
     await app.settle();
-    const buttons = Array.from(app.root().querySelectorAll('button[dvButton], button.dv-button'));
+    const buttons = Array.from(
+      app.root().querySelectorAll('main button[dvButton], main button.dv-button'),
+    );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
       expect(button.getAttribute('aria-disabled')).toBe('true');

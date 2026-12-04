@@ -8,14 +8,14 @@ como o autor espera; ``aviso`` é um risco que ele pode aceitar de olhos abertos
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, get_args
 
 from pydantic import ValidationError
 
 from devaneio.narration import NarrationPack, lint_pack
-from devaneio.rules import RuleSystem, validate_campaign_against_rules
+from devaneio.rules import Issue, ItemRef, RuleSystem, campaign_issues
 from devaneio.schema import (
     AtLocation,
     Campaign,
@@ -35,6 +35,7 @@ from devaneio.schema import (
 
 from .content import load_pack_for, load_rules_for
 from .errors import GameError
+from .subjects import subjects_of
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class Finding:
 
     level: Literal["erro", "aviso"]
     text: str
+    about: tuple[ItemRef, ...] = ()
 
     def __str__(self) -> str:
         return f"{self.level}: {self.text}"
@@ -116,13 +118,13 @@ def _out_of_sight_text(
 class CampaignCheck:
     """O resultado de conferir uma campanha ainda não gravada.
 
-    ``errors`` são ``(caminho do campo, frase)``; só com ``errors`` vazio há ``campaign`` e ``rules``.
+    ``errors`` são ``Issue`` (caminho do campo, frase e o que o editor precisa para achá-las); só com ``errors`` vazio há ``campaign`` e ``rules``.
     ``findings`` são os achados de autoria. ``parsed`` e ``system`` são a campanha e o sistema lidos mesmo com
     erros de integridade (a estrutura e o sistema valem): servem para o editor dizer as regras em frases enquanto
     o autor ainda as acerta, nunca para jogar.
     """
 
-    errors: list[tuple[str, str]]
+    errors: list[Issue]
     findings: list[Finding]
     campaign: Campaign | None = None
     rules: RuleSystem | None = None
@@ -139,19 +141,35 @@ def check_campaign_data(data: Any, campaign_dir: Path) -> CampaignCheck:
     try:
         campaign = load_campaign(data)
     except ValidationError as exc:
-        return CampaignCheck(explain_validation_error(exc), [])
+        return CampaignCheck([Issue(p, m) for p, m in explain_validation_error(exc)], [])
     except CampaignIntegrityError as exc:
-        return CampaignCheck([("", message) for message in exc.errors], [])
+        # A estrutura vale (a integridade só é conferida depois dela): lê-la dá os itens de cada erro.
+        read = _read_structure(data)
+        return CampaignCheck([_about(Issue("", m), read) for m in exc.errors], [])
     try:
         rules = load_rules_for(campaign, campaign_dir)
         pack = load_pack_for(campaign, campaign_dir)
     except GameError as exc:
-        return CampaignCheck([("", str(exc))], [])
-    errors = [("", message) for message in validate_campaign_against_rules(campaign, rules)]
-    findings = check_content(campaign, rules, pack)
+        return CampaignCheck([Issue("", str(exc))], [])
+    errors = [_about(issue, campaign) for issue in campaign_issues(campaign, rules)]
+    findings = [
+        replace(f, about=subjects_of(f.text, campaign))
+        for f in check_content(campaign, rules, pack)
+    ]
     if errors:
         return CampaignCheck(errors, findings, parsed=campaign, system=rules)
     return CampaignCheck([], findings, campaign, rules, parsed=campaign, system=rules)
+
+
+def _read_structure(data: Any) -> Campaign:
+    """A campanha lida só pela estrutura, sem conferir a integridade."""
+    if isinstance(data, (str, bytes, bytearray)):
+        return Campaign.model_validate_json(data)
+    return Campaign.model_validate(data)
+
+
+def _about(issue: Issue, campaign: Campaign) -> Issue:
+    return replace(issue, about=subjects_of(issue.message, campaign))
 
 
 # Os nomes das variantes de ``Condition``: o Pydantic os põe no caminho do erro, e o autor não os vê.

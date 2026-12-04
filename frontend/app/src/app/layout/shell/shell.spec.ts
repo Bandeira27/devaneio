@@ -1,6 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, TitleStrategy, provideRouter } from '@angular/router';
+import { SESSION_STORAGE } from '@core/session/session-store';
+import { SIDEBAR_KEY } from '../sidebar/sidebar-state';
 import { Title } from '@angular/platform-browser';
 import { PageTitle } from './page-title';
 import { RoutePending } from './route-pending';
@@ -109,5 +113,196 @@ describe('Shell: folha de transição', () => {
     expect(el.querySelector('[role="status"].dv-visually-hidden')?.textContent).toContain(
       'Abrindo…',
     );
+  });
+});
+
+describe('Shell: a barra lateral e o botão do cabeçalho', () => {
+  class Memory {
+    readonly data = new Map<string, string>();
+    getItem(key: string): string | null {
+      return this.data.get(key) ?? null;
+    }
+    setItem(key: string, value: string): void {
+      this.data.set(key, value);
+    }
+  }
+  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** `docked`: uma janela larga o bastante para a barra ficar fixa ao lado da página (56rem). */
+  async function mount(docked: boolean, storage = new Memory()) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: docked && query === '(min-width: 56rem)',
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', component: Page }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SESSION_STORAGE, useValue: storage },
+      ],
+    });
+    const fixture = TestBed.createComponent(Shell);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = () => el.querySelector('button.shell__toggle') as HTMLButtonElement;
+    const side = () => el.querySelector('dv-sidebar') as HTMLElement;
+    return { fixture, el, toggle, side, storage };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.replaceChildren());
+  });
+
+  it('a barra está na tela, com a marca dentro, e o botão fica no cabeçalho antes da marca', async () => {
+    const { el, toggle, side } = await mount(true);
+    expect(side().querySelector('nav[aria-label="Navegação principal"]')).not.toBeNull();
+    expect(side().querySelector('a.side__brand')).not.toBeNull();
+    const header = el.querySelector('header');
+    expect(header?.contains(toggle())).toBe(true);
+    expect(toggle().nextElementSibling?.classList.contains('shell__brand')).toBe(true);
+  });
+
+  describe('no computador', () => {
+    it('o botão recolhe e abre a barra, diz o estado e guarda a escolha', async () => {
+      const { fixture, toggle, side, storage } = await mount(true);
+      expect(toggle().getAttribute('aria-label')).toBe('Recolher a barra lateral');
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(toggle().getAttribute('aria-controls')).toBe(side().id);
+      expect(side().classList.contains('sidebar--collapsed')).toBe(false);
+
+      toggle().click();
+      await fixture.whenStable();
+      expect(toggle().getAttribute('aria-label')).toBe('Abrir a barra lateral');
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(side().classList.contains('sidebar--collapsed')).toBe(true);
+      expect(storage.data.get(SIDEBAR_KEY)).toBe('collapsed');
+
+      toggle().click();
+      await fixture.whenStable();
+      expect(side().classList.contains('sidebar--collapsed')).toBe(false);
+    });
+
+    it('volta recolhida quando a pessoa a deixou assim', async () => {
+      const storage = new Memory();
+      storage.data.set(SIDEBAR_KEY, 'collapsed');
+      const { toggle, side } = await mount(true, storage);
+      expect(side().classList.contains('sidebar--collapsed')).toBe(true);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Ctrl+B faz o mesmo que o botão', async () => {
+      const { fixture, side } = await mount(true);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
+      await fixture.whenStable();
+      expect(side().classList.contains('sidebar--collapsed')).toBe(true);
+    });
+
+    it('publica a largura da barra na raiz, para o que fica preso à janela, e limpa ao sair', async () => {
+      class Observer {
+        static last: Observer | undefined;
+        constructor(readonly callback: () => void) {
+          Observer.last = this;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+      vi.stubGlobal('ResizeObserver', Observer);
+      const { fixture, side } = await mount(true);
+      side().getBoundingClientRect = () => ({ width: 240 }) as DOMRect;
+      Observer.last?.callback();
+      expect(document.documentElement.style.getPropertyValue('--dv-side-width')).toBe('240px');
+      fixture.destroy();
+      expect(document.documentElement.style.getPropertyValue('--dv-side-width')).toBe('');
+    });
+
+    it('não abre gaveta nenhuma', async () => {
+      const { fixture, toggle } = await mount(true);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+    });
+  });
+
+  describe('no celular', () => {
+    it('o botão abre a gaveta da esquerda com a mesma barra, sempre aberta, e sem aria-controls', async () => {
+      const { fixture, toggle } = await mount(false);
+      expect(toggle().getAttribute('aria-label')).toBe('Abrir a barra lateral');
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(toggle().hasAttribute('aria-controls')).toBe(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      const drawer = document.querySelector('.dv-sheet--side');
+      expect(drawer).not.toBeNull();
+      expect(drawer?.querySelector('nav[aria-label="Navegação principal"]')).not.toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(drawer?.querySelector('dv-sidebar')?.classList.contains('sidebar--collapsed')).toBe(
+        false,
+      );
+    });
+
+    it('escolher um destino fecha a gaveta e leva até ele', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      const campaigns = document.querySelector('.dv-sheet--side a[href="/"]') as HTMLAnchorElement;
+      campaigns.click();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('a gaveta tem o próprio botão de fechar', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      (
+        document.querySelector(
+          '.dv-sheet--side [aria-label="Fechar a barra lateral"]',
+        ) as HTMLButtonElement
+      ).click();
+      await tick();
+      await fixture.whenStable();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Ctrl+B com a gaveta aberta a fecha, e o botão volta a dizer a verdade', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).not.toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
+      await tick();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Esc fecha a gaveta, e o botão pode abri-la de novo', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      document
+        .querySelector('.dv-sheet--side')
+        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await tick();
+      await fixture.whenStable();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).not.toBeNull();
+    });
   });
 });

@@ -9,7 +9,7 @@ export type CatalogState = 'loading' | 'ready' | 'failed';
 
 /**
  * As campanhas que o servidor oferece e se o editor atende este navegador (só o da máquina do servidor): a lista de cards da tela inicial e a
- * barra lateral de uma campanha leem daqui, para não perguntar duas vezes. `load` sempre pergunta de novo (a tela
+ * barra lateral do app leem daqui, para não perguntar duas vezes. `load` sempre pergunta de novo (a tela
  * inicial o chama a cada visita, e o editor, depois de gravar); `ensure` só pergunta se ainda não há resposta.
  */
 @Injectable({ providedIn: 'root' })
@@ -32,9 +32,12 @@ export class CampaignCatalog {
     return this.campaigns().find((campaign) => campaign.id === id) ?? null;
   }
 
-  /** Pergunta ao servidor só se ainda não houver resposta (ou se a última falhou). */
+  /** Pergunta ao servidor só se ainda não houver resposta (ou se a última falhou); se já há uma pergunta em andamento, espera por ela. */
   ensure(): Promise<void> {
-    return this.state() === 'ready' ? Promise.resolve() : this.load();
+    if (this.state() === 'ready') {
+      return Promise.resolve();
+    }
+    return this.pending ?? this.load();
   }
 
   /**

@@ -141,4 +141,20 @@ describe('Sheet', () => {
     (panel()?.querySelector('#b') as HTMLButtonElement)?.click();
     expect(await result).toBe('ir floresta');
   });
+
+  it('com `side: start` é uma gaveta da esquerda, não a folha do pé nem o diálogo', async () => {
+    const result = TestBed.inject(Sheet).open<string>(Content, {
+      label: 'Navegação principal',
+      data: 'x',
+      side: 'start',
+    });
+    await tick();
+    expect(panel()?.classList.contains('dv-sheet--side')).toBe(true);
+    expect(panel()?.classList.contains('dv-sheet--dialog')).toBe(false);
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
+      'Navegação principal',
+    );
+    (panel()?.querySelector('#b') as HTMLButtonElement).click();
+    expect(await result).toBeUndefined();
+  });
 });

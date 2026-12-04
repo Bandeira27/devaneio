@@ -8,6 +8,7 @@ from .extends import (
     load_rules_extending,
     merge_rules,
 )
+from .issue import Issue, IssueKind, ItemKind, ItemRef
 from .phrases import Phrases
 from .resources import all_rules, declared_resources
 from .rule_graph import Cycle
@@ -28,6 +29,7 @@ from .validation import (
     RulesIntegrityError,
     builtin_rules_json,
     campaign_cycles,
+    campaign_issues,
     iter_formulas,
     load_builtin_rules,
     load_rules,
@@ -46,6 +48,10 @@ __all__ = [
     "Dispositions",
     "EvalResult",
     "ExpressionError",
+    "Issue",
+    "IssueKind",
+    "ItemKind",
+    "ItemRef",
     "Modifier",
     "Outcomes",
     "Phrases",
@@ -60,6 +66,7 @@ __all__ = [
     "builtin_rules_dict",
     "builtin_rules_json",
     "campaign_cycles",
+    "campaign_issues",
     "declared_resources",
     "evaluate",
     "identifiers",

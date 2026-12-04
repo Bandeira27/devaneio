@@ -1,9 +1,21 @@
 import { ElementRef, Signal, effect } from '@angular/core';
-import { isWide } from '@shared/ui/wide';
+
+/**
+ * A mesa está na disposição larga (lateral e história lado a lado)? Quem decide é o CSS, pela largura do quadro da mesa, e
+ * avisa em `--table-wide` (herdada pelos elementos de dentro); aqui só se lê, para não repetir o ponto de quebra.
+ */
+function isTableWide(element: HTMLElement): boolean {
+  return getComputedStyle(element).getPropertyValue('--table-wide').trim() === '1';
+}
+
+/** A mesa está em três colunas? Mesma ideia: `--table-three`, publicada pelo CSS. */
+function isTableThree(element: HTMLElement): boolean {
+  return getComputedStyle(element).getPropertyValue('--table-three').trim() === '1';
+}
 
 /**
  * Mede a barra de ações e publica a altura em `--dv-dock-height` na raiz do documento, para a rolagem e o foco pararem
- * acima dela (`scroll-padding-bottom` em `styles/base.css`). Só no celular a barra cobre o pé da tela; na tela larga ela
+ * acima dela (`scroll-padding-bottom` em `styles/base.css`). Só na disposição estreita a barra cobre o pé da tela; na larga ela
  * fica numa coluna e a altura é zero. Chamar no construtor (precisa de contexto de injeção); limpa ao destruir.
  */
 export function publishDockHeight(dock: Signal<ElementRef<HTMLElement> | undefined>): void {
@@ -14,7 +26,10 @@ export function publishDockHeight(dock: Signal<ElementRef<HTMLElement> | undefin
     }
     const root = document.documentElement;
     const publish = (): void => {
-      root.style.setProperty('--dv-dock-height', isWide() ? '0px' : `${element.offsetHeight}px`);
+      root.style.setProperty(
+        '--dv-dock-height',
+        isTableWide(element) ? '0px' : `${element.offsetHeight}px`,
+      );
     };
     const observer = new ResizeObserver(publish);
     observer.observe(element);
@@ -40,7 +55,7 @@ export function publishSituationHeight(bar: Signal<ElementRef<HTMLElement> | und
     const publish = (): void => {
       root.style.setProperty(
         '--dv-situation-height',
-        isWide() ? '0px' : `${element.offsetHeight}px`,
+        isTableWide(element) ? '0px' : `${element.offsetHeight}px`,
       );
     };
     const observer = new ResizeObserver(publish);
@@ -58,7 +73,7 @@ export function publishSituationHeight(bar: Signal<ElementRef<HTMLElement> | und
  * `--dv-rail-side-height` e `--dv-rail-dock-height`. As duas peças ficam presas juntas: a barra de ações cola logo abaixo
  * da cena (por margem e por `top`), e a cena só rola por dentro se não couber na janela com a barra embaixo dela.
  *
- * Também publica `--dv-rail-top`: onde a lateral começa na página (com a página no topo, antes de ela grudar). A cena usa
+ * Também publica `data-table-three` na raiz (a mesa está em três colunas) e `--dv-rail-top`: onde a lateral começa na página (com a página no topo, antes de ela grudar). A cena usa
  * esse número para caber na janela **desde a abertura**: sem ele a barra de ações, que vem logo abaixo da cena, abria
  * fora da tela em janelas baixas e só aparecia depois de rolar.
  */
@@ -76,14 +91,16 @@ export function publishRailHeights(
     const layout = sideElement.parentElement;
     const publish = (): void => {
       const top = layout ? layout.getBoundingClientRect().top + window.scrollY : 0;
-      root.style.setProperty('--dv-rail-top', isWide() ? `${Math.round(top)}px` : '0px');
+      const wide = isTableWide(sideElement);
+      root.toggleAttribute('data-table-three', isTableThree(sideElement)); // o cartão da conversa (chat-dock.css) a lê
+      root.style.setProperty('--dv-rail-top', wide ? `${Math.round(top)}px` : '0px');
       root.style.setProperty(
         '--dv-rail-side-height',
-        isWide() ? `${sideElement.offsetHeight}px` : '0px',
+        wide ? `${sideElement.offsetHeight}px` : '0px',
       );
       root.style.setProperty(
         '--dv-rail-dock-height',
-        isWide() ? `${dockElement.offsetHeight}px` : '0px',
+        wide ? `${dockElement.offsetHeight}px` : '0px',
       );
     };
     const observer = new ResizeObserver(publish);
@@ -99,6 +116,7 @@ export function publishRailHeights(
     onCleanup(() => {
       observer.disconnect();
       window.removeEventListener('resize', publish);
+      root.removeAttribute('data-table-three');
       root.style.removeProperty('--dv-rail-top');
       root.style.removeProperty('--dv-rail-side-height');
       root.style.removeProperty('--dv-rail-dock-height');

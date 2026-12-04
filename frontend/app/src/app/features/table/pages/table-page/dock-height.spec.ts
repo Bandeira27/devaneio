@@ -38,16 +38,17 @@ describe('publishDockHeight', () => {
     document.documentElement.style.removeProperty('--dv-dock-height');
   });
 
-  async function mount(height: number) {
+  /** `wide`: o CSS da mesa disse que ela está na disposição larga (`--table-wide`). */
+  async function mount(height: number, wide = false) {
     const fixture = TestBed.createComponent(Host);
     const dock = (fixture.nativeElement as HTMLElement).querySelector('div') as HTMLElement;
+    dock.style.setProperty('--table-wide', wide ? '1' : '0');
     Object.defineProperty(dock, 'offsetHeight', { value: height, configurable: true });
     await fixture.whenStable();
     return fixture;
   }
 
-  it('no celular publica a altura da barra e a atualiza quando ela muda', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false })); // celular
+  it('na disposição estreita publica a altura da barra e a atualiza quando ela muda', async () => {
     const fixture = await mount(120);
     expect(read()).toBe('120px');
     expect(FakeObserver.last?.observed.length).toBe(1); // observa a barra
@@ -57,9 +58,8 @@ describe('publishDockHeight', () => {
     expect(read()).toBe('80px');
   });
 
-  it('na tela larga a barra não cobre nada: altura zero', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    await mount(120);
+  it('na disposição larga a barra não cobre nada: altura zero', async () => {
+    await mount(120, true);
     expect(read()).toBe('0px');
   });
 
@@ -97,12 +97,15 @@ describe('publishRailHeights', () => {
     names.forEach((name) => document.documentElement.style.removeProperty(name));
   });
 
-  async function mount(top: number) {
+  /** `wide` e `three`: o que o CSS da mesa diz da disposição (`--table-wide` e `--table-three`). */
+  async function mount(top: number, wide = true, three = false) {
     const fixture = TestBed.createComponent(RailHost);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const layout = (root.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
-    const [side, dock] = Array.from(layout.children) as HTMLElement[];
+    const [side, dock] = Array.from(layout.children) as [HTMLElement, HTMLElement];
+    side.style.setProperty('--table-wide', wide ? '1' : '0');
+    side.style.setProperty('--table-three', three ? '1' : '0');
     Object.defineProperty(side, 'offsetHeight', { value: 400, configurable: true });
     Object.defineProperty(dock, 'offsetHeight', { value: 100, configurable: true });
     layout.getBoundingClientRect = () => ({ top }) as DOMRect;
@@ -112,7 +115,6 @@ describe('publishRailHeights', () => {
   }
 
   it('na tela larga publica onde a lateral começa na página, e as alturas da cena e da barra', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     await mount(203);
     expect(read('--dv-rail-top')).toBe('203px');
     expect(read('--dv-rail-side-height')).toBe('400px');
@@ -120,14 +122,12 @@ describe('publishRailHeights', () => {
   });
 
   it('o topo é da página, não da janela: soma a rolagem atual', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(80);
     await mount(123); // com a página rolada 80 px, a lateral aparece 80 px mais acima
     expect(read('--dv-rail-top')).toBe('203px');
   });
 
   it('refaz o topo quando a janela muda de tamanho e quando algo aparece acima da lateral', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { layout } = await mount(203);
     layout.getBoundingClientRect = () => ({ top: 260 }) as DOMRect; // um aviso entrou acima
     window.dispatchEvent(new Event('resize'));
@@ -135,15 +135,24 @@ describe('publishRailHeights', () => {
     expect(FakeObserver.last?.observed.length).toBe(3); // cena, barra e o que fica acima da lateral
   });
 
-  it('no celular não há lateral: tudo zero', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    await mount(203);
+  it('na disposição estreita não há lateral: tudo zero', async () => {
+    await mount(203, false);
     expect(read('--dv-rail-top')).toBe('0px');
     expect(read('--dv-rail-dock-height')).toBe('0px');
   });
 
+  it('avisa na raiz quando a mesa está em três colunas, e só então', async () => {
+    const root = document.documentElement;
+    const two = await mount(203);
+    expect(root.hasAttribute('data-table-three')).toBe(false);
+    two.fixture.destroy();
+    const three = await mount(203, true, true);
+    expect(root.hasAttribute('data-table-three')).toBe(true);
+    three.fixture.destroy();
+    expect(root.hasAttribute('data-table-three')).toBe(false); // ao sair da mesa, some
+  });
+
   it('ao destruir, para de observar e limpa as três medidas', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { fixture } = await mount(203);
     fixture.destroy();
     expect(FakeObserver.last?.disconnected).toBe(true);

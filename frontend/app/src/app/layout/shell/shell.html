@@ -1,29 +1,50 @@
 <div class="shell">
   <a class="dv-skip" href="#conteudo" (click)="skip($event)">Pular para o conteúdo</a>
-  <header class="shell__bar">
-    <div class="shell__inner">
-      <a class="shell__brand" routerLink="/" aria-label="Devaneio, início"><dv-brand /></a>
-    </div>
-  </header>
-  <main
-    #main
-    class="shell__main"
-    id="conteudo"
-    tabindex="-1"
-    [attr.aria-busy]="pending.busy() ? 'true' : null"
-  >
-    <router-outlet />
-    <dv-toast-region />
-    @if (pending.visible()) {
-      <div
-        class="shell__cover"
-        aria-hidden="true"
-        animate.enter="dv-enter"
-        animate.leave="dv-leave"
-      >
-        <dv-state kind="loading" cover>{{ openingText }}</dv-state>
+  <dv-sidebar
+    #side
+    class="shell__side"
+    id="barra-lateral"
+    [model]="content.model()"
+    [collapsed]="sidebar.collapsed()"
+  />
+  <div class="shell__column">
+    <header class="shell__bar">
+      <div class="shell__inner">
+        <button
+          type="button"
+          dvButton
+          class="shell__toggle"
+          [dvTooltip]="toggleLabel() + ' (Ctrl+B)'"
+          [attr.aria-label]="toggleLabel()"
+          [attr.aria-expanded]="expanded()"
+          [attr.aria-controls]="sidebar.docked() ? 'barra-lateral' : null"
+          (click)="sidebar.toggle()"
+        >
+          <dv-icon name="panel" />
+        </button>
+        <a class="shell__brand" routerLink="/" aria-label="Devaneio, início"><dv-brand /></a>
       </div>
-    }
-  </main>
+    </header>
+    <main
+      #main
+      class="shell__main"
+      id="conteudo"
+      tabindex="-1"
+      [attr.aria-busy]="pending.busy() ? 'true' : null"
+    >
+      <router-outlet />
+      <dv-toast-region />
+      @if (pending.visible()) {
+        <div
+          class="shell__cover"
+          aria-hidden="true"
+          animate.enter="dv-enter"
+          animate.leave="dv-leave"
+        >
+          <dv-state kind="loading" cover>{{ openingText }}</dv-state>
+        </div>
+      }
+    </main>
+  </div>
   <p class="dv-visually-hidden" role="status">{{ pending.visible() ? openingText : '' }}</p>
 </div>

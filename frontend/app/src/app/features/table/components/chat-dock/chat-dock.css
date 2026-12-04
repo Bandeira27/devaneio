@@ -155,6 +155,13 @@
   color: var(--dv-danger);
 }
 
+/* Com a barra lateral fixa (56rem) o cartão começa depois dela, não por cima. */
+@media (min-width: 56rem) {
+  :host {
+    inset-inline-start: calc(var(--dv-side-width) + var(--dv-space-4));
+  }
+}
+
 /* Tela larga: um cartão estreito no canto inferior direito, que cede o canto à barra do anfitrião quando ela está aberta. */
 @media (min-width: 64rem) {
   :host {
@@ -166,19 +173,25 @@
 }
 
 /*
- * Tela muito larga (90rem): a coluna da direita é a ficha e as ações, que o cartão não pode cobrir. Ele passa para o pé
- * da coluna da história (só texto, que o cartão pode cobrir sem perder nada), terminando onde a coluna da direita começa.
+ * Mesa em três colunas (`data-table-three` na raiz, publicado por `dock-height.ts`; só pode haver com a janela a partir de
+ * 90rem): a coluna da direita é a ficha e as ações, que o cartão não pode cobrir. Ele passa para o pé da coluna da
+ * história (só texto, que o cartão pode cobrir sem perder nada), terminando onde a coluna da direita começa. A mesa fica
+ * centrada na página, que perde a largura da barra lateral do app (`--dv-side-width`).
  */
 @media (min-width: 90rem) {
-  :host {
+  :host-context([data-table-three]) {
     inset-inline-end: max(
       var(--dv-space-4),
-      calc(50% - var(--dv-measure-wide) / 2 + var(--dv-rail-width) + var(--dv-space-6))
+      calc(
+        (100% - var(--dv-side-width)) / 2 - var(--dv-measure-wide) / 2 + var(--dv-rail-width) +
+          var(--dv-space-6)
+      )
     );
   }
 }
 
-@media (min-width: 80rem) {
+/* O painel do anfitrião flutua à direita: o cartão cede o canto a ele (em tela estreita o painel o cobre inteiro). */
+@media (min-width: 48rem) {
   :host(.chat--aside) {
     inset-inline-end: calc(var(--dv-host-width) + 2 * var(--dv-space-4));
   }

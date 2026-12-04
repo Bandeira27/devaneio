@@ -16,6 +16,7 @@ import type {
   RulePhrase,
   RulesView,
   SystemInfo,
+  ValidationIssue,
   ValidationReport,
 } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
@@ -507,23 +508,28 @@ export class EditorStore {
   }
 
   /**
-   * O que o servidor disse de um item: erros de integridade e avisos de autoria, que vêm em frases sem caminho, para
-   * aparecerem junto dele. Marco, fato e NPC são as frases que começam por `marco 'id'`, `fato 'id'`, `npc 'id'`; um
-   * recurso é toda frase que o cita (`recurso 'ID'`, a fórmula que `usa 'ID'`, `id 'ID'` e `id duplicado 'ID'` na
-   * lista de recursos), inclusive a do marco que o usa escondido: ela é dos dois.
+   * O que o servidor disse de um item (marco, fato, NPC, recurso ou regra): erros de integridade e avisos de autoria,
+   * para aparecerem junto dele. O servidor diz de quais itens cada um fala (`about`), e é por isso que se acham; a
+   * frase não se lê. Os erros de uma regra se acham também pelo caminho dela (`rules.N`) ou de um efeito
+   * (`rules.N.do.M`), e os de recurso aceitam os que moram numa regra, porque uma regra pode citar um recurso.
    */
   problemsOf(
     word: 'marco' | 'fato' | 'npc' | 'recurso' | 'regra',
     id: string,
   ): { errors: string[]; findings: { level: 'erro' | 'aviso'; text: string }[] } {
-    const cites = [`recurso '${id}'`, `usa '${id}'`, `id '${id}'`, `id duplicado '${id}'`];
-    const about = (text: string): boolean =>
-      word === 'recurso' ? cites.some((c) => text.includes(c)) : text.startsWith(`${word} '${id}'`);
+    const kind = ABOUT_KIND[word];
+    const about = (items: { kind: string; id: string }[]): boolean =>
+      items.some((item) => item.kind === kind && item.id === id);
+    const rule =
+      word === 'regra' ? (this.campaign()?.rules.findIndex((r) => r.id === id) ?? -1) : -1;
+    const ofRule = (path: string): boolean =>
+      rule >= 0 &&
+      (path === `rules.${rule}` || new RegExp(`^rules\\.${rule}\\.do\\.\\d+$`).test(path));
     return {
       errors: this.errors()
-        .filter((e) => e.path === '' && about(e.message))
+        .filter((e) => (word === 'regra' ? ofRule(e.path) : about(e.about)))
         .map((e) => e.message),
-      findings: this.findings().filter((f) => about(f.text)),
+      findings: this.findings().filter((f) => about(f.about)),
     };
   }
 
@@ -562,17 +568,25 @@ export class EditorStore {
   readonly errorLines = computed(() => {
     const campaign = this.campaign();
     return this.errors().map((e) => {
-      const cycle = campaign === null ? null : cycleLine(campaign, e.message);
+      const cycle = campaign === null ? null : cycleLine(campaign, e);
       return (
         cycle ?? {
           where: campaign === null ? '' : whereIs(campaign, e.path),
           /** A seção do roteiro onde o erro mora (o caminho depois de `roteiro`), para a linha levar até ela. */
-          section: SECTION_OF[e.path.split('.')[0] ?? ''] ?? [],
+          section: sectionOf(e.path),
           message: e.message,
         }
       );
     });
   });
+
+  /**
+   * O que o servidor disse do efeito `effect` (de 0) da regra `rule` (de 0), sem o começo da frase, que diz onde
+   * (o `detail`: "fórmula usa 'XYZ'…"); `''` se não disse nada.
+   */
+  effectProblem(rule: number, effect: number): string {
+    return this.errors().find((e) => e.path === `rules.${rule}.do.${effect}`)?.detail ?? '';
+  }
 
   /** As frases de erro de um campo (`locations.0.name`) ou de tudo dentro dele (`locations.0`). */
   errorAt(path: string): string {
@@ -638,6 +652,15 @@ function copyTitle(title: string): string {
   return title.endsWith('(cópia)') ? title : `${title} (cópia)`;
 }
 
+/** O tipo de item do servidor (`about`) de cada palavra que as telas usam. */
+const ABOUT_KIND = {
+  marco: 'beat',
+  fato: 'fact',
+  npc: 'npc',
+  recurso: 'resource',
+  regra: 'rule',
+} as const;
+
 const SECTION_LABEL = {
   locations: 'Locais',
   npcs: 'NPCs',
@@ -647,6 +670,13 @@ const SECTION_LABEL = {
   resources: 'Recursos',
   rules: 'Regras',
 } as const;
+
+/** A seção do roteiro de um erro; o erro de uma regra leva à tela dela (`rules.2.do.0` → `regras`, `2`). */
+function sectionOf(path: string): string[] {
+  const [head, index] = path.split('.');
+  const section = SECTION_OF[head ?? ''] ?? [];
+  return head === 'rules' && /^\d+$/.test(index ?? '') ? [...section, index ?? ''] : section;
+}
 
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */
 function whereIs(campaign: Campaign, path: string): string {
@@ -675,33 +705,33 @@ function shorten(text: string | undefined): string | undefined {
 }
 
 /**
- * Os erros de ciclo do servidor ("regras em ciclo, … cycle_ack …") em palavras, levando à tela da primeira regra
- * citada; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação; aqui só se diz onde ir.
+ * Os erros de ciclo do servidor (`rule_cycle`, `rule_ack_stale`) em palavras, levando à tela da regra a que o
+ * caminho do erro (`rules.N`) aponta; `null` para os outros. A tela da regra mostra o ciclo e pede a confirmação;
+ * aqui só se diz onde ir e quem está na roda.
  */
 function cycleLine(
   campaign: Campaign,
-  message: string,
+  error: ValidationIssue,
 ): { where: string; section: string[]; message: string } | null {
-  const ids = [...message.matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
-  const index = campaign.rules.findIndex((r) => ids.includes(r.id));
+  if (error.kind === 'general') {
+    return null;
+  }
+  const index = /^rules\.(\d+)$/.test(error.path) ? Number(error.path.slice('rules.'.length)) : -1;
   const name = (id: string): string =>
     `“${campaign.rules.find((r) => r.id === id)?.name || '(sem nome)'}”`;
   const where = index < 0 ? 'Regras' : `Regras › ${name(campaign.rules[index]?.id ?? '')}`;
   const section = index < 0 ? ['regras'] : ['regras', String(index)];
-  if (message.startsWith('regras em ciclo')) {
-    const names = [...new Set(ids.filter((id) => campaign.rules.some((r) => r.id === id)))];
+  if (error.kind === 'rule_cycle') {
+    const names = error.rules.filter((id) => campaign.rules.some((r) => r.id === id));
     return {
       where,
       section,
       message: `Regras em ciclo (${names.map(name).join(', ')}): confirme na tela da regra que o ciclo termina, ou mude um efeito.`,
     };
   }
-  if (message.includes('cycle_ack confirma')) {
-    return {
-      where,
-      section,
-      message: 'A regra confirma um ciclo que não existe mais: tire a confirmação na tela dela.',
-    };
-  }
-  return null;
+  return {
+    where,
+    section,
+    message: 'A regra confirma um ciclo que não existe mais: tire a confirmação na tela dela.',
+  };
 }

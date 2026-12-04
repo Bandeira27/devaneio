@@ -33,11 +33,29 @@ class SaveRequest(StrictModel):
     campaign: dict[str, Any]
 
 
+class AboutItem(StrictModel):
+    """Um item da campanha de que um erro ou aviso fala: o tipo e o id (o de um recurso é `ESTRESSE`, não um slug)."""
+
+    kind: Literal["beat", "fact", "npc", "resource", "rule"]
+    id: str
+
+
 class ValidationIssue(StrictModel):
-    """Um erro que impede de salvar: o caminho do campo (`locations.2.name`, vazio se é geral) e a frase."""
+    """Um erro que impede de salvar.
+
+    ``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é
+    geral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).
+    ``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que
+    guarda a confirmação velha) ou ``general``. ``about`` são os itens de que o erro fala, para o editor mostrá-lo
+    junto de cada um.
+    """
 
     path: str
     message: str
+    kind: Literal["general", "rule_cycle", "rule_ack_stale"]
+    rules: list[Id]
+    detail: str
+    about: list[AboutItem]
 
 
 class AuthoringFinding(StrictModel):
@@ -45,6 +63,7 @@ class AuthoringFinding(StrictModel):
 
     level: Literal["erro", "aviso"]
     text: str
+    about: list[AboutItem]
 
 
 class SystemInfo(StrictModel):

@@ -54,13 +54,14 @@ async function open(url: string, options: { editor?: boolean } = {}) {
   return app;
 }
 
+/** As partes da campanha ativa na barra lateral do app, na ordem em que aparecem. */
 function labels(root: HTMLElement): string[] {
-  return Array.from(root.querySelectorAll('.campaign__link')).map(
+  return Array.from(root.querySelectorAll('.parts .item__label')).map(
     (a) => a.textContent?.trim() ?? '',
   );
 }
 
-describe('Campanha: a barra lateral', () => {
+describe('Campanha: as partes na barra lateral', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -70,10 +71,14 @@ describe('Campanha: a barra lateral', () => {
   it('sem o editor tem só Visão geral e Mesas, e marca a página atual', async () => {
     const { root } = await open('/c/sombra-do-vale');
     expect(labels(root())).toEqual(['Visão geral', 'Mesas']);
-    expect(root().querySelector('nav')?.getAttribute('aria-label')).toBe('Partes da campanha');
-    expect(root().querySelector('.campaign__link--active')?.textContent).toContain('Visão geral');
-    expect(root().querySelector('[aria-current="page"]')?.textContent).toContain('Visão geral');
-    expect(root().querySelector('.campaign__title')?.textContent).toContain('A Sombra do Vale');
+    expect(root().querySelector('nav')?.getAttribute('aria-label')).toBe('Navegação principal');
+    expect(root().querySelector('.parts .item--active')?.textContent).toContain('Visão geral');
+    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain(
+      'Visão geral',
+    );
+    const entry = root().querySelector('a.item--campaign.item--open');
+    expect(entry?.textContent).toContain('A Sombra do Vale');
+    expect(entry?.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('com o editor ligado ganha o roteiro em grupos: Roteiro, Mundo, História e Mecânica', async () => {
@@ -91,7 +96,7 @@ describe('Campanha: a barra lateral', () => {
       'Recursos',
       'Regras',
     ]);
-    const titles = Array.from(root().querySelectorAll('.campaign__group-title')).map((t) =>
+    const titles = Array.from(root().querySelectorAll('.parts .group__title')).map((t) =>
       t.textContent?.trim(),
     );
     expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
@@ -99,37 +104,9 @@ describe('Campanha: a barra lateral', () => {
 
   it('navegar pela barra troca a página e a marca de atual', async () => {
     const { root, click } = await open('/c/sombra-do-vale');
-    await click('a[href="/c/sombra-do-vale/mesas"]');
+    await click('.parts a[href="/c/sombra-do-vale/mesas"]');
     expect(root().querySelector('h1')?.textContent).toContain('Mesas');
-    expect(root().querySelector('[aria-current="page"]')?.textContent).toContain('Mesas');
-  });
-
-  it('a barra do celular diz a parte atual e abre o menu numa folha; tocar num item vai até ele', async () => {
-    const { root, settle } = await open('/c/sombra-do-vale', { editor: true });
-    const bar = root().querySelector('.campaign__switch') as HTMLButtonElement;
-    expect(bar.getAttribute('aria-label')).toBe('Partes da campanha. Aqui: Campanha, Visão geral');
-    expect(bar.getAttribute('aria-haspopup')).toBe('dialog');
-    bar.click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await settle();
-    const items = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('dv-campaign-nav-sheet .item'),
-    );
-    const titles = Array.from(document.querySelectorAll('dv-campaign-nav-sheet h3')).map(
-      (h) => h.textContent,
-    );
-    expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
-    expect(items.find((i) => i.getAttribute('aria-current') === 'page')?.textContent).toContain(
-      'Visão geral',
-    );
-    const mesas = items.find((i) => i.textContent?.includes('Mesas'));
-    expect(mesas).toBeDefined();
-    mesas?.click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await settle();
-    expect(root().querySelector('h1')?.textContent).toContain('Mesas');
-    expect(bar.getAttribute('aria-label')).toBe('Partes da campanha. Aqui: Campanha, Mesas');
-    expect(document.querySelector('dv-campaign-nav-sheet')).toBeNull();
+    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain('Mesas');
   });
 
   it('trocar de parte leva o conteúdo ao começo dele, só se a página tinha passado dali', async () => {
@@ -195,24 +172,9 @@ describe('Campanha: a barra lateral', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('fechar a folha sem escolher não navega', async () => {
-    const { root, router, settle } = await open('/c/sombra-do-vale/mesas');
-    (root().querySelector('.campaign__switch') as HTMLButtonElement).click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await settle();
-    expect(document.querySelector('dv-campaign-nav-sheet')).not.toBeNull();
-    (document.querySelector('dv-campaign-nav-sheet .dv-sheet__close') as HTMLButtonElement).click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await settle();
-    expect(document.querySelector('dv-campaign-nav-sheet')).toBeNull();
-    expect(router.url).toBe('/c/sombra-do-vale/mesas');
-  });
-
-  it('numa rota com parâmetro a barra diz a parte certa, e o roteiro usa o quadro largo', async () => {
+  it('numa rota com parâmetro a barra marca a parte certa, e o roteiro usa o quadro largo', async () => {
     const { root } = await open('/c/sombra-do-vale/roteiro/locais', { editor: true });
-    expect(root().querySelector('.campaign__switch')?.getAttribute('aria-label')).toBe(
-      'Partes da campanha. Aqui: Mundo, Locais',
-    );
+    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain('Locais');
     expect(root().querySelector('.campaign')?.classList).toContain('campaign--wide');
   });
 
@@ -246,9 +208,10 @@ describe('Campanha: a barra lateral', () => {
       'Recursos',
       'Regras',
     ]);
-    expect(app.root().querySelector('.campaign__title')?.textContent).toContain('Nova campanha');
-    expect(app.root().querySelector('.campaign__switch')?.getAttribute('aria-label')).toBe(
-      'Partes da campanha. Aqui: Roteiro, Geral',
+    const entry = app.root().querySelector('a.item--campaign.item--open');
+    expect(entry?.textContent).toContain('Nova campanha');
+    expect(app.root().querySelector('.parts [aria-current="page"]')?.textContent).toContain(
+      'Geral',
     );
   });
 });
@@ -387,8 +350,8 @@ describe('Campanha: mesas', () => {
     const task = app.root().querySelector('.dv-stage__task');
     expect(task?.lastElementChild?.getAttribute('href')).toBe('/c/sombra-do-vale/mesas');
     expect(task?.lastElementChild?.textContent).toContain('Voltar às mesas');
-    expect(app.root().querySelector('nav[aria-label="Partes da campanha"]')).toBeNull(); // sem a barra lateral: o foco é o caminho
-    expect(app.root().querySelector('.campaign__link--active')).toBeNull(); // e nada de "Mesas" marcado
+    expect(app.root().querySelector('dv-campaign-shell')).toBeNull(); // fora do quadro da campanha: o foco é o caminho
+    expect(app.root().querySelector('.parts [aria-current="page"]')).toBeNull(); // e nada de "Mesas" marcado na barra
   });
 
   it('esquecer uma mesa pode ser desfeito', async () => {

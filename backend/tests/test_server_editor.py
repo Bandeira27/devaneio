@@ -870,7 +870,8 @@ def test_the_check_lists_the_cycles_and_whether_they_are_confirmed(api, folder):
     campaign["rules"] = [ESTAFA]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["cycles"] == [{"rules": ["estafa"], "confirmed": False}]
-    assert any("regras em ciclo" in e["message"] for e in report["errors"])
+    (cycle,) = (e for e in report["errors"] if "regras em ciclo" in e["message"])
+    assert (cycle["path"], cycle["kind"], cycle["rules"]) == ("rules.0", "rule_cycle", ["estafa"])
     campaign["rules"] = [{**ESTAFA, "cycle_ack": {"cycle": ["estafa"], "reason": "baixa e para"}}]
     _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
     assert report["ok"] is True
@@ -966,3 +967,33 @@ def test_a_campaign_with_a_rule_error_shows_its_sentences_but_is_never_saved(api
     assert not (folder / "nova.json").exists()
     status, _ = api.call("POST", "/editor/preview", {"campaign": campaign})
     assert status == 422
+
+
+def test_a_rule_error_carries_the_path_of_its_rule_and_effect(api, folder):
+    campaign = campaign_json(folder)
+    campaign["resources"] = [STRESS]
+    bad = {"effect": "damage", "target": "each_character", "amount": "XIS"}
+    campaign["rules"] = [
+        {"id": "boa", "name": "Boa", "on": {"event": "turn_end"}, "do": [{**bad, "amount": "1"}]},
+        {"id": "ruim", "name": "Ruim", "on": {"event": "turn_end"}, "do": [bad]},
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    (error,) = report["errors"]
+    assert (error["path"], error["kind"]) == ("rules.1.do.0", "general")
+    assert error["detail"] == "fórmula usa 'XIS', que não é atributo nem recurso"
+    assert error["message"].endswith(error["detail"])
+
+
+def test_errors_and_findings_say_which_items_they_are_about(api, folder):
+    campaign = campaign_json(folder)
+    campaign["beats"][0]["complete_when"] = [
+        {"kind": "check_passed", "skill_id": "nao-existe", "location_id": "vila"}
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    cites = [f["about"] for f in report["findings"]]
+    assert [{"kind": "beat", "id": campaign["beats"][0]["id"]}] in cites
+    campaign["beats"][1]["requires"] = ["nao-existe"]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert [{"kind": "beat", "id": campaign["beats"][1]["id"]}] in [
+        e["about"] for e in report["errors"]
+    ]

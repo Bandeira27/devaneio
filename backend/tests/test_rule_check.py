@@ -5,9 +5,11 @@ from pydantic import ValidationError
 
 from devaneio.rules import (
     Cycle,
+    Issue,
     RuleSystem,
     builtin_rules_dict,
     campaign_cycles,
+    campaign_issues,
     load_rules_extending,
     validate_campaign_against_rules,
     validate_rules,
@@ -299,3 +301,86 @@ def test_a_campaign_ack_confirms_a_cycle_through_the_system(campaign_data, rules
     )
     (found,) = cycles(campaign_data, rules_data, [system], [campaign])
     assert found.confirmed is True
+
+
+def issues(campaign_data, rules_data, *rules) -> list[Issue]:
+    rules_data["resources"] = [STRESS, SECRET]
+    campaign_data["rules"] = list(rules)
+    system = RuleSystem.model_validate(rules_data)
+    return campaign_issues(Campaign.model_validate(campaign_data), system)
+
+
+def test_effect_errors_say_which_rule_and_effect_they_are_in(campaign_data, rules_data):
+    fine = rule(id="boa")
+    broken = rule(
+        id="ruim",
+        do=[
+            RAISE,
+            {"effect": "damage", "target": "each_character", "amount": "XIS"},
+            {"effect": "complete_beat", "beat_id": "nada"},
+        ],
+    )
+    found = issues(campaign_data, rules_data, fine, broken)
+    assert [i.path for i in found] == ["rules.1.do.1", "rules.1.do.2"]
+
+
+def test_trigger_and_condition_errors_say_which_rule_they_are_in(campaign_data, rules_data):
+    fine = rule(id="boa")
+    broken = rule(id="ruim", on={"event": "check", "skill_id": "magia"})
+    assert [i.path for i in issues(campaign_data, rules_data, fine, broken)] == ["rules.1"]
+
+
+def test_cycle_errors_say_the_first_campaign_rule_in_the_cycle(campaign_data, rules_data):
+    fine = rule(id="boa")
+    on_stress = {"event": "resource_changed", "resource": "STRESS"}
+    loop = rule(id="estafa", on=on_stress)
+    stale = rule(id="velha", cycle_ack={"cycle": ["velha"], "reason": "termina"})
+    found = issues(campaign_data, rules_data, fine, loop, stale)
+    assert [i.path for i in found] == ["rules.1", "rules.2"]
+
+
+def test_errors_outside_one_rule_keep_an_empty_path_and_messages_match_the_plain_list(
+    campaign_data, rules_data
+):
+    twin = rule(id="gemea")
+    found = issues(campaign_data, rules_data, twin, twin)
+    assert [i.path for i in found] == [""]
+    assert [i.message for i in found] == campaign_errors(campaign_data, rules_data, twin, twin)
+
+
+def test_a_cycle_error_says_it_is_a_cycle_and_which_rules_are_in_it(campaign_data, rules_data):
+    a = rule(
+        id="a", on={"event": "damage"}, do=[{"effect": "heal", "target": "actor", "amount": "1"}]
+    )
+    b = rule(
+        id="b", on={"event": "heal"}, do=[{"effect": "damage", "target": "actor", "amount": "1"}]
+    )
+    (found,) = issues(campaign_data, rules_data, a, b)
+    assert found.kind == "rule_cycle"
+    assert sorted(found.rules) == ["a", "b"]
+    assert found.path == "rules.0"
+
+
+def test_a_stale_confirmation_says_so_and_which_rule_holds_it(campaign_data, rules_data):
+    stale = rule(id="velha", cycle_ack={"cycle": ["velha"], "reason": "termina"})
+    (found,) = issues(campaign_data, rules_data, stale)
+    assert (found.kind, found.rules, found.path) == ("rule_ack_stale", ("velha",), "rules.0")
+
+
+def test_a_rule_error_has_the_sentence_without_the_place_in_detail(campaign_data, rules_data):
+    formula = rule(
+        id="ruim", do=[{"effect": "damage", "target": "each_character", "amount": "XIS"}]
+    )
+    cites = rule(id="cita", on={"event": "check", "skill_id": "magia"})
+    found = issues(campaign_data, rules_data, formula, cites)
+    assert [i.detail for i in found] == [
+        "fórmula usa 'XIS', que não é atributo nem recurso",
+        "habilidade 'magia' não existe",
+    ]
+    assert all(i.kind == "general" and i.rules == () for i in found)
+
+
+def test_an_error_outside_rules_has_the_message_as_detail(campaign_data, rules_data):
+    twin = rule(id="gemea")
+    (found,) = issues(campaign_data, rules_data, twin, twin)
+    assert found.detail == found.message

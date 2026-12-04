@@ -48,7 +48,8 @@ export class HomeStore {
   }
 
   load(): Promise<void> {
-    return this.catalog.load();
+    // A barra lateral já pergunta ao abrir o app: a primeira visita se junta a essa pergunta; as seguintes releem.
+    return this.catalog.state() === 'ready' ? this.catalog.load() : this.catalog.ensure();
   }
 
   async openInvite(): Promise<void> {

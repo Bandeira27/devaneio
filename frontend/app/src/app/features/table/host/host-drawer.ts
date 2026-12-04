@@ -9,8 +9,8 @@ import { TableStore } from '../table.store';
 import { WorldPanel } from './world-panel';
 
 /**
- * O conteúdo da barra do anfitrião: a partida no topo, sempre à vista, e abaixo uma parte de cada vez (Agora, Trama,
- * Mundo), porque a barra é estreita. Serve à barra da tela larga e ao bottom sheet do celular, que só mudam o invólucro.
+ * O conteúdo do painel do anfitrião: a partida no topo, sempre à vista, e abaixo uma parte de cada vez (Agora, Trama,
+ * Mundo), porque o painel é estreito. Mora dentro do painel flutuante (`HostAside`).
  */
 @Component({
   selector: 'dv-host-drawer',

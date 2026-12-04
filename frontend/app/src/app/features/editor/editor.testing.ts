@@ -1,10 +1,36 @@
 import { TestBed } from '@angular/core/testing';
-import type { Campaign, EditorTable, RulesView, ValidationReport } from '@contract/api_responses';
+import type {
+  AboutItem,
+  AuthoringFinding,
+  Campaign,
+  EditorTable,
+  RulesView,
+  ValidationIssue,
+  ValidationReport,
+} from '@contract/api_responses';
 import { rulesView } from '../../testing/fixtures';
 import { setup } from '../../testing/setup';
 import { VALIDATE_DELAY } from './editor.store';
 
 /** O ajudante dos specs do roteiro: abre o editor de uma campanha respondendo às cargas como o servidor. */
+
+/** Um erro do servidor como o app o recebe; o que não se diz é erro geral, sem regras e com a frase inteira de detalhe. */
+export function issue(
+  path: string,
+  message: string,
+  over: Partial<Pick<ValidationIssue, 'kind' | 'rules' | 'detail' | 'about'>> = {},
+): ValidationIssue {
+  return { path, message, kind: 'general', rules: [], detail: message, about: [], ...over };
+}
+
+/** Um achado de autoria como o app o recebe; `about` diz de quais itens ele fala. */
+export function finding(
+  level: AuthoringFinding['level'],
+  text: string,
+  about: AboutItem[] = [],
+): AuthoringFinding {
+  return { level, text, about };
+}
 
 export const OK: ValidationReport = { rules: [], cycles: [], ok: true, errors: [], findings: [] };
 export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];

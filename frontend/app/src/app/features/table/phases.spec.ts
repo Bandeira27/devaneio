@@ -80,9 +80,8 @@ async function open(
         r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
     );
   await app.settle();
-  // O painel do anfitrião abre como folha sobre a mesa: texto e botões valem para a mesa e para ela.
-  const scopes = (): Element[] =>
-    [app.root(), document.querySelector('dv-host-sheet')].filter((el) => el !== null);
+  // O painel do anfitrião flutua sobre a mesa, dentro da mesma raiz: texto e botões valem para a mesa e para ele.
+  const scopes = (): Element[] => [app.root()];
   const text = () =>
     scopes()
       .map((el) => el.textContent ?? '')
@@ -166,7 +165,7 @@ describe('Sala de espera', () => {
     expect(text()).toContain('Esperando o anfitrião iniciar');
     expect(buttons('Iniciar campanha')).toEqual([]);
     expect(root().querySelector('dv-copy-field')).toBeNull(); // o convite é do anfitrião
-    expect(root().querySelector('a[href$="/personagem"]')).toBeNull(); // já tem personagem: nada a criar
+    expect(root().querySelector('main a[href$="/personagem"]')).toBeNull(); // já tem personagem: nada a criar
   });
 
   it('os passos abrem a coluna de contexto da sala, o mesmo lugar das outras telas do caminho', async () => {
@@ -209,7 +208,7 @@ describe('Sala de espera', () => {
   it('o anfitrião sem personagem fica na sala: seguir sem personagem é escolha dele', async () => {
     const app = await open(mesa, table('lobby', 'host'), { invite: true });
     expect(app.router.url).toBe(mesa);
-    expect(app.root().querySelector('a[href$="/personagem"]')?.textContent).toContain(
+    expect(app.root().querySelector('main a[href$="/personagem"]')?.textContent).toContain(
       'Criar personagem',
     );
   });
@@ -275,7 +274,7 @@ describe('Controles da partida (barra do anfitrião)', () => {
     expect(app.buttons('Retomar')).toEqual([]);
     expect(app.buttons('Encerrar a partida').length).toBe(1);
     expect(
-      document.querySelector('dv-host-sheet dv-lifecycle-tools dv-play-clock')?.textContent,
+      document.querySelector('dv-host-aside dv-lifecycle-tools dv-play-clock')?.textContent,
     ).toContain('Rodando');
   });
 

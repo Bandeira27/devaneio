@@ -12,19 +12,26 @@ inteiro de `TableView.state`, os comandos do anfitrião e `POST .../copilot` ([`
   só para o anfitrião. A rota antiga `/#/mesa/:id/anfitriao` continua existindo só para não quebrar links: redireciona
   para a mesa com a barra aberta. Quem não é anfitrião nunca vê o botão (o servidor já responde `403`; esconder é
   conforto, não segurança).
-- **Duas formas, o mesmo conteúdo.** A partir de 80rem é uma barra fixa à direita (`HostAside`, região `complementary`),
-  e a mesa abre espaço para ela e volta às duas colunas (lateral e história) enquanto ela está aberta. Abaixo disso é
-  um **bottom sheet** (`HostSheet`, sobre a folha que o app já usa, CDK), que de 64rem a 80rem aparece centralizado,
-  como as outras folhas: a mesa de três colunas não deixa espaço para uma barra ali. O sheet é modal, com foco preso,
-  Esc fecha e o foco volta ao botão que abriu. O ponto de 80rem se repete em CSS e em `canDock()`, porque CSS não
-  aceita token em `@media`.
+- **Um painel só, que flutua.** Em qualquer largura é a mesma barra à direita (`HostAside`, região `complementary`), que
+  **sobrepõe** a mesa em vez de empurrá-la: a mesa não muda de layout ao abrir ou fechar (a barra lateral de navegação
+  do app já divide a tela, e o ajuste de layout foi rejeitado antes). Não escurece o resto: a cena segue à vista e ativa
+  (decisão do dono, 2026-12-03). Não é modal: o foco não fica preso, `Esc` com o foco dentro fecha, o foco entra pelo título
+  ao abrir e volta ao botão da mesa ao fechar. Em tela estreita ocupa a largura toda. Alternativa descartada: **diálogo
+  modal com fundo escurecido** (cobre a história e a deixa inerte, e a barra existe para consultar sem sair dela). Antes
+  eram duas formas (barra fixa a partir de 80rem, bottom sheet abaixo); `HostSheet` e `canDock()` deixaram de existir.
+  `Esc` o fecha de onde estiver o foco, menos quando uma folha está aberta (o `Esc` é dela). A pergunta que o anfitrião
+  está escrevendo ao copiloto fica na sessão do painel (`CopilotActions.draft`), então fechar sem querer não a apaga. Em
+  janela estreita (menos de 48rem), onde o painel cobre quase tudo, o que fica atrás dele é `inert`: não recebe foco nem
+  é lido pelo leitor de tela.
+- **O painel mostra o resultado das ações.** Como o painel pode cobrir a barra de ações da mesa, ele mostra o resultado das ações (erro ou resposta), e a barra de
+  ações não o repete enquanto ele está aberto.
 - **Fechada por padrão.** O conteúdo é privado e a tela pode estar à vista do grupo (compartilhamento, projetor). A
   barra só abre quando o anfitrião pede, e o estado aberto ou fechado vale só para a página, sem `localStorage` nem URL.
   Fechar não apaga nada: o painel é uma visão do mesmo estado.
 - **Usa o `TableStore` da mesa.** A barra mora em `features/table/host/` (uma feature não importa outra) e lê o store que
   a `TablePage` já tem: nenhum segundo fluxo ao vivo, nenhuma segunda leitura da campanha além da própria. A resposta do
-  copiloto e a pergunta em andamento ficam num estado da página, e não no componente do painel, porque no bottom sheet
-  fechar destrói o componente e a resposta não pode se perder.
+  copiloto e a pergunta em andamento ficam num estado da página, e não no componente do painel, porque o painel é
+  destruído ao fechar e a resposta não pode se perder.
 - **Cinco blocos, em seções.** Copiloto, ferramentas do turno, marcos, fatos, NPCs e locais, em seções recolhíveis (a
   barra é estreita). O bloco **Partida** fica fixo no topo, sempre visível.
 - **Botões montam linhas de comando** (as mesmas de `shared/game/commands.ts`); quem decide é o motor. Nada novo no

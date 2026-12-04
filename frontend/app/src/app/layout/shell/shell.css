@@ -4,10 +4,42 @@
 
 .shell {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
   overflow: clip; /* as manchas não criam rolagem; `clip` (ao contrário de `hidden`) não quebra o `sticky` */
+}
+
+/* A coluna da direita: o cabeçalho e a página. */
+.shell__column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+/*
+ * A barra lateral: no celular ela mora numa gaveta (aberta pelo botão do cabeçalho), então aqui não ocupa lugar. A
+ * partir de 56rem é uma coluna presa na janela; ela tem nome de transição para ficar parada quando a página vira.
+ */
+.shell__side {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .shell {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .shell__side {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: var(--dv-z-raised);
+    align-self: start;
+    height: 100dvh;
+    view-transition-name: shell-side;
+  }
 }
 
 /*
@@ -55,8 +87,22 @@
 }
 
 .shell__inner {
-  max-width: var(--dv-measure-wide);
-  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-3);
+}
+
+/* Fechar e abrir a barra é discreto: sem contorno em repouso; o contorno volta ao apontar e ao focar. */
+.shell__toggle {
+  border-color: transparent;
+  color: var(--dv-text-muted);
+}
+
+@media (hover: hover) {
+  .shell__toggle:hover {
+    border-color: var(--dv-border-control);
+    color: var(--dv-text);
+  }
 }
 
 .shell__main {
@@ -75,6 +121,13 @@
   align-items: center;
   min-height: var(--dv-touch);
   text-decoration: none;
+}
+
+/* A partir de 56rem a marca mora na barra; o cabeçalho fica só com o botão. */
+@media (min-width: 56rem) {
+  .shell__brand {
+    display: none;
+  }
 }
 
 /* A folha de transição: cobre a página que está saindo enquanto a próxima não chega (RoutePending). */

@@ -15,7 +15,7 @@
   }
 }
 
-@media (min-width: 64rem) {
+@container (min-width: 62rem) {
   .character__preview {
     display: grid;
     gap: var(--dv-space-3);

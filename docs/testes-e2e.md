@@ -27,13 +27,14 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 
 ## Fluxos cobertos
 
-| Arquivo       | Fluxo                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| `mesa.e2e.ts` | Anfitrião cria mesa e personagem, inicia a campanha e muda de cena                                  |
-|               | Convidado entra pelo link, cria o personagem; o grupo cresce na sala; a partida começa para os dois |
-|               | Anfitrião pausa, retoma e encerra; o convidado vê cada mudança sem recarregar                       |
-|               | Código de convite errado não deixa entrar                                                           |
-|               | Quem entra com a campanha já iniciada cai direto no jogo                                            |
+| Arquivo                | Fluxo                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `mesa.e2e.ts`          | Anfitrião cria mesa e personagem, inicia a campanha e muda de cena                                            |
+|                        | Convidado entra pelo link, cria o personagem; o grupo cresce na sala; a partida começa para os dois           |
+|                        | Anfitrião pausa, retoma e encerra; o convidado vê cada mudança sem recarregar                                 |
+|                        | Código de convite errado não deixa entrar                                                                     |
+|                        | Quem entra com a campanha já iniciada cai direto no jogo                                                      |
+| `barra-lateral.e2e.ts` | A barra recolhe e lembra a escolha, a gaveta do celular, e o painel do anfitrião que flutua sem mexer na mesa |
 
 ## Escrevendo um teste novo
 

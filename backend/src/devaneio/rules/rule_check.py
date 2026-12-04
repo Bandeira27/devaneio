@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from devaneio.schema import (
     EVENTS_WITH_ACTOR,
@@ -60,16 +61,36 @@ class World:
     facts: frozenset[str]
 
 
+class RuleIssue(NamedTuple):
+    """Um problema de uma regra.
+
+    ``rule_id`` é a regra; ``effect`` o efeito (de 0), ou ``None`` se é do gatilho, da condição ou da regra toda.
+    """
+
+    rule_id: str
+    effect: int | None
+    message: str
+
+
 def rule_errors(rules: Iterable[Rule], where: str, known: Known) -> list[str]:
     """Os problemas de cada regra; ``where`` diz de onde elas são ("sistema", "campanha")."""
-    errors: list[str] = []
+    return [issue.message for issue in rule_issues(rules, where, known)]
+
+
+def rule_issues(rules: Iterable[Rule], where: str, known: Known) -> list[RuleIssue]:
+    """Os mesmos problemas de ``rule_errors``, cada um com a regra e o efeito a que pertence."""
+    issues: list[RuleIssue] = []
     for rule in rules:
-        errors += _one(rule, f"regra '{rule.id}' ({where})", known)
-    return errors
+        issues += [
+            RuleIssue(rule.id, effect, message)
+            for effect, message in _one(rule, f"regra '{rule.id}' ({where})", known)
+        ]
+    return issues
 
 
-def _one(rule: Rule, where: str, known: Known) -> list[str]:
+def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
     errors: list[str] = []
+    effect_of: dict[int, int] = {}  # posição do erro na lista -> efeito que o causou
     cite = _Citations(where, known, errors)
     has_actor = rule.on.event in EVENTS_WITH_ACTOR
     trigger = rule.on
@@ -108,7 +129,8 @@ def _one(rule: Rule, where: str, known: Known) -> list[str]:
                     f"{where}: o gatilho '{rule.on.event}' não tem quem o evento afeta (actor)"
                 )
 
-    for effect in rule.do:
+    for number, effect in enumerate(rule.do):
+        first = len(errors)
         if isinstance(effect, (ChangeResource, SetResource)):
             cite.resource(effect.resource)
         elif isinstance(effect, RevealFact):
@@ -129,7 +151,13 @@ def _one(rule: Rule, where: str, known: Known) -> list[str]:
             errors.append(
                 f"{where}: NPC não tem inventário; o alvo de {effect.effect} é personagem"
             )
-    return list(dict.fromkeys(errors))  # a mesma falta citada duas vezes aparece uma
+        effect_of.update((position, number) for position in range(first, len(errors)))
+    # a mesma falta citada duas vezes aparece uma
+    return [
+        (effect_of.get(position), message)
+        for position, message in enumerate(errors)
+        if errors.index(message) == position
+    ]
 
 
 @dataclass

@@ -114,7 +114,9 @@
   --dv-measure-ornament: 7.5rem; /* o filete com losango */
   --dv-measure-dialog: 32rem;
   --dv-height-code: 24rem; /* a altura de um bloco de texto técnico (o contexto da IA na prévia do editor) antes de rolar */
-  --dv-rail-width: 22rem;
+  --dv-rail-width-two: 22rem; /* a lateral da mesa com duas colunas */
+  --dv-rail-width-three: 19rem; /* a lateral e a ficha da mesa com três colunas */
+  --dv-rail-width: var(--dv-rail-width-two);
   --dv-host-width: 24rem; /* a barra do anfitrião, ao lado da mesa a partir de 80rem */
   /* O contêiner do app em tela larga: lateral + respiro + feed da mesa. É a medida exata das colunas; o cabeçalho, a home e a entrada se alinham a ela. */
   --dv-measure-wide: calc(var(--dv-rail-width) + var(--dv-space-6) + var(--dv-measure-feed));
@@ -122,6 +124,7 @@
   --dv-rail-top: 0rem; /* a mesa atualiza em tempo de execução (tela larga): onde a lateral começa na página, para a cena caber na janela já na abertura */
   --dv-rail-side-height: 0rem; /* a mesa atualiza em tempo de execução (tela larga): a altura da cena e do grupo na lateral */
   --dv-rail-dock-height: 0rem; /* idem: a altura da barra de ações na lateral */
+  --dv-side-width: 0rem; /* o shell atualiza em tempo de execução: a largura da barra lateral do app (zero no celular), para o que é preso à janela achar o centro da página */
   --dv-situation-height: 0rem; /* a mesa atualiza em tempo de execução: a altura da linha de situação presa no topo (celular) */
   --dv-sheet-max-height: 85dvh;
 
@@ -129,6 +132,7 @@
   --dv-z-base: 0;
   --dv-z-raised: 1;
   --dv-z-sticky: 10;
+  --dv-z-panel: 100; /* o painel lateral flutuante do anfitrião: acima do que é preso (barras, dock), abaixo das folhas */
   --dv-z-overlay: 1000;
 
   /* Elevação: só o que flutua ou está pressionado tem sombra; o que repousa se separa por superfície e contorno */
@@ -155,7 +159,7 @@
 /* Tela muito larga: a mesa ganha o terceiro painel e o contêiner cresce com ele (CSS não aceita token em @media; o 90rem se repete em table-page.css e action-dock.css). */
 @media (min-width: 90rem) {
   :root {
-    --dv-rail-width: 19rem;
+    --dv-rail-width: var(--dv-rail-width-three);
     --dv-measure-wide: calc(
       2 * var(--dv-rail-width) + 2 * var(--dv-space-6) + var(--dv-measure-feed)
     );

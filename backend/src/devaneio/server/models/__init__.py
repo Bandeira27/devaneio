@@ -22,6 +22,7 @@ from .contract import (
     ErrorResponse,
 )
 from .editor import (
+    AboutItem,
     ArchivedLog,
     ArchivedTable,
     AuthoringFinding,
@@ -97,6 +98,7 @@ __all__ = [
     "MAX_NAME",
     "MAX_SEED",
     "TURN_POLICY",
+    "AboutItem",
     "ApiError",
     "ApiRequests",
     "ApiResponses",

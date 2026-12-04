@@ -406,7 +406,7 @@ describe('Mesa', () => {
     const toggle = host.root().querySelector('.table__host');
     expect(toggle?.textContent).toContain('Anfitrião');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false'); // fechado por padrão: o conteúdo é privado
-    expect(host.root().querySelector('dv-host-sheet, dv-host-aside aside')).toBeNull();
+    expect(host.root().querySelector('dv-host-aside')).toBeNull();
   });
 
   it('o jogador não vê o botão do painel do anfitrião', async () => {

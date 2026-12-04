@@ -1,6 +1,6 @@
 import type { Campaign, Resource, Rule } from '@contract/api_responses';
 import { hostCampaign, rulesView } from '../../testing/fixtures';
-import { open } from './editor.testing';
+import { issue, open } from './editor.testing';
 
 const stress: Resource = {
   id: 'ESTRESSE',
@@ -142,7 +142,17 @@ describe('Editor de campanhas: recursos', () => {
       rules: [],
       cycles: [],
       ok: false,
-      errors: [message, collision, other, hidden].map((m) => ({ path: '', message: m })),
+      errors: [
+        issue('', message, { about: [{ kind: 'resource', id: 'ESTRESSE' }] }),
+        issue('', collision, { about: [{ kind: 'resource', id: 'ESTRESSE' }] }),
+        issue('rules.1', other),
+        issue('rules.0.do.0', hidden, {
+          about: [
+            { kind: 'resource', id: 'ESTRESSE' },
+            { kind: 'rule', id: 'estafa' },
+          ],
+        }),
+      ],
       findings: [],
     });
     expect(section().textContent).toContain(message);
@@ -247,7 +257,13 @@ describe('Editor de campanhas: recursos', () => {
     const message = "npc 'ferreiro': ESTRESSE = 12 fora de [0, 10]";
     const { root, click, settle, answer } = await open('/c/c/roteiro', {
       campaign: withStress,
-      report: { rules: [], cycles: [], ok: false, errors: [{ path: '', message }], findings: [] },
+      report: {
+        rules: [],
+        cycles: [],
+        ok: false,
+        errors: [issue('', message, { about: [{ kind: 'npc', id: 'ferreiro' }] })],
+        findings: [],
+      },
     });
     await click('a[href="/c/c/roteiro/npcs"]');
     (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
