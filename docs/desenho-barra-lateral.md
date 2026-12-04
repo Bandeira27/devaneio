@@ -128,7 +128,7 @@ Feita em fatias, cada uma com `scripts/check` verde e conferida no navegador:
 4. O grupo "Mesa atual" e o encaixe da mesa na largura que sobra (consulta de contêiner).
 5. O painel do anfitrião em overlay, sem fundo escurecido.
 6. Fechamento: a lista rola até o item atual; as telas de dois painéis (entrada, convite, ficha, sala de espera) também
-   decidem pela largura da página (62rem de página, o antigo 64rem de janela menos os respiros); e2e da barra
+   deixaram de dividir o conteúdo em colunas (a página ocupa 100% da largura, com leitura vertical; ver `design-system.md`); e2e da barra
    (`e2e/barra-lateral.e2e.ts`).
 
 Fora do escopo: busca na barra, favoritar ou reordenar campanhas, atalhos além de `Ctrl+B` e qualquer item novo de menu.

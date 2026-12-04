@@ -51,7 +51,7 @@ escreve a mudança também deve passar por ela antes de pedir revisão.
 
 **Composição e hierarquia**
 
-- [ ] Tela larga: a informação ocupa o espaço em painéis lado a lado (contexto | tarefa; cena | história | ficha), não numa coluna de celular esticada; o cabeçalho e o conteúdo se alinham ao mesmo contêiner.
+- [ ] Tela larga: a página ocupa 100% da largura, com a mesma margem lateral das outras telas (`--dv-gutter`), e a leitura segue vertical (blocos empilhados; colunas só na mesa e na grade de cartões); o cabeçalho e o conteúdo se alinham à mesma margem.
 - [ ] O que é primário tem peso (ação do turno, "Continuar", o link do convite); o apoio e o técnico ficam recolhidos ou discretos.
 - [ ] Rosa só em ação e seleção; quem fala em tinta; hierarquia por escala, caixa e superfície (as fontes só têm peso 400).
 

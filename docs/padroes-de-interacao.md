@@ -37,11 +37,11 @@ Teste, ataque, dano e cura mostram o desfecho num **selo** que abre a nota mecâ
 
 ## Composição para a tela larga
 
-Desktop não é o celular esticado. A informação se divide em painéis lado a lado dentro do contêiner do app, e o celular
-continua uma coluna. A **home** é capa e painel (a apresentação, a campanha e as mesas guardadas de um lado; criar e
-convite do outro). **Entrar**, **convite** e **personagem** têm o contexto à esquerda e a tarefa à direita. A **mesa**
-tem duas colunas (cena e grupo com as ações; a história) a partir de 64rem e três a partir de 90rem (cena e grupo; a
-história; a ficha de quem joga com as ações). A ordem do HTML é a de leitura no celular e na tela muito larga; entre 64 e 90rem, em que a barra de ações fica visualmente
+Desktop não é o celular esticado, mas também não é uma tela dividida em colunas: **a página ocupa toda a largura e a
+leitura segue vertical**. A **home**, **entrar**, **convite**, **personagem**, a configuração e as páginas da campanha
+empilham os blocos, um por linha, e os cartões e avisos ocupam a largura. As colunas ficam para a **mesa**, que tem duas
+(cena e grupo com as ações; a história) a partir de 62rem de quadro e três a partir de 88rem (cena e grupo; a
+história; a ficha de quem joga com as ações), e para a grade de cartões da home. A ordem do HTML é a de leitura no celular e na tela muito larga; entre 64 e 90rem, em que a barra de ações fica visualmente
 abaixo da cena, o Tab passa pela história antes das ações, e o link "Pular para as ações" cobre esse caminho.
 
 ## Hierarquia de ações
