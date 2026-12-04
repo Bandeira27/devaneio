@@ -1,22 +1,22 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DvButton } from '@shared/ui/button/button';
 import { BeatsPanel } from './beats-panel';
+import { BookPanel } from './book-panel';
 import { CopilotPanel } from './copilot-panel';
 import { FactsPanel } from './facts-panel';
 import { LifecycleTools } from './lifecycle-tools';
 import { TurnTools } from './turn-tools';
 import { TableStore } from '../table.store';
-import { WorldPanel } from './world-panel';
 
 /**
  * O conteúdo do painel do anfitrião: a partida no topo, sempre à vista, e abaixo uma parte de cada vez (Agora, Trama,
- * Mundo), porque o painel é estreito. Mora dentro do painel flutuante (`HostAside`).
+ * Livro), porque o painel é estreito. Mora dentro do painel flutuante (`HostAside`).
  */
 @Component({
   selector: 'dv-host-drawer',
-  imports: [DvButton, BeatsPanel, CopilotPanel, FactsPanel, LifecycleTools, TurnTools, WorldPanel],
+  imports: [DvButton, BeatsPanel, CopilotPanel, FactsPanel, LifecycleTools, TurnTools, BookPanel],
   templateUrl: './host-drawer.html',
-  styleUrl: './host-drawer.css',
+  styleUrls: ['./host-lists.css', './host-drawer.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HostDrawer {
@@ -24,7 +24,7 @@ export class HostDrawer {
   protected readonly sections = [
     { id: 'agora', label: 'Agora' },
     { id: 'trama', label: 'Trama' },
-    { id: 'mundo', label: 'Mundo' },
+    { id: 'livro', label: 'Livro' },
   ] as const;
-  protected readonly section = signal<'agora' | 'trama' | 'mundo'>('agora');
+  protected readonly section = signal<'agora' | 'trama' | 'livro'>('agora');
 }

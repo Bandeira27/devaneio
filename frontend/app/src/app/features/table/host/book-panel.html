@@ -1,0 +1,155 @@
+@if (store.book(); as book) {
+  <section class="dv-card dv-stack" aria-labelledby="livro-titulo">
+    <h2 id="livro-titulo" class="dv-section">Livro</h2>
+
+    <div class="book__tabs" role="group" aria-label="Partes do Livro">
+      @for (item of parts(); track item.id) {
+        <button
+          dvButton
+          type="button"
+          class="toggle book__tab"
+          [attr.aria-pressed]="part() === item.id"
+          (click)="part.set(item.id)"
+        >
+          {{ item.label }} ({{ item.total }})
+        </button>
+      }
+    </div>
+
+    <dv-field label="Buscar">
+      <input
+        dvInput
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        (input)="query.set(fieldValue($event))"
+      />
+    </dv-field>
+
+    <p class="dv-note" role="status">{{ count() }}</p>
+
+    @switch (part()) {
+      @case ('npcs') {
+        <div class="book__filters">
+          <button
+            dvButton
+            dvSize="sm"
+            type="button"
+            class="toggle book__filter"
+            [attr.aria-pressed]="onlyDown()"
+            (click)="onlyDown.set(!onlyDown())"
+          >
+            Só os caídos
+          </button>
+        </div>
+        @if (book.npcs.length === 0) {
+          <p class="dv-note">Esta campanha não tem NPCs.</p>
+        } @else if (npcsEmpty()) {
+          <p class="dv-note">{{ npcsEmpty() }}</p>
+        }
+        <ul class="list">
+          @for (n of npcs(); track n.id) {
+            <li class="item">
+              <div class="item__head">
+                <span class="item__name">{{ n.name }}</span>
+                @if (!n.alive) {
+                  <dv-badge tone="danger" icon="danger">Caído</dv-badge>
+                }
+              </div>
+              <p class="dv-note">
+                {{ n.location }} · disposição {{ n.disposition }}
+                @if (n.faction) {
+                  · {{ n.faction }}
+                }
+              </p>
+              @if (n.maxHp > 0) {
+                <dv-pips [value]="n.hp" [max]="n.maxHp" />
+              }
+              @if (n.description) {
+                <p class="item__text">{{ n.description }}</p>
+              }
+              @if (n.notes.length > 0) {
+                <dv-disclosure [label]="'Notas privadas de ' + n.name">
+                  <ul class="notes">
+                    @for (note of n.notes; track $index) {
+                      <li>{{ note }}</li>
+                    }
+                  </ul>
+                </dv-disclosure>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @case ('locais') {
+        @if (book.locations.length === 0) {
+          <p class="dv-note">Esta campanha não tem locais.</p>
+        } @else if (locations().length === 0) {
+          <p class="dv-note">Nenhum local corresponde à busca. Apague a busca para ver todos.</p>
+        }
+        <ul class="list">
+          @for (l of locations(); track l.id) {
+            <li class="item">
+              <div class="item__head">
+                <span class="item__name">{{ l.name }}</span>
+                @if (l.current) {
+                  <dv-badge tone="info" icon="info">O grupo está aqui</dv-badge>
+                }
+              </div>
+              @if (l.description) {
+                <p class="item__text">{{ l.description }}</p>
+              }
+              @if (l.notes.length > 0) {
+                <dv-disclosure [label]="'Notas privadas de ' + l.name">
+                  <ul class="notes">
+                    @for (note of l.notes; track $index) {
+                      <li>{{ note }}</li>
+                    }
+                  </ul>
+                </dv-disclosure>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @case ('faccoes') {
+        @if (book.factions.length === 0) {
+          <p class="dv-note">Esta campanha não tem facções.</p>
+        } @else if (factions().length === 0) {
+          <p class="dv-note">Nenhuma facção corresponde à busca. Apague a busca para ver todos.</p>
+        }
+        <ul class="list">
+          @for (f of factions(); track f.id) {
+            <li class="item">
+              <span class="item__name">{{ f.name }}</span>
+              @if (f.members.length > 0) {
+                <p class="dv-note">Membros: {{ f.members.join(', ') }}</p>
+              }
+              @if (f.description) {
+                <p class="item__text">{{ f.description }}</p>
+              }
+              @if (f.goals.length > 0) {
+                <dv-disclosure [label]="'Metas de ' + f.name">
+                  <ul class="notes">
+                    @for (goal of f.goals; track $index) {
+                      <li>{{ goal }}</li>
+                    }
+                  </ul>
+                </dv-disclosure>
+              }
+              @if (f.notes.length > 0) {
+                <dv-disclosure [label]="'Notas privadas de ' + f.name">
+                  <ul class="notes">
+                    @for (note of f.notes; track $index) {
+                      <li>{{ note }}</li>
+                    }
+                  </ul>
+                </dv-disclosure>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}

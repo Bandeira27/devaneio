@@ -7,8 +7,9 @@ import type {
 } from '@contract/api_responses';
 
 /**
- * O que só o anfitrião vê da campanha: marcos, fatos, NPCs e locais com o estado da partida junto. Tudo é derivado
- * da `Campaign` inteira e do `GameState` inteiro; o servidor é quem decide o que cada papel recebe.
+ * O que só o anfitrião vê da campanha: marcos, fatos e os alvos das ferramentas do turno, com o estado da partida
+ * junto. Tudo é derivado da `Campaign` inteira e do `GameState` inteiro; o servidor é quem decide o que cada papel
+ * recebe. NPCs, locais e facções estão no Livro (`book.ts`).
  */
 
 /** Um marco com o seu estado e os requisitos já com o nome e o status. */
@@ -34,28 +35,6 @@ export interface FactRow {
   revealedTurn: number | null;
 }
 
-/** Um NPC com o estado atual. */
-export interface NpcRow {
-  id: string;
-  name: string;
-  description: string;
-  location: string;
-  hp: number;
-  maxHp: number;
-  alive: boolean;
-  disposition: number;
-  notes: string[];
-}
-
-/** Um local; `current` é onde o grupo está. */
-export interface LocationRow {
-  id: string;
-  name: string;
-  description: string;
-  current: boolean;
-  notes: string[];
-}
-
 /** Quem pode ser alvo de `ferir` e `curar`: personagens e NPCs. */
 export interface ToolTarget {
   id: string;
@@ -67,8 +46,6 @@ export interface ToolTarget {
 export interface HostView {
   beats: BeatRow[];
   facts: FactRow[];
-  npcs: NpcRow[];
-  locations: LocationRow[];
   targets: ToolTarget[];
 }
 
@@ -109,7 +86,6 @@ export function hostViewOf(
   const full = state;
   const beatTitle = new Map(campaign.beats.map((b) => [b.id, b.title]));
   const npcName = new Map(campaign.npcs.map((n) => [n.id, n.name]));
-  const locationName = new Map(campaign.locations.map((l) => [l.id, l.name]));
   const status = (id: string): BeatStatus => full.beats[id] ?? 'pending';
 
   const beats = campaign.beats.map<BeatRow>((beat) => {
@@ -147,41 +123,16 @@ export function hostViewOf(
     revealedTurn: full.revealed_facts[fact.id] ?? null,
   }));
 
-  const npcs = campaign.npcs.map<NpcRow>((npc) => {
-    const now = full.npcs[npc.id];
-    return {
-      id: npc.id,
-      name: npc.name,
-      description: npc.description,
-      location: now?.location_id
-        ? (locationName.get(now.location_id) ?? now.location_id)
-        : 'sem local',
-      hp: now?.hp ?? 0,
-      maxHp: now?.max_hp ?? 0,
-      alive: now?.alive ?? false,
-      disposition: now?.disposition ?? npc.disposition,
-      notes: npc.private_notes,
-    };
-  });
-
-  const locations = campaign.locations.map<LocationRow>((location) => ({
-    id: location.id,
-    name: location.name,
-    description: location.description,
-    current: location.id === full.current_location_id,
-    notes: location.private_notes,
-  }));
-
   const targets: ToolTarget[] = [
     ...Object.values(full.characters).map<ToolTarget>((c) => ({
       id: c.id,
       name: c.name,
       kind: 'character',
     })),
-    ...npcs
-      .filter((n) => n.alive)
+    ...campaign.npcs
+      .filter((n) => full.npcs[n.id]?.alive ?? false)
       .map<ToolTarget>((n) => ({ id: n.id, name: n.name, kind: 'npc' })),
   ];
 
-  return { beats, facts, npcs, locations, targets };
+  return { beats, facts, targets };
 }

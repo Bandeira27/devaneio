@@ -77,8 +77,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       'Copiloto',
       'Marcos',
       'Fatos',
-      'NPCs',
-      'Locais',
+      'Livro',
     ]);
   });
 
@@ -154,20 +153,106 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaign);
     await app.settle();
     const root = document.querySelector('dv-host-aside') as HTMLElement;
-    expect(root.querySelector('dv-world-panel img')).toBeNull();
-    expect(root.querySelector('dv-world-panel b')).toBeNull();
+    expect(root.querySelector('dv-book-panel img')).toBeNull();
+    expect(root.querySelector('dv-book-panel b')).toBeNull();
     expect(root.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(root.textContent).toContain('<b>negrito</b>');
   });
 
   it('NPC caído tem o selo e o hp em texto alternativo', async () => {
     const { root } = await open();
-    const world = root().querySelector('dv-world-panel') as HTMLElement;
-    expect(world.textContent).toContain('Caído');
-    expect(world.querySelector('dv-pips')?.getAttribute('aria-label')).toBe(
+    const book = root().querySelector('dv-book-panel') as HTMLElement;
+    expect(book.textContent).toContain('Caído');
+    expect(book.querySelector('dv-pips')?.getAttribute('aria-label')).toBe(
       'pontos de vida: 6 de 8',
     );
-    expect(world.textContent).toContain('O grupo está aqui');
+  });
+
+  describe('Livro', () => {
+    const part = async (
+      app: Awaited<ReturnType<typeof open>>,
+      label: string,
+    ): Promise<HTMLElement> => {
+      const button = Array.from(
+        app.root().querySelectorAll<HTMLButtonElement>('dv-book-panel .book__tab'),
+      ).find((b) => b.textContent?.includes(label));
+      button?.click();
+      await app.settle();
+      return app.root().querySelector('dv-book-panel') as HTMLElement;
+    };
+    const search = async (app: Awaited<ReturnType<typeof open>>, value: string): Promise<void> => {
+      await app.type('dv-book-panel input[type="search"]', value);
+    };
+
+    it('abre nos NPCs, com a contagem de cada parte', async () => {
+      const app = await open();
+      const tabs = Array.from(app.root().querySelectorAll('dv-book-panel .book__tab')).map((t) =>
+        t.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Facções (0)']);
+      const names = Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
+        n.textContent?.trim(),
+      );
+      expect(names).toEqual(['Bram', 'Vael']);
+    });
+
+    it('os locais marcam onde o grupo está', async () => {
+      const app = await open();
+      const locais = await part(app, 'Locais');
+      expect(locais.textContent).toContain('O grupo está aqui');
+      expect(locais.textContent).toContain('Notas privadas de Vila');
+    });
+
+    it('a busca acha o NPC pelo nome e diz quando nada corresponde', async () => {
+      const app = await open();
+      await search(app, 'bra');
+      const names = () =>
+        Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
+          n.textContent?.trim(),
+        );
+      expect(names()).toEqual(['Bram']);
+      await search(app, 'zzz');
+      expect(names()).toEqual([]);
+      expect(app.text()).toContain('Nenhum NPC corresponde à busca.');
+    });
+
+    it('o filtro de caídos deixa só quem está caído e o botão diz que está ligado', async () => {
+      const app = await open();
+      await app.click('dv-book-panel .book__filter');
+      const names = Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
+        n.textContent?.trim(),
+      );
+      expect(names).toEqual(['Vael']);
+      expect(
+        app.root().querySelector('dv-book-panel .book__filter')?.getAttribute('aria-pressed'),
+      ).toBe('true');
+    });
+
+    it('sem NPC caído o filtro diz isso, e não fala em busca', async () => {
+      const state = hostState();
+      for (const npc of Object.values(state.npcs)) {
+        npc.alive = true;
+      }
+      const app = await open(hostTable({ state }));
+      await app.click('dv-book-panel .book__filter');
+      expect(app.text()).toContain('Nenhum NPC caído. Desligue o filtro');
+      expect(app.text()).not.toContain('corresponde à busca');
+    });
+
+    it('anuncia quantos resultados a busca deixou', async () => {
+      const app = await open();
+      const status = () => app.root().querySelector('dv-book-panel [role="status"]')?.textContent;
+      expect(status()).toContain('2 NPCs');
+      await search(app, 'bra');
+      expect(status()).toContain('1 NPC');
+      expect(status()).not.toContain('NPCs');
+    });
+
+    it('sem facções na campanha a parte diz isso em uma linha', async () => {
+      const app = await open();
+      const faccoes = await part(app, 'Facções');
+      expect(faccoes.textContent).toContain('Esta campanha não tem facções.');
+    });
   });
 
   it('sem mestre de IA o copiloto diz em uma linha que está indisponível', async () => {
@@ -279,7 +364,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     expect(text()).toContain('Revele o poço.');
   });
 
-  it('no celular as partes do painel se escolhem (Agora, Trama, Mundo); uma de cada vez', async () => {
+  it('no celular as partes do painel se escolhem (Agora, Trama, Livro); uma de cada vez', async () => {
     const { root, click } = await open();
     const off = () =>
       Array.from(root().querySelectorAll('.drawer__part')).map((el) =>
@@ -287,7 +372,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       );
     expect(off()).toEqual([false, true, true]); // abre em "Agora"
     const tabs = Array.from(root().querySelectorAll<HTMLButtonElement>('.drawer__tab'));
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Agora', 'Trama', 'Mundo']);
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Agora', 'Trama', 'Livro']);
     expect(tabs[0]?.getAttribute('aria-pressed')).toBe('true');
     await click('.drawer__tab:nth-child(2)');
     expect(off()).toEqual([true, false, true]);

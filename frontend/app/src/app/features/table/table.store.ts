@@ -18,6 +18,7 @@ import { buildFeed } from '@shared/game/feed';
 import { revealTextLength } from '@shared/game/reveal';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
+import { hostBookOf } from '@shared/game/book';
 import { hostViewOf } from '@shared/game/host';
 import { plainNote, usableWeapons } from '@shared/game/rules';
 import { TableActions } from './table.actions';
@@ -144,9 +145,13 @@ export class TableStore implements OnDestroy {
     return rules === null ? [] : usableWeapons(rules, this.character()?.inventory ?? []);
   });
   readonly targets = computed(() => targetsOf(this.table(), this.scene()));
-  /** O que só o anfitrião vê (marcos, fatos, NPCs, locais), ou `null` para o jogador e enquanto carrega. */
+  /** O que só o anfitrião vê (marcos, fatos, alvos das ferramentas), ou `null` para o jogador e enquanto carrega. */
   readonly host = computed(() =>
     this.isHost() ? hostViewOf(this.campaign(), this.table()?.state ?? null) : null,
+  );
+  /** O Livro do anfitrião (NPCs, locais, facções), ou `null` para o jogador e enquanto carrega. */
+  readonly book = computed(() =>
+    this.isHost() ? hostBookOf(this.campaign(), this.table()?.state ?? null) : null,
   );
 
   constructor() {

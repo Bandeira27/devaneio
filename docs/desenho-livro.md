@@ -38,6 +38,9 @@ o que já vale hoje está em [`desenho-ui.md`](desenho-ui.md) e [`desenho-painel
 - **O LLM da mesa não recebe a crônica por enquanto.** O copiloto do anfitrião sim, dentro do limite do contexto. Mandar a história do
   mundo a cada turno custa tokens e fica para uma decisão à parte.
 
+- **Lista sem teto, com busca.** O painel rola inteiro; para campanhas grandes a saída é a busca (por nome e descrição, sem ligar
+  para acento) e a contagem do resultado, anunciada. Paginar fica para quando uma campanha real pedir.
+
 ### Escolha de padrão ([rule 13](../.agents/rules/13-escolha-de-padrao.md))
 
 | Pergunta                                   | Resposta                                                                                       |
@@ -53,7 +56,9 @@ Alternativas descartadas: **rota `/mesa/:id/livro`** (tira a pessoa da mesa); **
 ## Inimigos
 
 Inimigo não é conceito do motor: é um NPC com disposição abaixo de `hostile_below`. O Livro não muda isso. Nesta etapa entram só
-o filtro "Hostis" no Livro do anfitrião e o selo "Hostil" nos NPCs presentes para o jogador. Molde de criatura (um desenho de
+o selo "Hostil" nos NPCs presentes para o jogador e o filtro "Hostis" no Livro do anfitrião. Este último precisa do limiar
+`hostile_below`, que hoje não chega ao app (`RulesView` não o traz); a fatia 1 entrega o filtro "Só os caídos" e o "Hostis"
+entra junto com o que o servidor passar a oferecer (fatia 4). Molde de criatura (um desenho de
 inimigo reaproveitado por vários NPCs), encontros, recompensas e bestiário do jogador ficam para um desenho próprio, depois de
 usar o Livro.
 
@@ -62,7 +67,7 @@ usar o Livro.
 Fatias pequenas, uma por commit, cada uma com os portões verdes:
 
 1. Autorização e este desenho (só documentação).
-2. Livro no painel do anfitrião (só app): locais, NPCs (com filtros) e facções, no lugar da seção "Mundo".
+2. Livro no painel do anfitrião (só app): locais, NPCs (busca e filtro de caídos) e facções, no lugar da seção "Mundo".
 3. A partida lembra o que o grupo viu (`known_npcs` e `known_locations`, `note_known`).
 4. Livro do jogador: rota `GET /tables/{id}/book` e o painel.
 5. Crônica pública: `Campaign.lore`, aba no Livro e contexto do copiloto.

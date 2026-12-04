@@ -32,7 +32,7 @@ inteiro de `TableView.state`, os comandos do anfitrião e `POST .../copilot` ([`
   a `TablePage` já tem: nenhum segundo fluxo ao vivo, nenhuma segunda leitura da campanha além da própria. A resposta do
   copiloto e a pergunta em andamento ficam num estado da página, e não no componente do painel, porque o painel é
   destruído ao fechar e a resposta não pode se perder.
-- **Cinco blocos, em seções.** Copiloto, ferramentas do turno, marcos, fatos, NPCs e locais, em seções recolhíveis (a
+- **Cinco blocos, em seções.** Copiloto, ferramentas do turno, marcos, fatos e Livro (NPCs, locais e facções), em seções recolhíveis (a
   barra é estreita). O bloco **Partida** fica fixo no topo, sempre visível.
 - **Botões montam linhas de comando** (as mesmas de `shared/game/commands.ts`); quem decide é o motor. Nada novo no
   servidor.
@@ -64,8 +64,7 @@ enquanto a partida roda. As regras de cada fase estão em [`api-http.md`](api-ht
 - **Fatos.** Texto, de quem fala, "Oculto" ou "Revelado no turno N" e o botão Revelar (com confirmação: não tem volta). O oculto aparece como tinta
   borrada, que clareia em hover, foco e toque; o selo "Oculto" sempre está lá, e o leitor de tela lê o texto normalmente.
   Ao revelar, o fato "se revela" (mudança de estado que o anfitrião precisa notar: [`movimento.md`](movimento.md)).
-- **NPCs e locais.** Só leitura: local, hp, vivo ou caído, disposição (número; o limiar de hostilidade não vem em `RulesView`) e as notas privadas. Vão
-  virar a seção **Livro** do painel (com facções, busca e filtros), no lugar de "Mundo": ver [`desenho-livro.md`](desenho-livro.md).
+- **Livro.** NPCs, locais e facções, só leitura, uma parte de cada vez, com busca por nome e descrição e o filtro de NPCs caídos. NPC: local, hp, vivo ou caído, disposição (número; o limiar de hostilidade não vem em `RulesView`), facção e notas privadas. Facção: metas, membros e notas privadas. Substituiu a seção "Mundo": ver [`desenho-livro.md`](desenho-livro.md).
 
 ## Fora do painel
 

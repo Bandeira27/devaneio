@@ -74,7 +74,7 @@ Grupo contextual, só nas rotas `/mesa/:tableId/...`. Não expande a campanha da
 | Seu personagem | `person` | `/mesa/:tableId/personagem` | todos          |
 | Convidar       | `add`    | `/mesa/:tableId/convite`    | só o anfitrião |
 
-O painel do anfitrião (copiloto, marcos, fatos, mundo) **não é item de menu**: abre pelo botão que já existe na mesa.
+O painel do anfitrião (copiloto, marcos, fatos, Livro) **não é item de menu**: abre pelo botão que já existe na mesa.
 
 ### 4. Rodapé
 

@@ -6,7 +6,7 @@
       <button
         dvButton
         type="button"
-        class="drawer__tab"
+        class="toggle drawer__tab"
         [attr.aria-pressed]="section() === item.id"
         (click)="section.set(item.id)"
       >
@@ -29,7 +29,7 @@
     <dv-beats-panel />
     <dv-facts-panel />
   </div>
-  <div class="drawer__part" [class.drawer__part--off]="section() !== 'mundo'">
-    <dv-world-panel />
+  <div class="drawer__part" [class.drawer__part--off]="section() !== 'livro'">
+    <dv-book-panel />
   </div>
 </div>

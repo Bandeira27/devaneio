@@ -43,23 +43,6 @@ describe('visão do anfitrião', () => {
     expect(poco).toMatchObject({ about: null, revealedTurn: null });
   });
 
-  it('NPCs com hp, local e notas; locais com o atual marcado', () => {
-    const view = hostViewOf(campaign, state());
-    expect(view?.npcs[0]).toMatchObject({
-      name: 'Bram',
-      location: 'Vila',
-      hp: 6,
-      alive: true,
-      disposition: 2,
-    });
-    expect(view?.npcs[1]).toMatchObject({ location: 'sem local', alive: false });
-    expect(view?.locations.map((l) => [l.id, l.current])).toEqual([
-      ['vila', true],
-      ['floresta', false],
-    ]);
-    expect(view?.locations[0]?.notes).toEqual(['túnel sob a forja']);
-  });
-
   it('alvos: os personagens e só os NPCs vivos', () => {
     expect(hostViewOf(campaign, state())?.targets).toEqual([
       { id: 'bia', name: 'Bia', kind: 'character' },

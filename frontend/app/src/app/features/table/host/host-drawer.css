@@ -1,4 +1,4 @@
-/* Uma coluna estreita: a partida no topo e uma parte de cada vez (Agora, Trama, Mundo). */
+/* Uma coluna estreita: a partida no topo e uma parte de cada vez (Agora, Trama, Livro). */
 :host {
   display: block;
 }
@@ -17,12 +17,6 @@
 
 .drawer__tab {
   flex: 1;
-}
-
-.drawer__tab[aria-pressed='true'] {
-  border-width: var(--dv-border-width-strong);
-  border-color: var(--dv-accent);
-  background: var(--dv-surface-2);
 }
 
 .drawer__part--off {
