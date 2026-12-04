@@ -17,7 +17,7 @@ já vale hoje está em [`desenho-ui.md`](desenho-ui.md).
   shadcn), e não dentro da barra. Assim ele continua no mesmo lugar com a barra aberta, recolhida ou fechada. Atalho `Ctrl+B`.
 - **Recolher é uma coluna só de ícones, não sumir.** No computador a barra alterna entre aberta e só ícones (cada ícone com
   tooltip), e a escolha fica guardada no navegador. Recolhida, as partes da campanha ativa somem (a entrada dela leva à visão geral);
-  para navegar entre elas, a barra se abre. No celular a barra é uma folha que sai do lado, aberta pelo mesmo botão.
+  para navegar entre elas, a barra se abre. No celular a barra é uma gaveta que sai do lado, aberta pelo mesmo botão e fechada por ela, pelo × no canto, por `Esc`, por um toque no fundo ou ao escolher um destino; `Ctrl+B` e crescer a janela até a barra ficar fixa também a fecham.
 - **O painel do anfitrião vira overlay.** Continua sendo uma barra lateral à direita da mesa, mas **sobrepõe** a tela em vez
   de empurrar o layout, em qualquer largura. Com duas barras fixas (esta e a do anfitrião) a mesa não teria espaço, e o
   ajuste de layout já foi rejeitado uma vez ([`movimento.md`](movimento.md)); a sobreposição evita o problema em vez de

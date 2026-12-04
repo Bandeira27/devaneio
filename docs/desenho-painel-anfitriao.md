@@ -19,7 +19,11 @@ inteiro de `TableView.state`, os comandos do anfitrião e `POST .../copilot` ([`
   ao abrir e volta ao botão da mesa ao fechar. Em tela estreita ocupa a largura toda. Alternativa descartada: **diálogo
   modal com fundo escurecido** (cobre a história e a deixa inerte, e a barra existe para consultar sem sair dela). Antes
   eram duas formas (barra fixa a partir de 80rem, bottom sheet abaixo); `HostSheet` e `canDock()` deixaram de existir.
-  Como o painel pode cobrir a barra de ações da mesa, ele mostra o resultado das ações (erro ou resposta), e a barra de
+  `Esc` o fecha de onde estiver o foco, menos quando uma folha está aberta (o `Esc` é dela). A pergunta que o anfitrião
+  está escrevendo ao copiloto fica na sessão do painel (`CopilotActions.draft`), então fechar sem querer não a apaga. Em
+  janela estreita (menos de 48rem), onde o painel cobre quase tudo, o que fica atrás dele é `inert`: não recebe foco nem
+  é lido pelo leitor de tela.
+- **O painel mostra o resultado das ações.** Como o painel pode cobrir a barra de ações da mesa, ele mostra o resultado das ações (erro ou resposta), e a barra de
   ações não o repete enquanto ele está aberto.
 - **Fechada por padrão.** O conteúdo é privado e a tela pode estar à vista do grupo (compartilhamento, projetor). A
   barra só abre quando o anfitrião pede, e o estado aberto ou fechado vale só para a página, sem `localStorage` nem URL.
