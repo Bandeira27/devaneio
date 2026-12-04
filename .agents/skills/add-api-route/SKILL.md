@@ -27,8 +27,9 @@ arquivo, rede, LLM ou `/editor/*`, a [rule 05](../../rules/05-seguranca-llm.md).
    `failures` e `notes`. Parâmetro de caminho novo entra em `_PATH_PARAMS` e tag nova em `_TAGS`
    (`server/openapi.py`).
 6. **Erros (`failures`) são escritos à mão**: liste cada `ApiFailure(status, "código", ...)` que o serviço e o
-   método podem levantar (`grep -rn "ApiFailure(" backend/src/devaneio/server`) e junte os motivos do mesmo status.
-   O `500` e o `503` já entram sozinhos.
+   método podem levantar (`grep -rn "ApiFailure(" backend/src/devaneio/server`), com o código entre crases, e junte os
+   motivos do mesmo status. Entram sozinhos o `500`, o `503`, o `401` das rotas com token e os erros de corpo (400,
+   408, 411, 413, 415) das rotas que têm `request`.
 7. **Quem pode chamar (`access`) só documenta.** A regra de acesso de verdade fica no serviço (`server/policy.py`,
    papéis e fases) e, em `/editor/*` e `/docs/*`, na guarda `_guard_local`. Implemente lá e confira por teste: a
    tabela não impede nada.
@@ -46,7 +47,9 @@ arquivo, rede, LLM ou `/editor/*`, a [rule 05](../../rules/05-seguranca-llm.md).
 
 - Método de rota no `Handler` que ninguém listou em `ENDPOINTS` não é servido nem documentado: o
   `test_server_openapi.py` falha. Rota listada sem método (nome errado) quebra ao importar `http.py`.
-- `failures` desatualizado não quebra nenhum teste: é o ponto frágil. Releia os `ApiFailure` ao mudar o serviço.
+- `failures` é escrito à mão. O `test_server_openapi.py` falha se o servidor levantar um `ApiFailure(status, "código")`
+  literal que **nenhuma** rota cita, mas não vê código que chega por variável (como o da política de fases), não confere
+  a rota certa e não percebe um status que mudou. Releia os `ApiFailure` ao mudar o serviço.
 - Rota que devolve modelo com dado privado (hash de token, `rng_seed`, segredos) é falha de segurança: os modelos
   de resposta nunca carregam isso (`test_export_schema.py` guarda os casos conhecidos).
 - Mudar o `access` na tabela sem mudar o serviço só muda o texto da documentação.
