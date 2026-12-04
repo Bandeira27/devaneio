@@ -38,7 +38,9 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
    2026-11-14: `server/`, mesa em grupo por HTTP. A UI da mesa foi autorizada em 2026-11-15: SPA Angular em
    `frontend/app/`, a construir em partes; o desenho está em [`docs/desenho-ui.md`](docs/desenho-ui.md).
    Em 2026-11-20 o dono autorizou o épico do autor no controle das regras: editar sistemas de regras, recursos e regras
-   "quando... então...", tudo declarativo, em fatias; escopo em [`docs/epico-editor.md`](docs/epico-editor.md).)
+   "quando... então...", tudo declarativo, em fatias; escopo em [`docs/epico-editor.md`](docs/epico-editor.md).
+   Em 2026-12-04 o dono autorizou o Livro (consulta ao mundo para anfitrião e jogador, com a memória do que o grupo já viu
+   e a crônica) e a primeira etapa dos inimigos, em fatias; desenho em [`docs/desenho-livro.md`](docs/desenho-livro.md).)
 
 ## Leia sob demanda (não carregado sozinho)
 

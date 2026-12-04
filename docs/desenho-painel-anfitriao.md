@@ -64,7 +64,8 @@ enquanto a partida roda. As regras de cada fase estão em [`api-http.md`](api-ht
 - **Fatos.** Texto, de quem fala, "Oculto" ou "Revelado no turno N" e o botão Revelar (com confirmação: não tem volta). O oculto aparece como tinta
   borrada, que clareia em hover, foco e toque; o selo "Oculto" sempre está lá, e o leitor de tela lê o texto normalmente.
   Ao revelar, o fato "se revela" (mudança de estado que o anfitrião precisa notar: [`movimento.md`](movimento.md)).
-- **NPCs e locais.** Só leitura: local, hp, vivo ou caído, disposição (número; o limiar de hostilidade não vem em `RulesView`) e as notas privadas.
+- **NPCs e locais.** Só leitura: local, hp, vivo ou caído, disposição (número; o limiar de hostilidade não vem em `RulesView`) e as notas privadas. Vão
+  virar a seção **Livro** do painel (com facções, busca e filtros), no lugar de "Mundo": ver [`desenho-livro.md`](desenho-livro.md).
 
 ## Fora do painel
 
