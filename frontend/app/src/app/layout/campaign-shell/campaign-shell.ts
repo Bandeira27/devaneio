@@ -25,7 +25,7 @@ import { partOf } from '../sidebar/campaign-parts';
 /**
  * O quadro de uma campanha: a página da parte escolhida (visão geral, mesas ou uma seção do roteiro) e, antes dela, a
  * espera pela campanha. O menu das partes é a barra lateral do app (`layout/sidebar`), não mora aqui. A campanha nova
- * (`nova`) só tem o roteiro. No roteiro o quadro fica mais largo (`--dv-measure-studio`): é formulário, não leitura.
+ * (`nova`) só tem o roteiro.
  *
  * Trocar de parte leva o conteúdo ao começo dele, e só se a página já tinha passado dali; mudar só a busca ou a âncora
  * não, nem gravar a campanha nova (o id muda no endereço, a parte continua a mesma). Cada página tem o seu próprio `h1`.
@@ -65,11 +65,6 @@ export class CampaignShell implements OnInit {
   protected readonly missing = computed(
     () => !this.isNew() && this.campaign() === null && !this.catalog.busy(),
   );
-  /** O roteiro usa o quadro largo. */
-  protected readonly wide = computed(() => {
-    const part = partOf(this.url());
-    return part === 'roteiro' || part.startsWith('roteiro/');
-  });
 
   constructor() {
     let last: string | null = null;

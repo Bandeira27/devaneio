@@ -172,10 +172,9 @@ describe('Campanha: as partes na barra lateral', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('numa rota com parâmetro a barra marca a parte certa, e o roteiro usa o quadro largo', async () => {
+  it('numa rota com parâmetro a barra marca a parte certa', async () => {
     const { root } = await open('/c/sombra-do-vale/roteiro/locais', { editor: true });
     expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain('Locais');
-    expect(root().querySelector('.campaign')?.classList).toContain('campaign--wide');
   });
 
   it('uma campanha que o servidor não conhece diz isso e volta às campanhas', async () => {

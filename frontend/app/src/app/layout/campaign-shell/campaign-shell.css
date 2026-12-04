@@ -1,16 +1,6 @@
 /*
- * O quadro de uma campanha: só o conteúdo da parte escolhida (o menu é a barra lateral do app). Fora do roteiro o
- * conteúdo fica na medida de leitura; o roteiro usa o quadro largo (`campaign--wide`): é formulário, não leitura.
+ * O quadro de uma campanha: só o conteúdo da parte escolhida (o menu é a barra lateral do app), na largura toda da página.
  */
-.campaign {
-  max-width: var(--dv-measure-feed);
-  margin-inline: auto;
-}
-
-.campaign--wide {
-  max-width: var(--dv-measure-studio);
-}
-
 .campaign__main {
   min-width: 0;
 }

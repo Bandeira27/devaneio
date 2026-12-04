@@ -32,7 +32,7 @@ Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nen
 | **Desbotado**      | `fade-floor-text` (0,65, texto de leitura), `fade-floor-quiet` (0,85, cores de tom), `opacity-stain`                                                                                                                                                      |
 | **Tipografia**     | famílias (`font-narration`, `font-note`, `font-ui`), tamanhos (`text-display`, `-title`, `-section`, `-narration`, `-ui`, `-note`), `tracking-label`, `leading-*`, `weight-regular`                                                                       |
 | **Espaço e forma** | `space-1`, `2`, `3`, `4`, `6` e `8`, `radius`, `radius-lg`, `radius-round`, `touch` (44 px), `border-width`, `focus-*`, `size-pip`, `size-dot`                                                                                                            |
-| **Medida**         | `measure-page`, `-table`, `-feed`, `-wide` (o contêiner do app), `-sheet`, `-dialog`, `-ornament`, `rail-width`, `sheet-max-height`                                                                                                                       |
+| **Medida**         | `gutter` (a margem lateral da página), `measure-table` (medida de leitura dos campos e textos do roteiro), `-sheet`, `-dialog`, `-ornament`, `rail-width-*`, `sheet-max-height`                                                                           |
 | **Camada**         | `z-base`, `z-raised`, `z-sticky`, `z-overlay`                                                                                                                                                                                                             |
 | **Elevação**       | `shadow-float` (folha, diálogo), `shadow-press` (pressionado)                                                                                                                                                                                             |
 | **Movimento**      | `duration-*`, `ease-*`, `stagger`, `motion-distance`                                                                                                                                                                                                      |
@@ -59,11 +59,14 @@ vai em nota fraca: vira selo com texto. O **selo de desfecho** abre a nota mecâ
 
 ## Layout e responsividade
 
-Móvel primeiro. Os pontos de quebra são **fixos e documentados** (CSS não aceita variável em `@media`): **64rem** (duas
-colunas: a lateral da mesa, a home e a entrada); **90rem** (três painéis da mesa: o contêiner e as laterais mudam). O
-contêiner do app em tela larga é `--dv-measure-wide` (hoje o cabeçalho e as manchas; as telas passam a ocupá-lo com
-painéis lado a lado), em vez de esticar a coluna do celular. Medidas de leitura: `measure-page`, `-table`,
-`-feed`, `-wide`, `-sheet`, `-dialog`, `-ornament`. Componentes que mudam com o espaço que recebem usam `@container`. Largura de leitura em `ch`/`measure-*`.
+Móvel primeiro. **Toda página ocupa 100% da largura que o shell lhe dá, sem teto e sem coluna centrada**, com a mesma
+margem lateral em todas as telas (`--dv-gutter`: `space-4` no celular, `space-6` a partir de 56rem); o que se ajusta é o
+espaçamento (`gap`). **A leitura segue vertical**: os blocos de uma tela se empilham, um por linha, na ordem em que se
+leem, mesmo com a página larga. Colunas só na mesa (duas ou três, por consulta de contêiner: **62rem** e **88rem** de
+quadro, a coluna da história é a que cresce), na grade de cartões e no roteiro. Os pontos de quebra da janela são
+**fixos e documentados** (CSS não aceita variável em `@media`): **56rem** (a barra lateral fica fixa) e **90rem** (a lateral
+da mesa estreita). `measure-table` é só a medida de leitura de campos e textos do roteiro; `-sheet`, `-dialog` e
+`-ornament` são de folhas e do filete. Componentes que mudam com o espaço que recebem usam `@container`.
 Áreas seguras (`env(safe-area-inset-*)`) e `dvh` onde há barra fixa.
 
 ## Componentes
@@ -104,8 +107,7 @@ usam `dvLoading` e mantêm o rótulo.
 **As telas de entrada** (entrar, personagem, sala de espera) usam o **palco** `.dv-stage`: no celular uma coluna; a partir de
 64rem, o contexto à esquerda (passos, título em `.dv-display`, texto, ornamento, resumo da ficha) e a tarefa à direita.
 A **home** é capa + painel: à esquerda a apresentação, a premissa da campanha e as mesas guardadas ("Continuar" na mais
-recente), à direita "Tenho um convite" (recolhido); criar mesa fica em `/c/:id/nova-mesa`. O cabeçalho e todas essas telas se alinham ao mesmo
-contêiner (`--dv-measure-wide`). **Os passos têm um lugar só**: o topo da coluna de contexto, à esquerda, acima do título e fora de cartões. Criar mesa também é uma tela de palco (`/c/:id/nova-mesa`), em tela cheia como entrar e personagem, fora do quadro da campanha: a lista de mesas só aponta para ela com um botão, porque uma página de lista com formulário não é um passo do caminho.
+recente), à direita "Tenho um convite" (recolhido); criar mesa fica em `/c/:id/nova-mesa`. O cabeçalho e todas essas telas compartilham a mesma margem lateral (`--dv-gutter`). **Os passos têm um lugar só**: o topo da tela, acima do título e fora de cartões. Criar mesa também é uma tela de palco (`/c/:id/nova-mesa`), em tela cheia como entrar e personagem, fora do quadro da campanha: a lista de mesas só aponta para ela com um botão, porque uma página de lista com formulário não é um passo do caminho.
 
 **Hierarquia sem peso de fonte** (as duas fontes só têm peso 400): escala (`.dv-title`, `.dv-section`, marca em `text-display`),
 rótulos em caixa-alta com espaçamento (`tracking-label`), superfície, ornamento e cor com papel único (rosa = ação e
@@ -146,10 +148,10 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
 - **Altura baixa (celular em paisagem, ou zoom alto; `max-height: 30rem`):** as ações do turno e as de apoio dividem uma
   só linha e os avisos da barra ficam limitados (4rem), para ela não tomar a tela (medido: de 34% para 20% de 360 px).
 - **Tela larga (≥ 64rem):** situação, cena e grupo à esquerda e rolam com a página; só a barra de ações fica presa no
-  topo dessa coluna, com a história (42rem) ao lado. A página rola: **não há rolagem aninhada**.
+  topo dessa coluna, com a história, que ocupa o resto da largura, ao lado. A página rola: **não há rolagem aninhada**.
 - **Tela muito larga (≥ 90rem): três painéis.** Cena e grupo à esquerda, a história no meio, e à direita a **ficha de quem
   joga** (visível e recolhível) (`dv-character-card`, o mesmo conteúdo da folha "Ficha") com as ações presas logo abaixo; o botão
-  "Ficha" some. O contêiner do app cresce com o terceiro painel (`--dv-measure-wide` muda em 90rem).
+  "Ficha" some. A lateral estreita (`rail-width-three`) para dar lugar ao terceiro painel.
 - **A história:** o turno é um cabeçalho de capítulo (ornamento e o número em itálico); a narração é o protagonista, e a
   linha de como foi resolvido fica logo abaixo dela, sempre à vista, em tinta e fonte de nota (sem accordion).
   As **saídas da cena** são botões: tocar abre a folha de `Ir` já na confirmação do destino.
