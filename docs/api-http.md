@@ -27,6 +27,11 @@ token, cole o token em "Authentication"). Só atende a própria máquina, como o
 O `scalar.js` vem no repositório (versão fixa, sem rede externa); a origem e o jeito de atualizar estão em
 [`NOTICE.md`](../backend/src/devaneio/server/apidocs/NOTICE.md).
 
+Os tipos TypeScript do frontend continuam saindo dos JSON Schemas do contrato (`json2ts`), não do `openapi.json`. O
+`openapi-typescript` foi avaliado e adiado: ele declara TypeScript 5 como requisito e usa a API de compilador, que o
+TypeScript 7 (o do `frontend/`) só deve ter na 7.1; além disso, o projeto dele está em modo de manutenção. Rever quando o
+cliente HTTP do app passar a ser tipado pelas rotas.
+
 ## Fases da mesa
 
 A mesa nasce na **sala de espera** (`phase: "lobby"`): convidados entram (`POST /players`) e criam personagem (`entrar`),
