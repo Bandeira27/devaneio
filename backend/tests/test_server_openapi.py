@@ -1,6 +1,8 @@
+import ast
 import inspect
 import json
 import re
+from pathlib import Path
 
 import pytest
 
@@ -171,3 +173,43 @@ def test_rendered_document_is_valid_json_with_the_declared_version():
     parsed = json.loads(render_document())
     assert parsed["openapi"] == "3.1.0"
     assert parsed["info"]["title"]
+
+
+SERVER_SOURCE = Path(__file__).resolve().parents[1] / "src" / "devaneio" / "server"
+
+
+def raised_failures():
+    """Os pares ``(status, código)`` de todo ``ApiFailure(status, "código", ...)`` escrito no servidor.
+
+    Só enxerga o que está literal na chamada: um código que chega por variável ou tupla (como o da política
+    de fases) não aparece aqui, então este teste é um piso, não a prova de que tudo está documentado.
+    """
+    found = set()
+    for path in sorted(SERVER_SOURCE.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "ApiFailure"):
+                continue
+            status, code = node.args[:2]
+            if isinstance(status, ast.Constant) and isinstance(code, ast.Constant):
+                found.add((status.value, code.value))
+    # 405 é do despacho (o método não vale para o caminho), não de uma operação: nenhuma rota o cita.
+    found = {pair for pair in found if pair[0] != 405}
+    return found
+
+
+def documented_failures(document):
+    """Os pares ``(status, código)`` que alguma rota do documento cita, com o código entre crases."""
+    found = set()
+    for item in document["paths"].values():
+        for operation in item.values():
+            for status, response in operation["responses"].items():
+                for code in re.findall(r"`([a-z_]+)`", response["description"]):
+                    found.add((int(status), code))
+    return found
+
+
+def test_every_error_the_server_raises_is_documented_on_some_route(document):
+    # O ponto frágil da tabela: os erros são escritos à mão. Código novo no servidor sem uma
+    # linha em routes.py deixa a referência da API mentindo.
+    missing = sorted(raised_failures() - documented_failures(document))
+    assert missing == [], f"erros que o servidor levanta e nenhuma rota documenta: {missing}"

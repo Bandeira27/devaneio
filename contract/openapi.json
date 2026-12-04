@@ -117,7 +117,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -136,8 +136,48 @@
               }
             }
           },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "`table_limit`: o servidor já tem o máximo de mesas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -205,7 +245,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -215,7 +255,7 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -290,7 +330,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -300,7 +340,7 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -368,7 +408,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -378,7 +418,7 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -451,7 +491,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -461,7 +501,47 @@
             }
           },
           "401": {
-            "description": "convite errado ou mesa inexistente (a mesma resposta)",
+            "description": "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -534,7 +614,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -544,7 +624,17 @@
             }
           },
           "401": {
-            "description": "convite errado ou mesa inexistente (a mesma resposta)",
+            "description": "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -554,7 +644,37 @@
             }
           },
           "409": {
-            "description": "`table_ended`, `table_full` (8 jogadores) ou nome repetido",
+            "description": "`table_ended`, `table_full` (8 jogadores) ou `name_taken` (nome repetido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -632,7 +752,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -642,7 +762,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -652,7 +772,7 @@
             }
           },
           "403": {
-            "description": "papel ou personagem alheio",
+            "description": "`forbidden` (comando do anfitrião ou personagem alheio) ou `no_character` (ainda sem personagem)",
             "content": {
               "application/json": {
                 "schema": {
@@ -662,7 +782,17 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -681,8 +811,38 @@
               }
             }
           },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "`command_refused`: o motor recusou o comando",
+            "description": "`command_refused` (o motor recusou) ou `actor_required` (diga o personagem: `id: comando`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -760,7 +920,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -770,7 +930,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -780,7 +940,17 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -791,6 +961,36 @@
           },
           "409": {
             "description": "`stale_revision`: a revisão do cliente ficou velha, leia de novo; `paused`, `ended` ou `not_started`: a fase da mesa não permite; `llm_disabled` (sem LLM) ou `say_busy` (já há uma chamada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -915,7 +1115,7 @@
             }
           },
           "400": {
-            "description": "parâmetro inválido",
+            "description": "`bad_request`: parâmetro inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -925,7 +1125,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -935,7 +1135,7 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -1013,7 +1213,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1023,7 +1223,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1033,7 +1233,17 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -1044,6 +1254,36 @@
           },
           "409": {
             "description": "`ended`: a mesa foi encerrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1138,7 +1378,7 @@
             }
           },
           "400": {
-            "description": "parâmetro inválido",
+            "description": "`bad_request`: parâmetro inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1148,7 +1388,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1158,7 +1398,7 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -1236,7 +1476,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1246,7 +1486,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1256,7 +1496,7 @@
             }
           },
           "403": {
-            "description": "só o anfitrião",
+            "description": "`forbidden`: só o anfitrião",
             "content": {
               "application/json": {
                 "schema": {
@@ -1266,7 +1506,17 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -1277,6 +1527,36 @@
           },
           "409": {
             "description": "`stale_revision`: a revisão do cliente ficou velha, leia de novo; `no_characters`, `invalid_transition` ou `ended`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1354,7 +1634,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1364,7 +1644,7 @@
             }
           },
           "401": {
-            "description": "token ausente ou inválido",
+            "description": "`unauthorized`: token ausente ou inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1374,7 +1654,7 @@
             }
           },
           "403": {
-            "description": "só o anfitrião",
+            "description": "`forbidden`: só o anfitrião",
             "content": {
               "application/json": {
                 "schema": {
@@ -1384,7 +1664,17 @@
             }
           },
           "404": {
-            "description": "mesa inexistente",
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -1395,6 +1685,36 @@
           },
           "409": {
             "description": "`llm_disabled` ou `copilot_busy`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1490,7 +1810,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -1551,7 +1871,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1571,7 +1891,17 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -1582,6 +1912,36 @@
           },
           "409": {
             "description": "`campaign_exists`: já há uma campanha com esse id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1664,7 +2024,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; campanha inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found`: campanha desconhecida",
             "content": {
               "application/json": {
                 "schema": {
@@ -1745,7 +2105,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1765,7 +2125,17 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; campanha inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found`: campanha desconhecida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
             "content": {
               "application/json": {
                 "schema": {
@@ -1776,6 +2146,36 @@
           },
           "409": {
             "description": "`campaign_id_changed`, `campaign_in_use` ou `campaign_unreadable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1848,7 +2248,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1868,7 +2268,47 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1931,7 +2371,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -1951,7 +2391,47 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2027,7 +2507,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; campanha inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `campaign_not_found`: campanha inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2100,7 +2580,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; mesa inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2176,7 +2656,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; campanha inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `campaign_not_found`: campanha inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2249,7 +2729,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; mesa arquivada inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `table_not_found`: mesa arquivada inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2332,7 +2812,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; mesa arquivada inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `table_not_found`: mesa arquivada inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2405,7 +2885,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; mesa arquivada inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `table_not_found`: mesa arquivada inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2478,7 +2958,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; mesa inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `table_not_found`: mesa inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -2551,7 +3031,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -2612,7 +3092,7 @@
             }
           },
           "400": {
-            "description": "corpo inválido",
+            "description": "`bad_request`: corpo inválido",
             "content": {
               "application/json": {
                 "schema": {
@@ -2632,7 +3112,47 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2703,7 +3223,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -2766,7 +3286,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -2829,7 +3349,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -2895,7 +3415,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
             "content": {
               "application/json": {
                 "schema": {
@@ -2968,7 +3488,7 @@
             }
           },
           "404": {
-            "description": "fora da própria máquina, ou servidor sem editor; sistema inexistente",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found`: sistema desconhecido",
             "content": {
               "application/json": {
                 "schema": {

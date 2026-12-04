@@ -91,7 +91,16 @@ def _failures(endpoint: Endpoint) -> list[Failure]:
         Failure(503, "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)"),
     ]
     if endpoint.access in ("bearer", "host"):
-        failures.append(Failure(401, "token ausente ou inválido"))
+        failures.append(Failure(401, "`unauthorized`: token ausente ou inválido"))
+    if endpoint.request is not None:  # o corpo passa por ``_read_json``
+        failures += [
+            Failure(408, "`request_timeout`: o corpo não chegou inteiro"),
+            Failure(411, "`length_required`: falta o `Content-Length`"),
+            Failure(413, "`payload_too_large`: corpo acima do limite"),
+            Failure(
+                415, "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`"
+            ),
+        ]
     if endpoint.access == "local":
         failures.append(
             Failure(403, "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou")

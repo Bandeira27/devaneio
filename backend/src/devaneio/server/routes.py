@@ -114,15 +114,16 @@ class Endpoint:
         return re.compile("^" + re.sub(r"\{\w+\}", "([^/]+)", self.path) + "$")
 
 
-_BAD_BODY = Failure(400, "corpo inválido")
-_NO_TABLE = Failure(404, "mesa inexistente")
+_BAD_BODY = Failure(400, "`bad_request`: corpo inválido")
+_NO_TABLE = Failure(404, "`table_not_found`: mesa inexistente")
 _STALE = Failure(409, "`stale_revision`: a revisão do cliente ficou velha, leia de novo")
 _NO_ACTION = Failure(409, "`paused`, `ended` ou `not_started`: a fase da mesa não permite")
 _UNREADABLE = Failure(409, "`table_unreadable`: a mesa não pôde ser lida")
-_NOT_LOCAL = Failure(404, "fora da própria máquina, ou servidor sem editor")
-_NO_CAMPAIGN = Failure(404, "campanha inexistente")
+_NOT_LOCAL = Failure(404, "`not_found`: fora da própria máquina, ou servidor sem editor")
+_NO_CAMPAIGN = Failure(404, "`not_found`: campanha desconhecida")
+_NO_CAMPAIGN_TABLES = Failure(404, "`campaign_not_found`: campanha inexistente")
 _INVALID = Failure(422, "`campaign_invalid`: a campanha tem erros; corrija antes de salvar")
-_NO_ARCHIVED = Failure(404, "mesa arquivada inexistente")
+_NO_ARCHIVED = Failure(404, "`table_not_found`: mesa arquivada inexistente")
 
 _CATALOG = "Catálogo"
 _TABLE = "Mesa"
@@ -201,7 +202,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "public",
         InvitePreview,
         request=InvitePreviewRequest,
-        failures=(_BAD_BODY, Failure(401, "convite errado ou mesa inexistente (a mesma resposta)")),
+        failures=(
+            _BAD_BODY,
+            Failure(401, "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)"),
+        ),
         notes="Só o nome da mesa. Não consulta o limite de jogadores.",
     ),
     Endpoint(
@@ -216,8 +220,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         request=JoinRequest,
         failures=(
             _BAD_BODY,
-            Failure(401, "convite errado ou mesa inexistente (a mesma resposta)"),
-            Failure(409, "`table_ended`, `table_full` (8 jogadores) ou nome repetido"),
+            Failure(401, "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)"),
+            Failure(
+                409, "`table_ended`, `table_full` (8 jogadores) ou `name_taken` (nome repetido)"
+            ),
         ),
         notes="O token do jogador só aparece nesta resposta.",
     ),
@@ -233,11 +239,17 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         failures=(
             _BAD_BODY,
             _NO_TABLE,
-            Failure(403, "papel ou personagem alheio"),
+            Failure(
+                403,
+                "`forbidden` (comando do anfitrião ou personagem alheio) ou `no_character` (ainda sem personagem)",
+            ),
             _STALE,
             _NO_ACTION,
             Failure(409, "`already_acted`, `game_over` ou `character_limit`"),
-            Failure(422, "`command_refused`: o motor recusou o comando"),
+            Failure(
+                422,
+                "`command_refused` (o motor recusou) ou `actor_required` (diga o personagem: `id: comando`)",
+            ),
         ),
         notes="`line` é um comando do CLI, sem `id:` para o seu personagem.",
     ),
@@ -274,7 +286,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             Query("since_chat", "`seq` da última mensagem de chat vista"),
             Query("wait", "segundos de espera por novidade; sem novidade volta vazio", maximum=30),
         ),
-        failures=(Failure(400, "parâmetro inválido"), _NO_TABLE),
+        failures=(Failure(400, "`bad_request`: parâmetro inválido"), _NO_TABLE),
         notes="Com `wait` e nada novo, espera uma gravação da mesa.",
     ),
     Endpoint(
@@ -305,7 +317,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "bearer",
         ChatView,
         query=(Query("since", "`seq` da última mensagem vista"),),
-        failures=(Failure(400, "parâmetro inválido"), _NO_TABLE),
+        failures=(Failure(400, "`bad_request`: parâmetro inválido"), _NO_TABLE),
         notes="Só as mensagens visíveis para quem lê: as públicas e os sussurros enviados ou recebidos.",
     ),
     Endpoint(
@@ -320,7 +332,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         failures=(
             _BAD_BODY,
             _NO_TABLE,
-            Failure(403, "só o anfitrião"),
+            Failure(403, "`forbidden`: só o anfitrião"),
             _STALE,
             Failure(409, "`no_characters`, `invalid_transition` ou `ended`"),
         ),
@@ -338,7 +350,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         failures=(
             _BAD_BODY,
             _NO_TABLE,
-            Failure(403, "só o anfitrião"),
+            Failure(403, "`forbidden`: só o anfitrião"),
             Failure(409, "`llm_disabled` ou `copilot_busy`"),
             Failure(422, "`context_too_large`: a campanha não cabe no contexto"),
             Failure(429, "`copilot_rate_limited`"),
@@ -430,7 +442,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Mesas de uma campanha",
         "local",
         ListOf(EditorTable),
-        failures=(_NOT_LOCAL, _NO_CAMPAIGN),
+        failures=(_NOT_LOCAL, _NO_CAMPAIGN_TABLES),
     ),
     Endpoint(
         "DELETE",
@@ -451,7 +463,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Mesas arquivadas de uma campanha",
         "local",
         ListOf(ArchivedTable),
-        failures=(_NOT_LOCAL, _NO_CAMPAIGN),
+        failures=(_NOT_LOCAL, _NO_CAMPAIGN_TABLES),
     ),
     Endpoint(
         "POST",
@@ -572,6 +584,6 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "O catálogo de um sistema",
         "local",
         RulesView,
-        failures=(_NOT_LOCAL, Failure(404, "sistema inexistente")),
+        failures=(_NOT_LOCAL, Failure(404, "`not_found`: sistema desconhecido")),
     ),
 )
