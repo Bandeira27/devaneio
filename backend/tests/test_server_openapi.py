@@ -1,3 +1,4 @@
+import inspect
 import json
 import re
 
@@ -47,6 +48,21 @@ def test_the_router_serves_exactly_the_declared_endpoints():
     served = {(method, handler.__name__) for method, _pattern, handler in Handler.ROUTES}
     assert served == declared
     assert len(Handler.ROUTES) == len(ENDPOINTS)
+
+
+def route_methods():
+    """Os métodos de ``Handler`` que atendem rota: os que devolvem ``(status, corpo)``."""
+    return {
+        name
+        for name, method in vars(Handler).items()
+        if inspect.isfunction(method)
+        and inspect.signature(method).return_annotation == "tuple[int, Payload]"
+    }
+
+
+def test_no_route_method_is_left_out_of_the_table():
+    # Um método novo que ninguém listou em routes.py não seria servido nem documentado.
+    assert route_methods() == {e.handler for e in ENDPOINTS}
 
 
 def test_every_declared_route_is_unique():
