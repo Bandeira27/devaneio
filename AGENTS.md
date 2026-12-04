@@ -59,7 +59,7 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 | escolher contêiner, tela, aviso ou ajuda (antes de construir) | [13 escolha de padrão](.agents/rules/13-escolha-de-padrao.md) |
 
 Procedimentos recorrentes em `.agents/skills/` (cada um é uma pasta com `SKILL.md`):
-`add-engine-action`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`, `tdd`.
+`add-engine-action`, `add-api-route`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`, `tdd`.
 
 ## Papéis de revisão (subagentes) e orquestração
 

@@ -61,4 +61,4 @@ vai para `docs/`.
 ## Quando muda a documentação
 
 Junto com o código, no mesmo commit ([06](06-fluxo-de-trabalho.md)): ação do motor ou comando do CLI em
-`docs/motor.md`, rota em `docs/api-http.md`, configuração do LLM em `docs/llm.md`, passo a passo de rodar no README.
+`docs/motor.md`, rota em `server/routes.py` (a referência em `/docs`) e em `docs/api-http.md`, configuração do LLM em `docs/llm.md`, passo a passo de rodar no README.

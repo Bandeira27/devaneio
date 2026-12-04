@@ -1,18 +1,19 @@
 ---
 name: change-contract
-description: Use quando um modelo Pydantic (schema/, rules/schema.py, narration/pack.py) muda e é preciso regenerar contract/*.schema.json e os tipos TypeScript, e provar que o contrato versionado está em dia.
+description: Use quando um modelo Pydantic (schema/, rules/schema.py, narration/pack.py, server/models/) muda e é preciso regenerar contract/*.schema.json, contract/openapi.json e os tipos TypeScript, e provar que o contrato versionado está em dia.
 ---
 
 # Mudar o contrato
 
-O contrato é **gerado**: modelos Pydantic → `contract/*.schema.json` → `frontend/src/contract/*.ts`.
-Nunca edite os dois últimos à mão.
+O contrato é **gerado**: modelos Pydantic → `contract/*.schema.json` e `contract/openapi.json` →
+`frontend/src/contract/*.ts` (os tipos vêm dos JSON Schemas; o OpenAPI é a referência da API em `/docs`).
+Nunca edite os gerados à mão. Rota nova ou mudada tem a skill própria: `add-api-route`.
 
 ## Passos
 
 1. Edite o modelo no backend (ids são slugs `Id`; modelos herdam de `StrictModel`, que proíbe campo
    desconhecido). Campo novo com default mutável (`= []`) é aceito nos modelos Pydantic (ver config do ruff).
-2. Regenere os JSON Schemas:
+2. Regenere os JSON Schemas e o `openapi.json` (o mesmo comando grava os dois):
    ```bash
    cd backend && .venv/bin/python -m devaneio.export_schema
    ```
@@ -20,7 +21,8 @@ Nunca edite os dois últimos à mão.
    ```bash
    cd frontend && npm run types
    ```
-4. Revise `git diff contract frontend/src/contract`: só deve mudar o que você alterou. Mudança inesperada
+4. Revise `git diff contract frontend/src/contract`: só deve mudar o que você alterou (um modelo da API muda também o
+   `openapi.json`). Mudança inesperada
    indica modelo tocado sem querer ou versão diferente de ferramenta.
 5. Se mudou o formato de arquivo persistido (partida, campanha, regras), pense na **compatibilidade**:
    `schema_version` existe nos modelos para isso. Mudança incompatível é decisão do dono: pergunte.
