@@ -35,7 +35,7 @@ SCHEMAS: dict[str, tuple[type[BaseModel], JsonSchemaMode]] = {
 }
 
 
-class _NoFieldTitles(GenerateJsonSchema):
+class NoFieldTitles(GenerateJsonSchema):
     """Remove os títulos de campo do esquema gerado.
 
     Sem ``title`` por campo, o gerador de tipos TS transformaria cada um em um alias ruidoso
@@ -44,6 +44,7 @@ class _NoFieldTitles(GenerateJsonSchema):
     """
 
     def field_title_should_be_set(self, schema: object) -> bool:  # noqa: ARG002 — assinatura herdada de GenerateJsonSchema
+        """Nunca: nenhum campo leva ``title``."""
         return False
 
 
@@ -51,7 +52,7 @@ def render(model: type[BaseModel], mode: JsonSchemaMode) -> str:
     """O JSON Schema de um modelo, num modo, pronto para gravar em arquivo."""
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        **model.model_json_schema(mode=mode, schema_generator=_NoFieldTitles),
+        **model.model_json_schema(mode=mode, schema_generator=NoFieldTitles),
     }
     return json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
 

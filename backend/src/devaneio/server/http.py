@@ -15,7 +15,7 @@ import traceback
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import TypeVar
+from typing import ClassVar, TypeVar
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, ValidationError
@@ -48,6 +48,7 @@ from .models import (
     SayRequest,
     ValidateRequest,
 )
+from .routes import ENDPOINTS
 from .settings_store import SettingsStore
 from .static import MAX_STATIC_BYTES, SECURITY_HEADERS, StaticFile, StaticSite
 
@@ -258,46 +259,8 @@ class Handler(BaseHTTPRequestHandler):
         self._refuse_body()
         return 200, self._editor().tables.host_access(match.group(1))
 
-    ROUTES: tuple[Route, ...] = (
-        ("GET", re.compile(r"^/campaigns$"), _campaigns),
-        ("POST", re.compile(r"^/tables$"), _create_table),
-        ("GET", re.compile(r"^/tables/([^/]+)$"), _get_table),
-        ("GET", re.compile(r"^/tables/([^/]+)/campaign$"), _get_campaign),
-        ("GET", re.compile(r"^/tables/([^/]+)/rules$"), _get_rules),
-        ("POST", re.compile(r"^/tables/([^/]+)/preview$"), _preview_invite),
-        ("POST", re.compile(r"^/tables/([^/]+)/players$"), _join_table),
-        ("POST", re.compile(r"^/tables/([^/]+)/commands$"), _command),
-        ("POST", re.compile(r"^/tables/([^/]+)/lifecycle$"), _lifecycle),
-        ("POST", re.compile(r"^/tables/([^/]+)/say$"), _say),
-        ("POST", re.compile(r"^/tables/([^/]+)/copilot$"), _copilot),
-        ("POST", re.compile(r"^/tables/([^/]+)/chat$"), _post_chat),
-        ("GET", re.compile(r"^/tables/([^/]+)/chat$"), _get_chat),
-        ("GET", re.compile(r"^/tables/([^/]+)/events$"), _get_events),
-        ("GET", re.compile(r"^/editor/campaigns$"), _editor_campaigns),
-        ("POST", re.compile(r"^/editor/campaigns$"), _editor_create),
-        ("GET", re.compile(r"^/editor/campaigns/([^/]+)$"), _editor_get),
-        ("PUT", re.compile(r"^/editor/campaigns/([^/]+)$"), _editor_update),
-        ("POST", re.compile(r"^/editor/validate$"), _editor_validate),
-        ("POST", re.compile(r"^/editor/preview$"), _editor_preview),
-        ("GET", re.compile(r"^/editor/campaigns/([^/]+)/tables$"), _editor_tables),
-        ("DELETE", re.compile(r"^/editor/tables/([^/]+)$"), _editor_archive_table),
-        (
-            "GET",
-            re.compile(r"^/editor/campaigns/([^/]+)/archived-tables$"),
-            _editor_archived_tables,
-        ),
-        ("POST", re.compile(r"^/editor/archived-tables/([^/]+)/restore$"), _editor_restore_table),
-        ("GET", re.compile(r"^/editor/archived-tables/([^/]+)/log$"), _editor_table_history),
-        ("DELETE", re.compile(r"^/editor/archived-tables/([^/]+)$"), _editor_purge_table),
-        ("POST", re.compile(r"^/editor/tables/([^/]+)/host-access$"), _editor_host_access),
-        ("GET", re.compile(r"^/editor/settings/llm$"), _editor_llm_get),
-        ("PUT", re.compile(r"^/editor/settings/llm$"), _editor_llm_put),
-        ("DELETE", re.compile(r"^/editor/settings/llm$"), _editor_llm_clear),
-        ("DELETE", re.compile(r"^/editor/settings/llm/key$"), _editor_llm_clear_key),
-        ("POST", re.compile(r"^/editor/settings/llm/test$"), _editor_llm_test),
-        ("GET", re.compile(r"^/editor/systems$"), _editor_systems),
-        ("GET", re.compile(r"^/editor/systems/([^/]+)$"), _editor_system),
-    )
+    # Preenchida logo após a classe, a partir de ``routes.ENDPOINTS``: a tabela é a única lista das rotas.
+    ROUTES: ClassVar[tuple[Route, ...]] = ()
 
     # --- despacho ----------------------------------------------------------------
 
@@ -567,6 +530,9 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         """Escreve avisos do próprio ``http.server`` (pedido malformado, por exemplo) no erro padrão."""
         sys.stderr.write(f"{self.address_string()} {format % args}\n")
+
+
+Handler.ROUTES = tuple((e.method, e.pattern, getattr(Handler, e.handler)) for e in ENDPOINTS)
 
 
 def make_server(

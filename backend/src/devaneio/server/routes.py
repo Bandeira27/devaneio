@@ -1,0 +1,577 @@
+"""A tabela das rotas da API: a única lista do que o servidor atende.
+
+O roteador (``http.py``) e o documento OpenAPI (``openapi.py``) leem esta tabela, então rota, método, quem pode
+chamar, corpo e resposta nunca ficam em dois lugares. Aqui só há dados: nada importa o servidor HTTP.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel
+
+from devaneio.schema import Campaign
+
+from .models import (
+    ArchivedLog,
+    ArchivedTable,
+    CampaignSummary,
+    CampaignView,
+    ChatMessageView,
+    ChatRequest,
+    ChatView,
+    CommandRequest,
+    CommandResult,
+    CopilotAnswer,
+    CopilotRequest,
+    CreateTableRequest,
+    EditorCampaign,
+    EditorTable,
+    EditorTableClosed,
+    EventsView,
+    HostAccess,
+    InvitePreview,
+    InvitePreviewRequest,
+    JoinRequest,
+    LifecycleRequest,
+    LlmSettingsUpdate,
+    LlmSettingsView,
+    LlmTestResult,
+    PreviewView,
+    RulesView,
+    SaveRequest,
+    SayRequest,
+    SayResult,
+    SystemInfo,
+    TableCreated,
+    TableJoined,
+    TableView,
+    ValidateRequest,
+    ValidationReport,
+)
+
+type Access = Literal["public", "bearer", "host", "local"]
+"""Quem chama: ``public`` sem token; ``bearer`` jogador ou anfitrião; ``host`` só o anfitrião; ``local`` só a própria máquina."""
+
+
+@dataclass(frozen=True)
+class ListOf:
+    """A resposta é uma lista de ``item``."""
+
+    item: type[BaseModel]
+
+
+@dataclass(frozen=True)
+class OneOf:
+    """A resposta é um dos ``options``, conforme quem pergunta."""
+
+    options: tuple[type[BaseModel], ...]
+
+
+type Body = type[BaseModel] | ListOf | OneOf
+
+
+@dataclass(frozen=True)
+class Query:
+    """Um parâmetro de query inteiro."""
+
+    name: str
+    description: str
+    minimum: int = 0
+    maximum: int | None = None
+
+
+@dataclass(frozen=True)
+class Failure:
+    """Um erro que a rota pode devolver, com o código estável e o motivo."""
+
+    status: int
+    meaning: str
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    """Uma rota: o que o roteador atende e o que a documentação conta dela."""
+
+    method: str
+    path: str  # com parâmetros entre chaves: /tables/{table_id}
+    handler: str  # nome do método de Handler que atende a rota
+    tag: str
+    summary: str
+    access: Access
+    response: Body
+    status: int = 200
+    request: type[BaseModel] | None = None
+    query: tuple[Query, ...] = ()
+    failures: tuple[Failure, ...] = ()
+    notes: str = ""
+
+    @property
+    def pattern(self) -> re.Pattern[str]:
+        """A expressão que reconhece o caminho: cada ``{nome}`` casa um segmento inteiro."""
+        return re.compile("^" + re.sub(r"\{\w+\}", "([^/]+)", self.path) + "$")
+
+
+_BAD_BODY = Failure(400, "corpo inválido")
+_NO_TABLE = Failure(404, "mesa inexistente")
+_STALE = Failure(409, "`stale_revision`: a revisão do cliente ficou velha, leia de novo")
+_NO_ACTION = Failure(409, "`paused`, `ended` ou `not_started`: a fase da mesa não permite")
+_UNREADABLE = Failure(409, "`table_unreadable`: a mesa não pôde ser lida")
+_NOT_LOCAL = Failure(404, "fora da própria máquina, ou servidor sem editor")
+_NO_CAMPAIGN = Failure(404, "campanha inexistente")
+_INVALID = Failure(422, "`campaign_invalid`: a campanha tem erros; corrija antes de salvar")
+_NO_ARCHIVED = Failure(404, "mesa arquivada inexistente")
+
+_CATALOG = "Catálogo"
+_TABLE = "Mesa"
+_PLAY = "Jogo"
+_HOST = "Anfitrião"
+_EDITOR_CAMPAIGNS = "Editor: campanhas"
+_EDITOR_TABLES = "Editor: mesas"
+_EDITOR_SYSTEMS = "Editor: sistemas de regras"
+_EDITOR_LLM = "Editor: mestre de IA"
+
+ENDPOINTS: tuple[Endpoint, ...] = (
+    Endpoint(
+        "GET",
+        "/campaigns",
+        "_campaigns",
+        _CATALOG,
+        "Lista as campanhas do catálogo",
+        "public",
+        ListOf(CampaignSummary),
+    ),
+    Endpoint(
+        "POST",
+        "/tables",
+        "_create_table",
+        _TABLE,
+        "Cria uma mesa",
+        "public",
+        TableCreated,
+        status=201,
+        request=CreateTableRequest,
+        failures=(
+            _BAD_BODY,
+            Failure(404, "`campaign_not_found`: campanha fora do catálogo"),
+            Failure(409, "`table_limit`: o servidor já tem o máximo de mesas"),
+        ),
+        notes="O token do anfitrião só aparece nesta resposta.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}",
+        "_get_table",
+        _TABLE,
+        "A mesa, para quem está nela",
+        "bearer",
+        TableView,
+        failures=(_NO_TABLE,),
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/campaign",
+        "_get_campaign",
+        _TABLE,
+        "A campanha da mesa",
+        "bearer",
+        OneOf((Campaign, CampaignView)),
+        failures=(_NO_TABLE,),
+        notes="O anfitrião recebe a campanha inteira; o jogador, só o que o `olhar` mostra.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/rules",
+        "_get_rules",
+        _TABLE,
+        "O catálogo do sistema de regras",
+        "bearer",
+        RulesView,
+        failures=(_NO_TABLE,),
+        notes="Serve para montar botões e o formulário de personagem; recursos do anfitrião não vão ao jogador.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/preview",
+        "_preview_invite",
+        _TABLE,
+        "Mostra para onde um convite leva",
+        "public",
+        InvitePreview,
+        request=InvitePreviewRequest,
+        failures=(_BAD_BODY, Failure(401, "convite errado ou mesa inexistente (a mesma resposta)")),
+        notes="Só o nome da mesa. Não consulta o limite de jogadores.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/players",
+        "_join_table",
+        _TABLE,
+        "Entra na mesa com o convite",
+        "public",
+        TableJoined,
+        status=201,
+        request=JoinRequest,
+        failures=(
+            _BAD_BODY,
+            Failure(401, "convite errado ou mesa inexistente (a mesma resposta)"),
+            Failure(409, "`table_ended`, `table_full` (8 jogadores) ou nome repetido"),
+        ),
+        notes="O token do jogador só aparece nesta resposta.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/commands",
+        "_command",
+        _PLAY,
+        "Envia um comando do CLI",
+        "bearer",
+        CommandResult,
+        request=CommandRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            Failure(403, "papel ou personagem alheio"),
+            _STALE,
+            _NO_ACTION,
+            Failure(409, "`already_acted`, `game_over` ou `character_limit`"),
+            Failure(422, "`command_refused`: o motor recusou o comando"),
+        ),
+        notes="`line` é um comando do CLI, sem `id:` para o seu personagem.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/say",
+        "_say",
+        _PLAY,
+        "Texto livre: o LLM propõe e o servidor aplica",
+        "bearer",
+        SayResult,
+        request=SayRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            _STALE,
+            _NO_ACTION,
+            Failure(409, "`llm_disabled` (sem LLM) ou `say_busy` (já há uma chamada)"),
+            Failure(429, "`say_rate_limited`: intervalo mínimo entre textos"),
+            Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
+        ),
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/events",
+        "_get_events",
+        _PLAY,
+        "Eventos, falas e chat novos (long-poll)",
+        "bearer",
+        EventsView,
+        query=(
+            Query("since", "posição do primeiro evento que falta"),
+            Query("since_talk", "`seq` da última fala vista"),
+            Query("since_chat", "`seq` da última mensagem de chat vista"),
+            Query("wait", "segundos de espera por novidade; sem novidade volta vazio", maximum=30),
+        ),
+        failures=(Failure(400, "parâmetro inválido"), _NO_TABLE),
+        notes="Com `wait` e nada novo, espera uma gravação da mesa.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/chat",
+        "_post_chat",
+        _PLAY,
+        "Manda uma mensagem de chat ou um sussurro",
+        "bearer",
+        ChatMessageView,
+        status=201,
+        request=ChatRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            Failure(409, "`ended`: a mesa foi encerrada"),
+            Failure(422, "`bad_recipient`: o destinatário não é outro jogador da mesa"),
+            Failure(429, "`chat_rate_limited`: uma mensagem por segundo por jogador"),
+        ),
+        notes="Sem `to`, vai para a mesa toda; com `to`, só para esse jogador.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/chat",
+        "_get_chat",
+        _PLAY,
+        "Lê as mensagens de chat",
+        "bearer",
+        ChatView,
+        query=(Query("since", "`seq` da última mensagem vista"),),
+        failures=(Failure(400, "parâmetro inválido"), _NO_TABLE),
+        notes="Só as mensagens visíveis para quem lê: as públicas e os sussurros enviados ou recebidos.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/lifecycle",
+        "_lifecycle",
+        _HOST,
+        "Muda a fase da mesa",
+        "host",
+        TableView,
+        request=LifecycleRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            Failure(403, "só o anfitrião"),
+            _STALE,
+            Failure(409, "`no_characters`, `invalid_transition` ou `ended`"),
+        ),
+        notes="`start`, `pause`, `resume` e `end`.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/copilot",
+        "_copilot",
+        _HOST,
+        "Pergunta ao copiloto do anfitrião",
+        "host",
+        CopilotAnswer,
+        request=CopilotRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            Failure(403, "só o anfitrião"),
+            Failure(409, "`llm_disabled` ou `copilot_busy`"),
+            Failure(422, "`context_too_large`: a campanha não cabe no contexto"),
+            Failure(429, "`copilot_rate_limited`"),
+            Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
+        ),
+        notes="A resposta volta só a quem perguntou e não altera nada.",
+    ),
+    Endpoint(
+        "GET",
+        "/editor/campaigns",
+        "_editor_campaigns",
+        _EDITOR_CAMPAIGNS,
+        "Lista as campanhas do editor",
+        "local",
+        ListOf(EditorCampaign),
+        failures=(_NOT_LOCAL,),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/campaigns",
+        "_editor_create",
+        _EDITOR_CAMPAIGNS,
+        "Cria uma campanha",
+        "local",
+        EditorCampaign,
+        status=201,
+        request=SaveRequest,
+        failures=(
+            _BAD_BODY,
+            _NOT_LOCAL,
+            Failure(409, "`campaign_exists`: já há uma campanha com esse id"),
+            _INVALID,
+        ),
+    ),
+    Endpoint(
+        "GET",
+        "/editor/campaigns/{campaign_id}",
+        "_editor_get",
+        _EDITOR_CAMPAIGNS,
+        "A campanha inteira",
+        "local",
+        Campaign,
+        failures=(_NOT_LOCAL, _NO_CAMPAIGN, Failure(409, "`campaign_unreadable`")),
+    ),
+    Endpoint(
+        "PUT",
+        "/editor/campaigns/{campaign_id}",
+        "_editor_update",
+        _EDITOR_CAMPAIGNS,
+        "Grava uma campanha existente",
+        "local",
+        EditorCampaign,
+        request=SaveRequest,
+        failures=(
+            _BAD_BODY,
+            _NOT_LOCAL,
+            _NO_CAMPAIGN,
+            Failure(409, "`campaign_id_changed`, `campaign_in_use` ou `campaign_unreadable`"),
+            _INVALID,
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/validate",
+        "_editor_validate",
+        _EDITOR_CAMPAIGNS,
+        "Valida uma campanha sem gravar",
+        "local",
+        ValidationReport,
+        request=ValidateRequest,
+        failures=(_BAD_BODY, _NOT_LOCAL),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/preview",
+        "_editor_preview",
+        _EDITOR_CAMPAIGNS,
+        "Prévia do que a campanha mostra",
+        "local",
+        PreviewView,
+        request=ValidateRequest,
+        failures=(_BAD_BODY, _NOT_LOCAL),
+    ),
+    Endpoint(
+        "GET",
+        "/editor/campaigns/{campaign_id}/tables",
+        "_editor_tables",
+        _EDITOR_TABLES,
+        "Mesas de uma campanha",
+        "local",
+        ListOf(EditorTable),
+        failures=(_NOT_LOCAL, _NO_CAMPAIGN),
+    ),
+    Endpoint(
+        "DELETE",
+        "/editor/tables/{table_id}",
+        "_editor_archive_table",
+        _EDITOR_TABLES,
+        "Arquiva uma mesa",
+        "local",
+        EditorTableClosed,
+        failures=(_NOT_LOCAL, _NO_TABLE),
+        notes="Não apaga: o estado e o log ficam, e a mesa pode voltar.",
+    ),
+    Endpoint(
+        "GET",
+        "/editor/campaigns/{campaign_id}/archived-tables",
+        "_editor_archived_tables",
+        _EDITOR_TABLES,
+        "Mesas arquivadas de uma campanha",
+        "local",
+        ListOf(ArchivedTable),
+        failures=(_NOT_LOCAL, _NO_CAMPAIGN),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/archived-tables/{table_id}/restore",
+        "_editor_restore_table",
+        _EDITOR_TABLES,
+        "Traz uma mesa arquivada de volta",
+        "local",
+        EditorTable,
+        failures=(_NOT_LOCAL, _NO_ARCHIVED, _UNREADABLE, Failure(409, "`table_limit`")),
+        notes="Com os mesmos tokens e convite.",
+    ),
+    Endpoint(
+        "GET",
+        "/editor/archived-tables/{table_id}/log",
+        "_editor_table_history",
+        _EDITOR_TABLES,
+        "O log inteiro de uma mesa arquivada",
+        "local",
+        ArchivedLog,
+        failures=(_NOT_LOCAL, _NO_ARCHIVED),
+    ),
+    Endpoint(
+        "DELETE",
+        "/editor/archived-tables/{table_id}",
+        "_editor_purge_table",
+        _EDITOR_TABLES,
+        "Apaga de vez uma mesa arquivada",
+        "local",
+        EditorTableClosed,
+        failures=(_NOT_LOCAL, _NO_ARCHIVED),
+        notes="Definitivo: não há como desfazer.",
+    ),
+    Endpoint(
+        "POST",
+        "/editor/tables/{table_id}/host-access",
+        "_editor_host_access",
+        _EDITOR_TABLES,
+        "Novo acesso de anfitrião para uma mesa",
+        "local",
+        HostAccess,
+        failures=(_NOT_LOCAL, _NO_TABLE, _UNREADABLE),
+    ),
+    Endpoint(
+        "GET",
+        "/editor/settings/llm",
+        "_editor_llm_get",
+        _EDITOR_LLM,
+        "Como o mestre de IA está configurado",
+        "local",
+        LlmSettingsView,
+        failures=(_NOT_LOCAL,),
+        notes="A chave nunca volta: só `key_set` diz se há uma.",
+    ),
+    Endpoint(
+        "PUT",
+        "/editor/settings/llm",
+        "_editor_llm_put",
+        _EDITOR_LLM,
+        "Grava a configuração do mestre de IA",
+        "local",
+        LlmSettingsView,
+        request=LlmSettingsUpdate,
+        failures=(
+            _BAD_BODY,
+            _NOT_LOCAL,
+            Failure(422, "`invalid_settings`: endereço ou valor recusado"),
+        ),
+        notes="`api_key` ausente mantém a atual.",
+    ),
+    Endpoint(
+        "DELETE",
+        "/editor/settings/llm",
+        "_editor_llm_clear",
+        _EDITOR_LLM,
+        "Apaga o que a tela guardou, chave inclusive",
+        "local",
+        LlmSettingsView,
+        failures=(_NOT_LOCAL,),
+        notes="Volta ao ambiente do servidor, se houver.",
+    ),
+    Endpoint(
+        "DELETE",
+        "/editor/settings/llm/key",
+        "_editor_llm_clear_key",
+        _EDITOR_LLM,
+        "Apaga só a chave",
+        "local",
+        LlmSettingsView,
+        failures=(_NOT_LOCAL,),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/settings/llm/test",
+        "_editor_llm_test",
+        _EDITOR_LLM,
+        "Faz uma chamada curta ao LLM em uso",
+        "local",
+        LlmTestResult,
+        failures=(_NOT_LOCAL,),
+        notes="A resposta é uma frase fixa, nunca o corpo do servidor nem o endereço.",
+    ),
+    Endpoint(
+        "GET",
+        "/editor/systems",
+        "_editor_systems",
+        _EDITOR_SYSTEMS,
+        "Lista os sistemas de regras",
+        "local",
+        ListOf(SystemInfo),
+        failures=(_NOT_LOCAL,),
+    ),
+    Endpoint(
+        "GET",
+        "/editor/systems/{system_id}",
+        "_editor_system",
+        _EDITOR_SYSTEMS,
+        "O catálogo de um sistema",
+        "local",
+        RulesView,
+        failures=(_NOT_LOCAL, Failure(404, "sistema inexistente")),
+    ),
+)
