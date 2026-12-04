@@ -10,6 +10,7 @@ from devaneio.schema import BeatStatus, Campaign, Character, GameState, NpcState
 
 from .attributes import formula_values, resolve_attributes, resolve_resources
 from .errors import EngineError
+from .known import note_known
 
 
 def initial_state(
@@ -50,7 +51,7 @@ def initial_state(
             location_id=npc.location_id,
         )
 
-    return GameState(
+    state = GameState(
         campaign_id=campaign.id,
         rng_seed=rng_seed,
         rng_draws=rng.draws,
@@ -59,6 +60,7 @@ def initial_state(
         npcs=npcs,
         beats={b.id: BeatStatus.PENDING for b in campaign.beats},
     )
+    return note_known(state)
 
 
 def sync_resources(state: GameState, campaign: Campaign, rules: RuleSystem) -> GameState:

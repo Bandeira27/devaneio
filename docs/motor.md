@@ -18,7 +18,7 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 | ----------------------------------------------- | ------------------- | ------------------------------------------------- |
 | `initial_state`                                 | campanha, regras    | —                                                 |
 | `add_character`                                 | campanha, regras    | `character_joined`                                |
-| `move`                                          | campanha            | `move`                                            |
+| `move`                                          | campanha            | `move` (e o grupo passa a conhecer o local)       |
 | `resolve_check`                                 | regras              | `check`                                           |
 | `deal_damage` / `apply_damage`                  | campanha (+ regras) | `damage`                                          |
 | `heal` / `rest`                                 | campanha (+ regras) | `heal` / `rest`                                   |
@@ -30,6 +30,13 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 | `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara)   |
 | `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                          |
 | `end_turn`                                      | —                   | `turn_end`                                        |
+
+## O que o grupo conheceu
+
+`note_known` (`engine/known.py`) guarda no estado os locais e os NPCs que o grupo já viu (`known_locations` e `known_npcs`, id para o
+turno da primeira vez). Não é uma ação com evento: roda ao criar o estado e dentro de `move`, e o evento do movimento é o que faz a mesa
+reler o estado. Toda ação que mude a cena (o local do grupo ou o local de um NPC) precisa chamá-la. Alimenta o Livro; ver
+[`desenho-livro.md`](desenho-livro.md).
 
 ## Diretor de narrativa
 

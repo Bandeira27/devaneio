@@ -17,6 +17,7 @@ from .disposition import DispositionResult, change_disposition
 from .errors import EngineError
 from .heal import HealResult, RestResult, heal, rest
 from .inventory import InventoryResult, give_item, take_item
+from .known import note_known
 from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .resources import ResourceResult, change_resource, set_resource
@@ -69,6 +70,7 @@ __all__ = [
     "hostile_reactions",
     "initial_state",
     "move",
+    "note_known",
     "npc_check",
     "npc_ids_at",
     "npc_locations",

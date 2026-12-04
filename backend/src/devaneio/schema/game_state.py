@@ -89,6 +89,10 @@ class GameState(StrictModel):
     beats: dict[Id, BeatStatus] = {}
     # Fato revelado -> turno da revelação. O texto vive na campanha (``Campaign.facts``).
     revealed_facts: dict[Id, int] = {}
+    # O que o grupo já conheceu (id -> turno da primeira vez): o Livro lembra
+    # mesmo depois de o grupo sair do local.
+    known_locations: dict[Id, int] = {}
+    known_npcs: dict[Id, int] = {}
     events: list[Event] = []
 
     @model_validator(mode="after")

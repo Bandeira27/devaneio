@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from devaneio.schema import Campaign, Event, GameState
 
 from .errors import EngineError
+from .known import note_known
 
 
 @dataclass(frozen=True)
@@ -49,4 +50,4 @@ def move(state: GameState, campaign: Campaign, *, to_location_id: str) -> MoveRe
             data={"from_location_id": here.id, "to_location_id": to_location_id},
         )
     )
-    return MoveResult(new_state, here.id, to_location_id, text)
+    return MoveResult(note_known(new_state), here.id, to_location_id, text)

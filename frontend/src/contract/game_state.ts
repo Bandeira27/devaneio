@@ -39,6 +39,20 @@ export interface GameState {
      */
     [k: string]: number;
   };
+  known_locations: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: number;
+  };
+  known_npcs: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: number;
+  };
   events: Event[];
 }
 /**

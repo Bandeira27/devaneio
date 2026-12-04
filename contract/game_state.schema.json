@@ -218,6 +218,24 @@
       },
       "type": "object"
     },
+    "known_locations": {
+      "default": {},
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9_-]*$": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "known_npcs": {
+      "default": {},
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9_-]*$": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "events": {
       "default": [],
       "items": {
@@ -237,6 +255,8 @@
     "npcs",
     "beats",
     "revealed_facts",
+    "known_locations",
+    "known_npcs",
     "events"
   ],
   "title": "GameState",

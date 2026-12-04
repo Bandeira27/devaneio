@@ -68,7 +68,8 @@ class PlayerStateView(StrictModel):
     """O estado do jogo como um jogador comum o vê.
 
     Fica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e
-    ``events`` (vêm por ``EventView``, sem ``data``). ``revealed_facts`` vai inteiro: só tem fatos
+    ``events`` (vêm por ``EventView``, sem ``data``) e ``known_*`` (o que o grupo já viu: só o Livro, pela
+    rota dele, os usa). ``revealed_facts`` vai inteiro: só tem fatos
     já públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.
     Recursos só os que o jogador pode ver (``can_see``): os de ``owner`` só nos personagens dele.
     O anfitrião recebe o ``GameState`` inteiro.

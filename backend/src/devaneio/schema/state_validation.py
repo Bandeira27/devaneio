@@ -42,4 +42,9 @@ def validate_against_campaign(state: GameState, campaign: Campaign) -> list[str]
     for fact_id in sorted(set(state.revealed_facts) - campaign_facts):
         errors.append(f"fato revelado '{fact_id}' não existe na campanha")
 
+    for location_id in sorted(set(state.known_locations) - location_ids):
+        errors.append(f"local conhecido '{location_id}' não existe na campanha")
+    for npc_id in sorted(set(state.known_npcs) - campaign_npcs):
+        errors.append(f"npc conhecido '{npc_id}' não existe na campanha")
+
     return errors

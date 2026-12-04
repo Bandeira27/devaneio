@@ -202,6 +202,8 @@ export function hostState(over: Partial<GameState> = {}): GameState {
     },
     beats: { chegada: 'active', altar: 'pending' },
     revealed_facts: { culto: 3 },
+    known_locations: { vila: 0 },
+    known_npcs: { ferreiro: 0 },
     events: [],
     ...over,
   };

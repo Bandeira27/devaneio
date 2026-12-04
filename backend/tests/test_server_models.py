@@ -13,7 +13,7 @@ from devaneio.server.models import (
 )
 
 # O que um jogador comum nunca recebe de GameState, de propósito (ver PlayerStateView).
-HIDDEN_FROM_PLAYERS = {"rng_seed", "rng_draws", "events"}
+HIDDEN_FROM_PLAYERS = {"rng_seed", "rng_draws", "events", "known_locations", "known_npcs"}
 
 
 def test_every_game_state_field_is_either_shown_or_hidden_on_purpose():
