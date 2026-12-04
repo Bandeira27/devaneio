@@ -5,6 +5,7 @@ JSON Schema por modo (validation e serialization). Nenhum modelo de ``game/table
 é alcançável a partir das respostas: hashes nunca saem do arquivo.
 """
 
+from .book import BookLocation, BookNpc, BookView
 from .campaign import (
     BeatInfo,
     CampaignSummary,
@@ -107,6 +108,9 @@ __all__ = [
     "AttributeInfo",
     "AuthoringFinding",
     "BeatInfo",
+    "BookLocation",
+    "BookNpc",
+    "BookView",
     "CampaignSummary",
     "CampaignView",
     "ChatMessageView",

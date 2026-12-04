@@ -105,6 +105,11 @@ describe('ApiClient', () => {
     expect(http.expectOne(`/tables/${TABLE}/campaign`).request.method).toBe('GET');
   });
 
+  it('lê o Livro da mesa', () => {
+    void firstValueFrom(api.book(TABLE));
+    expect(http.expectOne(`/tables/${TABLE}/book`).request.method).toBe('GET');
+  });
+
   it('codifica o id da mesa na URL', () => {
     void firstValueFrom(api.table('a/../b')).catch(() => undefined);
     expect(http.expectOne((r) => r.url.startsWith('/tables/')).request.url).toBe(

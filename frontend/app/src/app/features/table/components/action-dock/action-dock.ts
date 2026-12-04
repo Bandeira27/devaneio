@@ -33,8 +33,10 @@ export class ActionDock {
   protected readonly store = inject(TableStore);
   private readonly sheet = inject(Sheet);
   private readonly hostPanel = inject(HostSession, { optional: true });
-  /** O painel do anfitrião está aberto e mostra o resultado das ações por conta própria: aqui não se repete. */
-  protected readonly panelShowsFeedback = computed(() => this.hostPanel?.open() ?? false);
+  /** O painel do anfitrião está aberto e mostra o resultado das ações por conta própria: aqui não se repete (o Livro do jogador não mostra). */
+  protected readonly panelShowsFeedback = computed(
+    () => (this.hostPanel?.open() ?? false) && this.store.isHost(),
+  );
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   /**

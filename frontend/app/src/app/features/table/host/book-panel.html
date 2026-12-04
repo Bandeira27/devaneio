@@ -1,6 +1,15 @@
 @if (store.book(); as book) {
-  <section class="dv-card dv-stack" aria-labelledby="livro-titulo">
-    <h2 id="livro-titulo" class="dv-section">Livro</h2>
+  <section
+    class="dv-card dv-stack"
+    [attr.aria-labelledby]="heading() ? 'livro-titulo' : null"
+    [attr.aria-label]="heading() ? null : 'Livro'"
+  >
+    @if (heading()) {
+      <h2 id="livro-titulo" class="dv-section">Livro</h2>
+    }
+    @if (book.audience === 'group') {
+      <p class="dv-note">O que o grupo já conheceu.</p>
+    }
 
     <div class="book__tabs" role="group" aria-label="Partes do Livro">
       @for (item of parts(); track item.id) {
@@ -23,6 +32,7 @@
         autocomplete="off"
         [value]="query()"
         (input)="query.set(fieldValue($event))"
+        (keydown.escape)="clearQuery($event)"
       />
     </dv-field>
 
@@ -30,20 +40,28 @@
 
     @switch (part()) {
       @case ('npcs') {
-        <div class="book__filters">
-          <button
-            dvButton
-            dvSize="sm"
-            type="button"
-            class="toggle book__filter"
-            [attr.aria-pressed]="onlyDown()"
-            (click)="onlyDown.set(!onlyDown())"
-          >
-            Só os caídos
-          </button>
-        </div>
+        @if (book.audience === 'host') {
+          <div class="book__filters">
+            <button
+              dvButton
+              dvSize="sm"
+              type="button"
+              class="toggle book__filter"
+              [attr.aria-pressed]="onlyDown()"
+              (click)="onlyDown.set(!onlyDown())"
+            >
+              Só os caídos
+            </button>
+          </div>
+        }
         @if (book.npcs.length === 0) {
-          <p class="dv-note">Esta campanha não tem NPCs.</p>
+          <p class="dv-note">
+            {{
+              book.audience === 'host'
+                ? 'Esta campanha não tem NPCs.'
+                : 'Vocês ainda não conheceram ninguém.'
+            }}
+          </p>
         } @else if (npcsEmpty()) {
           <p class="dv-note">{{ npcsEmpty() }}</p>
         }
@@ -52,18 +70,21 @@
             <li class="item">
               <div class="item__head">
                 <span class="item__name">{{ n.name }}</span>
-                @if (!n.alive) {
+                @if (n.alive === false) {
                   <dv-badge tone="danger" icon="danger">Caído</dv-badge>
                 }
-              </div>
-              <p class="dv-note">
-                {{ n.location }} · disposição {{ n.disposition }}
-                @if (n.faction) {
-                  · {{ n.faction }}
+                @if (n.hostile) {
+                  <dv-badge tone="danger" icon="danger">Hostil</dv-badge>
                 }
-              </p>
-              @if (n.maxHp > 0) {
-                <dv-pips [value]="n.hp" [max]="n.maxHp" />
+                @if (book.audience === 'group' && n.here) {
+                  <dv-badge tone="info" icon="info">Aqui</dv-badge>
+                }
+              </div>
+              @if (npcNote(n)) {
+                <p class="dv-note">{{ npcNote(n) }}</p>
+              }
+              @if (n.hp) {
+                <dv-pips [value]="n.hp.value" [max]="n.hp.max" />
               }
               @if (n.description) {
                 <p class="item__text">{{ n.description }}</p>
@@ -113,7 +134,7 @@
         </ul>
       }
       @case ('faccoes') {
-        @if (book.factions.length === 0) {
+        @if (book.factions?.length === 0) {
           <p class="dv-note">Esta campanha não tem facções.</p>
         } @else if (factions().length === 0) {
           <p class="dv-note">Nenhuma facção corresponde à busca. Apague a busca para ver todos.</p>
@@ -146,6 +167,34 @@
                   </ul>
                 </dv-disclosure>
               }
+            </li>
+          }
+        </ul>
+      }
+      @case ('fatos') {
+        @if (book.facts?.length === 0) {
+          <p class="dv-note">Vocês ainda não descobriram nada.</p>
+        } @else if (facts().length === 0) {
+          <p class="dv-note">Nenhum fato corresponde à busca. Apague a busca para ver todos.</p>
+        }
+        <ul class="list">
+          @for (f of facts(); track f.id) {
+            <li class="item">
+              <p class="item__text">{{ f.name }}</p>
+            </li>
+          }
+        </ul>
+      }
+      @case ('marcos') {
+        @if (book.beats?.length === 0) {
+          <p class="dv-note">Nenhum marco começou.</p>
+        } @else if (beats().length === 0) {
+          <p class="dv-note">Nenhum marco corresponde à busca. Apague a busca para ver todos.</p>
+        }
+        <ul class="list">
+          @for (b of beats(); track b.id) {
+            <li class="item">
+              <span class="item__name">{{ b.name }}</span>
             </li>
           }
         </ul>

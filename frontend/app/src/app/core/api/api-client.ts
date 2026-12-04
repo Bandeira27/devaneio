@@ -6,6 +6,7 @@ import type {
   ArchivedTable,
   Campaign,
   CampaignSummary,
+  BookView,
   CampaignView,
   ChatMessageView,
   CommandResult,
@@ -77,6 +78,11 @@ export class ApiClient {
       `${this.base(tableId)}/campaign`,
       this.as(tableId),
     );
+  }
+
+  /** O Livro da mesa: o que o grupo já conheceu do mundo, igual para todos os papéis. */
+  book(tableId: string): Observable<BookView> {
+    return this.http.get<BookView>(`${this.base(tableId)}/book`, this.as(tableId));
   }
 
   events(tableId: string, query: EventsQuery): Observable<EventsView> {

@@ -38,6 +38,7 @@ from .lifecycle import LifecycleDesk
 from .llm_gate import require_llm
 from .models import (
     TURN_POLICY,
+    BookView,
     CampaignSummary,
     CampaignView,
     ChatMessageView,
@@ -402,6 +403,11 @@ class TableService:
         if player.role == "host":
             return session.campaign
         return CampaignView.of(session.campaign, session.state)
+
+    def get_book(self, table_id: str, token: str | None) -> BookView:
+        """O Livro da mesa: o que o grupo já conheceu do mundo, igual para todos os papéis."""
+        session, _, _, _ = self._open(table_id, token)
+        return BookView.of(session.campaign, session.state, session.rules)
 
     def get_rules(self, table_id: str, token: str | None) -> RulesView:
         """O sistema de regras da mesa, para qualquer jogador.

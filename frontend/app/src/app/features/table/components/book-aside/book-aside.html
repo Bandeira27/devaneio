@@ -1,0 +1,35 @@
+<aside id="livro-da-mesa" aria-labelledby="livro-da-mesa-titulo">
+  <header class="host-aside__head">
+    <h2 id="livro-da-mesa-titulo" class="dv-section host-aside__title" tabindex="-1">Livro</h2>
+    <button
+      dvTooltip
+      dvButton
+      class="dv-sheet__close"
+      type="button"
+      aria-label="Fechar o Livro"
+      (click)="closed.emit()"
+    >
+      <dv-icon name="close" />
+    </button>
+  </header>
+  @if (store.book()) {
+    @if (store.bookState() === 'failed') {
+      <dv-state kind="error">
+        Não deu para atualizar o Livro; o que aparece pode estar velho.
+        <button dvStateAction dvButton type="button" (click)="store.loadBook()">
+          <dv-icon name="retry" size="sm" />Tentar de novo
+        </button>
+      </dv-state>
+    }
+    <dv-book-panel [heading]="false" />
+  } @else if (store.bookState() === 'failed') {
+    <dv-state kind="error">
+      {{ store.bookError() }}
+      <button dvStateAction dvButton type="button" (click)="store.loadBook()">
+        <dv-icon name="retry" size="sm" />Tentar de novo
+      </button>
+    </dv-state>
+  } @else {
+    <dv-state kind="loading">Abrindo o Livro…</dv-state>
+  }
+</aside>

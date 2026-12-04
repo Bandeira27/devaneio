@@ -555,6 +555,102 @@
       "title": "BeatStatus",
       "type": "string"
     },
+    "BookLocation": {
+      "additionalProperties": false,
+      "description": "Um local por onde o grupo já passou (ou onde está agora), na ordem da campanha.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "current"
+      ],
+      "title": "BookLocation",
+      "type": "object"
+    },
+    "BookNpc": {
+      "additionalProperties": false,
+      "description": "Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.\n\n``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás\né sempre falso, porque o grupo não sabe como a disposição dele está agora.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "here": {
+          "type": "boolean"
+        },
+        "hostile": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "here",
+        "hostile"
+      ],
+      "title": "BookNpc",
+      "type": "object"
+    },
+    "BookView": {
+      "additionalProperties": false,
+      "description": "O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.\n\nIgual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas\ndelas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não\nconheceu (sem lacuna que mostre que algo existe). O que está guardado no estado soma-se à cena\natual, então uma partida salva antes de o motor lembrar já mostra onde o grupo está.",
+      "properties": {
+        "locations": {
+          "items": {
+            "$ref": "#/$defs/BookLocation"
+          },
+          "type": "array"
+        },
+        "npcs": {
+          "items": {
+            "$ref": "#/$defs/BookNpc"
+          },
+          "type": "array"
+        },
+        "beats": {
+          "items": {
+            "$ref": "#/$defs/BeatInfo"
+          },
+          "type": "array"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/FactInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "locations",
+        "npcs",
+        "beats",
+        "facts"
+      ],
+      "title": "BookView",
+      "type": "object"
+    },
     "Campaign": {
       "additionalProperties": false,
       "description": "A campanha: locais, NPCs, marcos e fatos, tudo estático (o que muda fica no `GameState`).",
@@ -4090,6 +4186,9 @@
     "campaign_view": {
       "$ref": "#/$defs/CampaignView"
     },
+    "book": {
+      "$ref": "#/$defs/BookView"
+    },
     "rules": {
       "$ref": "#/$defs/RulesView"
     },
@@ -4159,6 +4258,7 @@
     "chat_view",
     "campaign",
     "campaign_view",
+    "book",
     "rules",
     "editor_campaigns",
     "editor_campaign",

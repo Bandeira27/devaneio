@@ -7,6 +7,7 @@ from devaneio.schema import (
     StrictModel,
 )
 
+from .book import BookView
 from .campaign import CampaignSummary, CampaignView
 from .editor import (
     ArchivedLog,
@@ -92,6 +93,7 @@ class ApiResponses(StrictModel):
     chat_view: ChatView
     campaign: Campaign
     campaign_view: CampaignView
+    book: BookView
     rules: RulesView
     editor_campaigns: list[EditorCampaign]
     editor_campaign: EditorCampaign

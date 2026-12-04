@@ -119,6 +119,9 @@ class Handler(BaseHTTPRequestHandler):
     def _get_campaign(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self.server.service.get_campaign(match.group(1), self._token())
 
+    def _get_book(self, match: re.Match[str]) -> tuple[int, Payload]:
+        return 200, self.server.service.get_book(match.group(1), self._token())
+
     def _get_rules(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self.server.service.get_rules(match.group(1), self._token())
 

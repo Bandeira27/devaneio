@@ -18,10 +18,11 @@ import { buildFeed } from '@shared/game/feed';
 import { revealTextLength } from '@shared/game/reveal';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
-import { hostBookOf } from '@shared/game/book';
+import { groupBookOf, hostBookOf, type Book } from '@shared/game/book';
 import { hostViewOf } from '@shared/game/host';
 import { plainNote, usableWeapons } from '@shared/game/rules';
 import { TableActions } from './table.actions';
+import { TableBook } from './table.book';
 import { TableChat } from './table.chat';
 import {
   blockedReasonOf,
@@ -149,10 +150,21 @@ export class TableStore implements OnDestroy {
   readonly host = computed(() =>
     this.isHost() ? hostViewOf(this.campaign(), this.table()?.state ?? null) : null,
   );
-  /** O Livro do anfitrião (NPCs, locais, facções), ou `null` para o jogador e enquanto carrega. */
-  readonly book = computed(() =>
-    this.isHost() ? hostBookOf(this.campaign(), this.table()?.state ?? null) : null,
-  );
+  private readonly groupBook = new TableBook(this.api, () => this.tableId());
+  /** A leitura do Livro do grupo (a do jogador): carregando, pronta ou com falha, e a mensagem da falha. */
+  readonly bookState = this.groupBook.state;
+  readonly bookError = this.groupBook.error;
+  /**
+   * O Livro de quem joga: o do anfitrião sai da campanha inteira e do estado; o do jogador, da leitura do servidor
+   * (`loadBook`). `null` enquanto não há o que mostrar.
+   */
+  readonly book = computed<Book | null>(() => {
+    if (this.isHost()) {
+      return hostBookOf(this.campaign(), this.table()?.state ?? null);
+    }
+    const view = this.groupBook.view();
+    return view === null ? null : groupBookOf(view);
+  });
 
   constructor() {
     effect(() => this.syncReveal());
@@ -276,6 +288,11 @@ export class TableStore implements OnDestroy {
   dismissFeedback(): void {
     this.actions.dismiss();
     this.reply.set('');
+  }
+
+  /** Lê o Livro do grupo (o jogador; o do anfitrião sai da campanha). Quem abre o painel chama a cada revisão. */
+  loadBook(): Promise<void> {
+    return this.groupBook.load();
   }
 
   /** Relê a mesa agora (a sala de espera faz isso de tempos em tempos: entrar na mesa não gera evento). */

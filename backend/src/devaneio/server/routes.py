@@ -17,6 +17,7 @@ from devaneio.schema import Campaign
 from .models import (
     ArchivedLog,
     ArchivedTable,
+    BookView,
     CampaignSummary,
     CampaignView,
     ChatMessageView,
@@ -181,6 +182,17 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         OneOf((Campaign, CampaignView)),
         failures=(_NO_TABLE,),
         notes="O anfitrião recebe a campanha inteira; o jogador, só o que o `olhar` mostra.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/book",
+        "_get_book",
+        _TABLE,
+        "O Livro da mesa",
+        "bearer",
+        BookView,
+        failures=(_NO_TABLE,),
+        notes="O que o grupo já conheceu: locais, NPCs, marcos iniciados e fatos revelados. Igual para o anfitrião e para o jogador; sem notas privadas, facções, disposição, saídas nem nada que ainda não se conheça.",
     ),
     Endpoint(
         "GET",

@@ -63,6 +63,24 @@ class FactInfo(StrictModel):
     about: Id | None
 
 
+def started_beats(campaign: Campaign, state: GameState) -> list[BeatInfo]:
+    """Os marcos que já começaram, o mesmo critério do ``olhar`` (compartilhado com o Livro)."""
+    return [
+        BeatInfo(id=b.id, title=b.title)
+        for b in campaign.beats
+        if state.beats.get(b.id) not in (None, BeatStatus.PENDING)
+    ]
+
+
+def revealed_facts(campaign: Campaign, state: GameState) -> list[FactInfo]:
+    """Os fatos já revelados, o mesmo critério do ``olhar`` (compartilhado com o Livro)."""
+    return [
+        FactInfo(id=f.id, text=f.text, about=f.about)
+        for f in campaign.facts
+        if f.id in state.revealed_facts
+    ]
+
+
 class CampaignView(StrictModel):
     """A campanha como um jogador comum a vê.
 
@@ -97,14 +115,6 @@ class CampaignView(StrictModel):
                 exits=[ExitView(id=c, name=names.get(c, c)) for c in here.connections],
             ),
             npcs=[NpcInfo(id=n.id, name=n.name) for n in campaign.npcs if n.id in present],
-            beats=[
-                BeatInfo(id=b.id, title=b.title)
-                for b in campaign.beats
-                if state.beats.get(b.id) not in (None, BeatStatus.PENDING)
-            ],
-            facts=[
-                FactInfo(id=f.id, text=f.text, about=f.about)
-                for f in campaign.facts
-                if f.id in state.revealed_facts
-            ],
+            beats=started_beats(campaign, state),
+            facts=revealed_facts(campaign, state),
         )

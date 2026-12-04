@@ -372,6 +372,84 @@
         }
       }
     },
+    "/tables/{table_id}/book": {
+      "get": {
+        "operationId": "get_book",
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "O Livro da mesa",
+        "description": "O que o grupo já conheceu: locais, NPCs, marcos iniciados e fatos revelados. Igual para o anfitrião e para o jogador; sem notas privadas, facções, disposição, saídas nem nada que ainda não se conheça. Precisa do token de quem está na mesa (jogador ou anfitrião).",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da mesa.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: token ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table_id}/rules": {
       "get": {
         "operationId": "get_rules",
@@ -4083,6 +4161,102 @@
         ],
         "title": "BeatStatus",
         "type": "string"
+      },
+      "BookLocation": {
+        "additionalProperties": false,
+        "description": "Um local por onde o grupo já passou (ou onde está agora), na ordem da campanha.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "current"
+        ],
+        "title": "BookLocation",
+        "type": "object"
+      },
+      "BookNpc": {
+        "additionalProperties": false,
+        "description": "Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.\n\n``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás\né sempre falso, porque o grupo não sabe como a disposição dele está agora.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "here": {
+            "type": "boolean"
+          },
+          "hostile": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "here",
+          "hostile"
+        ],
+        "title": "BookNpc",
+        "type": "object"
+      },
+      "BookView": {
+        "additionalProperties": false,
+        "description": "O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.\n\nIgual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas\ndelas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não\nconheceu (sem lacuna que mostre que algo existe). O que está guardado no estado soma-se à cena\natual, então uma partida salva antes de o motor lembrar já mostra onde o grupo está.",
+        "properties": {
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/BookLocation"
+            },
+            "type": "array"
+          },
+          "npcs": {
+            "items": {
+              "$ref": "#/components/schemas/BookNpc"
+            },
+            "type": "array"
+          },
+          "beats": {
+            "items": {
+              "$ref": "#/components/schemas/BeatInfo"
+            },
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "locations",
+          "npcs",
+          "beats",
+          "facts"
+        ],
+        "title": "BookView",
+        "type": "object"
       },
       "Campaign": {
         "additionalProperties": false,

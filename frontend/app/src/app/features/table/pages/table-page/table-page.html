@@ -26,6 +26,13 @@
         animate.leave="dv-slide-out"
       />
     }
+    @if (session.open() && !store.isHost()) {
+      <dv-book-aside
+        (closed)="closeHost()"
+        animate.enter="dv-slide-in"
+        animate.leave="dv-slide-out"
+      />
+    }
     <dv-chat-dock
       [asideOpen]="session.open()"
       [attr.inert]="session.open() && narrow() ? '' : null"
@@ -46,6 +53,18 @@
               [seconds]="store.playClock().seconds"
               [receivedAt]="store.playClock().receivedAt"
             />
+          }
+          @if (!store.isHost() && store.phase() !== 'lobby') {
+            <button
+              dvButton
+              type="button"
+              class="table__book"
+              [attr.aria-controls]="session.open() ? 'livro-da-mesa' : null"
+              [attr.aria-expanded]="session.open()"
+              (click)="toggleHost()"
+            >
+              <dv-icon name="book" size="sm" />Livro
+            </button>
           }
           @if (store.isHost() && store.phase() !== 'lobby') {
             <a dvButton class="table__invite" [routerLink]="['/mesa', tableId(), 'convite']">

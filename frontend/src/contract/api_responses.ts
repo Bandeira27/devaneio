@@ -37,6 +37,7 @@ export interface ApiResponses {
   chat_view: ChatView;
   campaign: Campaign;
   campaign_view: CampaignView;
+  book: BookView;
   rules: RulesView;
   editor_campaigns: EditorCampaign[];
   editor_campaign: EditorCampaign;
@@ -1002,6 +1003,42 @@ export interface FactInfo {
   id: string;
   text: string;
   about: string | null;
+}
+/**
+ * O Livro de uma mesa: locais e NPCs conhecidos, marcos iniciados e fatos revelados.
+ *
+ * Igual para todos os papéis. Ficam de fora, de propósito: ``private_notes``, facções e as metas
+ * delas, disposição e atributos dos NPCs, as saídas dos locais e tudo que o grupo ainda não
+ * conheceu (sem lacuna que mostre que algo existe). O que está guardado no estado soma-se à cena
+ * atual, então uma partida salva antes de o motor lembrar já mostra onde o grupo está.
+ */
+export interface BookView {
+  locations: BookLocation[];
+  npcs: BookNpc[];
+  beats: BeatInfo[];
+  facts: FactInfo[];
+}
+/**
+ * Um local por onde o grupo já passou (ou onde está agora), na ordem da campanha.
+ */
+export interface BookLocation {
+  id: string;
+  name: string;
+  description: string;
+  current: boolean;
+}
+/**
+ * Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.
+ *
+ * ``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás
+ * é sempre falso, porque o grupo não sabe como a disposição dele está agora.
+ */
+export interface BookNpc {
+  id: string;
+  name: string;
+  description: string;
+  here: boolean;
+  hostile: boolean;
 }
 /**
  * O sistema de regras como os jogadores precisam dele.

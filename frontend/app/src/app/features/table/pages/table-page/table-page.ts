@@ -31,6 +31,7 @@ import { FeedList } from '../../components/feed-list/feed-list';
 import { Lobby } from '../../components/lobby/lobby';
 import { PartyStrip } from '../../components/party-strip/party-strip';
 import { SceneCard } from '../../components/scene-card/scene-card';
+import { BookAside } from '../../components/book-aside/book-aside';
 import { HostAside } from '../../host/host-aside';
 import { HostSession } from '../../host/host-session';
 import { TableStore } from '../../table.store';
@@ -39,6 +40,7 @@ import { TableStore } from '../../table.store';
 @Component({
   selector: 'dv-table-page',
   imports: [
+    BookAside,
     CharacterCard,
     ChatDock,
     RouterLink,
@@ -166,16 +168,26 @@ export class TablePage {
     this.focusAfterRender('.host-aside__title');
   }
 
-  /** Fecha o painel e devolve o foco ao botão que o abriu. */
+  /** Fecha o painel (do anfitrião ou o Livro) e devolve o foco ao botão que o abriu. */
   protected closeHost(): void {
     this.session.open.set(false);
-    this.focusAfterRender('.table__host');
+    this.focusAfterRender(this.store.isHost() ? '.table__host' : '.table__book', '.table__back');
   }
 
-  private focusAfterRender(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+  /** Foca o primeiro seletor que existir (o segundo cobre o botão ter sumido, como na sala de espera). */
+  private focusAfterRender(...selectors: string[]): void {
+    afterNextRender(
+      () => {
+        for (const selector of selectors) {
+          const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+          if (target) {
+            target.focus();
+            return;
+          }
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   private refocusHeading(): void {

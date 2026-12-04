@@ -33,6 +33,9 @@ o que já vale hoje está em [`desenho-ui.md`](desenho-ui.md) e [`desenho-painel
 - **Crônica em duas etapas.** Primeiro, páginas públicas (`Campaign.lore`: título e texto, com tetos de tamanho por causa do
   contexto do copiloto e do peso da resposta). Depois, se fizer falta, a página oculta com `reveal_when`, no molde dos fatos, com
   mapa próprio no estado (`revealed_lore`) para não misturar com `revealed_facts`.
+- **O Livro do jogador divide o espaço do painel do anfitrião.** Os dois são a mesma barra flutuante, e o botão "Livro" mora no
+  cabeçalho da mesa (o anfitrião tem o dele: "Anfitrião"). O Livro do grupo (`GET /tables/{id}/book`) só é lido com o painel
+  aberto e relido a cada revisão da mesa enquanto estiver aberto. Partes do jogador: NPCs, Locais, Fatos e Marcos.
 - **Um só modelo de leitura no app.** O Livro lê um modelo normalizado (`shared/game/book.ts`) montado por dois adaptadores: o do
   anfitrião (campanha inteira e estado) e o do jogador (resposta da rota do Livro). Uma tela, sem divergência entre papéis.
 - **O LLM da mesa não recebe a crônica por enquanto.** O copiloto do anfitrião sim, dentro do limite do contexto. Mandar a história do
@@ -57,8 +60,8 @@ Alternativas descartadas: **rota `/mesa/:id/livro`** (tira a pessoa da mesa); **
 
 Inimigo não é conceito do motor: é um NPC com disposição abaixo de `hostile_below`. O Livro não muda isso. Nesta etapa entram só
 o selo "Hostil" nos NPCs presentes para o jogador e o filtro "Hostis" no Livro do anfitrião. Este último precisa do limiar
-`hostile_below`, que hoje não chega ao app (`RulesView` não o traz); a fatia 1 entrega o filtro "Só os caídos" e o "Hostis"
-entra junto com o que o servidor passar a oferecer (fatia 4). Molde de criatura (um desenho de
+`hostile_below`, que hoje não chega ao app (`RulesView` não o traz); o Livro entrega o filtro "Só os caídos" e o selo "Hostil"
+(do jogador, só de quem está no local). O filtro "Hostis" do anfitrião continua pendente: pede expor o limiar ao anfitrião. Molde de criatura (um desenho de
 inimigo reaproveitado por vários NPCs), encontros, recompensas e bestiário do jogador ficam para um desenho próprio, depois de
 usar o Livro.
 

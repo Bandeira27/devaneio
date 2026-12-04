@@ -960,3 +960,22 @@ def test_the_lifecycle_route_starts_pauses_and_ends_the_game(client):
     assert status == 405
     status, body, _ = client.call("POST", path, body={"action": "end", "revision": 0})
     assert (status, body["error"]["code"]) == (401, "unauthorized")
+
+
+def test_the_book_is_served_to_the_table_and_to_nobody_else(client):
+    _, created, _ = create(client)
+    table_id = created["table_id"]
+    _, joined, _ = client.call(
+        "POST", f"/tables/{table_id}/players", body={"invite_code": "convite", "name": "Bia"}
+    )
+    status, book, _ = client.call("GET", f"/tables/{table_id}/book", auth=joined["token"])
+    assert status == 200
+    assert [loc["id"] for loc in book["locations"]] == ["vila"]
+    assert [n["id"] for n in book["npcs"]] == ["ferreiro"]
+    assert "private_notes" not in json.dumps(book)
+    status, same, _ = client.call("GET", f"/tables/{table_id}/book", auth=created["host_token"])
+    assert (status, same) == (200, book)
+    status, error, _ = client.call("GET", f"/tables/{table_id}/book")
+    assert (status, error["error"]["code"]) == (401, "unauthorized")
+    status, error, _ = client.call("GET", "/tables/nao-existe/book", auth="x")
+    assert (status, error["error"]["code"]) == (404, "table_not_found")

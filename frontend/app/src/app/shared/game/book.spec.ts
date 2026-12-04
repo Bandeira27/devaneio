@@ -1,6 +1,7 @@
 import type { Campaign, GameState } from '@contract/api_responses';
 import { hostCampaign, hostState as state } from '../../testing/fixtures';
-import { bookFilter, hostBookOf } from './book';
+import type { BookView } from '@contract/api_responses';
+import { bookFilter, groupBookOf, hostBookOf } from './book';
 
 const withFaction: Campaign = {
   ...hostCampaign,
@@ -40,19 +41,20 @@ describe('Livro do anfitrião', () => {
     expect(book?.npcs[0]).toMatchObject({
       name: 'Bram',
       location: 'Vila',
-      hp: 6,
-      maxHp: 8,
+      hp: { value: 6, max: 8 },
       alive: true,
+      here: true,
+      hostile: null,
       disposition: 2,
       notes: ['é do culto'],
     });
-    expect(book?.npcs[1]).toMatchObject({ location: 'sem local', alive: false });
+    expect(book?.npcs[1]).toMatchObject({ location: 'sem local', alive: false, here: false });
   });
 
   it('NPC sem estado na partida conta como de pé, não como caído', () => {
     const sem = state();
     delete (sem.npcs as Record<string, unknown>)['monge'];
-    expect(hostBookOf(hostCampaign, sem)?.npcs[1]).toMatchObject({ alive: true, maxHp: 0 });
+    expect(hostBookOf(hostCampaign, sem)?.npcs[1]).toMatchObject({ alive: true, hp: null });
   });
 
   it('locais com o atual marcado e as notas privadas', () => {
@@ -82,6 +84,63 @@ describe('Livro do anfitrião', () => {
 
   it('campanha sem facções devolve a lista vazia', () => {
     expect(hostBookOf(hostCampaign, state())?.factions).toEqual([]);
+  });
+});
+
+describe('Livro do grupo', () => {
+  const view: BookView = {
+    locations: [
+      { id: 'vila', name: 'Vila', description: 'Casas.', current: false },
+      { id: 'floresta', name: 'Floresta', description: '', current: true },
+    ],
+    npcs: [
+      { id: 'ferreiro', name: 'Bram', description: 'Braços grossos.', here: false, hostile: false },
+      { id: 'lobo', name: 'Lobo', description: '', here: true, hostile: true },
+    ],
+    beats: [{ id: 'chegada', title: 'Chegada' }],
+    facts: [{ id: 'culto', text: 'Bram é do culto.', about: 'ferreiro' }],
+  };
+
+  it('só tem o que o servidor mandou: sem notas, facções, hp nem disposição', () => {
+    const book = groupBookOf(view);
+    expect(book.audience).toBe('group');
+    expect(book.factions).toBeNull();
+    expect(book.npcs[0]).toEqual({
+      id: 'ferreiro',
+      name: 'Bram',
+      description: 'Braços grossos.',
+      here: false,
+      hostile: null,
+      location: null,
+      faction: null,
+      hp: null,
+      alive: null,
+      disposition: null,
+      notes: [],
+    });
+    expect(book.locations.map((l) => [l.id, l.current, l.notes])).toEqual([
+      ['vila', false, []],
+      ['floresta', true, []],
+    ]);
+  });
+
+  it('hostil só vale para quem está aqui', () => {
+    const [ferreiro, lobo] = groupBookOf(view).npcs;
+    expect(ferreiro?.hostile).toBeNull();
+    expect(lobo?.hostile).toBe(true);
+  });
+
+  it('fatos e marcos entram como linhas de texto, na ordem do servidor', () => {
+    const book = groupBookOf(view);
+    expect(book.facts).toEqual([{ id: 'culto', name: 'Bram é do culto.' }]);
+    expect(book.beats).toEqual([{ id: 'chegada', name: 'Chegada' }]);
+  });
+
+  it('o do anfitrião não tem fatos nem marcos (estão em Trama)', () => {
+    const book = hostBookOf(hostCampaign, state());
+    expect(book?.audience).toBe('host');
+    expect(book?.facts).toBeNull();
+    expect(book?.beats).toBeNull();
   });
 });
 
