@@ -17,13 +17,15 @@ import { DvNotice } from '@shared/ui/notice/notice';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { InviteStore } from '../../invite.store';
 import { fieldValue } from '@shared/ui/field/field-value';
-import { DvIcon } from '../../../../shared/ui/icon/icon';
 
-/** Tela do convite do anfitrião: o link para mandar aos jogadores. */
+/**
+ * Tela do convite do anfitrião: o link para mandar aos jogadores. Uma coluna centrada, em ritmo vertical: o título e a
+ * frase, o filete, o bloco do link (com o aviso de endereço local e as opções avançadas, que pertencem a ele) e, por
+ * último, a saída.
+ */
 @Component({
   selector: 'dv-invite-page',
   imports: [
-    DvIcon,
     RouterLink,
     DvButton,
     DvCopyField,
