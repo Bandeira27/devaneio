@@ -1,5 +1,5 @@
 /*
- * Celular: uma coluna; a barra de gravar fica fixa no pé da tela. Tela larga: o roteiro ocupa a largura ao lado do menu
+ * Celular: uma coluna; a barra de gravar vem no fim do formulário. Tela larga: o roteiro ocupa a largura ao lado do menu
  * (é formulário, não leitura); textos, avisos e campos de texto guardam a medida de leitura (`.dv-wide-page`).
  */
 .editor {
@@ -59,12 +59,9 @@
 }
 
 .editor__save {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--dv-z-sticky);
   display: grid;
   gap: var(--dv-space-2);
-  padding: var(--dv-space-3) 0 max(var(--dv-space-3), env(safe-area-inset-bottom));
+  padding: var(--dv-space-3) 0 0;
   border-top: var(--dv-border-width) dotted var(--dv-line);
   background: var(--dv-surface-0);
 }

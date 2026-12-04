@@ -77,6 +77,10 @@
 }
 
 .shell__bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--dv-z-sticky);
+  background: var(--dv-surface-0);
   padding-block: var(--dv-space-3);
   padding-top: max(var(--dv-space-3), env(safe-area-inset-top));
   border-bottom: var(--dv-border-width) dotted var(--dv-line);

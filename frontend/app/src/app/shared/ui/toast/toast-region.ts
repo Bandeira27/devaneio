@@ -15,8 +15,8 @@ import { Toasts, type ToastItem } from './toasts';
 
 /**
  * A região dos toasts (`Toasts`), uma só, no fim da página (no shell): cola no pé da tela ao rolar e não cobre o
- * título nem as ações do alto. **Limite:** numa tela com barra fixa no pé (o dock de ações da mesa, a barra de gravar
- * do editor) ela ficaria por baixo; antes de usar o toast numa delas, a região precisa de um afastamento. Região viva educada (`role="status"`): o texto novo é anunciado sem
+ * título nem as ações do alto. Nenhuma tela tem mais barra fixa no pé (o dock de ações da mesa e a barra de gravar
+ * do editor correm com a página), então nada fica por baixo dela. Região viva educada (`role="status"`): o texto novo é anunciado sem
  * interromper. Cada toast tem o texto, no máximo uma ação (botão) e um dispensar; pausa com o ponteiro ou o foco (de teclado) sobre
  * ele, e `Esc` o dispensa. Se o foco estava no toast que fechou e não foi para outro lugar, vai ao `h1` da tela. Entra e
  * sai com `dv-enter` e `dv-leave` (só opacidade e deslocamento; com movimento reduzido, na hora).

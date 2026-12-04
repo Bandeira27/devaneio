@@ -9,10 +9,8 @@ html {
   /* Barra de rolagem do sistema no tom do app (herdada por todo contêiner que rola). */
   scrollbar-width: thin;
   scrollbar-color: var(--dv-scrollbar-thumb) var(--dv-scrollbar-track);
-  /* A barra de ações fixa não cobre o que ganha foco nem o fim da rolagem. */
-  scroll-padding-bottom: var(--dv-dock-height);
-  /* O mesmo para a linha de situação presa no topo da mesa, no celular. */
-  scroll-padding-top: var(--dv-situation-height);
+  /* O cabeçalho preso no topo (e, na mesa do celular, a linha de situação) não cobre o que ganha foco. */
+  scroll-padding-top: calc(var(--dv-bar-height) + var(--dv-situation-height));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

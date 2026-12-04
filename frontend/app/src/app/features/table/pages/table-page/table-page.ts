@@ -22,7 +22,7 @@ import { DvState } from '@shared/ui/state/state';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
 import { mediaMatches } from '@shared/ui/media';
 import { connectionBlockOf } from '../../table.derived';
-import { publishDockHeight, publishRailHeights, publishSituationHeight } from './dock-height';
+import { publishRailHeights, publishSituationHeight } from './dock-height';
 import { ActionDock } from '../../components/action-dock/action-dock';
 import { CharacterCard } from '../../components/character-card/character-card';
 import { ChatDock } from '../../components/chat-dock/chat-dock';
@@ -115,7 +115,6 @@ export class TablePage {
         }
       }
     });
-    publishDockHeight(this.dock);
     publishSituationHeight(this.situation);
     publishRailHeights(this.side, this.dock);
     effect(() => {
