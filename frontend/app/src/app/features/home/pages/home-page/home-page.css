@@ -1,12 +1,4 @@
-/* A tela inicial é uma coluna larga: o cabeçalho, "Continuar" e a grade de cards, e o convite no fim. */
-.home {
-  max-width: var(--dv-measure-wide);
-}
-
-.home__head {
-  max-width: var(--dv-measure-page);
-}
-
+/* A tela inicial: o cabeçalho, "Continuar" e a grade de cards, e o convite no fim, em pilha. */
 .home__resume {
   display: flex;
   flex-wrap: wrap;

@@ -2,8 +2,8 @@
  * A ordem do HTML é a ordem de leitura e de foco: situação, cena e grupo, a história e, por último, as ações.
  *
  * A disposição segue a largura do quadro da mesa (`.table-box`, uma consulta de contêiner), não a da janela: a barra
- * lateral do app tira largura da página, e a mesa decide pelo que sobrou. Os pontos valem o que valiam na janela
- * (64rem e 90rem) menos os 2rem de respiro dos lados da página.
+ * lateral do app tira largura da página, e a mesa decide pelo que sobrou (62rem e 88rem de quadro). A mesa ocupa toda a
+ * largura da página, como as outras telas: a coluna da história é a que cresce.
  *
  * Estreito (padrão): uma coluna; a barra de ações fica fixa no pé da tela e uma linha de situação (cena e turno) fica
  * presa no topo, para a história longa não fazer o jogador perder onde está.
@@ -21,13 +21,10 @@
   /* Lidos por `dock-height.ts`: o CSS é quem decide a disposição (duas ou três colunas) pela largura do quadro. */
   --table-wide: 0;
   --table-three: 0;
-  /* A lateral e a largura da mesa valem pela disposição, não pela janela (a barra lateral do app tira largura). */
+  /* A lateral vale pela disposição, não pela janela (a barra lateral do app tira largura). */
   --table-rail: var(--dv-rail-width-two);
-  --table-measure: calc(var(--table-rail) + var(--dv-space-6) + var(--dv-measure-feed));
   display: grid;
   gap: var(--dv-space-4);
-  max-width: var(--dv-measure-table);
-  margin-inline: auto;
 }
 
 .table__bar {
@@ -116,11 +113,11 @@
   z-index: var(--dv-z-sticky);
   display: grid;
   gap: var(--dv-space-2);
-  margin-inline: calc(-1 * max(var(--dv-space-4), env(safe-area-inset-left)))
-    calc(-1 * max(var(--dv-space-4), env(safe-area-inset-right)));
-  padding: var(--dv-space-3) max(var(--dv-space-4), env(safe-area-inset-right))
+  margin-inline: calc(-1 * max(var(--dv-gutter), env(safe-area-inset-left)))
+    calc(-1 * max(var(--dv-gutter), env(safe-area-inset-right)));
+  padding: var(--dv-space-3) max(var(--dv-gutter), env(safe-area-inset-right))
     max(var(--dv-space-3), env(safe-area-inset-bottom))
-    max(var(--dv-space-4), env(safe-area-inset-left));
+    max(var(--dv-gutter), env(safe-area-inset-left));
   border-top: var(--dv-border-width) dotted var(--dv-line);
   background: var(--dv-surface-0);
 }
@@ -160,7 +157,6 @@
         100dvh - var(--dv-rail-top, 0rem) - var(--dv-rail-dock-height, 0rem) - 2 * var(--dv-space-4)
       )
     );
-    max-width: var(--table-measure);
     /* A pílula da conversa flutua no canto: o fim da página sobe acima dela, para nada ficar sempre coberto. */
     padding-bottom: calc(var(--dv-touch) + 2 * var(--dv-space-4));
   }
@@ -177,7 +173,7 @@
    * janela com a barra embaixo, é ela que rola por dentro: a barra nunca a invade.
    */
   .table__layout {
-    grid-template-columns: var(--table-rail) minmax(0, var(--dv-measure-feed));
+    grid-template-columns: var(--table-rail) minmax(0, 1fr);
     grid-template-rows: auto;
     grid-template-areas: 'rail feed';
     gap: var(--dv-space-4) var(--dv-space-6);
@@ -220,11 +216,10 @@
   .table {
     --table-three: 1;
     --table-rail: var(--dv-rail-width-three);
-    --table-measure: calc(2 * var(--table-rail) + 2 * var(--dv-space-6) + var(--dv-measure-feed));
   }
 
   .table__layout {
-    grid-template-columns: var(--table-rail) minmax(0, var(--dv-measure-feed)) var(--table-rail);
+    grid-template-columns: var(--table-rail) minmax(0, 1fr) var(--table-rail);
     grid-template-areas:
       'side feed mine'
       'side feed dock';

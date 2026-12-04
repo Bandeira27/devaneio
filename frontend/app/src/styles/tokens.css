@@ -88,6 +88,9 @@
   --dv-space-4: 1rem;
   --dv-space-6: 1.5rem;
   --dv-space-8: 2rem;
+  --dv-gutter: var(
+    --dv-space-4
+  ); /* a margem lateral da página, a mesma em todas as telas; cresce em tela larga (abaixo) */
   --dv-radius: 2px;
   --dv-radius-lg: 6px;
   --dv-radius-round: 50%;
@@ -106,11 +109,8 @@
   --dv-blur-secret: 0.3rem; /* a "tinta borrada" de um fato que o grupo ainda não conhece (painel do anfitrião) */
 
   /* Medidas de leitura e de folha */
-  --dv-measure-page: 36rem;
   --dv-measure-table: 40rem;
-  --dv-measure-studio: 87.5rem; /* o quadro do roteiro (menu + formulário): largo, com teto para monitor grande */
   --dv-measure-sheet: 40rem;
-  --dv-measure-feed: 42rem;
   --dv-measure-ornament: 7.5rem; /* o filete com losango */
   --dv-measure-dialog: 32rem;
   --dv-height-code: 24rem; /* a altura de um bloco de texto técnico (o contexto da IA na prévia do editor) antes de rolar */
@@ -118,8 +118,6 @@
   --dv-rail-width-three: 19rem; /* a lateral e a ficha da mesa com três colunas */
   --dv-rail-width: var(--dv-rail-width-two);
   --dv-host-width: 24rem; /* a barra do anfitrião, ao lado da mesa a partir de 80rem */
-  /* O contêiner do app em tela larga: lateral + respiro + feed da mesa. É a medida exata das colunas; o cabeçalho, a home e a entrada se alinham a ela. */
-  --dv-measure-wide: calc(var(--dv-rail-width) + var(--dv-space-6) + var(--dv-measure-feed));
   --dv-dock-height: 0rem; /* a mesa atualiza em tempo de execução: a altura da barra de ações fixa */
   --dv-rail-top: 0rem; /* a mesa atualiza em tempo de execução (tela larga): onde a lateral começa na página, para a cena caber na janela já na abertura */
   --dv-rail-side-height: 0rem; /* a mesa atualiza em tempo de execução (tela larga): a altura da cena e do grupo na lateral */
@@ -156,13 +154,17 @@
   --dv-motion-distance: 0.25rem;
 }
 
-/* Tela muito larga: a mesa ganha o terceiro painel e o contêiner cresce com ele (CSS não aceita token em @media; o 90rem se repete em table-page.css e action-dock.css). */
+/* Tela muito larga: a lateral da mesa estreita para dar lugar ao terceiro painel (CSS não aceita token em @media; o 90rem se repete em chat-dock.css). */
 @media (min-width: 90rem) {
   :root {
     --dv-rail-width: var(--dv-rail-width-three);
-    --dv-measure-wide: calc(
-      2 * var(--dv-rail-width) + 2 * var(--dv-space-6) + var(--dv-measure-feed)
-    );
+  }
+}
+
+/* A barra lateral fixa (56rem) chega junto de uma margem maior. */
+@media (min-width: 56rem) {
+  :root {
+    --dv-gutter: var(--dv-space-6);
   }
 }
 

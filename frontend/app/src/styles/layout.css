@@ -1,4 +1,4 @@
-/* Disposição: pilha de blocos e a coluna de uma página. */
+/* Disposição: pilha de blocos e a página. A página ocupa toda a largura que o shell dá (a mesma margem lateral em todas as telas); o que cresce é o conteúdo, e a leitura segue vertical. */
 
 .dv-stack {
   display: grid;
@@ -8,16 +8,12 @@
 .dv-page {
   display: grid;
   gap: var(--dv-space-6);
-  max-width: var(--dv-measure-page);
-  margin-inline: auto;
 }
 
-/* O palco das telas de entrada: uma coluna; com espaço (62rem de página), contexto e tarefa lado a lado. */
+/* O palco das telas de entrada: o contexto (título e frase) e, abaixo, a tarefa, sempre em pilha. */
 .dv-stage {
   display: grid;
   gap: var(--dv-space-6);
-  max-width: var(--dv-measure-page);
-  margin-inline: auto;
 }
 
 .dv-stage__extra {
@@ -32,9 +28,8 @@
 }
 
 /*
- * Os dois painéis valem pela largura da página que sobrou (a barra lateral do app tira largura), não pela da janela: o
- * contêiner é o elemento de cada tela (ou, na sala de espera, o quadro da mesa). 62rem é o antigo ponto de 64rem da janela
- * menos os 2rem de respiro dos lados.
+ * Com espaço (62rem de página, que a barra lateral do app reduz), o palco mostra também a frase de apoio e o filete. O
+ * contêiner é o elemento de cada tela (ou, na sala de espera, o quadro da mesa).
  */
 dv-new-table-page,
 dv-join-page,
@@ -46,14 +41,6 @@ dv-character-page {
 @container (min-width: 62rem) {
   .dv-stage__extra {
     display: block;
-  }
-
-  .dv-stage {
-    max-width: var(--dv-measure-wide);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--dv-space-8);
-    align-items: start;
-    padding-top: var(--dv-space-6);
   }
 }
 
