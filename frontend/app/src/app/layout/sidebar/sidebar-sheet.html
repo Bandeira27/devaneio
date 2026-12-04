@@ -1,1 +1,11 @@
 <dv-sidebar [model]="content.model()" (navigated)="ref.close()" />
+<button
+  dvTooltip
+  dvButton
+  class="sidebar-sheet__close"
+  type="button"
+  aria-label="Fechar a barra lateral"
+  (click)="ref.close()"
+>
+  <dv-icon name="close" />
+</button>

@@ -1,8 +1,25 @@
 :host {
+  position: relative;
   display: block;
   height: 100%;
 }
 
 dv-sidebar {
   width: 100%;
+}
+
+/* No canto de cima, ao lado da marca: fechar é discreto, como o × das folhas. */
+.sidebar-sheet__close {
+  position: absolute;
+  top: var(--dv-space-3);
+  inset-inline-end: var(--dv-space-3);
+  border-color: transparent;
+  color: var(--dv-text-muted);
+}
+
+@media (hover: hover) {
+  .sidebar-sheet__close:hover {
+    border-color: var(--dv-border-control);
+    color: var(--dv-text);
+  }
 }

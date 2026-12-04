@@ -257,6 +257,36 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
+    it('a gaveta tem o próprio botão de fechar', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      (
+        document.querySelector(
+          '.dv-sheet--side [aria-label="Fechar a barra lateral"]',
+        ) as HTMLButtonElement
+      ).click();
+      await tick();
+      await fixture.whenStable();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Ctrl+B com a gaveta aberta a fecha, e o botão volta a dizer a verdade', async () => {
+      const { fixture, toggle } = await mount(false);
+      toggle().click();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).not.toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
+      await tick();
+      await fixture.whenStable();
+      await tick();
+      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('Esc fecha a gaveta, e o botão pode abri-la de novo', async () => {
       const { fixture, toggle } = await mount(false);
       toggle().click();
