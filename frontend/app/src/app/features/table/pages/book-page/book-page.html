@@ -1,0 +1,37 @@
+<div class="dv-page">
+  <header class="dv-stack">
+    <a class="dv-back" [routerLink]="['/mesa', tableId()]">
+      <dv-icon name="back" size="sm" />Voltar à mesa
+    </a>
+    <h1 class="dv-display">Livro</h1>
+    @if (store.state() === 'ready') {
+      <p class="dv-lede">
+        {{
+          store.isHost()
+            ? 'O mundo da campanha: tudo o que você escreveu, inclusive as notas privadas. Cuidado se a tela estiver à vista do grupo.'
+            : 'A história do mundo e o que o grupo já conheceu.'
+        }}
+      </p>
+    }
+  </header>
+  <dv-ornament />
+  @switch (store.state()) {
+    @case ('loading') {
+      <dv-state kind="loading">Abrindo o Livro…</dv-state>
+    }
+    @case ('failed') {
+      <dv-state kind="error">
+        {{ store.loadError() }}
+        @if (store.loadRetryable()) {
+          <button dvStateAction dvButton type="button" (click)="store.load()">
+            <dv-icon name="retry" size="sm" />Tentar de novo
+          </button>
+        }
+      </dv-state>
+      <a dvButton routerLink="/">Voltar ao início</a>
+    }
+    @case ('ready') {
+      <dv-book-content />
+    }
+  }
+</div>

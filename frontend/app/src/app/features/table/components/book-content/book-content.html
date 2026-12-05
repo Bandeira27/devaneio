@@ -1,0 +1,20 @@
+@if (store.book()) {
+  @if (store.bookState() === 'failed') {
+    <dv-state kind="error">
+      Não deu para atualizar o Livro; o que aparece pode estar velho.
+      <button dvStateAction dvButton type="button" (click)="store.loadBook()">
+        <dv-icon name="retry" size="sm" />Tentar de novo
+      </button>
+    </dv-state>
+  }
+  <dv-book-panel [heading]="false" />
+} @else if (store.bookState() === 'failed') {
+  <dv-state kind="error">
+    {{ store.bookError() }}
+    <button dvStateAction dvButton type="button" (click)="store.loadBook()">
+      <dv-icon name="retry" size="sm" />Tentar de novo
+    </button>
+  </dv-state>
+} @else {
+  <dv-state kind="loading">Abrindo o Livro…</dv-state>
+}

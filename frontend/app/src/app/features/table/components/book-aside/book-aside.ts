@@ -1,31 +1,23 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  output,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
-import { DvState } from '@shared/ui/state/state';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
-import { BookPanel } from '../../host/book-panel';
+import { HostSession } from '../../host/host-session';
 import { TableStore } from '../../table.store';
+import { BookContent } from '../book-content/book-content';
 
 /**
  * O Livro do jogador: uma barra à direita que **flutua sobre a mesa** (o mesmo comportamento e o mesmo visual do painel
- * do anfitrião: sem empurrar nada, a cena à vista, tela cheia no celular, `Esc` fecha menos com uma folha aberta). Lê o
- * Livro do grupo ao abrir e de novo a cada revisão da mesa enquanto estiver aberto. Estados: lendo pela primeira vez,
- * falha (com "Tentar de novo") e o Livro. O foco entra pelo título ao abrir e volta ao botão da mesa ao fechar (quem o
- * abre cuida disso).
+ * do anfitrião: sem empurrar nada, a cena à vista, tela cheia no celular, `Esc` fecha menos com uma folha aberta). O
+ * que ela mostra (e quando relê) é de `BookContent`. O foco entra pelo título ao abrir e volta ao botão da mesa ao
+ * fechar (quem o abre cuida disso). "Tela cheia" leva à página do Livro (`/mesa/:id/livro`) e fecha a barra.
  *
  * Entrada: nenhuma. Saída: `closed`, quando a pessoa pede para fechar (botão ou `Esc`).
  */
 @Component({
   selector: 'dv-book-aside',
-  imports: [DvTooltip, DvButton, DvIcon, DvState, BookPanel],
+  imports: [DvTooltip, DvButton, DvIcon, BookContent, RouterLink],
   templateUrl: './book-aside.html',
   styleUrl: '../../host/host-aside.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,25 +25,19 @@ import { TableStore } from '../../table.store';
 })
 export class BookAside {
   protected readonly store = inject(TableStore);
+  private readonly session = inject(HostSession);
   /** A pessoa pediu para fechar o Livro. */
   readonly closed = output();
-
-  /** A revisão da mesa: o efeito só roda quando ela muda de fato, não a cada leitura da mesa. */
-  private readonly revision = computed(() => this.store.table()?.revision);
-
-  constructor() {
-    effect(() => {
-      if (this.revision() === undefined) {
-        return;
-      }
-      untracked(() => void this.store.loadBook());
-    });
-  }
 
   protected onEscape(event: Event): void {
     if (event.defaultPrevented || document.querySelector('.dv-sheet') !== null) {
       return;
     }
     this.closed.emit();
+  }
+
+  /** Vai para a página do Livro: a barra fecha, para não reabrir sozinha quando se voltar à mesa. */
+  protected openPage(): void {
+    this.session.open.set(false);
   }
 }

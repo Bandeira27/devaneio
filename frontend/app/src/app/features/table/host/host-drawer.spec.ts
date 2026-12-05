@@ -196,6 +196,15 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       expect(names).toEqual(['Bram', 'Vael']);
     });
 
+    it('"Abrir em tela cheia" leva à página do Livro e fecha o painel', async () => {
+      const app = await open();
+      const link = app.root().querySelector('a.drawer__page') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}/livro`);
+      link.click();
+      await app.settle();
+      expect(document.querySelector('dv-host-aside')).toBeNull();
+    });
+
     it('os locais marcam onde o grupo está', async () => {
       const app = await open();
       const locais = await part(app, 'Locais');
@@ -574,7 +583,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     );
     await app.settle();
-    expect(app.root().querySelector('dv-host-aside')).toBeNull();
+    expect(document.querySelector('dv-host-aside')).toBeNull();
     toggle()?.click();
     await app.settle();
     expect(field().value).toBe('Quem é o ferreiro?'); // a pergunta continua lá

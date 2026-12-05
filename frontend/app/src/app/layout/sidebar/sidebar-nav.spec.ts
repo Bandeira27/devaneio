@@ -188,10 +188,11 @@ describe('a barra lateral: a mesa atual', () => {
     expect(build({ url: `/mesa/${TABLE}x` }).table).toBeNull();
   });
 
-  it('o anfitrião vê a mesa, a ficha e o convite', () => {
+  it('o anfitrião vê a mesa, o Livro, a ficha e o convite', () => {
     const items = inTable('host').table?.items ?? [];
     expect(items.map((item) => [item.label, item.link])).toEqual([
       ['Mesa', ['/mesa', TABLE]],
+      ['Livro', ['/mesa', TABLE, 'livro']],
       ['Seu personagem', ['/mesa', TABLE, 'personagem']],
       ['Convidar', ['/mesa', TABLE, 'convite']],
     ]);
@@ -199,8 +200,12 @@ describe('a barra lateral: a mesa atual', () => {
   });
 
   it('o jogador não vê o convite, e quem a sessão não conhece também não', () => {
-    expect(labels(inTable('player').table?.items ?? [])).toEqual(['Mesa', 'Seu personagem']);
-    expect(labels(inTable(null).table?.items ?? [])).toEqual(['Mesa', 'Seu personagem']);
+    expect(labels(inTable('player').table?.items ?? [])).toEqual([
+      'Mesa',
+      'Livro',
+      'Seu personagem',
+    ]);
+    expect(labels(inTable(null).table?.items ?? [])).toEqual(['Mesa', 'Livro', 'Seu personagem']);
   });
 
   it('o papel é o da mesa aberta, não o de outra', () => {
@@ -208,6 +213,6 @@ describe('a barra lateral: a mesa atual', () => {
       url: `/mesa/${OTHER}`,
       tableRole: (id) => (id === TABLE ? 'host' : 'player'),
     });
-    expect(labels(model.table?.items ?? [])).toEqual(['Mesa', 'Seu personagem']);
+    expect(labels(model.table?.items ?? [])).toEqual(['Mesa', 'Livro', 'Seu personagem']);
   });
 });

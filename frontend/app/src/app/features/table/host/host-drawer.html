@@ -30,6 +30,16 @@
     <dv-facts-panel />
   </div>
   <div class="drawer__part" [class.drawer__part--off]="section() !== 'livro'">
+    <a
+      dvButton
+      dvSize="sm"
+      class="drawer__page"
+      aria-label="Abrir o Livro em tela cheia"
+      [routerLink]="['/mesa', store.tableId(), 'livro']"
+      (click)="session.open.set(false)"
+    >
+      <dv-icon name="go" size="sm" />Tela cheia
+    </a>
     <dv-book-panel />
   </div>
 </div>

@@ -41,3 +41,8 @@ dv-notice {
   max-height: 10rem;
   overflow-y: auto;
 }
+
+/* No Livro do jogador, o atalho para a página dele fica junto do botão de fechar. */
+.book-aside__page {
+  margin-inline-start: auto;
+}

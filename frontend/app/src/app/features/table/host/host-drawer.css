@@ -22,3 +22,7 @@
 .drawer__part--off {
   display: none;
 }
+
+.drawer__page {
+  align-self: flex-start;
+}

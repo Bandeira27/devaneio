@@ -48,7 +48,7 @@ O botão de abrir e recolher fica no cabeçalho (`Ctrl+B` faz o mesmo). Os menus
 
 `/` lista as campanhas em cards; `/c/:campaignId` é o quadro da campanha (`layout/campaign-shell`: só o conteúdo da parte escolhida, o menu é a barra lateral do app; trocar de parte leva só o conteúdo ao começo) e
 tem como filhas a visão geral, as mesas (`/mesas`) e o roteiro (`/roteiro/...`, o editor de campanhas, só para quem abre por localhost).
-A mesa em jogo (`/mesa/:tableId/...`) e as telas de entrada ficam fora do quadro da campanha, mas dentro do shell, com a barra. As páginas de dentro
+A mesa em jogo (`/mesa/:tableId/...`, com a página do Livro em `/mesa/:tableId/livro`) e as telas de entrada ficam fora do quadro da campanha, mas dentro do shell, com a barra. As páginas de dentro
 leem o `campaignId` da rota de fora (`paramsInheritanceStrategy: 'always'`). Cada mesa guardada neste aparelho anota o id da
 campanha (`StoredTable.campaignId`; as antigas casam pelo título); o catálogo de campanhas e a pergunta "o editor atende
 este navegador?" vivem num serviço só (`core/catalog`). **Quais mesas existem** é do servidor: `core/tables` pergunta a ele (só da máquina do servidor; de fora vem `404` e a lista volta a ser só a do navegador), e o `localStorage` guarda apenas o token de quem entrou. O desenho de interação está em [`padroes-de-interacao.md`](padroes-de-interacao.md).

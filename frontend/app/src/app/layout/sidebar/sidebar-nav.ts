@@ -129,6 +129,7 @@ function tableGroup(tableId: string, role: StoredRole | null): SidebarGroup {
   const base = ['/mesa', tableId];
   const items: SidebarItem[] = [
     { id: 'table:play', label: 'Mesa', icon: 'table', link: base, exact: true },
+    { id: 'table:book', label: 'Livro', icon: 'book', link: [...base, 'livro'], exact: false },
     {
       id: 'table:sheet',
       label: 'Seu personagem',

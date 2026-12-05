@@ -266,4 +266,14 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
     expect(app.aside()?.textContent).toContain('Nenhuma página corresponde à busca');
     expect(app.aside()?.querySelector('[role=status]')?.textContent).toContain('0 páginas');
   });
+
+  it('"Tela cheia" leva à página do Livro e fecha a barra', async () => {
+    const app = await open();
+    await app.openBook();
+    const link = app.aside()?.querySelector('a.book-aside__page') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}/livro`);
+    link.click();
+    await app.settle();
+    expect(app.aside()).toBeNull();
+  });
 });

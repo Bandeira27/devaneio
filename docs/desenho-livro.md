@@ -16,10 +16,15 @@ o que já vale hoje está em [`desenho-ui.md`](desenho-ui.md) e [`desenho-painel
 
 ## Decisões
 
-- **Painel flutuante, não rota.** O Livro é consultado várias vezes durante a partida e uma rota tiraria a pessoa da
-  cena (rule 13). No anfitrião é a seção **Livro** do painel, no lugar da antiga seção "Mundo". No jogador é um painel
-  próprio, aberto por um botão na mesa, com o mesmo comportamento do painel do anfitrião. Uma leitura fora da mesa
-  (`/c/:id/livro`) fica para depois, se fizer falta.
+- **Painel flutuante para consultar, página para ler.** O Livro é consultado várias vezes durante a partida e uma rota
+  tiraria a pessoa da cena (rule 13), então o painel flutuante continua: no anfitrião é a seção **Livro** do painel, no
+  lugar da antiga seção "Mundo"; no jogador, um painel próprio aberto por um botão na mesa. Como o botão no cabeçalho
+  passava despercebido e ler a crônica pede espaço, o Livro ganhou também a **página `/mesa/:id/livro`**, em tela cheia,
+  igual para os dois papéis (o anfitrião vê a campanha inteira, o jogador o que o grupo conheceu). Ela é filha do quadro da
+  mesa (`TableFrame`) e divide o mesmo `TableStore`, então voltar à mesa não recarrega nada. Entra pelo item **Livro** do
+  grupo "Mesa atual" da barra lateral e pelo atalho "Tela cheia" (jogador) ou "Abrir em tela cheia" (anfitrião) no painel,
+  que fecha o painel ao sair. O conteúdo é o mesmo componente (`BookContent`) nos dois lugares. Uma página por
+  campanha, fora de uma mesa (`/c/:id/livro`), continua descartada: o que o grupo conheceu é do estado da mesa. No anfitrião a página mostra as notas privadas em tela cheia, então ela avisa no texto de abertura ("cuidado se a tela estiver à vista do grupo"); um interruptor "mostrar notas" ficou de fora por ora, e o painel já tinha o mesmo risco.
 - **O motor lembra, sem evento novo.** O estado guarda `known_npcs` e `known_locations` (id para o turno em que foram vistos),
   no molde de `revealed_facts`. Nenhuma ação do motor muda um NPC de lugar depois da criação, então o conhecido só muda ao criar
   o estado e ao mover o grupo, e o `move` já emite evento (a revisão da mesa é a contagem de eventos, então o cliente relê

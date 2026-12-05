@@ -1,6 +1,16 @@
 <aside id="livro-da-mesa" aria-labelledby="livro-da-mesa-titulo">
   <header class="host-aside__head">
     <h2 id="livro-da-mesa-titulo" class="dv-section host-aside__title" tabindex="-1">Livro</h2>
+    <a
+      dvButton
+      dvSize="sm"
+      class="book-aside__page"
+      aria-label="Abrir o Livro em tela cheia"
+      [routerLink]="['/mesa', store.tableId(), 'livro']"
+      (click)="openPage()"
+    >
+      <dv-icon name="go" size="sm" />Tela cheia
+    </a>
     <button
       dvTooltip
       dvButton
@@ -12,24 +22,5 @@
       <dv-icon name="close" />
     </button>
   </header>
-  @if (store.book()) {
-    @if (store.bookState() === 'failed') {
-      <dv-state kind="error">
-        Não deu para atualizar o Livro; o que aparece pode estar velho.
-        <button dvStateAction dvButton type="button" (click)="store.loadBook()">
-          <dv-icon name="retry" size="sm" />Tentar de novo
-        </button>
-      </dv-state>
-    }
-    <dv-book-panel [heading]="false" />
-  } @else if (store.bookState() === 'failed') {
-    <dv-state kind="error">
-      {{ store.bookError() }}
-      <button dvStateAction dvButton type="button" (click)="store.loadBook()">
-        <dv-icon name="retry" size="sm" />Tentar de novo
-      </button>
-    </dv-state>
-  } @else {
-    <dv-state kind="loading">Abrindo o Livro…</dv-state>
-  }
+  <dv-book-content />
 </aside>
