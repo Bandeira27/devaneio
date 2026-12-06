@@ -16,6 +16,7 @@ import { DvButton } from '@shared/ui/button/button';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { TableStore } from '../../table.store';
+import { publishToastClearance } from './toast-clearance';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /** O limite do texto de uma mensagem, o mesmo do servidor (`MAX_CHAT` em `server/models/requests.py`). */
@@ -55,6 +56,10 @@ export class ChatDock {
   private readonly injector = inject(Injector);
 
   constructor() {
+    publishToastClearance(
+      inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+      this.asideOpen,
+    );
     effect(() => {
       // Aberta, a conversa conta como lida e a lista acompanha a última mensagem.
       if (!this.chat.open()) {

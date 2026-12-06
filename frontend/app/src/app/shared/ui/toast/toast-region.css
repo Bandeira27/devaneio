@@ -3,7 +3,11 @@
    inferior direito. */
 :host {
   position: sticky;
-  bottom: max(var(--dv-space-3), env(safe-area-inset-bottom));
+  /* Na mesa, sobe acima da conversa (o cartão ocupa o mesmo canto): `--dv-chat-height` e `--dv-chat-gap` vêm de
+     `chat-dock/toast-clearance.ts`; fora da mesa não existem e o toast fica no pé. */
+  bottom: calc(
+    max(var(--dv-space-3), env(safe-area-inset-bottom)) + var(--dv-chat-height) + var(--dv-chat-gap)
+  );
   z-index: var(--dv-z-overlay);
   display: block;
   height: 0;
@@ -41,6 +45,18 @@
 
   .toast {
     max-width: min(32rem, 100%);
+  }
+}
+
+/* Em três colunas a conversa sai do canto direito (para o pé da coluna da história): o toast não precisa subir. */
+:host-context([data-table-three]) {
+  bottom: max(var(--dv-space-3), env(safe-area-inset-bottom));
+}
+
+@media (min-width: 48rem) {
+  .toasts {
+    /* À esquerda da barra do anfitrião, quando aberta. */
+    inset-inline-end: var(--dv-toast-end);
   }
 }
 

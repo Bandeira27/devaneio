@@ -124,6 +124,9 @@
   ); /* a altura do cabeçalho preso no topo (shell): o que também fica preso no topo desce esse tanto */
   --dv-rail-side-height: 0rem; /* a mesa atualiza em tempo de execução (tela larga): a altura da cena e do grupo na lateral */
   --dv-rail-dock-height: 0rem; /* idem: a altura da barra de ações na lateral */
+  --dv-chat-height: 0rem; /* a conversa da mesa atualiza em tempo de execução: a altura que ela ocupa no canto, para o toast subir acima */
+  --dv-chat-gap: 0rem; /* idem: o vão entre a conversa e o toast (zero sem conversa) */
+  --dv-toast-end: 0rem; /* idem: o recuo do toast à direita, para ficar à esquerda da barra do anfitrião aberta */
   --dv-side-width: 0rem; /* o shell atualiza em tempo de execução: a largura da barra lateral do app (zero no celular), para o que é preso à janela achar o centro da página */
   --dv-situation-height: 0rem; /* a mesa atualiza em tempo de execução: a altura da linha de situação presa no topo (celular) */
   --dv-sheet-max-height: 85dvh;
