@@ -78,6 +78,9 @@ def validate_campaign(campaign: Campaign) -> list[str]:
     errors += _duplicates("facts", (x.id for x in campaign.facts))
     errors += _duplicates("lore", (x.id for x in campaign.lore))
     errors += _duplicates("sheet", (x.id for x in campaign.sheet))
+    for npc in campaign.npcs:
+        if npc.talk is not None:
+            errors += _duplicates(f"npc '{npc.id}', tópicos", (t.id for t in npc.talk.topics))
     about_ids = location_ids | faction_ids | npc_ids | beat_ids
     for fact in campaign.facts:
         if fact.about is not None and fact.about not in about_ids:

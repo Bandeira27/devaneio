@@ -2418,6 +2418,17 @@
           },
           "default": {},
           "type": "object"
+        },
+        "talk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NpcTalk"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2430,7 +2441,8 @@
         "attributes",
         "disposition",
         "weapon_id",
-        "resources"
+        "resources",
+        "talk"
       ],
       "title": "Npc",
       "type": "object"
@@ -2530,6 +2542,41 @@
         "location_id"
       ],
       "title": "NpcState",
+      "type": "object"
+    },
+    "NpcTalk": {
+      "additionalProperties": false,
+      "description": "Como um NPC conversa: o modo, a voz (para o mestre de IA) e os tópicos.\n\n``voice`` só vai ao mestre de IA, nos modos ``free`` e ``both``.",
+      "properties": {
+        "mode": {
+          "default": "lines",
+          "enum": [
+            "lines",
+            "free",
+            "both"
+          ],
+          "type": "string"
+        },
+        "voice": {
+          "default": "",
+          "maxLength": 300,
+          "type": "string"
+        },
+        "topics": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Topic"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "voice",
+        "topics"
+      ],
+      "title": "NpcTalk",
       "type": "object"
     },
     "NpcView": {
@@ -2811,6 +2858,59 @@
         "fact_id"
       ],
       "title": "OnReveal",
+      "type": "object"
+    },
+    "OnTalk": {
+      "additionalProperties": false,
+      "description": "Alguém conversou com um NPC. ``topic_id`` pede ``npc_id``; ``passed`` filtra o teste do tópico.",
+      "properties": {
+        "event": {
+          "const": "talk",
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "topic_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event",
+        "npc_id",
+        "topic_id",
+        "passed"
+      ],
+      "title": "OnTalk",
       "type": "object"
     },
     "OnTurnEnd": {
@@ -3195,6 +3295,7 @@
               "move": "#/$defs/OnMove",
               "resource_changed": "#/$defs/OnResourceChanged",
               "reveal": "#/$defs/OnReveal",
+              "talk": "#/$defs/OnTalk",
               "turn_end": "#/$defs/OnTurnEnd"
             },
             "propertyName": "event"
@@ -3226,6 +3327,9 @@
             },
             {
               "$ref": "#/$defs/OnItem"
+            },
+            {
+              "$ref": "#/$defs/OnTalk"
             }
           ]
         },
@@ -4228,6 +4332,135 @@
         "text"
       ],
       "title": "TalkView",
+      "type": "object"
+    },
+    "Topic": {
+      "additionalProperties": false,
+      "description": "Um assunto que o NPC aceita conversar.\n\n``label`` é o que o jogador vê; ``text``, a fala do autor (só pode faltar no modo ``free``);\n``when`` libera o tópico (as condições dos marcos); ``once`` faz o efeito valer uma vez só;\n``parley`` deixa o tópico valer com o NPC hostil; ``check`` é um teste rolado ao falar, e\n``text_fail`` a fala se ele falha.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 600,
+          "type": "string"
+        },
+        "text_fail": {
+          "default": "",
+          "maxLength": 600,
+          "type": "string"
+        },
+        "when": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/AllOf",
+                "any": "#/$defs/AnyOf",
+                "at_location": "#/$defs/AtLocation",
+                "beat_done": "#/$defs/BeatDone",
+                "check_passed": "#/$defs/CheckPassed",
+                "not": "#/$defs/Not",
+                "npc_down": "#/$defs/NpcDown",
+                "resource_at_least": "#/$defs/ResourceAtLeast",
+                "resource_at_most": "#/$defs/ResourceAtMost",
+                "turn_at_least": "#/$defs/TurnAtLeast"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AtLocation"
+              },
+              {
+                "$ref": "#/$defs/NpcDown"
+              },
+              {
+                "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/TurnAtLeast"
+              },
+              {
+                "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtLeast"
+              },
+              {
+                "$ref": "#/$defs/ResourceAtMost"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/AllOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "once": {
+          "default": true,
+          "type": "boolean"
+        },
+        "parley": {
+          "default": false,
+          "type": "boolean"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TopicCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "text",
+        "text_fail",
+        "when",
+        "once",
+        "parley",
+        "check"
+      ],
+      "title": "Topic",
+      "type": "object"
+    },
+    "TopicCheck": {
+      "additionalProperties": false,
+      "description": "O teste que o próprio ``falar`` rola para o tópico: a habilidade e a dificuldade do sistema de regras.",
+      "properties": {
+        "skill": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "difficulty": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "difficulty"
+      ],
+      "title": "TopicCheck",
       "type": "object"
     },
     "TurnAtLeast": {

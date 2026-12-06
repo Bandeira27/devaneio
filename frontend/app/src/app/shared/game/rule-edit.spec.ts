@@ -47,6 +47,7 @@ describe('regra montada por lacunas', () => {
     expect(triggerKind({ event: 'item_lost', item: null })).toBe('item');
     expect(triggerKind({ event: 'beat_failed', beat_id: null })).toBe('beat');
     expect(triggerKind({ event: 'beat_activated', beat_id: null })).toBe('beat');
+    expect(triggerKind(newTrigger('talk'))).toBe('talk');
   });
 
   it('uma condição negada é uma linha com "não"; uma combinação não vira linha', () => {

@@ -72,6 +72,7 @@ export function npc(id: string, name: string): Npc {
     disposition: 0,
     weapon_id: null,
     resources: {},
+    talk: null,
   };
 }
 
@@ -316,6 +317,14 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
       location_id: kind === 'location' ? swapNullable(n.location_id) : n.location_id,
       faction_id: kind === 'faction' ? swapNullable(n.faction_id) : n.faction_id,
       resources: startValues(n.resources),
+      // As condições dos tópicos citam locais, NPCs e marcos como as dos marcos e dos fatos.
+      talk:
+        n.talk === null
+          ? null
+          : {
+              ...n.talk,
+              topics: n.talk.topics.map((t) => ({ ...t, when: conditions(t.when) })),
+            },
     })),
     beats: own(campaign.beats, 'beat').map((b) => ({
       ...b,

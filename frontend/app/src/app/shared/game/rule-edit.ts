@@ -33,7 +33,8 @@ export type TriggerKind =
   | 'item'
   | 'turn_end'
   | 'beat'
-  | 'reveal';
+  | 'reveal'
+  | 'talk';
 
 /** Cada tipo de gatilho: o texto no menu e o começo da frase ("o grupo for para"). */
 export const TRIGGERS: readonly { kind: TriggerKind; label: string; head: string }[] = [
@@ -46,6 +47,7 @@ export const TRIGGERS: readonly { kind: TriggerKind; label: string; head: string
   { kind: 'turn_end', label: 'O turno acabar', head: 'o turno acabar' },
   { kind: 'beat', label: 'Um marco começar, terminar ou falhar', head: 'o marco' },
   { kind: 'reveal', label: 'Um fato for revelado', head: 'o fato' },
+  // `talk` fica de fora do menu até o editor ter as lacunas dele (o NPC e o tópico).
 ];
 
 /** O tipo de um gatilho. */
@@ -84,6 +86,8 @@ export function newTrigger(kind: TriggerKind): Trigger {
       return { event: 'beat_done', beat_id: null };
     case 'reveal':
       return { event: 'reveal', fact_id: null };
+    case 'talk':
+      return { event: 'talk', npc_id: null, topic_id: null, passed: null };
   }
 }
 

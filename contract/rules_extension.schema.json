@@ -755,6 +755,56 @@
       "title": "OnReveal",
       "type": "object"
     },
+    "OnTalk": {
+      "additionalProperties": false,
+      "description": "Alguém conversou com um NPC. ``topic_id`` pede ``npc_id``; ``passed`` filtra o teste do tópico.",
+      "properties": {
+        "event": {
+          "const": "talk",
+          "type": "string"
+        },
+        "npc_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "topic_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "OnTalk",
+      "type": "object"
+    },
     "OnTurnEnd": {
       "additionalProperties": false,
       "description": "Um turno terminou.",
@@ -912,6 +962,7 @@
               "move": "#/$defs/OnMove",
               "resource_changed": "#/$defs/OnResourceChanged",
               "reveal": "#/$defs/OnReveal",
+              "talk": "#/$defs/OnTalk",
               "turn_end": "#/$defs/OnTurnEnd"
             },
             "propertyName": "event"
@@ -943,6 +994,9 @@
             },
             {
               "$ref": "#/$defs/OnItem"
+            },
+            {
+              "$ref": "#/$defs/OnTalk"
             }
           ]
         },

@@ -58,6 +58,12 @@ TRIGGERS = [
     ({"event": "reveal"}, "Quando um fato for revelado"),
     ({"event": "item_gained", "item": "punhos"}, "Quando alguém ganhar Punhos"),
     ({"event": "item_lost"}, "Quando alguém perder um item"),
+    ({"event": "talk"}, "Quando alguém falar com um NPC"),
+    ({"event": "talk", "npc_id": "ferreiro"}, "Quando alguém falar com Bram"),
+    (
+        {"event": "talk", "npc_id": "ferreiro", "topic_id": "nada", "passed": True},
+        "Quando alguém falar com Bram sobre «nada» e passar no teste",
+    ),
 ]
 
 
@@ -663,3 +669,21 @@ def test_without_fact_text_a_fact_is_hidden(campaign_data, rules_data):
     on_reveal = TypeAdapter(Trigger).validate_python({"event": "reveal", "fact_id": fact_id})
     assert say.effect(reveal) == "um fato oculto é revelado"
     assert say.trigger(on_reveal) == "Quando um fato oculto for revelado"
+
+
+def test_a_talk_trigger_names_the_topic_by_its_label(campaign_data, rules_data):
+    campaign_data["npcs"][0]["talk"] = {
+        "topics": [{"id": "oficio", "label": "O ofício", "text": "Forjo o que a vila precisa."}]
+    }
+    named = Phrases(Campaign.model_validate(campaign_data), RuleSystem.model_validate(rules_data))
+    trigger = TypeAdapter(Trigger).validate_python(
+        {"event": "talk", "npc_id": "ferreiro", "topic_id": "oficio"}
+    )
+    assert named.trigger(trigger) == "Quando alguém falar com Bram sobre «O ofício»"
+
+
+def test_a_talk_trigger_keeps_the_id_of_a_topic_that_is_gone(phrases):
+    trigger = TypeAdapter(Trigger).validate_python(
+        {"event": "talk", "npc_id": "ferreiro", "topic_id": "sumiu"}
+    )
+    assert phrases.trigger(trigger) == "Quando alguém falar com Bram sobre «sumiu»"

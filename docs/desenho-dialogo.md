@@ -103,6 +103,12 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **Segredo na fala.** Notas privadas só com `--secrets`; o texto dos tópicos não liberados nem dos não escolhidos vai ao modelo.
 - **Concorrência.** `/say`, copiloto e conversa podem rodar juntos; a revalidação da fase 3 evita perder a conversa.
 
+## Limite conhecido até a fatia 6
+
+O editor ainda não tem as lacunas do gatilho `talk`. Uma regra com ele, escrita à mão no arquivo, abre no editor com a
+lacuna do tipo vazia, e trocar o tipo apaga o NPC, o tópico e `passed`. O menu de gatilhos só ganha "falar com um NPC" na
+fatia 6, junto com as lacunas.
+
 ## Construção (fatias)
 
 Uma por vez, teste primeiro, `scripts/check` verde.

@@ -48,6 +48,12 @@ def condition_lists(campaign: Campaign) -> list[ConditionList]:
     lists += [
         ConditionList(f"fato '{fact.id}', reveal_when", fact.reveal_when) for fact in campaign.facts
     ]
+    lists += [
+        ConditionList(f"npc '{npc.id}', tópico '{topic.id}', when", topic.when)
+        for npc in campaign.npcs
+        if npc.talk is not None
+        for topic in npc.talk.topics
+    ]
     return lists
 
 

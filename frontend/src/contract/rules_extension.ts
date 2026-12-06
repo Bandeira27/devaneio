@@ -105,7 +105,7 @@ export interface Rule {
   id: string;
   name: string;
   description?: string;
-  on: OnMove | OnCheck | OnDamage | OnHeal | OnResourceChanged | OnTurnEnd | OnBeat | OnReveal | OnItem;
+  on: OnMove | OnCheck | OnDamage | OnHeal | OnResourceChanged | OnTurnEnd | OnBeat | OnReveal | OnItem | OnTalk;
   when?: (
     | AtLocation
     | NpcDown
@@ -199,6 +199,15 @@ export interface OnReveal {
 export interface OnItem {
   event: "item_gained" | "item_lost";
   item?: string | null;
+}
+/**
+ * Alguém conversou com um NPC. ``topic_id`` pede ``npc_id``; ``passed`` filtra o teste do tópico.
+ */
+export interface OnTalk {
+  event: "talk";
+  npc_id?: string | null;
+  topic_id?: string | null;
+  passed?: boolean | null;
 }
 /**
  * Vale quando o grupo está num local.

@@ -92,27 +92,40 @@ export interface Npc {
   resources?: {
     [k: string]: number;
   };
+  talk?: NpcTalk | null;
 }
 /**
- * Marco da trama. ``requires`` lista marcos que precisam estar concluídos antes.
+ * Como um NPC conversa: o modo, a voz (para o mestre de IA) e os tópicos.
  *
- * ``activate_when``: condições para passar de pendente a ativo (além dos requisitos);
- * vazia, ativa assim que os requisitos estiverem concluídos.
- * ``complete_when``: condições para concluir automaticamente; vazia, só conclui por ação
- * explícita (o mestre/jogador decide).
+ * ``voice`` só vai ao mestre de IA, nos modos ``free`` e ``both``.
  */
-export interface Beat {
+export interface NpcTalk {
+  mode?: "lines" | "free" | "both";
+  voice?: string;
+  /**
+   * @maxItems 20
+   */
+  topics?: Topic[];
+}
+/**
+ * Um assunto que o NPC aceita conversar.
+ *
+ * ``label`` é o que o jogador vê; ``text``, a fala do autor (só pode faltar no modo ``free``);
+ * ``when`` libera o tópico (as condições dos marcos); ``once`` faz o efeito valer uma vez só;
+ * ``parley`` deixa o tópico valer com o NPC hostil; ``check`` é um teste rolado ao falar, e
+ * ``text_fail`` a fala se ele falha.
+ */
+export interface Topic {
   id: string;
-  title: string;
-  description?: string;
-  requires?: string[];
-  activate_when?: (
+  label: string;
+  text?: string;
+  text_fail?: string;
+  when?: (
     AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
   )[];
-  complete_when?: (
-    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
-  )[];
-  private_notes?: string[];
+  once?: boolean;
+  parley?: boolean;
+  check?: TopicCheck | null;
 }
 /**
  * Vale quando o grupo está num local.
@@ -267,6 +280,34 @@ export interface Not {
     | Not;
 }
 /**
+ * O teste que o próprio ``falar`` rola para o tópico: a habilidade e a dificuldade do sistema de regras.
+ */
+export interface TopicCheck {
+  skill: string;
+  difficulty: string;
+}
+/**
+ * Marco da trama. ``requires`` lista marcos que precisam estar concluídos antes.
+ *
+ * ``activate_when``: condições para passar de pendente a ativo (além dos requisitos);
+ * vazia, ativa assim que os requisitos estiverem concluídos.
+ * ``complete_when``: condições para concluir automaticamente; vazia, só conclui por ação
+ * explícita (o mestre/jogador decide).
+ */
+export interface Beat {
+  id: string;
+  title: string;
+  description?: string;
+  requires?: string[];
+  activate_when?: (
+    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
+  )[];
+  complete_when?: (
+    AtLocation | NpcDown | BeatDone | TurnAtLeast | CheckPassed | ResourceAtLeast | ResourceAtMost | AnyOf | AllOf | Not
+  )[];
+  private_notes?: string[];
+}
+/**
  * Informação da campanha que começa privada (só o anfitrião sabe) e pode virar pública.
  *
  * ``about`` aponta um NPC, local, facção ou marco e serve só de rótulo de exibição.
@@ -299,7 +340,7 @@ export interface Rule {
   id: string;
   name: string;
   description?: string;
-  on: OnMove | OnCheck | OnDamage | OnHeal | OnResourceChanged | OnTurnEnd | OnBeat | OnReveal | OnItem;
+  on: OnMove | OnCheck | OnDamage | OnHeal | OnResourceChanged | OnTurnEnd | OnBeat | OnReveal | OnItem | OnTalk;
   when?: (
     | AtLocation
     | NpcDown
@@ -393,6 +434,15 @@ export interface OnReveal {
 export interface OnItem {
   event: "item_gained" | "item_lost";
   item?: string | null;
+}
+/**
+ * Alguém conversou com um NPC. ``topic_id`` pede ``npc_id``; ``passed`` filtra o teste do tópico.
+ */
+export interface OnTalk {
+  event: "talk";
+  npc_id?: string | null;
+  topic_id?: string | null;
+  passed?: boolean | null;
 }
 /**
  * Como ``resource_at_least``, podendo olhar o ``actor`` do evento.

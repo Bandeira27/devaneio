@@ -99,6 +99,8 @@ function renamedTrigger(on: Rule['on'], r: Rename): Rule['on'] {
       return { ...on, beat_id: swapNullable(r, 'beat', on.beat_id) };
     case 'reveal':
       return { ...on, fact_id: swapNullable(r, 'fact', on.fact_id) };
+    case 'talk': // o tópico é do NPC, e só o id do NPC se renomeia daqui
+      return { ...on, npc_id: swapNullable(r, 'npc', on.npc_id) };
     case 'check': // a habilidade é do sistema, não da campanha
     case 'damage':
     case 'heal':
@@ -202,10 +204,13 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
     ...campaign.facts.flatMap((f, index): Usage[] =>
       cites(f.reveal_when) ? [{ where: 'fato', name: f.text || f.id, exposes: true, index }] : [],
     ),
-    ...campaign.npcs.flatMap((n, index): Usage[] =>
-      Object.hasOwn(n.resources, id)
-        ? [{ where: 'npc', name: n.name || n.id, exposes: false, index }]
-        : [],
-    ),
+    ...campaign.npcs.flatMap((n, index): Usage[] => {
+      const name = n.name || n.id;
+      // A condição de um tópico decide o que o jogador vê para conversar: expõe o valor, como a de um marco.
+      if ((n.talk?.topics ?? []).some((t) => cites(t.when))) {
+        return [{ where: 'npc', name, exposes: true, index }];
+      }
+      return Object.hasOwn(n.resources, id) ? [{ where: 'npc', name, exposes: false, index }] : [];
+    }),
   ];
 }

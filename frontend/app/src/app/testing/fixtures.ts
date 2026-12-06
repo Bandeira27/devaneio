@@ -122,6 +122,7 @@ const npc = (id: string, name: string, over: Partial<Campaign['npcs'][number]> =
   disposition: 0,
   weapon_id: null,
   resources: {},
+  talk: null,
   ...over,
 });
 const beatDef = (id: string, title: string, over: Partial<Campaign['beats'][number]> = {}) => ({

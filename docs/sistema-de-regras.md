@@ -103,8 +103,9 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
 
 - **Gatilho (`on`):** `move` (`to_location_id`, `from_location_id`), `check` (`skill_id`, `passed`), `damage`, `heal`,
   `resource_changed` (`resource`, `direction`: `up`/`down`), `turn_end`, `beat_activated`/`beat_done`/`beat_failed`
-  (`beat_id`), `reveal` (`fact_id`), `item_gained`/`item_lost` (`item`). Filtro ausente aceita qualquer valor.
-- **Actor:** quem o evento afeta (quem testou, recebeu dano ou cura, carrega o recurso ou o item). `move`, `turn_end`,
+  (`beat_id`), `reveal` (`fact_id`), `item_gained`/`item_lost` (`item`), `talk` (`npc_id`, `topic_id`, `passed`: conversa com um NPC,
+  ver [`desenho-dialogo.md`](desenho-dialogo.md); `topic_id` pede `npc_id`, e `passed` pede um tópico com teste). Filtro ausente aceita qualquer valor.
+- **Actor:** quem o evento afeta (quem testou, recebeu dano ou cura, carrega o recurso ou o item, falou com o NPC). `move`, `turn_end`,
   marcos e fatos não têm actor, e regra sobre eles não usa `who: actor` nem `target: actor`.
 - **Condições (`when`):** as de marcos e fatos, mais `who: actor` nos comparadores de recurso; `any`, `all` e `not`.
 - **Efeitos (`do`):** `change_resource` (`by`), `set_resource` (`to`), `damage` e `heal` (`amount`),

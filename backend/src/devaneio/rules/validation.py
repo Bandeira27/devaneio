@@ -10,6 +10,7 @@ from typing import Any, NamedTuple, Protocol
 from devaneio.schema import (
     Campaign,
     GameState,
+    Npc,
     Resource,
     ResourceAtLeast,
     ResourceAtMost,
@@ -268,6 +269,11 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
         npcs=frozenset(x.id for x in campaign.npcs),
         beats=frozenset(x.id for x in campaign.beats),
         facts=frozenset(x.id for x in campaign.facts),
+        topics={
+            npc.id: {t.id: t.check is not None for t in npc.talk.topics}
+            for npc in campaign.npcs
+            if npc.talk is not None
+        },
     )
     for issue in rule_issues(
         campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)
@@ -289,7 +295,10 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
         path = f"rules.{index_of[cycle.rule_id]}" if cycle.rule_id in index_of else ""
         issues.append(Issue(path, cycle.message, kind=cycle.kind, rules=cycle.rules))
     weapon_ids = {w.id for w in rules.weapons}
+    skill_ids = {s.id for s in rules.skills}
+    difficulty_ids = {d.id for d in rules.difficulties}
     for npc in campaign.npcs:
+        errors += _topic_check_errors(npc, skill_ids, difficulty_ids)
         errors += _bounded_errors(
             f"npc '{npc.id}'", "atributo", npc.attributes, declared, partial=True
         )
@@ -304,6 +313,21 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
             )
     flush()
     return issues
+
+
+def _topic_check_errors(npc: Npc, skills: set[str], difficulties: set[str]) -> list[str]:
+    """O teste de cada tópico de conversa do NPC usa uma habilidade e uma dificuldade do sistema."""
+    errors: list[str] = []
+    for topic in npc.talk.topics if npc.talk else []:
+        check = topic.check
+        if check is None:
+            continue
+        where = f"npc '{npc.id}', tópico '{topic.id}'"
+        if check.skill not in skills:
+            errors.append(f"{where}: habilidade '{check.skill}' não existe no sistema")
+        if check.difficulty not in difficulties:
+            errors.append(f"{where}: dificuldade '{check.difficulty}' não existe no sistema")
+    return errors
 
 
 def validate_state_against_rules(

@@ -29,6 +29,7 @@ from devaneio.schema import (
     OnMove,
     OnResourceChanged,
     OnReveal,
+    OnTalk,
     Resource,
     RevealFact,
     Rule,
@@ -59,6 +60,8 @@ class World:
     npcs: frozenset[str]
     beats: frozenset[str]
     facts: frozenset[str]
+    # Por NPC, os tópicos de conversa (id -> tem teste); NPC que não conversa não aparece.
+    topics: Mapping[str, Mapping[str, bool]]
 
 
 class RuleIssue(NamedTuple):
@@ -105,6 +108,8 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
         cite.beat(trigger.beat_id)
     elif isinstance(trigger, OnReveal):
         cite.fact(trigger.fact_id)
+    elif isinstance(trigger, OnTalk):
+        cite.talk(trigger)
 
     too_deep = False
     for visit in walk_conditions(rule.when):
@@ -189,6 +194,29 @@ class _Citations:
 
     def fact(self, wanted: str | None) -> None:
         self._world("fato", wanted, self.known.world.facts if self.known.world else None)
+
+    def talk(self, trigger: OnTalk) -> None:
+        """O gatilho de conversa: o NPC e o tópico existem, e ``passed`` só vale num tópico com teste."""
+        if trigger.topic_id is not None and trigger.npc_id is None:
+            self.errors.append(f"{self.where}: o filtro de tópico pede o npc (npc_id)")
+            return
+        self.npc(trigger.npc_id)
+        world = self.known.world
+        if trigger.passed is not None and trigger.topic_id is None:
+            self.errors.append(f"{self.where}: 'passed' pede o tópico (topic_id), que tenha teste")
+        if world is None or trigger.npc_id is None or trigger.npc_id not in world.npcs:
+            return
+        if trigger.topic_id is None:
+            return
+        topics = world.topics.get(trigger.npc_id, {})
+        if trigger.topic_id not in topics:
+            self.errors.append(
+                f"{self.where}: tópico '{trigger.topic_id}' não existe no npc '{trigger.npc_id}'"
+            )
+        elif trigger.passed is not None and not topics[trigger.topic_id]:
+            self.errors.append(
+                f"{self.where}: o tópico '{trigger.topic_id}' não tem teste; 'passed' não vale"
+            )
 
     def skill(self, wanted: str | None) -> None:
         if wanted is not None and wanted not in self.known.skills:

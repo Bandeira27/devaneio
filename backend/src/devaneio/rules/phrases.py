@@ -32,6 +32,7 @@ from devaneio.schema import (
     HealEffect,
     ItemEffect,
     Not,
+    Npc,
     NpcDown,
     OnBeat,
     OnCheck,
@@ -41,6 +42,7 @@ from devaneio.schema import (
     OnMove,
     OnResourceChanged,
     OnReveal,
+    OnTalk,
     OnTurnEnd,
     ResourceAtLeast,
     ResourceAtMost,
@@ -161,6 +163,17 @@ class Phrases:
             verb = "ganhar" if trigger.event == "item_gained" else "perder"
             item = self._item(trigger.item) if trigger.item else "um item"
             return f"Quando alguém {verb} {item}"
+        if isinstance(trigger, OnTalk):
+            who = self._npc(trigger.npc_id) if trigger.npc_id else "um NPC"
+            about = (
+                f" sobre «{self._topic(trigger.npc_id, trigger.topic_id)}»"
+                if trigger.topic_id
+                else ""
+            )
+            result = {True: " e passar no teste", False: " e falhar no teste", None: ""}[
+                trigger.passed
+            ]
+            return f"Quando alguém falar com {who}{about}{result}"
         raise ValueError(f"gatilho sem frase: {trigger!r}")  # um teste garante que todos têm
 
     # --- condições ----------------------------------------------------------------------
@@ -342,9 +355,18 @@ class Phrases:
         found = next((x for x in self.campaign.locations if x.id == location_id), None)
         return found.name if found else str(location_id)
 
+    def _find_npc(self, npc_id: str | None) -> Npc | None:
+        return next((x for x in self.campaign.npcs if x.id == npc_id), None)
+
     def _npc(self, npc_id: str | None) -> str:
-        found = next((x for x in self.campaign.npcs if x.id == npc_id), None)
+        found = self._find_npc(npc_id)
         return found.name if found else str(npc_id)
+
+    def _topic(self, npc_id: str | None, topic_id: str) -> str:
+        npc = self._find_npc(npc_id)
+        topics = npc.talk.topics if npc and npc.talk else []
+        found = next((t for t in topics if t.id == topic_id), None)
+        return found.label if found else topic_id
 
     def _beat(self, beat_id: str | None) -> str:
         found = next((x for x in self.campaign.beats if x.id == beat_id), None)

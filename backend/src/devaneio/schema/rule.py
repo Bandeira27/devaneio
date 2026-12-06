@@ -78,6 +78,15 @@ class OnReveal(StrictModel):
     fact_id: Id | None = None
 
 
+class OnTalk(StrictModel):
+    """Alguém conversou com um NPC. ``topic_id`` pede ``npc_id``; ``passed`` filtra o teste do tópico."""
+
+    event: Literal["talk"]
+    npc_id: Id | None = None
+    topic_id: Id | None = None
+    passed: bool | None = None
+
+
 # Um item é texto curto, sem espaço nas pontas (o inventário guarda o nome já aparado).
 MAX_ITEM = 40
 ItemName = Annotated[
@@ -101,14 +110,16 @@ Trigger = Annotated[
     | OnTurnEnd
     | OnBeat
     | OnReveal
-    | OnItem,
+    | OnItem
+    | OnTalk,
     Field(discriminator="event"),
 ]
 
 # Os eventos que têm "actor": quem o evento afeta (quem testou, quem recebeu dano ou cura, quem
-# carrega o recurso, quem ganhou ou perdeu o item). Os outros não têm, e regra sobre eles não cita actor.
+# carrega o recurso, quem ganhou ou perdeu o item, quem falou com o NPC). Os outros não têm, e regra
+# sobre eles não cita actor.
 EVENTS_WITH_ACTOR = frozenset(
-    {"check", "damage", "heal", "resource_changed", "item_gained", "item_lost"}
+    {"check", "damage", "heal", "resource_changed", "item_gained", "item_lost", "talk"}
 )
 
 # --- condições de regra: as de marco e fato, mais "actor" ---------------------------------

@@ -24,6 +24,7 @@ from .condition_types import (
 from .resources import Resource
 from .rule import MAX_RULES, ItemName, Rule
 from .sheet import MAX_KIT_ITEMS, MAX_SHEET_FIELDS, SheetField
+from .talk import NpcTalk
 
 
 class Location(StrictModel):
@@ -65,6 +66,8 @@ class Npc(StrictModel):
     weapon_id: Id | None = None
     # Parcial: valor inicial de recursos; os ausentes começam no default do recurso.
     resources: dict[str, int] = {}
+    # Como o NPC conversa (falas do autor, conversa livre ou as duas); sem isso, não conversa.
+    talk: NpcTalk | None = None
 
 
 class Beat(StrictModel):

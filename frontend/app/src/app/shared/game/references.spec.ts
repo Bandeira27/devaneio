@@ -119,6 +119,91 @@ describe('referências entre itens', () => {
     ]);
   });
 
+  it('renomear NPC e local chega ao gatilho de conversa e às condições dos tópicos', () => {
+    const talking: Campaign = {
+      ...base,
+      npcs: base.npcs.map((n) =>
+        n.id === 'ferreiro'
+          ? {
+              ...n,
+              talk: {
+                mode: 'lines',
+                voice: '',
+                topics: [
+                  {
+                    id: 'oficio',
+                    label: 'O ofício',
+                    text: 'Forjo.',
+                    text_fail: '',
+                    when: [{ kind: 'at_location', location_id: 'vila' }],
+                    once: true,
+                    parley: false,
+                    check: null,
+                  },
+                ],
+              },
+            }
+          : n,
+      ),
+      rules: [
+        ...base.rules,
+        {
+          id: 'fala',
+          name: 'Fala',
+          description: '',
+          on: { event: 'talk', npc_id: 'ferreiro', topic_id: 'oficio', passed: null },
+          when: [],
+          do: [{ effect: 'complete_beat', beat_id: 'chegada' }],
+          cycle_ack: null,
+        },
+      ],
+    };
+    const c = renameId(renameId(talking, 'npc', 'ferreiro', 'bram'), 'location', 'vila', 'aldeia');
+    expect(c.rules.at(-1)?.on).toEqual({
+      event: 'talk',
+      npc_id: 'bram',
+      topic_id: 'oficio',
+      passed: null,
+    });
+    expect(c.npcs.find((n) => n.id === 'bram')?.talk?.topics[0]?.when).toEqual([
+      { kind: 'at_location', location_id: 'aldeia' },
+    ]);
+  });
+
+  it('a condição de um tópico conta como uso que expõe o recurso', () => {
+    const topic = {
+      id: 'oficio',
+      label: 'O ofício',
+      text: 'Forjo.',
+      text_fail: '',
+      when: [
+        {
+          kind: 'resource_at_least' as const,
+          who: 'any_character' as const,
+          npc_id: null,
+          resource: 'ESTRESSE',
+          value: 3,
+        },
+      ],
+      once: true,
+      parley: false,
+      check: null,
+    };
+    const c: Campaign = {
+      ...base,
+      resources: [...base.resources, stress],
+      npcs: base.npcs.map((n, i) =>
+        i === 0 ? { ...n, talk: { mode: 'lines', voice: '', topics: [topic] } } : n,
+      ),
+    };
+    expect(resourceUsage(c, 'ESTRESSE')).toContainEqual({
+      where: 'npc',
+      name: c.npcs[0]?.name,
+      exposes: true,
+      index: 0,
+    });
+  });
+
   it('renomear outro tipo nunca mexe nas fórmulas, mesmo com o mesmo texto', () => {
     const c = renameId(base, 'npc', 'ESTRESSE', 'x');
     expect(c.rules[0]?.do[0]).toMatchObject({ by: '-ESTRESSE / 2' });

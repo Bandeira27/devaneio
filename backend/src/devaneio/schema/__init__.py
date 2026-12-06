@@ -46,6 +46,7 @@ from .rule import (
     OnMove,
     OnResourceChanged,
     OnReveal,
+    OnTalk,
     OnTurnEnd,
     RevealFact,
     Rule,
@@ -71,6 +72,7 @@ from .sheet import (
     text_limit,
 )
 from .state_validation import validate_against_campaign
+from .talk import MAX_TOPICS, NpcTalk, Topic, TopicCheck
 
 __all__ = [
     "EVENTS_WITH_ACTOR",
@@ -82,6 +84,7 @@ __all__ = [
     "MAX_NOTE_LENGTH",
     "MAX_SHEET_FIELDS",
     "MAX_TEXT_LENGTH",
+    "MAX_TOPICS",
     "AllOf",
     "AnyOf",
     "AtLocation",
@@ -114,6 +117,7 @@ __all__ = [
     "Npc",
     "NpcDown",
     "NpcState",
+    "NpcTalk",
     "OnBeat",
     "OnCheck",
     "OnDamage",
@@ -122,6 +126,7 @@ __all__ = [
     "OnMove",
     "OnResourceChanged",
     "OnReveal",
+    "OnTalk",
     "OnTurnEnd",
     "Resource",
     "ResourceAtLeast",
@@ -140,6 +145,8 @@ __all__ = [
     "SheetKind",
     "StrictModel",
     "Target",
+    "Topic",
+    "TopicCheck",
     "Trigger",
     "TurnAtLeast",
     "Visibility",
