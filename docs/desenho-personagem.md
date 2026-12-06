@@ -77,8 +77,9 @@ Uma por vez, teste primeiro, `scripts/check` verde.
 2. **Dados.** `sheet`, `starting_kit`, `Character.sheet`, validação tolerante, kit aplicado na criação, `RulesView`,
    visão do jogador e contrato.
 3. **Editor.** Seção "Ficha" (campos e kit), com o aviso do kit que usa o nome de uma arma em vez do id.
-4. **Criação rica.** Campos, kit à vista e "o que cada atributo faz".
-5. **Edição.** Rotas, evento, fase, limpeza do texto e a edição na `/ficha`.
+4. **Criação rica.** "O que cada atributo faz" (`used_by`), kit à vista e no resumo. Os campos da ficha entram na
+   fatia 5: preenchê-los usa a rota de edição, que só nasce lá.
+5. **Edição.** Rotas, evento, fase, limpeza do texto, a edição na `/ficha` e os campos da ficha na criação.
 6. **Vida prevista.** A rota de pré-visualização e o resumo. Pode ser cortada sem afetar o resto.
 7. **Comando `ficha` do CLI** mostra os campos. Opcional.
 

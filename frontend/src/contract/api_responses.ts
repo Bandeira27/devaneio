@@ -1124,6 +1124,7 @@ export interface AttributeInfo {
   min: number;
   max: number;
   default: number;
+  used_by: string[];
 }
 /**
  * Um recurso: nome, limites e quem vê o valor (para a ficha saber o que mostrar).

@@ -290,6 +290,12 @@
         },
         "default": {
           "type": "integer"
+        },
+        "used_by": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -298,7 +304,8 @@
         "description",
         "min",
         "max",
-        "default"
+        "default",
+        "used_by"
       ],
       "title": "AttributeInfo",
       "type": "object"

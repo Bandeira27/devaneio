@@ -50,14 +50,21 @@
             <dv-disclosure label="Ajustar atributos" [open]="store.changed()">
               <div class="character__attributes" role="group" aria-label="Atributos">
                 @for (attribute of rules.attributes; track attribute.id) {
-                  <dv-stepper
-                    [label]="attribute.name"
-                    [hint]="attribute.description"
-                    [min]="attribute.min"
-                    [max]="attribute.max"
-                    [value]="store.effective()[attribute.id] ?? attribute.default"
-                    (valueChange)="store.setAttribute(attribute.id, $event)"
-                  />
+                  <div class="character__attribute">
+                    <dv-stepper
+                      [label]="attribute.name"
+                      [hint]="attribute.description"
+                      [min]="attribute.min"
+                      [max]="attribute.max"
+                      [value]="store.effective()[attribute.id] ?? attribute.default"
+                      (valueChange)="store.setAttribute(attribute.id, $event)"
+                    />
+                    @if (attribute.used_by.length > 0) {
+                      <p class="dv-note character__uses">
+                        Usado em: {{ commaList(attribute.used_by) }}.
+                      </p>
+                    }
+                  </div>
                 }
               </div>
               <button
@@ -74,6 +81,11 @@
                 >Os atributos já estão no padrão.</span
               >
             </dv-disclosure>
+          }
+          @if (store.kit().length > 0) {
+            <p class="dv-note character__kit">
+              <strong>Você começa com:</strong> {{ commaList(store.kit()) }}.
+            </p>
           }
           @if (store.error()) {
             <dv-notice kind="error">{{ store.error() }}</dv-notice>

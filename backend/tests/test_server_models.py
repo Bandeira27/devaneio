@@ -130,3 +130,34 @@ def test_the_rules_view_of_a_system_without_weapons_and_without_a_default_weapon
     assert view.combat.default_weapon is None
     assert view.combat.fallen_can_act == rules.combat.fallen_can_act
     assert [a.id for a in view.attributes] == [a.id for a in rules.attributes]
+
+
+def test_each_attribute_says_what_it_is_used_for(rules):
+    view = RulesView.of(rules, rules.resources)
+    used = {a.id: a.used_by for a in view.attributes}
+    skills_with_for = [s.name for s in rules.skills if "FOR" in s.formula]
+    assert (
+        used["FOR"][: len(skills_with_for)] == skills_with_for
+    )  # as habilidades, na ordem do sistema
+    assert "Lutar" in used["FOR"]
+    assert used["FOR"][-1] == "vida máxima"  # max_hp = 6 + FOR * 2
+    assert "vida máxima" not in used["AGI"]
+    assert "Furtividade" in used["AGI"]
+
+
+def test_the_damage_of_a_weapon_counts_as_a_use_of_its_attribute(rules):
+    system = rules.model_copy(
+        update={
+            "weapons": [
+                rules.weapons[0].model_copy(update={"name": "Adaga", "damage": "1d4 + AGI"}),
+            ]
+        }
+    )
+    view = RulesView.of(system, system.resources)
+    assert "dano de Adaga" in {a.id: a.used_by for a in view.attributes}["AGI"]
+
+
+def test_an_attribute_nothing_uses_has_no_uses(rules):
+    system = rules.model_copy(update={"skills": [], "weapons": [], "max_hp": "6"})
+    view = RulesView.of(system, system.resources)
+    assert all(a.used_by == [] for a in view.attributes)

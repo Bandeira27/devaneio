@@ -43,19 +43,23 @@ export function tableView(over: Partial<TableView> = {}): TableView {
 }
 
 export function rulesView(): RulesView {
-  const attribute = (id: string, name: string) => ({
+  const attribute = (id: string, name: string, used_by: string[] = []) => ({
     id,
     name,
     description: `Descrição de ${name}`,
     min: 1,
     max: 5,
     default: 2,
+    used_by,
   });
   return {
     id: 'default',
     name: 'Devaneio Básico',
     description: '',
-    attributes: [attribute('FOR', 'Força'), attribute('AGI', 'Agilidade')],
+    attributes: [
+      attribute('FOR', 'Força', ['Lutar', 'vida máxima']),
+      attribute('AGI', 'Agilidade'),
+    ],
     resources: [],
     sheet: [],
     starting_kit: [],

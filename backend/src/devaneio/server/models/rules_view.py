@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from devaneio.rules import RuleSystem
+from devaneio.rules import RuleSystem, identifiers, parse
 from devaneio.schema import (
     EVENTS_WITH_ACTOR,
     Id,
@@ -26,6 +26,7 @@ class AttributeInfo(StrictModel):
     min: int
     max: int
     default: int
+    used_by: list[str]  # o que o atributo move: habilidades, dano de armas e a vida máxima
 
 
 class ResourceInfo(StrictModel):
@@ -127,6 +128,7 @@ class RulesView(StrictModel):
         starting_kit: Sequence[str] = (),
     ) -> RulesView:
         """A visão do sistema de regras, com os recursos e os campos da ficha que quem pede pode ver."""
+        uses = _attribute_uses(rules)
         return cls(
             id=rules.id,
             name=rules.name,
@@ -139,6 +141,7 @@ class RulesView(StrictModel):
                     min=a.min,
                     max=a.max,
                     default=a.default,
+                    used_by=uses.get(a.id, []),
                 )
                 for a in rules.attributes
             ],
@@ -190,3 +193,19 @@ class RulesView(StrictModel):
             ),
             events_with_actor=sorted(EVENTS_WITH_ACTOR),
         )
+
+
+def _attribute_uses(rules: RuleSystem) -> dict[str, list[str]]:
+    """Para cada atributo, o que ele move no sistema, na ordem das habilidades, das armas e da vida máxima."""
+    uses: dict[str, list[str]] = {}
+
+    def note(formula: str, label: str) -> None:
+        for name in sorted(identifiers(parse(formula))):
+            uses.setdefault(name, []).append(label)
+
+    for skill in rules.skills:
+        note(skill.formula, skill.name)
+    for weapon in rules.weapons:
+        note(weapon.damage, f"dano de {weapon.name}")
+    note(rules.max_hp, "vida máxima")
+    return uses

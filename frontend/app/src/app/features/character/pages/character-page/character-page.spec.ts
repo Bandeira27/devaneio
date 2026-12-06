@@ -1,11 +1,15 @@
-import type { TableView } from '@contract/api_responses';
+import type { RulesView, TableView } from '@contract/api_responses';
 import { campaignView, rulesView, tableView, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
 
 describe('Personagem', () => {
   const url = `/mesa/${TABLE_ID}/personagem`;
 
-  async function open(table: TableView = tableView(), npcs = ['ferreiro']) {
+  async function open(
+    table: TableView = tableView(),
+    npcs = ['ferreiro'],
+    rules: RulesView = rulesView(),
+  ) {
     const app = await setup(url);
     app.session.save(TABLE_ID, {
       token: 'tk',
@@ -15,7 +19,7 @@ describe('Personagem', () => {
       savedAt: 1,
     });
     app.http.expectOne(`/tables/${TABLE_ID}`).flush(table);
-    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rules);
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView(npcs));
     await app.settle();
     return app;
@@ -33,6 +37,32 @@ describe('Personagem', () => {
     ]);
     expect(steppers.map((s) => s.querySelector('output')?.textContent)).toEqual(['2', '2']);
     expect(steppers[0]?.querySelector('.stepper__hint')?.textContent).toBe('Descrição de Força');
+  });
+
+  it('cada atributo diz o que ele move no sistema, e o que nada usa não diz nada', async () => {
+    const { root } = await open();
+    const uses = Array.from(root().querySelectorAll('.character__attribute')).map((a) =>
+      a.querySelector('.character__uses')?.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(uses).toEqual(['Usado em: Lutar e vida máxima.', undefined]);
+  });
+
+  it('o kit do autor aparece na tela, com a arma pelo nome, e no resumo da ficha', async () => {
+    const rules = { ...rulesView(), starting_kit: ['corda', 'punhos'] };
+    const { root } = await open(tableView(), ['ferreiro'], rules);
+    const kit = root().querySelector('.character__kit') as HTMLElement;
+    expect(kit.textContent).toContain('corda');
+    expect(kit.textContent).toContain('Punhos');
+    expect(kit.textContent).not.toContain('punhos');
+    const preview = root().querySelector('.character__preview') as HTMLElement;
+    expect(preview.textContent).toContain('Inventário');
+    expect(preview.textContent).toContain('corda, Punhos');
+  });
+
+  it('sem kit a tela não fala de inventário', async () => {
+    const { root } = await open();
+    expect(root().querySelector('.character__kit')).toBeNull();
+    expect(root().querySelector('.character__preview')?.textContent).not.toContain('Inventário');
   });
 
   it('manda a linha entrar com o id em slug, o nome e os atributos, e vai para a mesa', async () => {

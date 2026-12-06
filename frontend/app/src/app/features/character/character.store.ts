@@ -101,13 +101,23 @@ export class CharacterStore {
       (this.rules()?.attributes ?? []).map((a) => [a.id, this.values()[a.id] ?? a.default]),
     ),
   );
-  /** Cada atributo com o valor escolhido, para o resumo da ficha. */
-  readonly preview = computed<{ label: string; value: string }[]>(() =>
-    (this.rules()?.attributes ?? []).map((a) => ({
+  /** O kit do autor, com a arma pelo nome (o resto como está escrito). */
+  readonly kit = computed<string[]>(() => {
+    const rules = this.rules();
+    return (rules?.starting_kit ?? []).map(
+      (item) => rules?.weapons.find((w) => w.id === item)?.name ?? item,
+    );
+  });
+  /** Cada atributo com o valor escolhido e, se há kit, o inventário, para o resumo da ficha. */
+  readonly preview = computed<{ label: string; value: string }[]>(() => {
+    const attributes = (this.rules()?.attributes ?? []).map((a) => ({
       label: a.name,
       value: String(this.effective()[a.id]),
-    })),
-  );
+    }));
+    return this.kit().length === 0
+      ? attributes
+      : [...attributes, { label: 'Inventário', value: this.kit().join(', ') }];
+  });
   /** A soma dos atributos escolhidos. */
   readonly total = computed(() => Object.values(this.effective()).reduce((sum, v) => sum + v, 0));
 

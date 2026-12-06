@@ -25,6 +25,7 @@ const FOR: AttributeInfo = {
   min: 1,
   max: 5,
   default: 2,
+  used_by: [],
 };
 const MEN: AttributeInfo = {
   id: 'MEN',
@@ -33,6 +34,7 @@ const MEN: AttributeInfo = {
   min: 0,
   max: 3,
   default: 1,
+  used_by: [],
 };
 
 function rules(
