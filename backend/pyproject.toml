@@ -26,6 +26,8 @@ dev = [
     "ruff>=0.17,<0.18",
     "mypy>=1.13",
     "import-linter>=2.1",
+    # Só para `devaneio --recarregar` (reinicia o servidor quando o código muda); jogar não precisa.
+    "watchfiles>=1.0",
 ]
 
 [tool.setuptools.packages.find]

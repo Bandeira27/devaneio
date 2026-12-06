@@ -31,6 +31,7 @@ from .files import prepare_data_dir
 from .folders import resolve_folders
 from .http import make_server
 from .migrations import migrate
+from .reload import RELOAD_FLAG, watch_and_restart
 from .settings_store import SettingsStore
 from .static import StaticError, StaticSite
 from .storage import Storage
@@ -119,7 +120,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sem-navegador", action="store_true", help="não abre o navegador ao subir"
     )
+    parser.add_argument(
+        RELOAD_FLAG,
+        action="store_true",
+        help="desenvolvimento: reinicia o servidor quando o código Python muda (precisa do extra dev)",
+    )
     args = parser.parse_args(arguments)
+    if args.recarregar:
+        return watch_and_restart(arguments)
 
     try:
         campaigns_dir, data_dir, web_dir = resolve_folders(args, Path.cwd())
