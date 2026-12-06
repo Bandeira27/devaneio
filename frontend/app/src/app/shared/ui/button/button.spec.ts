@@ -73,15 +73,52 @@ describe('DvButton', () => {
       expect(host.clicks).toBe(0);
     });
 
-    it('em envio: aria-busy e aria-disabled, ponto de pendência e sem clique', async () => {
-      const { fixture, button, host } = await render();
-      host.loading.set(true);
-      await fixture.whenStable();
-      expect(button.getAttribute('aria-busy')).toBe('true');
-      expect(button.getAttribute('aria-disabled')).toBe('true');
-      expect(button.classList.contains('dv-button--loading')).toBe(true);
-      button.click();
-      expect(host.clicks).toBe(0);
+    describe('em envio', () => {
+      afterEach(() => vi.useRealTimers());
+
+      it('bloqueia na hora (aria-busy, aria-disabled, sem clique), mas o ponto só aparece depois de 300 ms', async () => {
+        const { fixture, button, host } = await render();
+        vi.useFakeTimers(); // depois de montar: o `whenStable` do render não roda com o relógio falso
+        host.loading.set(true);
+        fixture.detectChanges();
+        expect(button.getAttribute('aria-busy')).toBe('true');
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        button.click();
+        expect(host.clicks).toBe(0); // o duplo envio é barrado mesmo antes de o ponto aparecer
+        expect(button.classList.contains('dv-button--loading')).toBe(false);
+        vi.advanceTimersByTime(301);
+        fixture.detectChanges();
+        expect(button.classList.contains('dv-button--loading')).toBe(true);
+      });
+
+      it('uma ação rápida não pisca o ponto', async () => {
+        const { fixture, button, host } = await render();
+        vi.useFakeTimers(); // depois de montar: o `whenStable` do render não roda com o relógio falso
+        host.loading.set(true);
+        fixture.detectChanges();
+        vi.advanceTimersByTime(100);
+        host.loading.set(false);
+        fixture.detectChanges();
+        vi.advanceTimersByTime(2000);
+        fixture.detectChanges();
+        expect(button.classList.contains('dv-button--loading')).toBe(false);
+      });
+
+      it('o ponto fica ao menos 600 ms depois de aparecer, e o botão já volta a responder', async () => {
+        const { fixture, button, host } = await render();
+        vi.useFakeTimers(); // depois de montar: o `whenStable` do render não roda com o relógio falso
+        host.loading.set(true);
+        fixture.detectChanges();
+        vi.advanceTimersByTime(350);
+        fixture.detectChanges();
+        host.loading.set(false);
+        fixture.detectChanges();
+        expect(button.hasAttribute('aria-busy')).toBe(false);
+        expect(button.classList.contains('dv-button--loading')).toBe(true);
+        vi.advanceTimersByTime(601);
+        fixture.detectChanges();
+        expect(button.classList.contains('dv-button--loading')).toBe(false);
+      });
     });
   });
 });

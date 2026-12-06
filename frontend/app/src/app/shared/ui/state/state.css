@@ -6,6 +6,11 @@
   color: var(--dv-text-muted);
 }
 
+/* Carregando dentro da espera de 300 ms: guarda o lugar mas ainda não aparece (nem para o leitor de tela). */
+:host(.state--waiting) {
+  visibility: hidden;
+}
+
 :host(.state--error) {
   color: var(--dv-danger);
 }

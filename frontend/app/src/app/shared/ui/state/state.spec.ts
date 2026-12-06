@@ -15,6 +15,12 @@ class Host {
 @Component({ imports: [DvState], template: `<dv-state kind="loading" cover>Abrindo…</dv-state>` })
 class CoverHost {}
 
+@Component({
+  imports: [DvState],
+  template: `<dv-state kind="loading" immediate>Abrindo…</dv-state>`,
+})
+class ImmediateHost {}
+
 describe('DvState', () => {
   async function render() {
     const fixture = TestBed.createComponent(Host);
@@ -44,6 +50,52 @@ describe('DvState', () => {
     expect(el.hasAttribute('aria-busy')).toBe(false); // um status que nunca vira "não ocupado" não seria anunciado
     expect(el.querySelector('.pending')).not.toBeNull();
     expect(el.querySelector('dv-icon')).toBeNull();
+  });
+
+  describe('espera antes de aparecer', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('carregando fica fora de vista por 300 ms, e só então aparece: dado que chega logo não pisca', () => {
+      const fixture = TestBed.createComponent(Host);
+      const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+      fixture.componentInstance.kind.set('loading');
+      fixture.detectChanges();
+      expect(el.classList.contains('state--waiting')).toBe(true);
+      vi.advanceTimersByTime(301);
+      fixture.detectChanges();
+      expect(el.classList.contains('state--waiting')).toBe(false);
+    });
+
+    it('se a espera acaba antes, nunca aparece e não deixa mínimo (o conteúdo entra assim que chega)', () => {
+      const fixture = TestBed.createComponent(Host);
+      const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+      fixture.componentInstance.kind.set('loading');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(100);
+      fixture.componentInstance.kind.set('empty');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(el.classList.contains('state--waiting')).toBe(false); // vazio nunca espera
+    });
+
+    it('vazio, erro e indisponível aparecem na hora', () => {
+      const fixture = TestBed.createComponent(Host);
+      const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+      for (const kind of ['empty', 'error', 'unavailable'] as const) {
+        fixture.componentInstance.kind.set(kind);
+        fixture.detectChanges();
+        expect(el.classList.contains('state--waiting')).toBe(false);
+      }
+    });
+
+    it('`immediate` aparece na hora (a folha de transição do shell já espera por conta própria)', () => {
+      const fixture = TestBed.createComponent(ImmediateHost);
+      fixture.detectChanges();
+      const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+      expect(el.classList.contains('state--waiting')).toBe(false);
+    });
   });
 
   it('com `cover` mostra a marca e ganha a forma de abertura de tela; sem, não', async () => {

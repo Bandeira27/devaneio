@@ -6,6 +6,7 @@ import {
   input,
 } from '@angular/core';
 import { DvBrand } from '../brand/brand';
+import { PENDING_SHOW_AFTER_MS, pendingGate } from '../pending-gate';
 import { DvIcon, type IconName } from '../icon/icon';
 import { DvOrnament } from '../ornament/ornament';
 
@@ -13,7 +14,8 @@ import { DvOrnament } from '../ornament/ornament';
 export type StateKind = 'loading' | 'empty' | 'error' | 'unavailable';
 
 /**
- * O estado de uma tela ou de uma região: carregando (três pontos de fumaça e `role="status"`), vazio,
+ * O estado de uma tela ou de uma região: carregando (três pontos de fumaça e `role="status"`; só aparece depois de 300 ms
+ * de espera, guardando o lugar, e some assim que a espera acaba), vazio,
  * erro (`role="alert"`) ou indisponível. A mensagem é o conteúdo; uma ação opcional (tentar de novo, voltar) entra
  * em `[dvStateAction]`. Com `cover`, vira a abertura de uma tela: marca, pontos e mensagem centralizados, com a altura
  * de uma tela, para o carregamento e a folha de transição terem a mesma forma.
@@ -27,6 +29,7 @@ export type StateKind = 'loading' | 'empty' | 'error' | 'unavailable';
   host: {
     '[class]': "'state state--' + kind()",
     '[class.state--cover]': 'cover()',
+    '[class.state--waiting]': 'waiting()',
     '[attr.role]': 'role()',
   },
 })
@@ -34,6 +37,15 @@ export class DvState {
   readonly kind = input<StateKind>('empty');
   /** Tela cheia de abertura: a marca, os pontos e a mensagem, centralizados (a mesma cara da folha de transição). */
   readonly cover = input(false, { transform: booleanAttribute });
+  /** Aparece na hora, sem a espera de 300 ms: para quem já espera por conta própria (a folha de transição do shell). */
+  readonly immediate = input(false, { transform: booleanAttribute });
+  private readonly loading = computed(() => this.kind() === 'loading');
+  private readonly shown = pendingGate(this.loading, {
+    showAfterMs: PENDING_SHOW_AFTER_MS,
+    minVisibleMs: 0,
+  });
+  /** Carregando ainda dentro da espera: fica fora de vista (guardando o lugar), para o que chega logo não piscar. */
+  protected readonly waiting = computed(() => this.loading() && !this.immediate() && !this.shown());
   protected readonly icon = computed<IconName>(() => {
     const kind = this.kind();
     return kind === 'error' ? 'danger' : kind === 'unavailable' ? 'warn' : 'info';

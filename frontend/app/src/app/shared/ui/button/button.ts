@@ -1,4 +1,5 @@
 import { booleanAttribute, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+import { BUTTON_MIN_VISIBLE_MS, PENDING_SHOW_AFTER_MS, pendingGate } from '../pending-gate';
 
 /** O visual de um botão: destaque, discreto ou de perigo (o que remove ou descarta). */
 export type ButtonVariant = 'primary' | 'ghost' | 'danger';
@@ -12,7 +13,7 @@ export type ButtonSize = 'md' | 'sm';
  *
  * Estados: `disabled` nativo para o que não existe agora; **`dvBlocked`** para o que está bloqueado por um motivo
  * (`aria-disabled`, o foco não se perde: ligue o motivo com `aria-describedby`); **`dvLoading`** durante um envio
- * (`aria-busy`, o botão fica bloqueado e um ponto pulsa). **`dvSize="sm"`** é o compacto, para ação secundária dentro de aviso, lista ou painel; com ponteiro preciso o padrão também encolhe, e em toque o alvo continua grande. Bloqueado e em envio não deixam o clique passar.
+ * (`aria-busy`, o botão fica bloqueado na hora; o ponto que pulsa só aparece depois de 300 ms de espera e fica ao menos 600 ms, para uma ação rápida não piscar). **`dvSize="sm"`** é o compacto, para ação secundária dentro de aviso, lista ou painel; com ponteiro preciso o padrão também encolhe, e em toque o alvo continua grande. Bloqueado e em envio não deixam o clique passar.
  */
 @Directive({
   selector: '[dvButton]',
@@ -21,7 +22,7 @@ export type ButtonSize = 'md' | 'sm';
     '[class.dv-button--primary]': "variant() === 'primary'",
     '[class.dv-button--danger]': "variant() === 'danger'",
     '[class.dv-button--sm]': "dvSize() === 'sm'",
-    '[class.dv-button--loading]': 'dvLoading()',
+    '[class.dv-button--loading]': 'pendingDot()',
     '[attr.aria-busy]': "dvLoading() ? 'true' : null",
     '[attr.aria-disabled]': "dvBlocked() || dvLoading() ? 'true' : null",
   },
@@ -36,6 +37,11 @@ export class DvButton {
   readonly dvBlocked = input(false, { transform: booleanAttribute });
   /** Enviando: bloqueia e mostra o ponto de pendência. */
   readonly dvLoading = input(false, { transform: booleanAttribute });
+  /** O ponto de pendência: só depois de 300 ms de espera, e ao menos 600 ms à vista; o bloqueio não espera por ele. */
+  protected readonly pendingDot = pendingGate(this.dvLoading, {
+    showAfterMs: PENDING_SHOW_AFTER_MS,
+    minVisibleMs: BUTTON_MIN_VISIBLE_MS,
+  });
 
   constructor() {
     // Na fase de captura, para valer antes dos `(click)` do próprio elemento (o do template roda antes do da diretiva).
