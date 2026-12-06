@@ -90,6 +90,17 @@ export class RuleTrigger {
     } as Trigger);
   }
 
+  /** Trocar o assunto para um sem teste esquece o resultado: ele nunca valeria. */
+  protected setTopic(value: string): void {
+    const trigger = this.trigger() as Extract<Trigger, { event: 'talk' }>;
+    const tested = value === '' || this.vocabulary().testedTopics.has(`${trigger.npc_id}/${value}`);
+    this.edited.emit({
+      ...trigger,
+      topic_id: value === '' ? null : value,
+      passed: tested ? trigger.passed : null,
+    });
+  }
+
   /** Os assuntos que o NPC escolhido oferece (sem NPC, nenhum: o assunto é de um NPC). */
   protected topicsOf(npcId: string | null | undefined): BlankOption[] {
     return npcId ? (this.vocabulary().topics[npcId] ?? []) : [];

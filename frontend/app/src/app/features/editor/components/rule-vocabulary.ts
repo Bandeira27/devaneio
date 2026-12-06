@@ -12,6 +12,8 @@ export interface RuleVocabulary {
   npcs: BlankOption[];
   /** Os assuntos de conversa de cada NPC (pelo id dele): o gatilho "falar com" escolhe entre os de um NPC só. */
   topics: Record<string, BlankOption[]>;
+  /** Os assuntos com teste, como `npc/assunto`: só neles o resultado do teste faz sentido no gatilho "falar com". */
+  testedTopics: ReadonlySet<string>;
   beats: BlankOption[];
   facts: BlankOption[];
   skills: BlankOption[];
@@ -37,6 +39,11 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
         n.id,
         (n.talk?.topics ?? []).map((t) => ({ value: t.id, label: `«${t.label || t.id}»` })),
       ]),
+    ),
+    testedTopics: new Set(
+      campaign.npcs.flatMap((n) =>
+        (n.talk?.topics ?? []).filter((t) => t.check !== null).map((t) => `${n.id}/${t.id}`),
+      ),
     ),
     beats: campaign.beats.map((b) => ({ value: b.id, label: `«${b.title || 'sem título'}»` })),
     facts: campaign.facts.map((f) => ({

@@ -461,6 +461,8 @@ describe('Editor de campanhas: regras', () => {
       npc_id: 'ferreiro',
       topic_id: 'oficio',
     });
+    // O assunto não tem teste: o resultado não é oferecido.
+    expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
     await choose('NPC', 'Vael');
     expect(last().rules[0]?.on).toMatchObject({ npc_id: 'monge', topic_id: null });
   });

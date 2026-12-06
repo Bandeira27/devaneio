@@ -78,15 +78,17 @@
           label="Assunto"
           [options]="withAny('sobre qualquer assunto', topicsOf(on.npc_id))"
           [value]="text(on.topic_id)"
-          (valueChange)="set('topic_id', $event)"
+          (valueChange)="setTopic($event)"
         />
       }
-      <dv-blank
-        label="Resultado"
-        [options]="talkResults"
-        [value]="text(on.passed)"
-        (valueChange)="set('passed', $event)"
-      />
+      @if (!on.topic_id || vocabulary().testedTopics.has(on.npc_id + '/' + on.topic_id)) {
+        <dv-blank
+          label="Resultado"
+          [options]="talkResults"
+          [value]="text(on.passed)"
+          (valueChange)="set('passed', $event)"
+        />
+      }
     }
     @case ('reveal') {
       <dv-blank

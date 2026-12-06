@@ -173,7 +173,8 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
   O teste liga ao escolher a habilidade; a dificuldade e a fala de falha só aparecem com ele ligado.
 - **O gatilho "alguém falar com um NPC"** entrou no menu do "quando": NPC, assunto (só depois de escolher o NPC, e só os dele) e
   resultado do teste. Trocar o NPC esquece o assunto, que era de outro. Remover um assunto que uma regra cita deixa o erro do
-  servidor na regra, como acontece com os outros itens.
+  servidor na regra, como acontece com os outros itens. O resultado do teste só é oferecido para um assunto com teste (ou
+  sem assunto escolhido); trocar para um assunto sem teste esquece o resultado.
 
 ## Construção (fatias)
 
