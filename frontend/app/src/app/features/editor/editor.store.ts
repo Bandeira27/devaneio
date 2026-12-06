@@ -138,6 +138,8 @@ export class EditorStore {
   private readonly autoCampaignId = signal(false);
 
   readonly isNew = computed(() => this.savedId() === null);
+  /** A campanha nova nasceu de "Editar uma cópia": a nota fixa lembra de escolher o título (o toast some sozinho). */
+  readonly copying = signal(false);
   readonly dirty = computed(() => {
     const campaign = this.campaign();
     return campaign !== null && JSON.stringify(campaign) !== this.savedText();
@@ -231,6 +233,7 @@ export class EditorStore {
     this.checkError.set('');
     this.preview.set(null);
     this.previewError.set('');
+    this.copying.set(false);
     this.previews.invalidate(); // uma prévia pedida para a campanha anterior não vale mais
     this.previewing.set(false);
     this.autoCampaignId.set(false);
@@ -617,7 +620,8 @@ export class EditorStore {
         id: uniqueId(`${c.id}-copia`, taken),
         title: copyTitle(c.title),
       }));
-      this.toasts.show({ message: 'Agora é uma cópia: escolha o título e grave.' });
+      this.copying.set(true);
+      this.toasts.show({ message: 'Agora é uma cópia.' });
       return true;
     } catch (error) {
       this.saveError.set(messageOf(error));

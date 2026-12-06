@@ -98,6 +98,7 @@ describe('Editor de campanhas: edição', () => {
     expect(validations.at(-1)?.id).toBe('com-mesa-copia');
     expect(root().querySelector('h1')?.textContent).toContain('Nova campanha');
     expect(root().querySelector('.toast')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
+    expect(text()).toContain('escolha o título e grave'); // e a instrução fica fixa na página
     expect(root().querySelector('dv-notice.notice--ok')).toBeNull();
   });
 

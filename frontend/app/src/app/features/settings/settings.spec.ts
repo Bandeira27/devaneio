@@ -192,6 +192,7 @@ describe('Configuração do LLM', () => {
     probe.flush({ ok: false, message: 'O servidor recusou a chave (HTTP 401).' });
     await app.settle();
     expect(app.root().querySelector('[role="alert"]')?.textContent).toContain('HTTP 401');
+    expect(app.root().querySelector('[role="alert"]')?.textContent).toContain('foi guardada');
   });
 
   it('a tela inicial oferece a configuração só com o editor ligado', async () => {

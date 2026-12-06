@@ -185,10 +185,10 @@ export class LlmSettingsStore {
       if (outcome.ok) {
         this.toasts.show({ message: `Configuração guardada. ${outcome.message}` });
       } else {
-        this.testError.set(outcome.message);
+        this.testError.set(`A configuração foi guardada, mas a conexão falhou: ${outcome.message}`);
       }
     } catch (error) {
-      this.testError.set(messageOf(error));
+      this.testError.set(`A configuração foi guardada, mas a conexão falhou: ${messageOf(error)}`);
     } finally {
       this.testing.set(false);
     }

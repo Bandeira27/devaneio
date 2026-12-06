@@ -29,6 +29,8 @@
           <h1 class="dv-title">{{ store.isNew() ? 'Nova campanha' : 'Roteiro' }}</h1>
           @if (!store.isNew()) {
             <p class="dv-note">{{ c.title }}</p>
+          } @else if (store.copying()) {
+            <p class="dv-note">Esta é uma cópia: escolha o título e grave.</p>
           }
         </header>
 
