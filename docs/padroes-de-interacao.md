@@ -53,8 +53,8 @@ abaixo da cena, o Tab passa pela história antes das ações, e o link "Pular pa
 ## Hierarquia de ações
 
 O que é do turno (Ir, Testar, Atacar, Falar) tem destaque (com mestre de IA o primário é Falar; sem ele, Testar); o que é de apoio (Ficha e, só para o anfitrião, Comando) é discreto. "Continuar" a
-última mesa é o botão principal da home; criar mesa só é primário quando não há mesa guardada. As saídas da cena são
-atalhos para `Ir` e passam pela mesma confirmação.
+última mesa é o botão principal da home; criar mesa só é primário quando não há mesa guardada. O cartão da cena **não lista
+saídas** (2026-12-06): o botão Ir da barra é o único caminho, e o cartão fica mais leve.
 
 ## Fim de partida
 
@@ -109,7 +109,7 @@ própria embaixo, o custo ("Gasta a sua ação."): nunca as duas coladas numa li
 vai ao texto, não ao "Confirmar". Ação que se desfaz sem custo (esquecer uma mesa guardada, remover um item do editor)
 não pergunta: oferece **Desfazer** (esquecer uma mesa: num toast, que pausa com o ponteiro ou o foco; o editor: no aviso junto da barra de gravar, até a próxima edição).
 
-**Ir não tem segundo passo.** A folha tem um passo só: as saídas como opções (a tocada na cena, ou a primeira, já
+**Ir não tem segundo passo.** A folha tem um passo só: as saídas como opções (a primeira já
 marcada) e, no rodapé, o botão que diz para onde o grupo vai ("Ir para Floresta Cinzenta"). O botão do rodapé já é a
 confirmação: não se escolhe e depois se confirma.
 
@@ -157,7 +157,7 @@ entra no DOM quando chega a vez dele. **Não há exceção**: lote grande, movim
 espera (a recarga da página, que só relê o histórico, entra de uma vez). Não há texto aparecendo letra a letra. Nada
 disso bloqueia os botões.
 
-**O painel lateral espera junto.** A cena (nome, descrição, saídas), o grupo (vida) e a ficha mostram a foto da mesa
+**O painel lateral espera junto.** A cena (nome, descrição, quem está), o grupo (vida) e a ficha mostram a foto da mesa
 só depois que todo texto daquela revisão apareceu; assim a cena nova ou a vida que caiu nunca antecipam a narração. O
 que decide se dá para agir (botões, turno, quem agiu) usa sempre a foto viva.
 

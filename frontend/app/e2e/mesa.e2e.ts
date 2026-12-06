@@ -30,7 +30,7 @@ test('o anfitrião cria a mesa e o personagem, inicia a campanha e joga', async 
   await expect(story).toContainText('A partida começou.');
   await expect(page.getByRole('heading', { name: 'Vila de Pedra Alta' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Floresta Cinzenta' }).click();
+  await page.getByRole('button', { name: 'Ir', exact: true }).click();
   await page.getByRole('button', { name: 'Ir para Floresta Cinzenta' }).click();
   await expect(story).toContainText('O grupo vai de Vila de Pedra Alta para Floresta Cinzenta.');
   // O cartão da cena espera a história terminar de aparecer (`table.reveal.ts`), por isso o prazo maior.

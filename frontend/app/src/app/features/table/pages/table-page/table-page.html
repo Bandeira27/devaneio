@@ -141,12 +141,7 @@
                 </p>
               }
               @if (store.shownScene(); as scene) {
-                <dv-scene-card
-                  [scene]="scene"
-                  [canGo]="!store.blockedReason() && !store.actionBusy()"
-                  [blockedReasonId]="store.blockedReason() ? 'dock-reason' : null"
-                  (exitChosen)="actions()?.go($event)"
-                />
+                <dv-scene-card [scene]="scene" />
               }
               <dv-party-strip
                 [characters]="store.shownParty()"

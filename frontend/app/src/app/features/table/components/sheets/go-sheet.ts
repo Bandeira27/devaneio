@@ -9,12 +9,10 @@ import { DvSheetFoot } from '@shared/ui/sheet/sheet-foot';
 /** O que a folha de ir recebe: as saídas do local. */
 export interface GoSheetData {
   exits: { id: string; name: string }[];
-  /** O destino já escolhido (tocado na cena): ele abre marcado. */
-  preselect?: string;
 }
 
 /**
- * Folha de ir para outro local, em um passo só: as saídas como opções (a tocada na cena, ou a primeira, já marcada) e,
+ * Folha de ir para outro local, em um passo só: as saídas como opções (a primeira já marcada) e,
  * no rodapé, o botão que diz para onde o grupo vai. Ir move o grupo todo e gasta a ação, o que a nota avisa; devolve a
  * linha de comando.
  */
@@ -31,10 +29,7 @@ export class GoSheet {
     value: exit.id,
     label: exit.name,
   }));
-  protected readonly destination = signal(
-    (this.data.exits.find((exit) => exit.id === this.data.preselect) ?? this.data.exits[0])?.id ??
-      '',
-  );
+  protected readonly destination = signal(this.data.exits[0]?.id ?? '');
   protected readonly destinationName = computed(
     () => this.data.exits.find((exit) => exit.id === this.destination())?.name ?? '',
   );

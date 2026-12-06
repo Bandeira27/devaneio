@@ -154,7 +154,7 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
   "Ficha" some. A lateral estreita (`rail-width-three`) para dar lugar ao terceiro painel.
 - **A história:** o turno é um cabeçalho de capítulo (ornamento e o número em itálico); a narração é o protagonista, e a
   linha de como foi resolvido fica logo abaixo dela, sempre à vista, em tinta e fonte de nota (sem accordion).
-  As **saídas da cena** são botões: tocar abre a folha de `Ir` já na confirmação do destino.
+  O cartão da cena **não tem saídas**: ir é o botão **Ir** da barra, que abre a folha com os destinos (decisão de 2026-12-06: um caminho só e a tela mais folgada).
 - **Ordem do HTML = ordem de leitura e de foco** (situação e cena, história, minha ficha, ações), sem `order` para reordenar. O
   "Pular para as ações" (`.dv-skip`, visível só com foco) leva ao primeiro botão que ainda age. O `.shell` usa
   `overflow: clip` (não `hidden`) para não quebrar o `sticky`.

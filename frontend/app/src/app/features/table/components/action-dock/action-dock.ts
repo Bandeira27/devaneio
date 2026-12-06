@@ -145,16 +145,17 @@ export class ActionDock {
   protected pick(
     action: 'go' | 'check' | 'attack' | 'talk' | 'sheetOfCharacter' | 'command' | 'say',
   ): Promise<void> {
-    this.closeMenu();
+    if (action !== 'go' || this.menuOpen()) {
+      this.closeMenu(); // Ir mora na barra, não no menu: com o menu fechado o foco fica nele e a folha o devolve
+    }
     return this[action]();
   }
 
-  /** Abre a folha de `Ir`; com `exitId` (uma saída tocada na cena) ela já abre na confirmação desse destino. */
-  async go(exitId?: string): Promise<void> {
-    this.closeMenu();
+  /** Abre a folha de `Ir`, com as saídas do local. */
+  async go(): Promise<void> {
     const line = await this.sheet.open<string>(GoSheet, {
       label: 'Ir',
-      data: { exits: this.store.scene()?.exits ?? [], preselect: exitId },
+      data: { exits: this.store.scene()?.exits ?? [] },
     });
     if (line) {
       await this.store.run(line);

@@ -176,38 +176,7 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     expect(scene.textContent).not.toContain('Ver a cena');
   });
 
-  it('tocar numa saída da cena abre a folha de Ir com o destino tocado marcado; nada é enviado antes de confirmar', async () => {
-    const campaign = {
-      locations: [
-        {
-          id: 'vila',
-          name: 'Vila de Pedra',
-          description: 'Casas.',
-          connections: ['floresta', 'pantano'],
-          private_notes: [],
-        },
-        { id: 'floresta', name: 'Floresta', description: '', connections: [], private_notes: [] },
-        { id: 'pantano', name: 'Pântano', description: '', connections: [], private_notes: [] },
-      ],
-      npcs: [],
-    } as unknown as Campaign;
-    const { root, events, http, settle } = await open(withCharacter(), campaign);
-    events('0').flush(eventsView(3));
-    await settle();
-    const exits = Array.from(root().querySelectorAll('.scene__list button')) as HTMLButtonElement[];
-    expect(exits.length).toBe(2);
-    exits[1]?.click(); // a segunda saída
-    await settle();
-    const sheet = document.querySelector('.dv-sheet') as HTMLElement;
-    const go = sheet.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
-    expect(go.textContent?.trim()).toBe('Ir para Pântano'); // abriu com o destino tocado marcado
-    http.expectNone(`/tables/${TABLE_ID}/commands`);
-    (sheet.querySelector('[aria-label="Fechar"]') as HTMLButtonElement).click(); // sem escolher
-    await settle();
-    expect(document.querySelector('.dv-sheet')).toBeNull();
-  });
-
-  it('depois de ir por uma saída (a cena muda e o botão some), o foco passa à história, não ao body', async () => {
+  it('depois de ir por uma saída (a cena muda), o foco volta ao botão Ir, não ao body', async () => {
     const campaign = {
       locations: [
         { id: 'vila', name: 'Vila', description: '', connections: ['floresta'], private_notes: [] },
@@ -218,7 +187,9 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     const { root, events, http, settle, reveal } = await open(withCharacter(), campaign);
     events('0').flush(eventsView(3));
     await settle();
-    const exit = root().querySelector('.scene__list button') as HTMLButtonElement;
+    const exit = Array.from(root().querySelectorAll('dv-action-dock button')).find(
+      (b) => b.textContent?.trim() === 'Ir',
+    ) as HTMLButtonElement;
     exit.focus();
     exit.click();
     await settle();
@@ -241,12 +212,10 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaign);
     await settle();
     await settle();
-    expect(root().querySelector('.scene__list button')).not.toBeNull(); // a cena nova espera o fluxo ao vivo chegar a ela
     events('20').flush(eventsView(4));
     await settle();
     await reveal();
-    expect(root().querySelector('.scene__list button')).toBeNull(); // a saída tocada deixou de existir
-    expect(document.activeElement).toBe(root().querySelector('[aria-label="A história"]'));
+    expect(document.activeElement).toBe(exit); // o botão Ir continua na barra: o foco não se perde
   });
 
   it('abrir a mesa não rouba o foco para a história', async () => {
@@ -271,19 +240,12 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     expect(document.activeElement).not.toBe(root().querySelector('[aria-label="A história"]'));
   });
 
-  it('sem conexão, as saídas da cena também ficam bloqueadas', async () => {
+  it('a cena não lista saídas: ir é pelo botão Ir da barra', async () => {
     const { root, events, settle } = await open();
-    events('0').flush(
-      { error: { code: 'x', message: 'falhou' } } as never,
-      { status: 500, statusText: 'x' } as never,
-    );
+    events('0').flush(eventsView(3));
     await settle();
-    const exit = root().querySelector('.scene__list button') as HTMLButtonElement;
-    expect(exit.getAttribute('aria-disabled')).toBe('true');
-    expect(exit.getAttribute('aria-describedby')).toBe('dock-reason'); // o motivo está ligado
-    exit.click();
-    await settle();
-    expect(document.querySelector('.dv-sheet')).toBeNull(); // o clique é engolido
+    expect(root().querySelector('dv-scene-card')?.textContent).not.toContain('Saídas');
+    expect(root().querySelector('dv-scene-card button')).toBeNull();
   });
 
   it('o turno do feed é um cabeçalho de capítulo com ornamento', async () => {
@@ -339,7 +301,7 @@ describe('Mesa', () => {
     await settle();
     expect(root().textContent).toContain('A Sombra do Vale');
     expect(root().textContent).toContain('Turno 2');
-    expect(root().querySelector('dv-scene-card')?.textContent).toContain('Floresta');
+    expect(root().querySelector('dv-scene-card')?.textContent).toContain('Vila');
     expect(root().querySelector('dv-scene-card')?.textContent).toContain('ferreiro');
     const party = root().querySelector('dv-party-strip') as HTMLElement;
     expect(party.textContent).toContain('Bia');

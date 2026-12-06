@@ -42,16 +42,6 @@ describe('GoSheet', () => {
     expect(close).toHaveBeenCalledWith('ir pantano');
   });
 
-  it('o destino tocado na cena já vem marcado', () => {
-    const { el } = mount({ exits: EXITS, preselect: 'pantano' });
-    expect(primary(el).textContent?.trim()).toBe('Ir para Pântano');
-  });
-
-  it('um destino pré-escolhido que não existe cai na primeira saída', () => {
-    const { el } = mount({ exits: EXITS, preselect: 'nao-existe' });
-    expect(primary(el).textContent?.trim()).toBe('Ir para Floresta');
-  });
-
   it('Cancelar fecha sem escolher', () => {
     const { el, close } = mount({ exits: EXITS });
     const cancel = el.querySelector('.dv-sheet__foot .dv-button:not(.dv-button--primary)');
