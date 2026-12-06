@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import NamedTuple
 
-from devaneio.engine import EngineError, game_status, preview_max_hp
+from devaneio.engine import EngineError, game_status, known_npc_ids, preview_max_hp
 from devaneio.game import (
     CommandError,
     GameOverError,
@@ -49,6 +49,7 @@ from .models import (
     ChatView,
     CommandRequest,
     CommandResult,
+    ConversationView,
     CopilotAnswer,
     CopilotRequest,
     CreateTableRequest,
@@ -445,6 +446,18 @@ class TableService:
         """O Livro da mesa: o que o grupo já conheceu do mundo, igual para todos os papéis."""
         session, _, _, _ = self._open(table_id, token)
         return BookView.of(session.campaign, session.state, session.rules)
+
+    def get_conversation(self, table_id: str, token: str | None, npc_id: str) -> ConversationView:
+        """A conversa do grupo com um NPC: os tópicos abertos e o histórico, iguais para todos.
+
+        O jogador só lê a de um NPC que o Livro já mostra; o anfitrião, a de qualquer NPC da
+        campanha. Um NPC que não existe e um que o grupo não conheceu dão a mesma recusa.
+        """
+        session, _, _, player = self._open(table_id, token)
+        exists = any(n.id == npc_id for n in session.campaign.npcs)
+        if not exists or (player.role != "host" and npc_id not in known_npc_ids(session.state)):
+            raise ApiFailure(404, "npc_not_found", "npc não encontrado")
+        return ConversationView.of(session.campaign, session.state, session.rules, npc_id)
 
     def get_rules(self, table_id: str, token: str | None) -> RulesView:
         """O sistema de regras da mesa, para qualquer jogador.

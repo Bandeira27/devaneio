@@ -22,6 +22,7 @@ from .contract import (
     ApiResponses,
     ErrorResponse,
 )
+from .conversation import ConversationLine, ConversationTopic, ConversationView
 from .editor import (
     AboutItem,
     ArchivedLog,
@@ -126,6 +127,9 @@ __all__ = [
     "CommandLine",
     "CommandRequest",
     "CommandResult",
+    "ConversationLine",
+    "ConversationTopic",
+    "ConversationView",
     "CopilotAnswer",
     "CopilotRequest",
     "CreateTableRequest",

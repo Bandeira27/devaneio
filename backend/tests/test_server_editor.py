@@ -546,7 +546,9 @@ def test_the_preview_lists_the_rules_in_sentences(api, folder):
 
 
 def test_a_campaign_without_rules_previews_an_empty_list(api, folder):
-    status, preview = api.call("POST", "/editor/preview", {"campaign": campaign_json(folder)})
+    status, preview = api.call(
+        "POST", "/editor/preview", {"campaign": campaign_json(folder, rules=[])}
+    )
     assert status == 200
     assert preview["rules"] == []
 

@@ -1221,6 +1221,126 @@
       "title": "CommandResult",
       "type": "object"
     },
+    "ConversationLine": {
+      "additionalProperties": false,
+      "description": "Uma troca: o que o personagem disse (o rótulo do tópico) e o que o NPC respondeu.",
+      "properties": {
+        "turn": {
+          "type": "integer"
+        },
+        "character_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "character_name": {
+          "type": "string"
+        },
+        "topic_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "said": {
+          "type": "string"
+        },
+        "reply": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "turn",
+        "character_id",
+        "character_name",
+        "topic_id",
+        "said",
+        "reply",
+        "passed"
+      ],
+      "title": "ConversationLine",
+      "type": "object"
+    },
+    "ConversationTopic": {
+      "additionalProperties": false,
+      "description": "Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "check": {
+          "type": "boolean"
+        },
+        "costs_action": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "check",
+        "costs_action"
+      ],
+      "title": "ConversationTopic",
+      "type": "object"
+    },
+    "ConversationView": {
+      "additionalProperties": false,
+      "description": "A conversa de um NPC com o grupo.\n\nPública, igual para todos os papéis (a conversa é de todos, ver ``docs/desenho-dialogo.md``).\n``mode`` é ``None`` se o NPC não conversa; ``open_topics`` só tem os de fala escrita e fica\nvazio se o NPC não está com o grupo, está morto ou nada está aberto.",
+      "properties": {
+        "npc_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "npc_name": {
+          "type": "string"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "lines",
+                "free",
+                "both"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "here": {
+          "type": "boolean"
+        },
+        "open_topics": {
+          "items": {
+            "$ref": "#/$defs/ConversationTopic"
+          },
+          "type": "array"
+        },
+        "exchanges": {
+          "items": {
+            "$ref": "#/$defs/ConversationLine"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "npc_id",
+        "npc_name",
+        "mode",
+        "here",
+        "open_topics",
+        "exchanges"
+      ],
+      "title": "ConversationView",
+      "type": "object"
+    },
     "CopilotAnswer": {
       "additionalProperties": false,
       "description": "A resposta do copiloto, só para o anfitrião.",
@@ -4674,6 +4794,9 @@
     "book": {
       "$ref": "#/$defs/BookView"
     },
+    "conversation": {
+      "$ref": "#/$defs/ConversationView"
+    },
     "rules": {
       "$ref": "#/$defs/RulesView"
     },
@@ -4745,6 +4868,7 @@
     "campaign",
     "campaign_view",
     "book",
+    "conversation",
     "rules",
     "editor_campaigns",
     "editor_campaign",

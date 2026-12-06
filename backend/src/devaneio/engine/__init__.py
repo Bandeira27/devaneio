@@ -5,6 +5,7 @@ from .character_edit import MAX_INVENTORY, EditResult, edit_inventory, edit_shee
 from .characters import AddCharacterResult, add_character, preview_max_hp
 from .checks import OUTCOME_LABELS, CheckResult, classify_outcome, npc_check, resolve_check
 from .conditions import HIT, holds
+from .conversation import Exchange, conversation
 from .damage import INCAPACITATED_SUFFIX, DamageResult, TargetKind, apply_damage, deal_damage
 from .director import (
     DirectorResult,
@@ -18,7 +19,7 @@ from .disposition import DispositionResult, change_disposition
 from .errors import EngineError
 from .heal import HealResult, RestResult, heal, rest
 from .inventory import InventoryResult, give_item, take_item
-from .known import note_known
+from .known import known_npc_ids, note_known
 from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .resources import ResourceResult, change_resource, set_resource
@@ -44,6 +45,7 @@ __all__ = [
     "DispositionResult",
     "EditResult",
     "EngineError",
+    "Exchange",
     "GameStatus",
     "HealResult",
     "InventoryResult",
@@ -64,6 +66,7 @@ __all__ = [
     "change_resource",
     "classify_outcome",
     "complete_beat",
+    "conversation",
     "deal_damage",
     "direct",
     "edit_inventory",
@@ -76,6 +79,7 @@ __all__ = [
     "holds",
     "hostile_reactions",
     "initial_state",
+    "known_npc_ids",
     "move",
     "note_known",
     "npc_check",

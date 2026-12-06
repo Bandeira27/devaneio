@@ -156,6 +156,14 @@ class Narrator:
             return "melhora" if int(d.get("delta", 0)) > 0 else "piora", {
                 "npc": self._name(state, "npc", d.get("target_id")),
             }
+        if kind == "talk":
+            reply = str(d.get("reply", ""))
+            return "fala" if reply else "silencio", {
+                "ator": self._name(state, "character", d.get("actor_id")),
+                "npc": self._name(state, "npc", d.get("npc_id")),
+                "assunto": str(d.get("said", "")),
+                "fala": reply,
+            }
         if kind == "rule_limit":
             return "", {"regra": str(d.get("rule_id", ""))}
         if kind == "reveal":

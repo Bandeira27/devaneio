@@ -450,6 +450,93 @@
         }
       }
     },
+    "/tables/{table_id}/npcs/{npc_id}/conversation": {
+      "get": {
+        "operationId": "get_conversation",
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "A conversa do grupo com um NPC",
+        "description": "Pública ao grupo: igual para o anfitrião e para o jogador. Traz os tópicos abertos agora (só os de fala escrita, sem o texto) e as últimas 50 trocas. O jogador só lê a de um NPC que o Livro mostra; o anfitrião, a de qualquer um da campanha. Precisa do token de quem está na mesa (jogador ou anfitrião).",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da mesa.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "npc_id",
+            "in": "path",
+            "required": true,
+            "description": "Id do NPC.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: token ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente; `npc_not_found`: o NPC não existe ou o grupo ainda não o conheceu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table_id}/rules": {
       "get": {
         "operationId": "get_rules",
@@ -5397,6 +5484,126 @@
           "turn_ended"
         ],
         "title": "CommandResult",
+        "type": "object"
+      },
+      "ConversationLine": {
+        "additionalProperties": false,
+        "description": "Uma troca: o que o personagem disse (o rótulo do tópico) e o que o NPC respondeu.",
+        "properties": {
+          "turn": {
+            "type": "integer"
+          },
+          "character_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "character_name": {
+            "type": "string"
+          },
+          "topic_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "said": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "turn",
+          "character_id",
+          "character_name",
+          "topic_id",
+          "said",
+          "reply",
+          "passed"
+        ],
+        "title": "ConversationLine",
+        "type": "object"
+      },
+      "ConversationTopic": {
+        "additionalProperties": false,
+        "description": "Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "check": {
+            "type": "boolean"
+          },
+          "costs_action": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "check",
+          "costs_action"
+        ],
+        "title": "ConversationTopic",
+        "type": "object"
+      },
+      "ConversationView": {
+        "additionalProperties": false,
+        "description": "A conversa de um NPC com o grupo.\n\nPública, igual para todos os papéis (a conversa é de todos, ver ``docs/desenho-dialogo.md``).\n``mode`` é ``None`` se o NPC não conversa; ``open_topics`` só tem os de fala escrita e fica\nvazio se o NPC não está com o grupo, está morto ou nada está aberto.",
+        "properties": {
+          "npc_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "npc_name": {
+            "type": "string"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lines",
+                  "free",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "here": {
+            "type": "boolean"
+          },
+          "open_topics": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationTopic"
+            },
+            "type": "array"
+          },
+          "exchanges": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationLine"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "npc_id",
+          "npc_name",
+          "mode",
+          "here",
+          "open_topics",
+          "exchanges"
+        ],
+        "title": "ConversationView",
         "type": "object"
       },
       "CopilotAnswer": {

@@ -112,6 +112,14 @@
     "disposition_changed.melhora": ["O humor de #npc# com o grupo melhora."],
     "disposition_changed.piora": ["O humor de #npc# com o grupo piora."],
     "rule_limit": ["As regras pararam aqui: a regra '#regra#' entrou numa cascata longa demais."],
+    "talk.fala": [
+      "#ator# puxa conversa com #npc# sobre #assunto#. #npc# responde: #fala#",
+      "Sobre #assunto#, #npc# diz a #ator#: #fala#"
+    ],
+    "talk.silencio": [
+      "#ator# insiste com #npc# sobre #assunto#, mas #npc# não se deixa convencer.",
+      "#npc# ouve #ator# falar de #assunto# e não dá o braço a torcer."
+    ],
     "reveal": [
       "Algo vem à tona: #fato#",
       "Uma verdade se mostra: #fato#"

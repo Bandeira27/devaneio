@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from devaneio.engine import npc_ids_at
+from devaneio.engine import known_npc_ids, npc_ids_at
 from devaneio.rules import RuleSystem
 from devaneio.schema import Campaign, GameState, Id, LoreEntry, StrictModel
 
@@ -53,7 +53,7 @@ class BookView(StrictModel):
         here = state.current_location_id
         places = {*state.known_locations, here}
         present = npc_ids_at(state, here)
-        people = {*state.known_npcs, *present}
+        people = known_npc_ids(state)
         hostile_below = rules.dispositions.hostile_below
         return cls(
             locations=[

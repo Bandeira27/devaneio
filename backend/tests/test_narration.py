@@ -22,6 +22,7 @@ from devaneio.engine import (
     rest,
     reveal_fact,
     take_item,
+    talk,
 )
 from devaneio.narration import (
     EVENT_VARIABLES,
@@ -250,6 +251,34 @@ def test_a_reveal_event_gets_prose_with_the_fact_text(campaign, rules, pack):
     text = Narrator(with_fact, rules, pack).narrate(state.events[-1], len(state.events) - 1, state)
     assert "O culto é real." in text
     assert "#" not in text
+
+
+def test_a_talk_event_is_narrated_with_what_the_npc_said(campaign, rules, pack):
+    topics = [{"id": "oficio", "label": "O ofício", "text": "Forjo o que a vila precisa."}]
+    data = campaign.model_dump(mode="json")
+    next(n for n in data["npcs"] if n["id"] == "ferreiro")["talk"] = {
+        "mode": "lines",
+        "topics": topics,
+    }
+    campaign = type(campaign).model_validate(data)
+    state = initial_state(campaign, rules, 5)
+    state = add_character(state, campaign, rules, character_id="aria", name="Aria").state
+    state = talk(
+        state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="oficio"
+    ).state
+    narrator = Narrator(campaign, rules, pack)
+    spoken = state.events[-1]
+    assert narrator.rule_key(spoken, state) == "talk.fala"
+    prose = narrator.narrate(spoken, len(state.events) - 1, state)
+    assert "Forjo o que a vila precisa." in prose
+    assert "Bram" in prose
+    assert "#" not in prose
+    silent = spoken.model_copy(update={"data": {**spoken.data, "reply": ""}})
+    assert narrator.rule_key(silent, state) == "talk.silencio"
+    prose = narrator.narrate(silent, len(state.events) - 1, state)
+    assert "Bram" in prose
+    assert "Forjo" not in prose
+    assert "#" not in prose
 
 
 # --- extends ----------------------------------------------------------------------------

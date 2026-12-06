@@ -49,7 +49,28 @@
       "name": "Bram",
       "description": "Ferreiro de braços grossos e poucas palavras. Perdeu o irmão na montanha.",
       "location_id": "vila",
-      "disposition": 1
+      "disposition": 1,
+      "talk": {
+        "mode": "lines",
+        "topics": [
+          {
+            "id": "oficio",
+            "label": "Perguntar do ofício",
+            "text": "Forjo o que a vila precisa: foices, ferraduras e, quando o inverno aperta, pontas de lança.",
+            "once": false
+          },
+          {
+            "id": "irmao",
+            "label": "Falar do irmão dele",
+            "text": "Ele subiu a montanha numa tarde clara e não desceu. Obrigado por não desviar o olhar.",
+            "check": {
+              "skill": "persuadir",
+              "difficulty": "normal"
+            },
+            "text_fail": "Bram vira o rosto para a bigorna e não diz mais nada."
+          }
+        ]
+      }
     },
     {
       "id": "sacerdote",
@@ -62,7 +83,19 @@
         "PRE": 4
       },
       "disposition": -3,
-      "weapon_id": "adaga"
+      "weapon_id": "adaga",
+      "talk": {
+        "mode": "lines",
+        "voice": "Fala baixo e devagar, como quem reza.",
+        "topics": [
+          {
+            "id": "tregua",
+            "label": "Propor uma trégua",
+            "text": "Paz? Talvez. A montanha ainda decide quem desce dela.",
+            "parley": true
+          }
+        ]
+      }
     }
   ],
   "beats": [
@@ -171,6 +204,26 @@
       "id": "as-ruinas",
       "title": "As ruínas da floresta",
       "text": "Os mais velhos dizem que ali existiu um templo antes da vila. Ninguém lembra de quem era, e as crianças são proibidas de chegar perto."
+    }
+  ],
+  "rules": [
+    {
+      "id": "bram-se-abre",
+      "name": "Bram se abre sobre o irmão",
+      "on": {
+        "event": "talk",
+        "npc_id": "ferreiro",
+        "topic_id": "irmao",
+        "passed": true
+      },
+      "do": [
+        {
+          "effect": "change_disposition",
+          "target": "npc",
+          "npc_id": "ferreiro",
+          "by": "2"
+        }
+      ]
     }
   ]
 }

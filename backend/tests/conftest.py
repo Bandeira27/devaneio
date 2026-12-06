@@ -22,8 +22,15 @@ _CAMPAIGN_DATA = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
 
 @pytest.fixture
 def campaign_data() -> dict:
-    """Cópia fresca do dict da campanha, para o teste poder mutar à vontade."""
-    return copy.deepcopy(_CAMPAIGN_DATA)
+    """Cópia fresca do dict da campanha, para o teste poder mutar à vontade.
+
+    Sem as conversas e as regras de exemplo do arquivo: cada teste declara as suas.
+    """
+    data = copy.deepcopy(_CAMPAIGN_DATA)
+    data["rules"] = []
+    for npc in data["npcs"]:
+        npc.pop("talk", None)
+    return data
 
 
 @pytest.fixture

@@ -116,6 +116,15 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **Quanto a conversa custa é do autor.** Por padrão é de graça; um tópico com `costs_action` gasta a ação principal do turno na mesa (inclusive
   nas tentativas que falham), e `falar` sem tópico, que só lista, é sempre livre. Sem essa marca, repetir um teste que falhou custa só o log.
 
+## Escolhas da fatia 3
+
+- **A prosa tem duas variantes**: `talk.fala` (o NPC respondeu) e `talk.silencio` (o teste falhou sem fala do autor).
+- **O histórico é uma rota própria**, `GET /tables/{id}/npcs/{npc}/conversation`, e não parte do Livro: o Livro é leve e a conversa
+  cresce. Pública ao grupo; o jogador só a lê de um NPC que o Livro mostra (inexistente e desconhecido dão o mesmo `404`). A rota
+  também devolve os tópicos abertos, sem o texto, para a folha "Conversar" não montar a lista por conta própria.
+- **A campanha de exemplo é a `sombra-do-vale`**: Bram conversa por falas (com um tópico de teste que, ao passar, melhora o humor
+  dele por uma regra) e o Irmão Vael tem um tópico de `parley`. Os testes que mutam a campanha usam a base sem conversas nem regras.
+
 ## Limite conhecido até a fatia 6
 
 O editor ainda não tem as lacunas do gatilho `talk`. Uma regra com ele, escrita à mão no arquivo, abre no editor com a

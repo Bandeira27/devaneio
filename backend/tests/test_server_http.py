@@ -962,6 +962,26 @@ def test_the_lifecycle_route_starts_pauses_and_ends_the_game(client):
     assert (status, body["error"]["code"]) == (401, "unauthorized")
 
 
+def test_the_conversation_is_served_to_the_table_and_hides_unknown_npcs(client):
+    _, created, _ = create(client)
+    table_id = created["table_id"]
+    _, joined, _ = client.call(
+        "POST", f"/tables/{table_id}/players", body={"invite_code": "convite", "name": "Bia"}
+    )
+    path = f"/tables/{table_id}/npcs/ferreiro/conversation"
+    status, view, _ = client.call("GET", path, auth=joined["token"])
+    assert (status, view["npc_name"], view["exchanges"]) == (200, "Bram", [])
+    assert "text" not in json.dumps(view["open_topics"])  # a fala só aparece ao ser dita
+    status, same, _ = client.call("GET", path, auth=created["host_token"])
+    assert (status, same) == (200, view)
+    status, error, _ = client.call(
+        "GET", f"/tables/{table_id}/npcs/sacerdote/conversation", auth=joined["token"]
+    )
+    assert (status, error["error"]["code"]) == (404, "npc_not_found")
+    status, error, _ = client.call("GET", path)
+    assert (status, error["error"]["code"]) == (401, "unauthorized")
+
+
 def test_the_book_is_served_to_the_table_and_to_nobody_else(client):
     _, created, _ = create(client)
     table_id = created["table_id"]

@@ -27,6 +27,7 @@ from .models import (
     ChatView,
     CommandRequest,
     CommandResult,
+    ConversationView,
     CopilotAnswer,
     CopilotRequest,
     CreateTableRequest,
@@ -197,6 +198,20 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         BookView,
         failures=(_NO_TABLE,),
         notes="O que o grupo já conheceu: locais, NPCs, marcos iniciados e fatos revelados. Igual para o anfitrião e para o jogador; sem notas privadas, facções, disposição, saídas nem nada que ainda não se conheça.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/npcs/{npc_id}/conversation",
+        "_get_conversation",
+        _TABLE,
+        "A conversa do grupo com um NPC",
+        "bearer",
+        ConversationView,
+        failures=(
+            _NO_TABLE,
+            Failure(404, "`npc_not_found`: o NPC não existe ou o grupo ainda não o conheceu"),
+        ),
+        notes="Pública ao grupo: igual para o anfitrião e para o jogador. Traz os tópicos abertos agora (só os de fala escrita, sem o texto) e as últimas 50 trocas. O jogador só lê a de um NPC que o Livro mostra; o anfitrião, a de qualquer um da campanha.",
     ),
     Endpoint(
         "GET",

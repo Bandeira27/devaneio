@@ -26,3 +26,8 @@ def note_known(state: GameState) -> GameState:
     for npc_id in new_npcs:
         new_state.known_npcs[npc_id] = state.turn
     return new_state
+
+
+def known_npc_ids(state: GameState) -> frozenset[str]:
+    """Os NPCs que o grupo conhece: os já vistos mais os que estão no local atual."""
+    return frozenset(state.known_npcs) | npc_ids_at(state, state.current_location_id)

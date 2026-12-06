@@ -28,6 +28,9 @@ TOPICS = [
 @pytest.fixture
 def session(tmp_path):
     data = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    data["rules"] = []  # as regras de exemplo citam os tópicos do arquivo, não estes
+    for npc in data["npcs"]:
+        npc.pop("talk", None)
     next(n for n in data["npcs"] if n["id"] == "ferreiro")["talk"] = {"topics": TOPICS}
     path = tmp_path / "campanha.json"
     path.write_text(json.dumps(data), encoding="utf-8")

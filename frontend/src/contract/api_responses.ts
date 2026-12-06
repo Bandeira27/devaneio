@@ -39,6 +39,7 @@ export interface ApiResponses {
   campaign: Campaign;
   campaign_view: CampaignView;
   book: BookView;
+  conversation: ConversationView;
   rules: RulesView;
   editor_campaigns: EditorCampaign[];
   editor_campaign: EditorCampaign;
@@ -1147,6 +1148,42 @@ export interface BookNpc {
   description: string;
   here: boolean;
   hostile: boolean;
+}
+/**
+ * A conversa de um NPC com o grupo.
+ *
+ * Pública, igual para todos os papéis (a conversa é de todos, ver ``docs/desenho-dialogo.md``).
+ * ``mode`` é ``None`` se o NPC não conversa; ``open_topics`` só tem os de fala escrita e fica
+ * vazio se o NPC não está com o grupo, está morto ou nada está aberto.
+ */
+export interface ConversationView {
+  npc_id: string;
+  npc_name: string;
+  mode: ("lines" | "free" | "both") | null;
+  here: boolean;
+  open_topics: ConversationTopic[];
+  exchanges: ConversationLine[];
+}
+/**
+ * Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.
+ */
+export interface ConversationTopic {
+  id: string;
+  label: string;
+  check: boolean;
+  costs_action: boolean;
+}
+/**
+ * Uma troca: o que o personagem disse (o rótulo do tópico) e o que o NPC respondeu.
+ */
+export interface ConversationLine {
+  turn: number;
+  character_id: string;
+  character_name: string;
+  topic_id: string;
+  said: string;
+  reply: string;
+  passed: boolean;
 }
 /**
  * O sistema de regras como os jogadores precisam dele.
