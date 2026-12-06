@@ -47,6 +47,7 @@ import { vocabulary, type RuleVocabulary } from './components/rule-vocabulary';
 import type { LoadState } from '@shared/game/load-state';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
+import { Toasts } from '@shared/ui/toast/toasts';
 import { EditorSave } from './editor-save';
 import { EditorTables } from './editor-tables';
 import { RequestSequence } from './request-sequence';
@@ -88,6 +89,7 @@ const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
 export class EditorStore {
   private readonly api = inject(ApiClient);
   private readonly sheet = inject(Sheet);
+  private readonly toasts = inject(Toasts);
   private readonly tables = inject(EditorTables);
   private readonly saver = inject(EditorSave);
   private readonly delay = inject(VALIDATE_DELAY);
@@ -116,8 +118,6 @@ export class EditorStore {
   readonly checkError = signal('');
   /** O editor não atende este pedido (servidor com `--sem-editor`, ou o app aberto de fora da máquina do servidor)? */
   readonly unavailable = signal(false);
-  /** Um aviso curto para o autor (por exemplo, "agora é uma cópia"). */
-  readonly info = signal('');
   /** A prévia do que cada um enxerga (jogador, LLM, copiloto), ou `null` até ser pedida. */
   readonly preview = signal<PreviewView | null>(null);
   readonly previewing = signal(false);
@@ -229,7 +229,6 @@ export class EditorStore {
     this.writable.set(writable);
     this.report.set(null);
     this.checkError.set('');
-    this.info.set('');
     this.preview.set(null);
     this.previewError.set('');
     this.previews.invalidate(); // uma prévia pedida para a campanha anterior não vale mais
@@ -618,7 +617,7 @@ export class EditorStore {
         id: uniqueId(`${c.id}-copia`, taken),
         title: copyTitle(c.title),
       }));
-      this.info.set('Agora é uma cópia: escolha o título e grave.');
+      this.toasts.show({ message: 'Agora é uma cópia: escolha o título e grave.' });
       return true;
     } catch (error) {
       this.saveError.set(messageOf(error));

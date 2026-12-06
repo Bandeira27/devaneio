@@ -45,11 +45,6 @@
           </div>
         }
 
-        @if (store.info()) {
-          <dv-notice kind="ok" dismissible (dismissed)="store.info.set('')">
-            {{ store.info() }}
-          </dv-notice>
-        }
         @if (store.checkError()) {
           <dv-notice kind="warn">
             Não consegui conferir a campanha agora: {{ store.checkError() }}

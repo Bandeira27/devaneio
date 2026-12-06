@@ -97,6 +97,8 @@ describe('Editor de campanhas: edição', () => {
     await answer();
     expect(validations.at(-1)?.id).toBe('com-mesa-copia');
     expect(root().querySelector('h1')?.textContent).toContain('Nova campanha');
+    expect(root().querySelector('.toast')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
+    expect(root().querySelector('dv-notice.notice--ok')).toBeNull();
   });
 
   it('sair com alterações não gravadas pede confirmação, e "Voltar" fica onde está', async () => {
