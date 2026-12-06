@@ -5,6 +5,7 @@ import { ApiClient } from '@core/api/api-client';
 import { ApiFailure, messageOf } from '@core/api/api-failure';
 import { ConfirmSheet, type ConfirmSheetData } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
+import { Toasts } from '@shared/ui/toast/toasts';
 
 /** O tempo que o servidor usa quando a tela não diz outro, em segundos. */
 export const DEFAULT_TIMEOUT = 60;
@@ -39,6 +40,7 @@ export interface TestOutcome {
 export class LlmSettingsStore {
   private readonly api = inject(ApiClient);
   private readonly sheet = inject(Sheet);
+  private readonly toasts = inject(Toasts);
 
   readonly state = signal<SettingsState>('loading');
   readonly loadError = signal('');
@@ -54,16 +56,14 @@ export class LlmSettingsStore {
   readonly modelError = signal('');
   readonly timeoutError = signal('');
   readonly saveError = signal('');
-  readonly saved = signal(false);
   readonly saving = signal(false);
   readonly testing = signal(false);
-  readonly outcome = signal<TestOutcome | null>(null);
+  /** Por que o último teste de conexão falhou (a frase fixa do servidor); o sucesso vai para um toast, não fica aqui. */
+  readonly testError = signal('');
   /** Qual remoção está em andamento (só aquele botão mostra o envio), ou nenhuma. */
   readonly removing = signal<'key' | 'all' | null>(null);
   /** O erro de uma remoção, mostrado junto dos botões de remover (e não lá em cima, no formulário). */
   readonly removeError = signal('');
-  /** O que acabou de ser removido, para anunciar: o botão que o usuário tocou some junto. */
-  readonly removed = signal('');
   /** Há algo em andamento? Enquanto sim, os botões esperam, para um envio não atropelar o outro. */
   readonly busy = computed(() => this.saving() || this.testing() || this.removing() !== null);
   /** O endereço digitado não é deste computador: o texto e o estado das mesas saem dele. */
@@ -139,7 +139,6 @@ export class LlmSettingsStore {
         : `Use um número de ${MIN_TIMEOUT} a ${MAX_TIMEOUT} segundos.`,
     );
     this.saveError.set('');
-    this.removed.set('');
     if (this.firstInvalid() !== null) {
       return false;
     }
@@ -156,7 +155,7 @@ export class LlmSettingsStore {
           }),
         ),
       );
-      this.saved.set(true);
+      this.toasts.show({ message: 'Configuração guardada. Já vale para as mesas.' });
       return true;
     } catch (error) {
       this.saveError.set(messageOf(error));
@@ -180,11 +179,16 @@ export class LlmSettingsStore {
       return;
     }
     this.testing.set(true);
-    this.outcome.set(null);
+    this.testError.set('');
     try {
-      this.outcome.set(await firstValueFrom(this.api.editorTestLlm()));
+      const outcome: TestOutcome = await firstValueFrom(this.api.editorTestLlm());
+      if (outcome.ok) {
+        this.toasts.show({ message: `Configuração guardada. ${outcome.message}` });
+      } else {
+        this.testError.set(outcome.message);
+      }
     } catch (error) {
-      this.outcome.set({ ok: false, message: messageOf(error) });
+      this.testError.set(messageOf(error));
     } finally {
       this.testing.set(false);
     }
@@ -219,12 +223,10 @@ export class LlmSettingsStore {
   ): Promise<boolean> {
     this.removing.set(which);
     this.removeError.set('');
-    this.removed.set('');
     try {
       this.apply(await firstValueFrom(call()));
-      this.saved.set(false);
-      this.outcome.set(null);
-      this.removed.set(done);
+      this.testError.set('');
+      this.toasts.show({ message: done });
       return true;
     } catch (error) {
       this.removeError.set(messageOf(error));
@@ -244,9 +246,7 @@ export class LlmSettingsStore {
   }
 
   private touched(): void {
-    this.saved.set(false);
-    this.outcome.set(null);
-    this.removed.set('');
+    this.testError.set('');
   }
 }
 

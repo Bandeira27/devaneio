@@ -26,6 +26,18 @@ const SAVED: LlmSettingsView = {
 
 type App = Awaited<ReturnType<typeof setup>>;
 
+/** O texto do toast à vista (o sucesso aparece nele, não num aviso fixo na página). */
+function toastText(app: App): string {
+  return app.root().querySelector('.toast')?.textContent ?? '';
+}
+
+/** O botão de uma folha aberta, pelo texto. */
+function sheetButton(label: string): HTMLButtonElement | undefined {
+  return Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button')).find(
+    (b) => b.textContent?.includes(label),
+  );
+}
+
 /** Abre `/configuracao` e responde à leitura da configuração. */
 async function open(view: LlmSettingsView | null = NONE) {
   const app = await setup('/configuracao');
@@ -109,7 +121,8 @@ describe('Configuração do LLM', () => {
     });
     put.flush(SAVED);
     await app.settle();
-    expect(app.root().textContent).toContain('Configuração guardada');
+    expect(toastText(app)).toContain('Configuração guardada');
+    expect(app.root().querySelector('dv-notice.notice--ok')).toBeNull(); // o sucesso não fica fixo na página
     expect(app.root().textContent).toContain('Chave guardada');
     expect(app.root().innerHTML).not.toContain(KEY);
     const password = app.root().querySelector('input[type="password"]') as HTMLInputElement;
@@ -251,7 +264,7 @@ describe('Configuração do LLM', () => {
     );
   });
 
-  it('o teste com sucesso mostra um só aviso, com o que foi guardado e a resposta', async () => {
+  it('o teste com sucesso mostra um só toast, com o que foi guardado e a resposta', async () => {
     const app = await open();
     fill(app);
     (
@@ -266,9 +279,37 @@ describe('Configuração do LLM', () => {
       .expectOne('/editor/settings/llm/test')
       .flush({ ok: true, message: 'O servidor respondeu.' });
     await app.settle();
-    const notices = app.root().querySelectorAll('dv-notice');
-    expect(notices).toHaveLength(1);
-    expect(notices[0]?.textContent).toContain('Configuração guardada. O servidor respondeu.');
+    expect(app.root().querySelectorAll('.toast')).toHaveLength(1);
+    expect(toastText(app)).toContain('Configuração guardada. O servidor respondeu.');
+    expect(app.root().querySelector('dv-notice.notice--ok')).toBeNull();
+    expect(app.root().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('apagar a chave confirma e avisa por toast', async () => {
+    const app = await open(SAVED);
+    const button = Array.from(app.root().querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Apagar a chave'),
+    ) as HTMLButtonElement;
+    button.click();
+    await app.settle();
+    sheetButton('Apagar a chave')?.click();
+    await app.settle();
+    app.http.expectOne('/editor/settings/llm/key').flush({ ...SAVED, key_set: false });
+    await app.settle();
+    expect(toastText(app)).toContain('A chave foi apagada.');
+    expect(app.root().querySelector('dv-notice.notice--ok')).toBeNull();
+  });
+
+  it('a falha ao guardar fica no aviso de erro da página, sem toast de sucesso', async () => {
+    const app = await open();
+    fill(app);
+    submit(app);
+    app.http
+      .expectOne('/editor/settings/llm')
+      .flush({ error: { code: 'internal', message: 'x' } }, { status: 500, statusText: 'x' });
+    await app.settle();
+    expect(app.root().querySelector('[role="alert"]')).not.toBeNull();
+    expect(app.root().querySelector('.toast')).toBeNull();
   });
 
   it('enquanto um envio está em andamento, os outros botões esperam', async () => {

@@ -62,10 +62,6 @@
         }
       </section>
 
-      @if (store.removed()) {
-        <dv-notice kind="ok">{{ store.removed() }}</dv-notice>
-      }
-
       <form class="dv-card dv-stack" novalidate (submit)="$event.preventDefault(); save()">
         <dv-field
           label="Endereço do servidor"
@@ -141,12 +137,8 @@
         }
         @if (store.testing()) {
           <dv-notice kind="info">Testando a conexão… isso pode levar até o tempo limite.</dv-notice>
-        } @else if (store.outcome(); as outcome) {
-          <dv-notice [kind]="outcome.ok ? 'ok' : 'error'">
-            {{ outcome.ok ? 'Configuração guardada. ' : '' }}{{ outcome.message }}
-          </dv-notice>
-        } @else if (store.saved() && !store.saveError()) {
-          <dv-notice kind="ok">Configuração guardada. Já vale para as mesas.</dv-notice>
+        } @else if (store.testError(); as message) {
+          <dv-notice kind="error">{{ message }}</dv-notice>
         }
 
         <div class="actions">
