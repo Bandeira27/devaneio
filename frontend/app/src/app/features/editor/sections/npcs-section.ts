@@ -12,6 +12,7 @@ import { DvStepper } from '@shared/ui/stepper/stepper';
 import { ItemProblems } from '../components/item-problems';
 import { LinesField } from '../components/lines-field';
 import { NameIdFields } from '../components/name-id-fields';
+import { NpcTalkEditor } from '../components/npc-talk';
 import { EditorStore } from '../editor.store';
 
 const NONE: SelectOption = { value: '', label: '(nenhum)' };
@@ -28,7 +29,7 @@ interface StartingResource {
 
 /**
  * Os NPCs: quem são, onde começam, de que facção, como tratam o grupo (disposição), a arma, o valor inicial dos
- * recursos e as notas privadas.
+ * recursos, a conversa e as notas privadas.
  */
 @Component({
   selector: 'dv-npcs-section',
@@ -42,6 +43,7 @@ interface StartingResource {
     ItemProblems,
     LinesField,
     NameIdFields,
+    NpcTalkEditor,
   ],
   templateUrl: './npcs-section.html',
   styleUrl: './npcs-section.css',

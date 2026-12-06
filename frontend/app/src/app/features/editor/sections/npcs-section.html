@@ -101,6 +101,11 @@
             </button>
           </div>
         }
+        <dv-npc-talk
+          [talk]="npc.talk ?? null"
+          [index]="i"
+          (talkChange)="patch(i, npc, { talk: $event })"
+        />
         <dv-lines-field
           label="Notas privadas"
           hint="Só o anfitrião vê. Uma por linha."

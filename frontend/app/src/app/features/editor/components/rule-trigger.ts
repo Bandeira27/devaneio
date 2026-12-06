@@ -6,7 +6,7 @@ import {
   type Trigger,
   type TriggerKind,
 } from '@shared/game/rule-edit';
-import { DvBlank } from '@shared/ui/blank/blank';
+import { DvBlank, type BlankOption } from '@shared/ui/blank/blank';
 import { withAny, type RuleVocabulary } from './rule-vocabulary';
 
 /**
@@ -33,6 +33,11 @@ export class RuleTrigger {
     { value: '', label: 'com qualquer resultado' },
     { value: 'yes', label: 'e passar' },
     { value: 'no', label: 'e falhar' },
+  ];
+  protected readonly talkResults = [
+    { value: '', label: 'com qualquer resultado' },
+    { value: 'yes', label: 'passando no teste' },
+    { value: 'no', label: 'falhando no teste' },
   ];
   protected readonly directions = [
     { value: '', label: 'ganhar ou perder' },
@@ -74,6 +79,20 @@ export class RuleTrigger {
       ...this.trigger(),
       [field]: field === 'passed' ? passed : nullable,
     } as Trigger);
+  }
+
+  /** Trocar o NPC de "falar com" esquece o assunto: ele era de outro NPC. */
+  protected setNpc(value: string): void {
+    this.edited.emit({
+      ...this.trigger(),
+      npc_id: value === '' ? null : value,
+      topic_id: null,
+    } as Trigger);
+  }
+
+  /** Os assuntos que o NPC escolhido oferece (sem NPC, nenhum: o assunto é de um NPC). */
+  protected topicsOf(npcId: string | null | undefined): BlankOption[] {
+    return npcId ? (this.vocabulary().topics[npcId] ?? []) : [];
   }
 
   /** Item e marco mudam de evento pela segunda lacuna ("receber"/"perder", "começar"/"for concluído"/"falhar"). */

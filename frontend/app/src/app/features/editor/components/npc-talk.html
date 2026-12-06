@@ -1,0 +1,135 @@
+<dv-disclosure label="Conversa" [open]="talk() !== null">
+  <div class="dv-stack">
+    <dv-select
+      [announce]="false"
+      label="Como conversa"
+      hint="O que a conversa muda vem das regras com o gatilho “alguém falar com”. Trocar de modo guarda a voz e os assuntos."
+      [error]="store.errorAt(path())"
+      [options]="modes"
+      [value]="choice()"
+      (valueChange)="setChoice($event)"
+    />
+    @if (talk(); as t) {
+      @if (t.mode !== 'lines') {
+        <dv-field
+          label="Voz"
+          hint="Como ele fala, para o mestre de IA imitar. Ex.: seco, de poucas palavras."
+          [error]="store.errorAt(path() + '.voice')"
+        >
+          <textarea
+            dvInput
+            rows="2"
+            [value]="t.voice"
+            (input)="setVoice(fieldValue($event))"
+          ></textarea>
+        </dv-field>
+      }
+      <div class="topics">
+        <dv-list-editor
+          noun="assunto"
+          [empty]="
+            t.mode === 'free'
+              ? 'Sem assuntos, o mestre de IA conversa sobre o que o jogador disser.'
+              : 'Ainda não há assuntos.'
+          "
+          [items]="t.topics"
+          [nameOf]="nameOf"
+          [max]="maxTopics"
+          (add)="add()"
+          (remove)="remove($event)"
+          (move)="move($event.index, $event.delta)"
+        >
+          <ng-template let-topic let-j="index">
+            <dv-field
+              label="Assunto"
+              hint="O que o jogador vê na lista de assuntos."
+              [announce]="false"
+              [error]="store.errorAt(path() + '.topics.' + j + '.label')"
+            >
+              <input
+                dvInput
+                type="text"
+                [value]="topic.label"
+                (input)="edit(j, topic, { label: fieldValue($event) })"
+              />
+            </dv-field>
+            <dv-field
+              label="O que o NPC diz"
+              [hint]="
+                t.mode === 'free'
+                  ? 'Pode ficar vazio: o mestre de IA responde.'
+                  : 'Obrigatório neste modo. No modo com mestre de IA, é a base que ele adapta.'
+              "
+              [announce]="false"
+              [error]="store.errorAt(path() + '.topics.' + j + '.text')"
+            >
+              <textarea
+                dvInput
+                rows="3"
+                [value]="topic.text"
+                (input)="edit(j, topic, { text: fieldValue($event) })"
+              ></textarea>
+            </dv-field>
+            <dv-check-list
+              legend="Regras do assunto"
+              [options]="flags"
+              [selected]="flagsOf(topic)"
+              (selectedChange)="setFlags(j, topic, $event)"
+            />
+            <dv-select
+              [announce]="false"
+              label="Teste ao falar"
+              [hint]="
+                canTest()
+                  ? 'Rolado pelo próprio “falar”. Com teste, vale sempre a fala que você escreveu.'
+                  : 'O sistema de regras não tem habilidades ou dificuldades.'
+              "
+              [disabled]="!canTest() && !topic.check"
+              [options]="skills()"
+              [value]="topic.check?.skill ?? ''"
+              [error]="store.errorAt(path() + '.topics.' + j + '.check')"
+              (valueChange)="setSkill(j, topic, $event)"
+            />
+            @if (topic.check; as check) {
+              <dv-select
+                [announce]="false"
+                label="Dificuldade"
+                [options]="difficulties()"
+                [value]="check.difficulty"
+                (valueChange)="setDifficulty(j, topic, $event)"
+              />
+              <dv-field
+                label="Se o teste falhar, ele diz"
+                hint="Vazio: diz a mesma fala."
+                [announce]="false"
+                [error]="store.errorAt(path() + '.topics.' + j + '.text_fail')"
+              >
+                <textarea
+                  dvInput
+                  rows="2"
+                  [value]="topic.text_fail"
+                  (input)="edit(j, topic, { text_fail: fieldValue($event) })"
+                ></textarea>
+              </dv-field>
+            }
+            <dv-disclosure label="Quando está disponível" [open]="topic.when.length > 0">
+              @if (choices(); as choices) {
+                @if (words(); as vocabulary) {
+                  <dv-condition-tree
+                    label="Condições para o assunto aparecer"
+                    empty="Nenhuma condição. O assunto está sempre disponível."
+                    [conditions]="asTree(topic.when)"
+                    [vocabulary]="vocabulary"
+                    [choices]="choices"
+                    [path]="path() + '.topics.' + j + '.when'"
+                    (conditionsChange)="edit(j, topic, { when: fromTree($event) })"
+                  />
+                }
+              }
+            </dv-disclosure>
+          </ng-template>
+        </dv-list-editor>
+      </div>
+    }
+  </div>
+</dv-disclosure>

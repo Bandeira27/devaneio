@@ -1,0 +1,5 @@
+/* Os assuntos de um NPC: a lista já é o cartão; só falta ar entre a voz e a lista. */
+.topics {
+  display: grid;
+  gap: var(--dv-space-3);
+}

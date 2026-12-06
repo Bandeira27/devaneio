@@ -421,4 +421,47 @@ describe('Editor de campanhas: regras', () => {
       expect(above.includes('não tem quem o evento afeta')).toBe(shownAbove);
     });
   }
+
+  it('o gatilho "falar com" tem o NPC e o assunto dele, e trocar o NPC esquece o assunto', async () => {
+    const withTopics: Campaign = {
+      ...campaign,
+      npcs: hostCampaign.npcs.map((n) =>
+        n.id === 'ferreiro'
+          ? {
+              ...n,
+              talk: {
+                mode: 'lines',
+                voice: '',
+                topics: [
+                  {
+                    id: 'oficio',
+                    label: 'O ofício',
+                    text: 'Forjo.',
+                    text_fail: '',
+                    when: [],
+                    once: true,
+                    parley: false,
+                    costs_action: false,
+                    check: null,
+                  },
+                ],
+              },
+            }
+          : n,
+      ),
+    };
+    const { choose, labels, last } = await openRules({ rule: true, campaign: withTopics });
+    await choose('Quando', 'Alguém falar com um NPC');
+    expect(labels()).toContain('NPC: qualquer NPC');
+    expect(labels().some((l) => l?.startsWith('Assunto'))).toBe(false);
+    await choose('NPC', 'Bram');
+    await choose('Assunto', '«O ofício»');
+    expect(last().rules[0]?.on).toMatchObject({
+      event: 'talk',
+      npc_id: 'ferreiro',
+      topic_id: 'oficio',
+    });
+    await choose('NPC', 'Vael');
+    expect(last().rules[0]?.on).toMatchObject({ npc_id: 'monge', topic_id: null });
+  });
 });

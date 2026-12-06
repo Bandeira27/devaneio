@@ -66,6 +66,28 @@
         (valueChange)="setEvent($event)"
       />
     }
+    @case ('talk') {
+      <dv-blank
+        label="NPC"
+        [options]="withAny('qualquer NPC', vocabulary().npcs)"
+        [value]="text(on.npc_id)"
+        (valueChange)="setNpc($event)"
+      />
+      @if (on.npc_id) {
+        <dv-blank
+          label="Assunto"
+          [options]="withAny('sobre qualquer assunto', topicsOf(on.npc_id))"
+          [value]="text(on.topic_id)"
+          (valueChange)="set('topic_id', $event)"
+        />
+      }
+      <dv-blank
+        label="Resultado"
+        [options]="talkResults"
+        [value]="text(on.passed)"
+        (valueChange)="set('passed', $event)"
+      />
+    }
     @case ('reveal') {
       <dv-blank
         label="Fato"

@@ -10,6 +10,8 @@ import type { BlankOption } from '@shared/ui/blank/blank';
 export interface RuleVocabulary {
   locations: BlankOption[];
   npcs: BlankOption[];
+  /** Os assuntos de conversa de cada NPC (pelo id dele): o gatilho "falar com" escolhe entre os de um NPC só. */
+  topics: Record<string, BlankOption[]>;
   beats: BlankOption[];
   facts: BlankOption[];
   skills: BlankOption[];
@@ -30,6 +32,12 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
   return {
     locations: campaign.locations.map((l) => ({ value: l.id, label: l.name || '(sem nome)' })),
     npcs: campaign.npcs.map((n) => ({ value: n.id, label: n.name || '(sem nome)' })),
+    topics: Object.fromEntries(
+      campaign.npcs.map((n) => [
+        n.id,
+        (n.talk?.topics ?? []).map((t) => ({ value: t.id, label: `«${t.label || t.id}»` })),
+      ]),
+    ),
     beats: campaign.beats.map((b) => ({ value: b.id, label: `«${b.title || 'sem título'}»` })),
     facts: campaign.facts.map((f) => ({
       value: f.id,

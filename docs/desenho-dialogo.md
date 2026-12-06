@@ -160,11 +160,20 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
   com um NPC da cena, Falar é com o mestre de IA).
 - **A resposta do NPC chega pelo feed da mesa** (o evento `talk` e a prosa), como qualquer outro evento: não há tela de resposta.
 
-## Limite conhecido até a fatia 6
+## Escolhas da fatia 6 (editor)
 
-O editor ainda não tem as lacunas do gatilho `talk`. Uma regra com ele, escrita à mão no arquivo, abre no editor com a
-lacuna do tipo vazia, e trocar o tipo apaga o NPC, o tópico e `passed`. O menu de gatilhos só ganha "falar com um NPC" na
-fatia 6, junto com as lacunas.
+- **A seção "Conversa" mora dentro do NPC** (`dv-npc-talk`, um disclosure como as notas privadas), não numa seção nova do menu:
+  a conversa é parte do NPC, e o autor a procura onde o NPC está. Escolhe-se o modo (não conversa, só as falas, só o mestre de
+  IA, as falas adaptadas); a voz só aparece nos modos com o mestre de IA.
+- **Os modos com falas escritas já nascem com um assunto**, porque o servidor recusa o modo sem ele; o modo livre aceita zero.
+  Trocar de modo guarda a voz e os assuntos; "não conversa" apaga tudo.
+- **O id do assunto nasce do nome e não muda**: as regras o citam, e o rótulo pode ser reescrito à vontade. Por isso não há
+  campo de id na tela, ao contrário dos itens da campanha.
+- **As marcas** (uma vez só, vale com NPC hostil, gasta a ação do turno) são caixas de marcar, no `dv-check-list` que já existe.
+  O teste liga ao escolher a habilidade; a dificuldade e a fala de falha só aparecem com ele ligado.
+- **O gatilho "alguém falar com um NPC"** entrou no menu do "quando": NPC, assunto (só depois de escolher o NPC, e só os dele) e
+  resultado do teste. Trocar o NPC esquece o assunto, que era de outro. Remover um assunto que uma regra cita deixa o erro do
+  servidor na regra, como acontece com os outros itens.
 
 ## Construção (fatias)
 
