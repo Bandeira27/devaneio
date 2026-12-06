@@ -87,6 +87,17 @@ describe('ApiClient', () => {
     expect(request.request.body).toEqual({ text: 'bora' });
   });
 
+  it('grava a ficha e o inventário do personagem por PUT, com o token da mesa', () => {
+    void firstValueFrom(api.editSheet(TABLE, 'dara', { values: { classe: 'Ladino' } }));
+    const sheet = http.expectOne(`/tables/${TABLE}/characters/dara/sheet`);
+    expect(sheet.request.method).toBe('PUT');
+    expect(sheet.request.body).toEqual({ values: { classe: 'Ladino' } });
+    void firstValueFrom(api.editInventory(TABLE, 'dara', { items: ['corda'] }));
+    const bag = http.expectOne(`/tables/${TABLE}/characters/dara/inventory`);
+    expect(bag.request.method).toBe('PUT');
+    expect(bag.request.body).toEqual({ items: ['corda'] });
+  });
+
   it('manda comando e texto livre com a revisão', () => {
     void firstValueFrom(api.command(TABLE, { line: 'ir floresta', revision: 4 }));
     const command = http.expectOne(`/tables/${TABLE}/commands`);

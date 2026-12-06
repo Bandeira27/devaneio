@@ -7,7 +7,10 @@ from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field
 
+from devaneio.engine import MAX_INVENTORY
 from devaneio.schema import (
+    MAX_NOTE_LENGTH,
+    MAX_SHEET_FIELDS,
     Id,
     StrictModel,
 )
@@ -125,3 +128,33 @@ class CopilotRequest(StrictModel):
     """Pergunta avulsa ao copiloto do anfitrião (sem estado: cada chamada leva o contexto atual)."""
 
     text: CommandLine
+
+
+def clean_note(value: object) -> object:
+    """Limpa o texto de um campo da ficha: como ``clean_line``, mas guarda as quebras de linha.
+
+    NFKC, quebras de linha do Windows e do Mac antigo viram a do Unix, sem controle nem invisíveis (a tabulação também é
+    controle), espaços das pontas fora.
+    """
+    if not isinstance(value, str):
+        return value
+    text = unicodedata.normalize("NFKC", value).replace("\r\n", "\n").replace("\r", "\n").strip()
+    if any(unicodedata.category(ch) in _FORBIDDEN_CATEGORIES and ch != "\n" for ch in text):
+        raise ValueError("o texto não pode ter caracteres de controle ou invisíveis")
+    return text
+
+
+SheetText = Annotated[str, BeforeValidator(clean_note), Field(max_length=MAX_NOTE_LENGTH)]
+ItemText = Annotated[str, BeforeValidator(clean_name), Field(min_length=1, max_length=MAX_NAME)]
+
+
+class SheetEdit(StrictModel):
+    """Os campos da ficha a gravar (só os enviados mudam); o tamanho por campo o motor confere."""
+
+    values: Annotated[dict[Id, SheetText], Field(max_length=MAX_SHEET_FIELDS)]
+
+
+class InventoryEdit(StrictModel):
+    """O inventário inteiro, na ordem que o jogador quer."""
+
+    items: Annotated[list[ItemText], Field(max_length=MAX_INVENTORY)]

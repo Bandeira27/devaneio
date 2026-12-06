@@ -33,6 +33,7 @@ from .auth import hash_secret, new_invite, new_token
 from .catalog import Catalog
 from .chat import ChatDesk
 from .copilot import CopilotDesk
+from .editing import EditDesk
 from .errors import ApiFailure
 from .lifecycle import LifecycleDesk
 from .llm_gate import require_llm
@@ -50,6 +51,7 @@ from .models import (
     CopilotRequest,
     CreateTableRequest,
     EventsView,
+    InventoryEdit,
     InvitePreview,
     InvitePreviewRequest,
     JoinRequest,
@@ -60,6 +62,7 @@ from .models import (
     RulesView,
     SayRequest,
     SayResult,
+    SheetEdit,
     TableCreated,
     TableJoined,
     TableView,
@@ -135,6 +138,7 @@ class TableService:
         self._invite_source = invite_source
         self._clock = clock
         self._records = TableRecords(storage, catalog)
+        self._editing = EditDesk(storage, self.load_session, self._records.save)
         self._lifecycle = LifecycleDesk(storage, self.load_session, self._records.save, clock)
         self._say = SayDesk(
             storage,
@@ -360,6 +364,26 @@ class TableService:
                 self._records.save(table_id, replace(new_session, table=new_table))
                 self.storage.announce_change(table_id)
         return result
+
+    def edit_sheet(
+        self, table_id: str, token: str | None, character_id: str, request: SheetEdit
+    ) -> CommandResult:
+        """O dono do personagem grava campos da ficha (ver ``editing.EditDesk``)."""
+        if not self.storage.exists(table_id):
+            raise ApiFailure(404, "table_not_found", "mesa não encontrada")
+        if token is None:
+            raise ApiFailure(401, "unauthorized", "token ausente")
+        return self._editing.sheet(table_id, token, character_id, request)
+
+    def edit_inventory(
+        self, table_id: str, token: str | None, character_id: str, request: InventoryEdit
+    ) -> CommandResult:
+        """O dono do personagem reorganiza o inventário (ver ``editing.EditDesk``)."""
+        if not self.storage.exists(table_id):
+            raise ApiFailure(404, "table_not_found", "mesa não encontrada")
+        if token is None:
+            raise ApiFailure(401, "unauthorized", "token ausente")
+        return self._editing.inventory(table_id, token, character_id, request)
 
     def say(self, table_id: str, token: str | None, request: SayRequest) -> SayResult:
         """Texto livre pelo LLM do anfitrião (ver ``say.SayDesk``)."""

@@ -31,6 +31,10 @@ export class CharacterStore {
   readonly name = signal('');
   readonly values = signal<Record<string, number>>({});
   readonly nameError = signal('');
+  /** O que o jogador escreveu nos campos da ficha, por campo. */
+  readonly sheet = signal<Record<string, string>>({});
+  /** O id do personagem depois do `entrar`: com ele, tentar de novo só regrava a ficha, nunca cria outro. */
+  readonly created = signal<string | null>(null);
   readonly saving = signal(false);
   readonly error = signal('');
 
@@ -85,6 +89,11 @@ export class CharacterStore {
   setName(value: string): void {
     this.name.set(value);
     this.nameError.set('');
+    this.error.set('');
+  }
+
+  setField(change: { id: string; value: string }): void {
+    this.sheet.update((all) => ({ ...all, [change.id]: change.value }));
     this.error.set('');
   }
 
@@ -144,28 +153,53 @@ export class CharacterStore {
     this.nameError.set(problem ?? '');
     this.error.set('');
     const table = this.table();
-    if (problem !== null || table === null) {
+    if (this.created() === null && (problem !== null || table === null)) {
       return;
     }
     this.saving.set(true);
     try {
-      await withStaleRetry(
-        (revision) => this.send(name, revision),
-        () => this.table()?.revision ?? 0,
-        async () => {
-          this.table.set(await firstValueFrom(this.api.table(this.tableId())));
-        },
-      );
+      if (this.created() === null) {
+        await withStaleRetry(
+          (revision) => this.enter(name, revision),
+          () => this.table()?.revision ?? 0,
+          async () => {
+            this.table.set(await firstValueFrom(this.api.table(this.tableId())));
+          },
+        );
+      }
+      await this.saveSheet();
+      await this.router.navigate(['/mesa', this.tableId()], { replaceUrl: true });
     } catch (error) {
-      this.error.set(error instanceof CommandError ? error.message : messageOf(error));
+      this.error.set(this.failureText(error));
     } finally {
       this.saving.set(false);
     }
   }
 
-  private async send(name: string, revision: number): Promise<void> {
-    const line = join(this.characterId(), name, this.values());
+  /** Os campos escritos, sem os que ficaram em branco (o servidor não precisa de valor vazio). */
+  private filled(): Record<string, string> {
+    return Object.fromEntries(Object.entries(this.sheet()).filter(([, v]) => v.trim() !== ''));
+  }
+
+  private failureText(error: unknown): string {
+    const text = error instanceof CommandError ? error.message : messageOf(error);
+    return this.created() === null
+      ? text
+      : `O personagem já foi criado, mas a ficha não foi salva: ${text}`;
+  }
+
+  private async enter(name: string, revision: number): Promise<void> {
+    const id = this.characterId();
+    const line = join(id, name, this.values());
     await firstValueFrom(this.api.command(this.tableId(), { line, revision }));
-    await this.router.navigate(['/mesa', this.tableId()], { replaceUrl: true });
+    this.created.set(id);
+  }
+
+  private async saveSheet(): Promise<void> {
+    const id = this.created();
+    const values = this.filled();
+    if (id !== null && Object.keys(values).length > 0) {
+      await firstValueFrom(this.api.editSheet(this.tableId(), id, { values }));
+    }
   }
 }

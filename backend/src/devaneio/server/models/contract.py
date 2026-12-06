@@ -27,10 +27,12 @@ from .requests import (
     CommandRequest,
     CopilotRequest,
     CreateTableRequest,
+    InventoryEdit,
     InvitePreviewRequest,
     JoinRequest,
     LifecycleRequest,
     SayRequest,
+    SheetEdit,
 )
 from .responses import (
     ChatMessageView,
@@ -72,6 +74,8 @@ class ApiRequests(StrictModel):
     say: SayRequest
     chat: ChatRequest
     copilot: CopilotRequest
+    sheet_edit: SheetEdit
+    inventory_edit: InventoryEdit
     editor_validate: ValidateRequest
     editor_save: SaveRequest
     editor_llm_settings: LlmSettingsUpdate

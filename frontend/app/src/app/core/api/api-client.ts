@@ -33,11 +33,13 @@ import type {
   CommandRequest,
   CopilotRequest,
   CreateTableRequest,
+  InventoryEdit,
   InvitePreviewRequest,
   JoinRequest,
   LifecycleRequest,
   LlmSettingsUpdate,
   SayRequest,
+  SheetEdit,
 } from '@contract/api_requests';
 import { TABLE } from './api.interceptor';
 import type { EventsQuery } from './api-types';
@@ -105,6 +107,28 @@ export class ApiClient {
   command(tableId: string, request: CommandRequest): Observable<CommandResult> {
     return this.http.post<CommandResult>(
       `${this.base(tableId)}/commands`,
+      request,
+      this.as(tableId),
+    );
+  }
+
+  /** Grava campos da ficha do seu personagem; só os enviados mudam (`''` limpa o campo). */
+  editSheet(tableId: string, characterId: string, request: SheetEdit): Observable<CommandResult> {
+    return this.http.put<CommandResult>(
+      `${this.base(tableId)}/characters/${characterId}/sheet`,
+      request,
+      this.as(tableId),
+    );
+  }
+
+  /** Troca o inventário do seu personagem pela lista enviada. */
+  editInventory(
+    tableId: string,
+    characterId: string,
+    request: InventoryEdit,
+  ): Observable<CommandResult> {
+    return this.http.put<CommandResult>(
+      `${this.base(tableId)}/characters/${characterId}/inventory`,
       request,
       this.as(tableId),
     );

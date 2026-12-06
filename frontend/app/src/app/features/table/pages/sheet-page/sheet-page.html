@@ -30,6 +30,79 @@
           <section class="dv-card dv-card--page" aria-label="Ficha">
             <dv-character-card [character]="mine" [rules]="rules" />
           </section>
+          @if (locked()) {
+            <p class="dv-note">{{ locked() }}</p>
+          }
+          @if (store.actionError()) {
+            <dv-notice kind="error">{{ store.actionError() }}</dv-notice>
+          }
+          <section class="dv-card dv-stack" aria-labelledby="inventario-titulo">
+            <h2 id="inventario-titulo" class="dv-section">Inventário</h2>
+            @if (mine.inventory.length === 0) {
+              <p class="dv-note">Você não carrega nada.</p>
+            } @else {
+              <ul class="dv-stack">
+                @for (item of mine.inventory; track $index) {
+                  <li>
+                    {{ nameOf(item) }}
+                    @if (!locked()) {
+                      <button
+                        dvButton
+                        dvSize="sm"
+                        type="button"
+                        [dvLoading]="store.actionBusy()"
+                        (click)="drop($index)"
+                      >
+                        <dv-icon name="trash" size="sm" />Largar {{ nameOf(item) }}
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            <form class="sheet__add dv-stack" (submit)="$event.preventDefault(); keep()">
+              <dv-field label="Guardar um item" hint="Texto livre, até 40 caracteres.">
+                <input
+                  dvInput
+                  name="novo-item"
+                  type="text"
+                  autocomplete="off"
+                  maxlength="40"
+                  [disabled]="locked() !== ''"
+                  [value]="newItem()"
+                  (input)="newItem.set(fieldValue($event))"
+                />
+              </dv-field>
+              <button
+                dvButton
+                type="submit"
+                [dvBlocked]="locked() !== '' || newItem().trim() === ''"
+                [dvLoading]="store.actionBusy()"
+              >
+                <dv-icon name="add" size="sm" />Guardar
+              </button>
+            </form>
+          </section>
+          @if (rules.sheet.length > 0) {
+            <section class="dv-card dv-stack" aria-labelledby="campos-titulo">
+              <h2 id="campos-titulo" class="dv-section">Sobre {{ mine.name }}</h2>
+              <dv-sheet-fields
+                [fields]="rules.sheet"
+                [values]="shown()"
+                [disabled]="locked() !== ''"
+                (valueChange)="setField($event)"
+              />
+              <button
+                dvButton="primary"
+                type="button"
+                [dvBlocked]="locked() !== '' || !dirty()"
+                [dvLoading]="store.actionBusy()"
+                (click)="saveSheet()"
+              >
+                <dv-icon name="ok" size="sm" />Salvar ficha
+              </button>
+            </section>
+          }
         }
       }
     }

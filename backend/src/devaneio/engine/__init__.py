@@ -1,6 +1,7 @@
 """Motor: ações sobre o GameState. Funções puras: recebem um estado, devolvem outro."""
 
 from .beats import BeatResult, activate_beat, complete_beat, fail_beat
+from .character_edit import MAX_INVENTORY, EditResult, edit_inventory, edit_sheet
 from .characters import AddCharacterResult, add_character
 from .checks import OUTCOME_LABELS, CheckResult, classify_outcome, npc_check, resolve_check
 from .conditions import HIT, holds
@@ -31,6 +32,7 @@ __all__ = [
     "HIT",
     "INCAPACITATED_SUFFIX",
     "MAX_EVENTS",
+    "MAX_INVENTORY",
     "MAX_STEPS",
     "OUTCOME_LABELS",
     "AddCharacterResult",
@@ -39,6 +41,7 @@ __all__ = [
     "DamageResult",
     "DirectorResult",
     "DispositionResult",
+    "EditResult",
     "EngineError",
     "GameStatus",
     "HealResult",
@@ -61,6 +64,8 @@ __all__ = [
     "complete_beat",
     "deal_damage",
     "direct",
+    "edit_inventory",
+    "edit_sheet",
     "end_turn",
     "fail_beat",
     "game_status",

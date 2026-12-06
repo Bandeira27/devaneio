@@ -41,12 +41,14 @@ from .models import (
     CopilotRequest,
     CreateTableRequest,
     ErrorResponse,
+    InventoryEdit,
     InvitePreviewRequest,
     JoinRequest,
     LifecycleRequest,
     LlmSettingsUpdate,
     SaveRequest,
     SayRequest,
+    SheetEdit,
     ValidateRequest,
 )
 from .openapi import document_bytes
@@ -140,6 +142,18 @@ class Handler(BaseHTTPRequestHandler):
     def _lifecycle(self, match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(LifecycleRequest)
         return 200, self.server.service.set_phase(match.group(1), self._token(), request)
+
+    def _edit_sheet(self, match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(SheetEdit)
+        return 200, self.server.service.edit_sheet(
+            match.group(1), self._token(), match.group(2), request
+        )
+
+    def _edit_inventory(self, match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(InventoryEdit)
+        return 200, self.server.service.edit_inventory(
+            match.group(1), self._token(), match.group(2), request
+        )
 
     def _say(self, match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(SayRequest)
@@ -284,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # Métodos sem rota respondem em JSON (405/404) em vez do HTML da stdlib.
     def do_PUT(self) -> None:
-        """405 em JSON: a API não tem rota PUT."""
+        """Trata PUT: a ficha do personagem e o editor; o resto é 405 em JSON."""
         self._dispatch("PUT")
 
     def do_PATCH(self) -> None:

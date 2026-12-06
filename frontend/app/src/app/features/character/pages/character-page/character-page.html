@@ -82,6 +82,16 @@
               >
             </dv-disclosure>
           }
+          @if (store.rules(); as rules) {
+            @if (rules.sheet.length > 0) {
+              <dv-sheet-fields
+                [fields]="rules.sheet"
+                [values]="store.sheet()"
+                [disabled]="store.saving()"
+                (valueChange)="store.setField($event)"
+              />
+            }
+          }
           @if (store.kit().length > 0) {
             <p class="dv-note character__kit">
               <strong>Você começa com:</strong> {{ commaList(store.kit()) }}.
@@ -91,7 +101,9 @@
             <dv-notice kind="error">{{ store.error() }}</dv-notice>
           }
           <button dvButton="primary" type="submit" [dvLoading]="store.saving()">
-            <dv-icon name="ok" size="sm" />Salvar e ir para a sala
+            <dv-icon name="ok" size="sm" />{{
+              store.created() ? 'Salvar de novo' : 'Salvar e ir para a sala'
+            }}
           </button>
           @if (store.llmNotice()) {
             <dv-disclosure label="O que o mestre de IA recebe">

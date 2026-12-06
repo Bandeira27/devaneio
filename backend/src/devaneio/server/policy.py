@@ -13,6 +13,8 @@ from devaneio.game import READ_ONLY, Phase, Role, TableMeta
 from devaneio.schema import GameState
 
 Kind = Literal["read", "join", "action", "host"]
+# Mexer na ficha e no inventário do próprio personagem: não é comando, mas a fase da mesa o trata como `join`.
+PERSONAL = "personal"
 # O que o texto livre ao mestre de IA é para a fase da mesa (ele gasta a ação principal, como `action`).
 SAY_KIND = "say"
 
@@ -75,14 +77,14 @@ def phase_refusal(phase: Phase, role: Role, kind: str | None) -> tuple[str, str]
     """O que a fase da mesa recusa a quem pede: ``(código, mensagem)`` ou ``None`` se pode.
 
     ``kind`` é o papel do comando (``classify``), ``SAY_KIND`` para o texto livre ou ``None`` para um comando que o
-    jogo não conhece (segue ao ``execute``, que o recusa). Na sala de espera só se lê e se cria personagem; na pausa os
+    jogo não conhece (segue ao ``execute``, que o recusa). Na sala de espera só se lê, se cria e se edita o personagem; na pausa os
     jogadores só leem (o anfitrião continua); encerrada, só se lê.
     """
     if kind is None or kind == "read":
         return None
     if phase == "ended":
         return "ended", "a partida foi encerrada"
-    if phase == "lobby" and kind != "join":
+    if phase == "lobby" and kind not in ("join", PERSONAL):
         return "not_started", "a partida ainda não começou"
     if phase == "paused" and role != "host":
         return "paused", "a partida está pausada pelo anfitrião"

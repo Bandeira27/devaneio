@@ -314,4 +314,91 @@ describe('Personagem', () => {
     );
     expect(buttons).toContain('Tentar de novo');
   });
+
+  describe('campos da ficha', () => {
+    const withFields = (): RulesView => ({
+      ...rulesView(),
+      sheet: [
+        {
+          id: 'alcunha',
+          name: 'Alcunha',
+          description: '',
+          kind: 'text',
+          options: [],
+          max_length: 30,
+          visible_to: 'all',
+        },
+      ],
+    });
+    const done = { revision: 4, events: [], text: '', status: 'active', turn_ended: false };
+    const sheetCall = (http: Awaited<ReturnType<typeof open>>['http']) =>
+      http.expectOne(`/tables/${TABLE_ID}/characters/ana/sheet`);
+
+    async function fill() {
+      const app = await open(tableView(), ['ferreiro'], withFields());
+      await app.type('input[type="text"]', 'Ana');
+      const nick = app.root().querySelectorAll('input[type="text"]')[1] as HTMLInputElement;
+      nick.value = 'Gato';
+      nick.dispatchEvent(new Event('input'));
+      await app.settle();
+      return app;
+    }
+
+    it('mostra os campos que o autor definiu', async () => {
+      const { root } = await open(tableView(), ['ferreiro'], withFields());
+      expect(root().textContent).toContain('Alcunha');
+    });
+
+    it('depois do entrar grava o que foi escrito e só então vai para a mesa', async () => {
+      const { http, submit, settle, router } = await fill();
+      await submit();
+      line(http).flush(done);
+      await settle();
+      const request = sheetCall(http);
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ values: { alcunha: 'Gato' } });
+      request.flush(done);
+      await settle();
+      await vi.waitFor(() => expect(router.url).toBe(`/mesa/${TABLE_ID}`));
+      http.match(() => true);
+    });
+
+    it('sem nada escrito não chama a rota da ficha', async () => {
+      const { http, type, submit, settle, router } = await open(
+        tableView(),
+        ['ferreiro'],
+        withFields(),
+      );
+      await type('input[type="text"]', 'Ana');
+      await submit();
+      line(http).flush(done);
+      await settle();
+      await vi.waitFor(() => expect(router.url).toBe(`/mesa/${TABLE_ID}`));
+      expect(http.match(() => true).some((r) => r.request.url.endsWith('/sheet'))).toBe(false);
+    });
+
+    it('se a ficha falha o personagem já existe: guarda o rascunho e oferece salvar de novo, sem repetir o entrar', async () => {
+      const { http, root, submit, settle, router } = await fill();
+      await submit();
+      line(http).flush(done);
+      await settle();
+      sheetCall(http).flush(
+        { error: { code: 'command_refused', message: 'texto grande demais' } },
+        { status: 422, statusText: 'x' },
+      );
+      await settle();
+      expect(root().querySelector('[role="alert"]')?.textContent).toContain('Texto grande demais');
+      expect(root().querySelector('[role="alert"]')?.textContent).toContain('já foi criado');
+      expect(root().textContent).toContain('Salvar de novo');
+      expect(router.url).toBe(url);
+      await submit();
+      http.expectNone(`/tables/${TABLE_ID}/commands`);
+      const retry = sheetCall(http);
+      expect(retry.request.body).toEqual({ values: { alcunha: 'Gato' } });
+      retry.flush(done);
+      await settle();
+      await vi.waitFor(() => expect(router.url).toBe(`/mesa/${TABLE_ID}`));
+      http.match(() => true);
+    });
+  });
 });

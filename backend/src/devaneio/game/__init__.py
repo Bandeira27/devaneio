@@ -19,6 +19,7 @@ from .authoring import (
     check_content,
     explain_validation_error,
 )
+from .character_edit import edit_character_inventory, edit_character_sheet
 from .commands import (
     COMMANDS,
     READ_ONLY,
@@ -86,6 +87,8 @@ __all__ = [
     "check_content",
     "clean_text",
     "connect_llm",
+    "edit_character_inventory",
+    "edit_character_sheet",
     "execute",
     "explain_validation_error",
     "format_output",

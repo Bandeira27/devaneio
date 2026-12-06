@@ -329,6 +329,16 @@ export class TableStore implements OnDestroy {
     return this.actions.run(line);
   }
 
+  /** Grava campos da ficha do seu personagem; devolve se o servidor aceitou. */
+  editSheet(characterId: string, values: Record<string, string>): Promise<boolean> {
+    return this.actions.editSheet(characterId, values);
+  }
+
+  /** Troca o inventário do seu personagem; devolve se o servidor aceitou. */
+  editInventory(characterId: string, items: string[]): Promise<boolean> {
+    return this.actions.editInventory(characterId, items);
+  }
+
   /** Manda um texto livre ao mestre de IA; devolve se o servidor o aceitou. */
   say(text: string): Promise<boolean> {
     return this.actions.say(text);

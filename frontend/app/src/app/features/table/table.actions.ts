@@ -47,6 +47,20 @@ export class TableActions {
     });
   }
 
+  /** Grava campos da ficha do personagem; devolve se o servidor aceitou. Não depende da revisão: só toca o dono. */
+  editSheet(characterId: string, values: Record<string, string>): Promise<boolean> {
+    return this.act(async () => {
+      await firstValueFrom(this.api.editSheet(this.tableId(), characterId, { values }));
+    });
+  }
+
+  /** Troca o inventário do personagem pela lista dada; devolve se o servidor aceitou. */
+  editInventory(characterId: string, items: string[]): Promise<boolean> {
+    return this.act(async () => {
+      await firstValueFrom(this.api.editInventory(this.tableId(), characterId, { items }));
+    });
+  }
+
   private send<T>(request: (revision: number) => Promise<T>): Promise<T> {
     return withStaleRetry(
       request,

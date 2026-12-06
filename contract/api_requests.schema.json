@@ -100,6 +100,26 @@
       "title": "CreateTableRequest",
       "type": "object"
     },
+    "InventoryEdit": {
+      "additionalProperties": false,
+      "description": "O inventário inteiro, na ordem que o jogador quer.",
+      "properties": {
+        "items": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "InventoryEdit",
+      "type": "object"
+    },
     "InvitePreviewRequest": {
       "additionalProperties": false,
       "description": "Espiar para onde um convite leva: só o código de convite.",
@@ -240,6 +260,27 @@
       "title": "SayRequest",
       "type": "object"
     },
+    "SheetEdit": {
+      "additionalProperties": false,
+      "description": "Os campos da ficha a gravar (só os enviados mudam); o tamanho por campo o motor confere.",
+      "properties": {
+        "values": {
+          "maxProperties": 12,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9_-]*$": {
+              "maxLength": 1000,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "title": "SheetEdit",
+      "type": "object"
+    },
     "ValidateRequest": {
       "additionalProperties": false,
       "description": "A campanha como o editor a tem agora, ainda sem passar pela validação (JSON cru).",
@@ -283,6 +324,12 @@
     "copilot": {
       "$ref": "#/$defs/CopilotRequest"
     },
+    "sheet_edit": {
+      "$ref": "#/$defs/SheetEdit"
+    },
+    "inventory_edit": {
+      "$ref": "#/$defs/InventoryEdit"
+    },
     "editor_validate": {
       "$ref": "#/$defs/ValidateRequest"
     },
@@ -302,6 +349,8 @@
     "say",
     "chat",
     "copilot",
+    "sheet_edit",
+    "inventory_edit",
     "editor_validate",
     "editor_save",
     "editor_llm_settings"

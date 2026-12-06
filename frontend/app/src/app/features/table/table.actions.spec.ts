@@ -110,4 +110,24 @@ describe('TableActions', () => {
     expect(actions.error()).toBe('Comando desconhecido.');
     expect(actions.busy()).toBe(false);
   });
+
+  it('grava a ficha sem revisão, pede a foto nova e guarda o motivo se o servidor recusa', async () => {
+    const { http, actions, refresh } = setup();
+    const done = actions.editSheet('dara', { classe: 'Ladino' });
+    const request = http.expectOne(`/tables/${TABLE_ID}/characters/dara/sheet`);
+    expect(request.request.body).toEqual({ values: { classe: 'Ladino' } });
+    request.flush(ok());
+    expect(await done).toBe(true);
+    expect(refresh).toHaveBeenCalled();
+
+    const refused = actions.editInventory('dara', ['espada']);
+    http
+      .expectOne(`/tables/${TABLE_ID}/characters/dara/inventory`)
+      .flush(
+        { error: { code: 'command_refused', message: "'espada' é uma arma do sistema" } },
+        { status: 422, statusText: 'x' },
+      );
+    expect(await refused).toBe(false);
+    expect(actions.error()).toContain('arma do sistema');
+  });
 });

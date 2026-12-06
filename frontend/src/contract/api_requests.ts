@@ -17,6 +17,8 @@ export interface ApiRequests {
   say: SayRequest;
   chat: ChatRequest;
   copilot: CopilotRequest;
+  sheet_edit: SheetEdit;
+  inventory_edit: InventoryEdit;
   editor_validate: ValidateRequest;
   editor_save: SaveRequest;
   editor_llm_settings: LlmSettingsUpdate;
@@ -75,6 +77,27 @@ export interface ChatRequest {
  */
 export interface CopilotRequest {
   text: string;
+}
+/**
+ * Os campos da ficha a gravar (só os enviados mudam); o tamanho por campo o motor confere.
+ */
+export interface SheetEdit {
+  values: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: string;
+  };
+}
+/**
+ * O inventário inteiro, na ordem que o jogador quer.
+ */
+export interface InventoryEdit {
+  /**
+   * @maxItems 30
+   */
+  items: string[];
 }
 /**
  * A campanha como o editor a tem agora, ainda sem passar pela validação (JSON cru).
