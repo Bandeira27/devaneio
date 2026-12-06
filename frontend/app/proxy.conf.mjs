@@ -9,10 +9,21 @@ const color = process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM 
 const paint = (text, ...codes) => (color ? `${codes.join('')}${text}${RESET}` : text);
 const clock = () => new Date().toLocaleTimeString('pt-BR', { hour12: false });
 
+/**
+ * O servidor só aceita pedido cujo `Host` e `Origin` sejam ele mesmo (guarda contra DNS rebinding e CSRF).
+ * O navegador fala com a porta do `ng serve`, então o proxy reescreve os dois: o `Host` por `changeOrigin`,
+ * o `Origin` (só enviado em pedidos que mudam algo) por esta função.
+ */
+export const originSentToServer = (origin) => (origin === undefined ? undefined : TARGET);
+
 /** Só método e rota: nunca query string, cabeçalho nem corpo (o token vai no cabeçalho). */
 function configure(proxy) {
   const started = new WeakMap();
-  proxy.on('proxyReq', (_proxyReq, req) => started.set(req, performance.now()));
+  proxy.on('proxyReq', (proxyReq, req) => {
+    started.set(req, performance.now());
+    const origin = originSentToServer(req.headers.origin);
+    if (origin !== undefined) proxyReq.setHeader('origin', origin);
+  });
   proxy.on('proxyRes', (proxyRes, req) => {
     const status = proxyRes.statusCode ?? 0;
     const ms = Math.round(performance.now() - (started.get(req) ?? performance.now()));
@@ -45,7 +56,7 @@ function configure(proxy) {
   });
 }
 
-const route = { target: TARGET, secure: false, configure };
+const route = { target: TARGET, secure: false, changeOrigin: true, configure };
 
 export default {
   '/campaigns': route,

@@ -2,6 +2,7 @@
 # Abre o Devaneio: prepara o que falta (ambiente do backend e app) e sobe a mesa com o editor de campanhas.
 #   ./devaneio                     sobe e abre o navegador em http://localhost:8765
 #   ./devaneio --host 0.0.0.0      abre a mesa para a rede de casa (o editor segue só neste computador)
+#   ./devaneio --dev               desenvolvimento: servidor e app recarregam sozinhos (http://localhost:4200)
 #   ./devaneio --help              todas as opções do servidor
 set -euo pipefail
 
@@ -20,6 +21,19 @@ if [[ ! -x "$venv/bin/devaneio" ]]; then
     need uv "https://docs.astral.sh/uv/"
     echo "Preparando o backend (só na primeira vez)..." >&2
     (cd "$root/backend" && uv venv && uv pip install -e .)
+fi
+
+if [[ "${1:-}" == "--dev" ]]; then
+    shift
+    need npm "Node 24.15 ou mais novo, https://nodejs.org/"
+    [[ -d "$root/frontend/app/node_modules" ]] || (cd "$root/frontend/app" && npm install)
+    "$venv/bin/python" -c "import watchfiles" 2>/dev/null || (cd "$root/backend" && uv pip install -e ".[dev]")
+    # O app (porta 4200) fala com o servidor (porta 8765); Ctrl+C encerra os dois.
+    "$venv/bin/devaneio" --recarregar --sem-navegador "$@" &
+    server=$!
+    trap 'kill "$server" 2>/dev/null || true' EXIT INT TERM
+    cd "$root/frontend/app" && npm start -- --open
+    exit
 fi
 
 if [[ ! -f "$site/index.html" ]]; then

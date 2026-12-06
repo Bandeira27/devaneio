@@ -109,7 +109,8 @@ scripts/check                         # conferência completa: testes, tipos, co
 Para mexer só no backend: `cd backend && .venv/bin/pytest -q -n auto`, e `python -m devaneio.export_schema` regenera o contrato.
 Para o servidor reiniciar sozinho quando o código Python muda: `./devaneio --recarregar` (precisa do extra `dev`, instalado
 pelo comando de preparo acima; não reabre o navegador a cada reinício).
-Para o app em desenvolvimento: `cd frontend/app && npm start` (abre com proxy para o servidor na porta 8765, que registra no terminal uma linha por pedido).
+Para desenvolver com tudo recarregando sozinho (servidor e app, num comando só): `./devaneio --dev`, que abre o app em `localhost:4200`.
+Para o app em desenvolvimento, separado: `cd frontend/app && npm start` (abre com proxy para o servidor na porta 8765, que registra no terminal uma linha por pedido).
 
 `scripts/check` é a única definição de "pronto": os hooks e o CI chamam o mesmo script. As instruções para quem
 contribui, pessoa ou IA, estão em [`AGENTS.md`](AGENTS.md).
