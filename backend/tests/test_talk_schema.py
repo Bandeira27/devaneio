@@ -47,8 +47,16 @@ def test_a_topic_has_safe_defaults(campaign_data):
     talk = Campaign.model_validate(with_talk(campaign_data)).npcs[0].talk
     assert talk is not None
     first = talk.topics[0]
-    assert (first.once, first.parley, first.when, first.check, first.text_fail) == (
+    assert (
+        first.once,
+        first.parley,
+        first.costs_action,
+        first.when,
+        first.check,
+        first.text_fail,
+    ) == (
         True,
+        False,
         False,
         [],
         None,
@@ -260,3 +268,8 @@ def test_a_system_rule_may_listen_to_any_talk_but_not_name_an_npc(rules_data):
     assert validate_rules(RuleSystem.model_validate(rules_data)) == [
         "regra 'r' (sistema): regra do sistema não pode citar o npc 'ferreiro', que é da campanha"
     ]
+
+
+def test_the_author_may_make_a_topic_cost_the_action_of_the_turn(campaign_data):
+    costly = with_talk(campaign_data, topics=[topic(costs_action=True)])
+    assert Campaign.model_validate(costly).npcs[0].talk.topics[0].costs_action is True

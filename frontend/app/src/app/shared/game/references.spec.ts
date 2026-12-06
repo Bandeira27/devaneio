@@ -138,6 +138,7 @@ describe('referências entre itens', () => {
                     when: [{ kind: 'at_location', location_id: 'vila' }],
                     once: true,
                     parley: false,
+                    costs_action: false,
                     check: null,
                   },
                 ],
@@ -187,6 +188,7 @@ describe('referências entre itens', () => {
       ],
       once: true,
       parley: false,
+      costs_action: false,
       check: null,
     };
     const c: Campaign = {

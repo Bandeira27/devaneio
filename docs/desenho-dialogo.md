@@ -23,7 +23,7 @@ O que não veio do dono e foi escolhido aqui está na tabela abaixo, cada um com
 | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | **Os efeitos são as regras "quando... então..." que já existem**, com um gatilho novo `talk`.                                     | Reaproveita efeitos, validação, editor e frases; "regras do jogo são dados, nunca código".                                        | Um efeito de conversa que as regras não expressam: aí entra um efeito novo, não um mecanismo paralelo. |
 | **A memória é derivada dos eventos `talk`**, sem campo novo no estado.                                                            | Sem migração; o log já é a verdade da partida.                                                                                    | Log grande demais ou necessidade de resumir: aí vira estado próprio.                                   |
-| **Conversar não gasta a vez.**                                                                                                    | Falar é barato na mesa; `once` impede girar o efeito.                                                                             | Autor que queira custo (uma opção `costs_turn` futura).                                                |
+| **A conversa é de graça, e o autor decide se um tópico gasta a ação (`costs_action`).**                                           | Falar é barato na mesa; `once` impede girar o efeito; o custo é escolha de autoria.                                               | Querer que toda conversa gaste a ação: troca-se o padrão.                                              |
 | **A conversa é pública ao grupo.**                                                                                                | O grupo anda junto (`move`) e o feed é um só: uma conversa invisível aos outros seria estranha.                                   | Pedido de sussurro: um campo por tópico, depois.                                                       |
 | **NPC hostil só conversa nos tópicos marcados `parley`.**                                                                         | Permite negociar antes da luta sem liberar tudo, e a disposição deixa de ser mão única.                                           | Autor que queira hostil mudo: basta não marcar `parley`.                                               |
 | **O teste de um tópico (`check`) é rolado pelo próprio `falar`.**                                                                 | `check_passed` é global ("algum personagem já passou"): um sucesso em qualquer lugar liberaria todos os tópicos de todos os NPCs. | Preferir o teste solto, ao custo de perder a ligação do teste com aquele NPC.                          |
@@ -39,7 +39,7 @@ No `Npc` da campanha, `talk` (opcional; campanha e partida antigas abrem sem mig
 - `voice`: como o NPC fala. Vai ao LLM só em `free` e `both`. É texto de autoria, com o mesmo cuidado do `description`.
 - `topics`: cada tópico tem `id`, `label` (o que o jogador vê, até 60 caracteres), `text` (a fala do autor; só pode faltar em
   `free`), `when` (condições, as mesmas dos marcos), `once` (padrão `true`), `parley` (padrão `false`: vale com NPC hostil),
-  `check` (habilidade e dificuldade, opcional) e `text_fail` (a fala se o teste falha, opcional).
+  `costs_action` (padrão `false`, de graça; `true` gasta a ação do turno), `check` (habilidade e dificuldade, opcional) e `text_fail` (a fala se o teste falha, opcional).
 
 Um tópico é também o que o LLM escolhe: em `free` e `both` o modelo não inventa efeito, só aponta um tópico que existe.
 
@@ -113,7 +113,8 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
   o autor ainda guarda. Só o `falar` sem tópico lista o que está aberto.
 - **O evento `talk` guarda o NPC como alvo** (`target_kind`/`target_id`), então o filtro do log esconde a conversa de quem não o vê.
 - **`falar <npc>` sem tópico só lista, mas pede a revisão atual** como os outros comandos que mudam a partida.
-- **Repetir um teste que falhou não custa nada além do log.** Se isso pesar, um tópico com teste passa a gastar a ação principal.
+- **Quanto a conversa custa é do autor.** Por padrão é de graça; um tópico com `costs_action` gasta a ação principal do turno na mesa (inclusive
+  nas tentativas que falham), e `falar` sem tópico, que só lista, é sempre livre. Sem essa marca, repetir um teste que falhou custa só o log.
 
 ## Limite conhecido até a fatia 6
 

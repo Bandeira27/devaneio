@@ -7,7 +7,7 @@ Quem chama (``TableService``) carrega, chama ``apply`` e grava.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from devaneio.engine import (
     INCAPACITATED_SUFFIX,
@@ -227,7 +227,7 @@ def apply(
 ) -> tuple[CommandResult, Session, TableMeta]:
     """Executa um comando de um jogador sobre a partida e devolve o resultado, a nova sessão e a mesa."""
     state = session.state
-    plan = resolve(player, request.line, state)
+    plan = costly_talk_as_action(resolve(player, request.line, state), session.campaign)
     refusal = policy.phase_refusal(table.phase, player.role, plan.kind)
     if refusal is not None:
         raise ApiFailure(409, *refusal)
@@ -313,6 +313,21 @@ def resolve(player: Player, line: str, state: GameState) -> Plan:
     elif kind == "read" and actor is None and player.character_ids:
         final = prefixed(player.character_ids[0], rest)  # `ficha` sem id mostra a sua
     return Plan(kind, who, final)
+
+
+def costly_talk_as_action(plan: Plan, campaign: Campaign) -> Plan:
+    """Um ``falar`` num tópico que o autor marcou como gasto de ação passa a valer como ação principal.
+
+    Os outros ``falar`` (e a listagem, sem tópico) ficam de graça.
+    """
+    if plan.kind != "talk":
+        return plan
+    _, _, args = parse_line(plan.line)
+    npc = next((n for n in campaign.npcs if args and n.id == args[0]), None)
+    topics = npc.talk.topics if npc is not None and npc.talk is not None else []
+    if len(args) == 2 and any(t.id == args[1] and t.costs_action for t in topics):
+        return replace(plan, kind="action")
+    return plan
 
 
 def check_turn(table: TableMeta, state: GameState, plan: Plan, seen: int) -> None:

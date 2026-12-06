@@ -506,8 +506,9 @@ export interface NpcTalk {
  *
  * ``label`` é o que o jogador vê; ``text``, a fala do autor (só pode faltar no modo ``free``);
  * ``when`` libera o tópico (as condições dos marcos); ``once`` faz o efeito valer uma vez só;
- * ``parley`` deixa o tópico valer com o NPC hostil; ``check`` é um teste rolado ao falar, e
- * ``text_fail`` a fala se ele falha.
+ * ``parley`` deixa o tópico valer com o NPC hostil; ``costs_action`` faz a conversa gastar a ação
+ * principal do turno (por padrão é de graça); ``check`` é um teste rolado ao falar, e ``text_fail``
+ * a fala se ele falha.
  */
 export interface Topic {
   id: string;
@@ -519,6 +520,7 @@ export interface Topic {
   )[];
   once: boolean;
   parley: boolean;
+  costs_action: boolean;
   check: TopicCheck | null;
 }
 /**

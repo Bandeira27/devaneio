@@ -9,9 +9,11 @@ from conftest import CAMPAIGN_PATH
 from devaneio.game import COMMANDS, CommandError, Player, TableMeta, execute, new_game
 from devaneio.game.commands.help import HELP
 from devaneio.server import ApiFailure, policy
-from devaneio.server.turns import authorize_proposal, check_turn, hidden_events, resolve
+from devaneio.server.models import CommandRequest
+from devaneio.server.turns import apply, authorize_proposal, check_turn, hidden_events, resolve
 
 TOPICS = [
+    {"id": "conversa", "label": "Conversa longa", "text": "Sente-se.", "costs_action": True},
     {"id": "oficio", "label": "O ofício", "text": "Forjo o que a vila precisa."},
     {
         "id": "desconto",
@@ -51,7 +53,10 @@ def test_falar_is_a_game_command_with_help():
 def test_without_a_topic_it_lists_what_the_npc_accepts_and_changes_nothing(session):
     same, text = execute(session, "falar ferreiro")
     assert same.state == session.state
-    assert text == "Bram aceita conversar sobre:\n  oficio: O ofício\n  desconto: Pedir desconto"
+    assert text == (
+        "Bram aceita conversar sobre:\n  conversa: Conversa longa\n  oficio: O ofício"
+        "\n  desconto: Pedir desconto"
+    )
 
 
 def test_a_topic_logs_the_talk_and_answers(session):
@@ -93,7 +98,9 @@ def test_refusals_are_command_errors(session, line, message):
 def test_the_listing_leaves_out_what_was_already_talked(session):
     after, _ = execute(session, "falar ferreiro oficio")
     _, text = execute(after, "falar ferreiro")
-    assert text == "Bram aceita conversar sobre:\n  desconto: Pedir desconto"
+    assert text == (
+        "Bram aceita conversar sobre:\n  conversa: Conversa longa\n  desconto: Pedir desconto"
+    )
 
 
 def test_an_npc_with_nothing_open_has_nothing_to_list(session):
@@ -189,3 +196,54 @@ def test_a_talk_is_hidden_from_players_when_the_npc_was_out_of_sight(session):
     )
     moved = after.state.model_copy(update={"events": [*after.state.events[:-1], elsewhere]})
     assert hidden_events(moved, after.campaign) == frozenset({len(moved.events) - 1})
+
+
+# --- o autor decide se a conversa gasta a ação ---------------------------------------------
+
+
+def _seated(session, acted=None):
+    """Bia e Ana na mesa, para o turno não fechar sozinho quando só uma age."""
+    bia, ana = player("player", "bia"), player("player", "ana")
+    players = {"p1": bia.model_dump(), "p2": ana.model_dump()}
+    table = TableMeta.model_validate({"invite_hash": "i", "players": players, "acted": acted or {}})
+    return table, bia
+
+
+def _say(session, table, bia, line):
+    request = CommandRequest(line=line, revision=len(session.state.events))
+    return apply(session, table, "p1", bia, request)
+
+
+@pytest.fixture
+def two(session):
+    return execute(session, 'entrar ana "Ana"')[0]
+
+
+def test_a_free_topic_does_not_mark_the_action_of_the_turn(two):
+    table, bia = _seated(two)
+    _, _, after = _say(two, table, bia, "falar ferreiro oficio")
+    assert after.acted == {}
+
+
+def test_a_topic_the_author_made_costly_uses_the_action_of_the_turn(two):
+    table, bia = _seated(two)
+    _, after_session, after = _say(two, table, bia, "falar ferreiro conversa")
+    assert after.acted == {"bia": two.state.turn}
+    with pytest.raises(ApiFailure) as twice:
+        _say(after_session, after, bia, "testar lutar normal")
+    assert twice.value.code == "already_acted"
+
+
+def test_a_costly_topic_is_refused_to_someone_who_already_acted(two):
+    table, bia = _seated(two, {"bia": two.state.turn})
+    with pytest.raises(ApiFailure) as acted:
+        _say(two, table, bia, "falar ferreiro conversa")
+    assert acted.value.code == "already_acted"
+    _say(two, table, bia, "falar ferreiro oficio")  # o tópico livre segue valendo
+
+
+def test_listing_the_topics_is_free_even_after_acting(two):
+    table, bia = _seated(two, {"bia": two.state.turn})
+    result, _, after = _say(two, table, bia, "falar ferreiro")
+    assert "Conversa longa" in result.text
+    assert after.acted == table.acted

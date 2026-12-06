@@ -2090,7 +2090,7 @@
     },
     "Topic": {
       "additionalProperties": false,
-      "description": "Um assunto que o NPC aceita conversar.\n\n``label`` é o que o jogador vê; ``text``, a fala do autor (só pode faltar no modo ``free``);\n``when`` libera o tópico (as condições dos marcos); ``once`` faz o efeito valer uma vez só;\n``parley`` deixa o tópico valer com o NPC hostil; ``check`` é um teste rolado ao falar, e\n``text_fail`` a fala se ele falha.",
+      "description": "Um assunto que o NPC aceita conversar.\n\n``label`` é o que o jogador vê; ``text``, a fala do autor (só pode faltar no modo ``free``);\n``when`` libera o tópico (as condições dos marcos); ``once`` faz o efeito valer uma vez só;\n``parley`` deixa o tópico valer com o NPC hostil; ``costs_action`` faz a conversa gastar a ação\nprincipal do turno (por padrão é de graça); ``check`` é um teste rolado ao falar, e ``text_fail``\na fala se ele falha.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -2169,6 +2169,10 @@
           "type": "boolean"
         },
         "parley": {
+          "default": false,
+          "type": "boolean"
+        },
+        "costs_action": {
           "default": false,
           "type": "boolean"
         },
