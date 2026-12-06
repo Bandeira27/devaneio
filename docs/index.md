@@ -30,6 +30,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | Linguagem de regras do autor: recursos, regras, efeitos     | [`desenho-linguagem.md`](desenho-linguagem.md)                             |
 | Barra lateral do anfitrião (copiloto, marcos, fatos, turno) | [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)               |
 | O Livro: consulta ao mundo e memória do que o grupo viu     | [`desenho-livro.md`](desenho-livro.md)                                     |
+| Seu personagem: criação mais rica, ficha e edição           | [`desenho-personagem.md`](desenho-personagem.md)                           |
 | Barra lateral global de navegação (menus e construção)      | [`desenho-barra-lateral.md`](desenho-barra-lateral.md)                     |
 | O app do jogador (visual, arquitetura, segurança)           | [`desenho-ui.md`](desenho-ui.md)                                           |
 | Visual, componentes e catálogo do app                       | [`design-system.md`](design-system.md)                                     |
