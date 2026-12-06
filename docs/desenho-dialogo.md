@@ -156,8 +156,8 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **O histórico tem teto**: as últimas 50 trocas (o servidor corta) numa lista de altura limitada que rola; se a releitura falha, o
   que já foi lido continua à vista, com o erro ao lado.
 - **Ao chegar a conversa, o foco vai ao primeiro assunto (ou ao campo)**; trocar de NPC apaga o texto que ia para o outro.
-- **Conversar e Falar usam o mesmo ícone** por falta de outro no catálogo; o rótulo os distingue (Conversar é com um NPC da cena,
-  Falar é com o mestre de IA).
+- **Conversar tem ícone próprio (`talk`, dois balões)**, distinto do `say` de Falar; o rótulo continua dizendo com quem (Conversar é
+  com um NPC da cena, Falar é com o mestre de IA).
 - **A resposta do NPC chega pelo feed da mesa** (o evento `talk` e a prosa), como qualquer outro evento: não há tela de resposta.
 
 ## Limite conhecido até a fatia 6

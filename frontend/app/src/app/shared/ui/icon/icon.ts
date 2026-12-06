@@ -7,6 +7,7 @@ export type IconName =
   | 'attack'
   | 'sheet'
   | 'say'
+  | 'talk'
   | 'command'
   | 'ok'
   | 'warn'
@@ -42,6 +43,7 @@ const PATHS: Record<IconName, string> = {
   attack: 'M18 3l3 3-9.5 9.5-3-3L18 3zM6.5 13.5l4 4M4 20l3-3',
   sheet: 'M7 3h10a2 2 0 0 1 2 2v15l-3-2-2 2-2-2-2 2-3-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6',
   say: 'M4 5h16v11H10l-6 4V5z',
+  talk: 'M3 4h11v7H8l-3 3v-3H3V4zM10 15h6l3 3v-3h2v-6h-4',
   command: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4',
   ok: 'M5 12.5l4.5 4.5L19 7',
   warn: 'M12 4l9 16H3L12 4zM12 10v4M12 17h.01',
