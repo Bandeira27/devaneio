@@ -29,7 +29,7 @@ a tela, nunca por tecla; convite recusado mostra o aviso, e falha de rede deixa 
 
 | Estado                        | O que mostrar                                                                       | Componente                         |
 | ----------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
-| Carregando                    | texto curto do que está sendo aberto; sem esqueleto piscando                        | `dv-state` `loading`               |
+| Carregando                    | texto curto do que está sendo aberto; sem esqueleto piscando; só depois de 300 ms   | `dv-state` `loading`               |
 | Vazio                         | o que falta e o próximo passo ("Ninguém mais entrou. Convide o grupo")              | `dv-state`                         |
 | Erro                          | o que houve em frase humana **e** uma saída: "Tentar de novo" ou "Voltar ao início" | `dv-state` `error`                 |
 | Sem conexão                   | badge discreto no cabeçalho; ações **bloqueadas com o motivo**                      | `dv-connection-badge`, `dvBlocked` |
@@ -77,7 +77,7 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 
 - O rótulo é um verbo no imperativo e é **o mesmo** em todo lugar: o botão que abre uma folha dá o título dela
   (Ir, Testar, Atacar, Falar, Comando). "Entrar" só para convite.
-- **Em envio:** `dvLoading`, rótulo mantido, clique engolido. Nunca trocar o texto por "Criando…".
+- **Em envio:** `dvLoading`, rótulo mantido, clique engolido (na hora). O ponto pulsando só aparece depois de 300 ms e, uma vez à vista, fica ao menos 600 ms: uma ação rápida não pisca. O resultado vem por toast. Nunca trocar o texto por "Criando…".
 - **Bloqueado por um motivo:** `dvBlocked` + `aria-describedby` apontando para o motivo visível. `disabled` nativo só
   quando o motivo é óbvio e o foco não precisa ficar.
 - Um primário por tela ou folha, à direita no rodapé.
@@ -107,7 +107,7 @@ Uma condição se escolhe, não se escreve: o tipo vem de uma lista fechada em f
 Pede confirmação **dentro do mesmo fluxo**, em uma frase completa que diz o efeito ("Mover o grupo para X.") e, em nota
 própria embaixo, o custo ("Gasta a sua ação."): nunca as duas coladas numa linha só. Com "Voltar" e "Confirmar". O foco
 vai ao texto, não ao "Confirmar". Ação que se desfaz sem custo (esquecer uma mesa guardada, remover um item do editor)
-não pergunta: oferece **Desfazer** (esquecer uma mesa: num toast, que pausa com o ponteiro ou o foco; o editor: no aviso junto da barra de gravar, até a próxima edição).
+não pergunta: oferece **Desfazer** (esquecer uma mesa: num toast, que pausa com o ponteiro ou o foco e some em 8 s; o editor: no aviso junto da barra de gravar, até a próxima edição).
 
 **Ir não tem segundo passo.** A folha tem um passo só: as saídas como opções (a primeira já
 marcada) e, no rodapé, o botão que diz para onde o grupo vai ("Ir para Floresta Cinzenta"). O botão do rodapé já é a
