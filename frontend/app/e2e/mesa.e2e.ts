@@ -128,3 +128,41 @@ test('quem entra com a campanha já iniciada cai direto no jogo', async ({ page,
   await expect(late.getByRole('button', { name: 'Testar' })).toBeEnabled();
   await context.close();
 });
+
+test('o anfitrião conversa com um NPC por um assunto do autor, sem LLM, e o grupo lê a resposta', async ({
+  page,
+  browser,
+}) => {
+  await createTable(page, 'Ana', 'Mira');
+  const link = await page.getByLabel('Link do convite').inputValue();
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(link);
+  await guest.getByLabel('Seu nome').fill('Bia');
+  await guest.getByRole('button', { name: 'Entrar' }).click();
+  await guest.getByLabel('Nome do personagem').fill('Tato');
+  await guest.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
+  await expect(page.getByText('Tato')).toBeVisible();
+  await page.getByRole('button', { name: 'Iniciar campanha' }).click();
+  await expect(page.getByRole('region', { name: 'A história' })).toContainText(
+    'A partida começou.',
+  );
+
+  // Bram começa na vila: sem LLM só os assuntos do autor aparecem (nada de campo livre).
+  await page.getByRole('button', { name: 'Conversar', exact: true }).click();
+  const topics = page.getByRole('list', { name: 'Assuntos com Bram' });
+  await expect(topics).toBeVisible();
+  await expect(page.getByLabel('Dizer algo a Bram')).toBeHidden();
+  await topics.getByRole('button', { name: /Perguntar do ofício/ }).click();
+
+  // A fala do autor chega ao feed dos dois.
+  for (const who of [page, guest]) {
+    await expect(who.getByRole('region', { name: 'A história' })).toContainText(
+      'Forjo o que a vila precisa',
+      {
+        timeout: 20_000,
+      },
+    );
+  }
+  await guestContext.close();
+});
