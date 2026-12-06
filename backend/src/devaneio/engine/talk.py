@@ -40,12 +40,19 @@ def talk(
     character_id: str,
     npc_id: str,
     topic_id: str,
+    said: str | None = None,
+    reply: str | None = None,
 ) -> TalkResult:
     """Um personagem fala com um NPC do local sobre um tópico, com a fala escrita pelo autor.
 
     Recusa se o NPC não está aqui, está morto, não conversa, o tópico não existe, não está aberto
     ou não tem fala escrita. Com ``check``, rola o teste antes: o ``talk`` entra no log depois do
     ``check``, e a resposta é a fala do tópico se passou, ou a de falha se não. Não altera ``state``.
+
+    ``said`` e ``reply`` vêm da conversa com o LLM: ``said`` é o que o jogador disse (no lugar do
+    rótulo) e ``reply`` é a fala já limpa que substitui a do autor. Num tópico com teste, a fala do
+    autor vale sempre (``reply`` é ignorada): o teste só é rolado aqui, depois de o texto existir.
+    Sem fala escrita, o tópico só se conversa com ``reply``.
     """
     character = state.characters.get(character_id)
     if character is None:
@@ -57,7 +64,8 @@ def talk(
     closed = _closed_reason(state, rules, npc_id, topic)
     if closed is not None:
         raise EngineError(closed)
-    if not topic.text:
+    generated = reply if topic.check is None else None
+    if not topic.text and generated is None:
         raise EngineError(f"tópico '{topic_id}' não tem fala escrita; só o mestre de IA o conversa")
 
     working, check = state, None
@@ -71,7 +79,7 @@ def talk(
         )
         working = check.state
     passed = check is None or check.outcome in HIT
-    reply = topic.text if passed else topic.text_fail
+    reply = (generated if generated is not None else topic.text) if passed else topic.text_fail
     text = _line(character.name, npc.name, topic, reply)
 
     data: dict[str, object] = {
@@ -83,7 +91,7 @@ def talk(
         "target_id": npc_id,
         "npc_locations": npc_locations(state, ("npc", npc_id)),
         "topic_id": topic_id,
-        "said": topic.label,
+        "said": topic.label if said is None else said,
         "reply": reply,
         "passed": passed,
     }
@@ -92,6 +100,49 @@ def talk(
     new_state = working.model_copy(deep=True)
     new_state.events.append(Event(turn=state.turn, kind="talk", text=text, data=data))
     return TalkResult(new_state, npc_id, topic_id, check, passed, text)
+
+
+def talk_free(
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    *,
+    character_id: str,
+    npc_id: str,
+    said: str,
+    reply: str,
+) -> TalkResult:
+    """Uma conversa sem tópico com um NPC que conversa livremente (``free`` ou ``both``).
+
+    Só texto e histórico: o evento não tem tópico (``topic_id`` vazio, ``free`` verdadeiro), não fecha
+    nenhum tópico e as regras do autor não o escutam. NPC hostil não conversa assim (só os tópicos
+    ``parley`` abrem a conversa com ele). ``said`` e ``reply`` já vêm limpos e com teto de quem chama.
+    """
+    character = state.characters.get(character_id)
+    if character is None:
+        raise EngineError(f"personagem '{character_id}' não está no estado")
+    npc, _ = _speaker(state, campaign, npc_id)
+    if npc.talk is None or npc.talk.mode == "lines":
+        raise EngineError(f"npc '{npc_id}' só conversa por tópicos")
+    if state.npcs[npc_id].disposition < rules.dispositions.hostile_below:
+        raise EngineError(f"npc '{npc_id}' está hostil e não conversa")
+    text = f"{character.name} conversou com {npc.name}: «{said}» {npc.name} diz: «{reply}»"
+    data: dict[str, object] = {
+        "actor_kind": "character",
+        "actor_id": character_id,
+        "npc_id": npc_id,
+        "target_kind": "npc",
+        "target_id": npc_id,
+        "npc_locations": npc_locations(state, ("npc", npc_id)),
+        "topic_id": "",
+        "free": True,
+        "said": said,
+        "reply": reply,
+        "passed": True,
+    }
+    new_state = state.model_copy(deep=True)
+    new_state.events.append(Event(turn=state.turn, kind="talk", text=text, data=data))
+    return TalkResult(new_state, npc_id, "", None, True, text)
 
 
 def open_topics(

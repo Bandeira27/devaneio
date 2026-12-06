@@ -2,7 +2,7 @@
 
 O que o LLM faz, o que ele nunca faz e como configurar.
 
-O jogo funciona inteiro sem LLM. Quando configurado, ele faz dois papéis, e **só propõe**:
+O jogo funciona inteiro sem LLM. Quando configurado, ele faz três papéis, e **só propõe**:
 
 1. **Interpreta texto livre.** Uma linha que não começa por comando conhecido ("tento convencer
    o ferreiro", "vou até a floresta") vai ao modelo com o contexto da partida e um catálogo de
@@ -16,6 +16,14 @@ O jogo funciona inteiro sem LLM. Quando configurado, ele faz dois papéis, e **s
 2. **Narra.** Um parágrafo de prosa por ação, abaixo do qual saem as linhas mecânicas. A prosa
    é só exibição e nunca volta ao estado; se o modelo falhar ou responder fora do formato, o
    CLI cai na gramática e avisa.
+
+3. **Fala pelos NPCs.** Num NPC com conversa livre (`talk.mode` `free` ou `both`), `POST /tables/{id}/talk` faz **duas
+   chamadas**: a primeira vê só os rótulos dos tópicos abertos e devolve o id de um (ou nenhum); a segunda recebe a voz do
+   NPC, a conversa até ali e **só o texto do tópico escolhido** (a base que ele adapta) e devolve a fala. O texto dos outros
+   tópicos nunca vai ao modelo. A fala é só exibição (limpa, uma linha, até 600 caracteres) e o efeito só vem do motor, que
+   valida o tópico e dispara as regras do autor; sem tópico a conversa é só texto e histórico, e nenhuma regra a escuta. Num
+   tópico com teste, a fala do autor vale (o dado é rolado só no fim). As notas privadas do NPC vão apenas com
+   `--segredos-no-llm`, e então a defesa de não revelá-las é só o prompt: a fala do NPC é gravada e chega a todos, sem filtro de saída. Desenho: [`desenho-dialogo.md`](desenho-dialogo.md).
 
 ## Configuração
 

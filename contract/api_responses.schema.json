@@ -1236,7 +1236,6 @@
           "type": "string"
         },
         "topic_id": {
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "type": "string"
         },
         "said": {
@@ -4427,6 +4426,47 @@
       "title": "TableView",
       "type": "object"
     },
+    "TalkResult": {
+      "additionalProperties": false,
+      "description": "O resultado de uma fala a um NPC: o de um comando, mais o tópico tocado e a resposta do NPC.",
+      "properties": {
+        "revision": {
+          "type": "integer"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/EventView"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/GameStatus"
+        },
+        "turn_ended": {
+          "type": "boolean"
+        },
+        "topic_id": {
+          "type": "string"
+        },
+        "reply": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "events",
+        "text",
+        "status",
+        "turn_ended",
+        "topic_id",
+        "reply"
+      ],
+      "title": "TalkResult",
+      "type": "object"
+    },
     "TalkView": {
       "additionalProperties": false,
       "description": "Uma fala do mestre ou de um NPC.\n\nVem de uma ação de texto livre e é igual para todos. ``after`` é a revisão da mesa na hora (o cliente a encaixa entre os eventos) e ``to`` é o\npersonagem que a provocou. Não é evento: o LLM nunca escreve no estado.",
@@ -4773,6 +4813,9 @@
     "say_result": {
       "$ref": "#/$defs/SayResult"
     },
+    "talk_result": {
+      "$ref": "#/$defs/TalkResult"
+    },
     "copilot_answer": {
       "$ref": "#/$defs/CopilotAnswer"
     },
@@ -4861,6 +4904,7 @@
     "command_result",
     "character_preview",
     "say_result",
+    "talk_result",
     "copilot_answer",
     "events",
     "chat_message",

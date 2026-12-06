@@ -32,6 +32,7 @@ export interface ApiResponses {
   command_result: CommandResult;
   character_preview: CharacterPreview;
   say_result: SayResult;
+  talk_result: TalkResult;
   copilot_answer: CopilotAnswer;
   events: EventsView;
   chat_message: ChatMessageView;
@@ -350,6 +351,18 @@ export interface SayResult {
   turn_ended: boolean;
   say: string;
   commands: string[];
+}
+/**
+ * O resultado de uma fala a um NPC: o de um comando, mais o tópico tocado e a resposta do NPC.
+ */
+export interface TalkResult {
+  revision: number;
+  events: EventView[];
+  text: string;
+  status: GameStatus;
+  turn_ended: boolean;
+  topic_id: string;
+  reply: string;
 }
 /**
  * A resposta do copiloto, só para o anfitrião.

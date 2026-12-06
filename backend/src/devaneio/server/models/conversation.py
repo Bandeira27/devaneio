@@ -27,7 +27,7 @@ class ConversationLine(StrictModel):
     turn: int
     character_id: Id
     character_name: str
-    topic_id: Id
+    topic_id: str  # vazio na conversa sem tópico
     said: str
     reply: str
     passed: bool

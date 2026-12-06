@@ -207,7 +207,8 @@ def _matches(trigger: Trigger, event: Event, public: set[str]) -> bool:
         return _fits(trigger.item, data.get("item"))
     if isinstance(trigger, OnTalk):
         return (
-            _fits(trigger.npc_id, data.get("npc_id"))
+            data.get("free") is not True  # a conversa sem tópico nunca dispara regra
+            and _fits(trigger.npc_id, data.get("npc_id"))
             and _fits(trigger.topic_id, data.get("topic_id"))
             and _fits(trigger.passed, data.get("passed"))
         )

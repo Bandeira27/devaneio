@@ -38,7 +38,7 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 [`desenho-dialogo.md`](desenho-dialogo.md). Recusa NPC que não está aqui, morto ou que não conversa, tópico inexistente, fechado
 (`once` já conversado, `when` falso, hostil sem `parley`) ou sem fala escrita. Com `check`, rola o teste antes (o `check` entra no
 log antes do `talk`), e a resposta é a fala do tópico se passou ou a de falha se não. O evento guarda `npc_id`, `topic_id`, `said`,
-`reply` e, havendo teste, `outcome`; as regras do autor o escutam pelo gatilho `talk`. `open_topics` diz o que o NPC aceita agora, e `conversation` lê o histórico (as trocas com o NPC, por personagem ou do grupo todo) dos eventos `talk`, sem estado próprio.
+`reply` e, havendo teste, `outcome`; as regras do autor o escutam pelo gatilho `talk`. `talk_free` registra a conversa sem tópico (só texto e histórico; nenhuma regra a escuta). `open_topics` diz o que o NPC aceita agora, e `conversation` lê o histórico (as trocas com o NPC, por personagem ou do grupo todo) dos eventos `talk`, sem estado próprio.
 No jogo, `falar <npc> [<tópico>]` (sem tópico, lista); na mesa, é um comando do jogador que não gasta a ação do turno.
 
 ## O que o grupo conheceu

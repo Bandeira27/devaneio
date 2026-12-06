@@ -1709,6 +1709,194 @@
         }
       }
     },
+    "/tables/{table_id}/talk": {
+      "post": {
+        "operationId": "talk",
+        "tags": [
+          "Jogo"
+        ],
+        "summary": "Conversa livre com um NPC: o LLM escolhe o tópico e dá a voz, o motor decide",
+        "description": "Só em NPC que conversa livremente (`free` ou `both`). Duas chamadas ao LLM fora do lock da mesa; ao final o motor revalida a conversa no estado de então e só a recusa (`talk_stale`) se ela já não vale. Num tópico com teste a fala do autor é a que vale. Gasta a ação do turno só se o tópico escolhido tem `costs_action`. Precisa do token de quem está na mesa (jogador ou anfitrião).",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da mesa.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TalkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: token ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`no_character` (sem personagem) ou `forbidden` (personagem de outro jogador)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: a revisão do cliente ficou velha, leia de novo; `paused`, `ended` ou `not_started`: a fase da mesa não permite; `llm_disabled` (sem LLM), `talk_busy` (já há uma conversa), `already_acted` (o tópico gasta a ação) ou `talk_stale` (o motor não aceita mais a conversa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`command_refused`: o NPC não está aqui ou não conversa assim, ou `actor_required` (anfitrião com vários personagens)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`talk_rate_limited`: intervalo mínimo entre conversas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`llm_unavailable`: o servidor de LLM falhou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table_id}/events": {
       "get": {
         "operationId": "get_events",
@@ -5501,7 +5689,6 @@
             "type": "string"
           },
           "topic_id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]*$",
             "type": "string"
           },
           "said": {
@@ -8921,6 +9108,85 @@
           "state"
         ],
         "title": "TableView",
+        "type": "object"
+      },
+      "TalkRequest": {
+        "additionalProperties": false,
+        "description": "Uma fala a um NPC pela conversa livre: quem, o que disse e a revisão que o cliente viu.\n\n``character`` só vale para o anfitrião, que nomeia quem fala quando tem mais de um personagem.",
+        "properties": {
+          "npc": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "character": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "npc",
+          "text",
+          "revision"
+        ],
+        "title": "TalkRequest",
+        "type": "object"
+      },
+      "TalkResult": {
+        "additionalProperties": false,
+        "description": "O resultado de uma fala a um NPC: o de um comando, mais o tópico tocado e a resposta do NPC.",
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventView"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GameStatus"
+          },
+          "turn_ended": {
+            "type": "boolean"
+          },
+          "topic_id": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "events",
+          "text",
+          "status",
+          "turn_ended",
+          "topic_id",
+          "reply"
+        ],
+        "title": "TalkResult",
         "type": "object"
       },
       "TalkView": {

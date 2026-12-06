@@ -51,7 +51,8 @@
       "location_id": "vila",
       "disposition": 1,
       "talk": {
-        "mode": "lines",
+        "mode": "both",
+        "voice": "Fala seco, de poucas palavras, sem rodeios. Não gosta de curiosos.",
         "topics": [
           {
             "id": "oficio",

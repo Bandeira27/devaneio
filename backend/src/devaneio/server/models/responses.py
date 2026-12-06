@@ -127,6 +127,13 @@ class SayResult(CommandResult):
     commands: list[str]  # as ações que o LLM propôs e o motor aplicou
 
 
+class TalkResult(CommandResult):
+    """O resultado de uma fala a um NPC: o de um comando, mais o tópico tocado e a resposta do NPC."""
+
+    topic_id: str  # vazio quando foi conversa sem tópico
+    reply: str
+
+
 class CopilotAnswer(StrictModel):
     """A resposta do copiloto, só para o anfitrião."""
 

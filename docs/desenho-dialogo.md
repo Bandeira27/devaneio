@@ -125,6 +125,23 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **A campanha de exemplo é a `sombra-do-vale`**: Bram conversa por falas (com um tópico de teste que, ao passar, melhora o humor
   dele por uma regra) e o Irmão Vael tem um tópico de `parley`. Os testes que mutam a campanha usam a base sem conversas nem regras.
 
+## Escolhas da fatia 4
+
+- **Um tópico com teste usa sempre a fala do autor.** O dado só é rolado quando a conversa é aplicada (sob o lock), depois de o LLM
+  ter falado; gerar a fala antes do resultado a contradiria. Nele só a primeira chamada (a escolha) acontece.
+- **A conversa sem tópico é só texto e histórico**: o evento tem `topic_id` vazio e `free`, não fecha tópico e **nenhuma regra do
+  autor a escuta**, nem a que não filtra por tópico (senão cada fala livre giraria o efeito). NPC hostil não conversa assim, só
+  pelos tópicos `parley`.
+- **O intervalo é o mesmo do texto livre** (`--intervalo-say`), mas a vaga é própria (`talk_busy`): conversar e agir por texto
+  livre podem andar juntos.
+- **O `said` guardado é o que o jogador escreveu** (limpo, até 300 caracteres); o rótulo do tópico continua no texto do evento.
+- **O custo de um tópico só se sabe depois da escolha**: quem já agiu e cai num tópico com `costs_action` paga as duas chamadas e
+  leva `409 already_acted` ao final. O NPC hostil sem tópico `parley` é recusado antes de qualquer chamada.
+- **Tópico com teste e sem fala escrita** (válido em `free`) vira conversa sem tópico: a fala do teste é a do autor, e ela não existe.
+- **O histórico do prompt diz quem falou** (`jogador`, `disse`, `resposta`), porque a conversa é do grupo todo.
+- **O copiloto lê `conversas` (as últimas 20 trocas) e, em cada NPC, `conversa` (modo, voz e rótulos dos tópicos)**; ao reduzir o
+  contexto por tamanho, as conversas encolhem junto com os eventos.
+
 ## Limite conhecido até a fatia 6
 
 O editor ainda não tem as lacunas do gatilho `talk`. Uma regra com ele, escrita à mão no arquivo, abre no editor com a

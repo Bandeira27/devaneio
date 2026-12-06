@@ -27,7 +27,7 @@ from .reveal import RevealResult, reveal_fact, reveal_facts
 from .rule_runner import MAX_EVENTS, MAX_STEPS, RuleBudget, RuleRun, apply_rules
 from .setup import initial_state, sync_resources
 from .status import GameStatus, game_status
-from .talk import TalkResult, open_topics, talk
+from .talk import TalkResult, open_topics, talk, talk_free
 from .turns import end_turn
 
 __all__ = [
@@ -96,5 +96,6 @@ __all__ = [
     "sync_resources",
     "take_item",
     "talk",
+    "talk_free",
     "tension",
 ]

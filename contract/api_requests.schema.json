@@ -301,6 +301,44 @@
       "title": "SheetEdit",
       "type": "object"
     },
+    "TalkRequest": {
+      "additionalProperties": false,
+      "description": "Uma fala a um NPC pela conversa livre: quem, o que disse e a revisão que o cliente viu.\n\n``character`` só vale para o anfitrião, que nomeia quem fala quando tem mais de um personagem.",
+      "properties": {
+        "npc": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "character": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "npc",
+        "text",
+        "revision"
+      ],
+      "title": "TalkRequest",
+      "type": "object"
+    },
     "ValidateRequest": {
       "additionalProperties": false,
       "description": "A campanha como o editor a tem agora, ainda sem passar pela validação (JSON cru).",
@@ -338,6 +376,9 @@
     "say": {
       "$ref": "#/$defs/SayRequest"
     },
+    "talk": {
+      "$ref": "#/$defs/TalkRequest"
+    },
     "chat": {
       "$ref": "#/$defs/ChatRequest"
     },
@@ -370,6 +411,7 @@
     "command",
     "lifecycle",
     "say",
+    "talk",
     "chat",
     "character_preview",
     "copilot",

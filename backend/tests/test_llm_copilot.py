@@ -336,3 +336,42 @@ def test_the_table_llm_never_gets_the_chronicle(campaign, rules, state):
     actor = next(iter(state.characters))
     for message in build_messages(told, rules, state, actor, "olhar"):
         assert "CRONICA" not in message["content"]
+
+
+# --- as conversas com NPC ----------------------------------------------------------------
+
+
+def talk_event(npc_id, who, said, reply):
+    data = {"npc_id": npc_id, "actor_id": who, "said": said, "reply": reply, "topic_id": "oficio"}
+    return Event(turn=1, kind="talk", text="...", data=data)
+
+
+def test_the_copilot_reads_what_each_npc_was_told_and_how_he_talks(campaign, rules, state):
+    data = campaign.model_dump(mode="json")
+    npc = next(n for n in data["npcs"] if n["id"] == "ferreiro")
+    npc["talk"] = {
+        "mode": "both",
+        "voice": "Fala seco.",
+        "topics": [{"id": "oficio", "label": "O ofício", "text": "Forjo."}],
+    }
+    campaign = type(campaign).model_validate(data)
+    state.events.append(talk_event("ferreiro", "aria", "Qual o seu ofício?", "Forjo."))
+    context = ctx(campaign, rules, state)
+    assert context["conversas"] == [
+        {"npc": "Bram", "quem": "Aria", "disse": "Qual o seu ofício?", "resposta": "Forjo."}
+    ]
+    bram = next(n for n in context["npcs"] if n["id"] == "ferreiro")
+    assert bram["conversa"] == {
+        "modo": "both",
+        "voz": "Fala seco.",
+        "topicos": [{"id": "oficio", "rotulo": "O ofício"}],
+    }
+    assert next(n for n in context["npcs"] if n["id"] == "sacerdote")["conversa"] is None
+
+
+def test_only_the_latest_conversations_go_to_the_copilot(campaign, rules, state):
+    for i in range(copilot.RECENT_TALKS + 3):
+        state.events.append(talk_event("ferreiro", "aria", f"fala {i}", "ok"))
+    said = [c["disse"] for c in ctx(campaign, rules, state)["conversas"]]
+    assert len(said) == copilot.RECENT_TALKS
+    assert said[-1] == f"fala {copilot.RECENT_TALKS + 2}"

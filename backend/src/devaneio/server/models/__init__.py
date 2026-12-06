@@ -60,6 +60,7 @@ from .requests import (
     PlayerName,
     SayRequest,
     SheetEdit,
+    TalkRequest,
     clean_line,
     clean_name,
 )
@@ -76,6 +77,7 @@ from .responses import (
     SayResult,
     TableCreated,
     TableJoined,
+    TalkResult,
     TalkView,
 )
 from .rules_view import (
@@ -174,6 +176,8 @@ __all__ = [
     "TableCreated",
     "TableJoined",
     "TableView",
+    "TalkRequest",
+    "TalkResult",
     "TalkView",
     "TurnPolicy",
     "ValidateRequest",

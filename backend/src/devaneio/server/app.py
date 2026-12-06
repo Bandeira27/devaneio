@@ -69,11 +69,14 @@ from .models import (
     TableCreated,
     TableJoined,
     TableView,
+    TalkRequest,
+    TalkResult,
     summarize,
 )
 from .records import TableRecords
 from .say import SayDesk
 from .storage import Storage
+from .talk import TalkDesk
 from .turns import apply, authenticate, events_view
 
 MAX_PLAYERS = 8
@@ -144,6 +147,14 @@ class TableService:
         self._editing = EditDesk(storage, self.load_session, self._records.save)
         self._lifecycle = LifecycleDesk(storage, self.load_session, self._records.save, clock)
         self._say = SayDesk(
+            storage,
+            self._llm_source,
+            (self.load_session, self._records.save),
+            say_cooldown,
+            llm_secrets,
+        )
+        # A conversa com o NPC usa o mesmo intervalo do texto livre, mas com vaga própria.
+        self._talk = TalkDesk(
             storage,
             self._llm_source,
             (self.load_session, self._records.save),
@@ -407,6 +418,15 @@ class TableService:
         if token is None:
             raise ApiFailure(401, "unauthorized", "token ausente")
         return self._say.run(table_id, token, request)
+
+    def talk(self, table_id: str, token: str | None, request: TalkRequest) -> TalkResult:
+        """Fala com um NPC pelo LLM do anfitrião (ver ``talk.TalkDesk``)."""
+        require_llm(self._llm_source)
+        if not self.storage.exists(table_id):
+            raise ApiFailure(404, "table_not_found", "mesa não encontrada")
+        if token is None:
+            raise ApiFailure(401, "unauthorized", "token ausente")
+        return self._talk.run(table_id, token, request)
 
     def copilot(self, table_id: str, token: str | None, request: CopilotRequest) -> CopilotAnswer:
         """Consulta ao copiloto do anfitrião (ver ``copilot.CopilotDesk``)."""

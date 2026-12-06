@@ -50,6 +50,7 @@ from .models import (
     SaveRequest,
     SayRequest,
     SheetEdit,
+    TalkRequest,
     ValidateRequest,
 )
 from .openapi import document_bytes
@@ -168,6 +169,10 @@ class Handler(BaseHTTPRequestHandler):
     def _say(self, match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(SayRequest)
         return 200, self.server.service.say(match.group(1), self._token(), request)
+
+    def _talk(self, match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(TalkRequest)
+        return 200, self.server.service.talk(match.group(1), self._token(), request)
 
     def _post_chat(self, match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(ChatRequest)

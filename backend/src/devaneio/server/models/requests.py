@@ -127,6 +127,18 @@ class SayRequest(StrictModel):
     revision: int = Field(ge=0)
 
 
+class TalkRequest(StrictModel):
+    """Uma fala a um NPC pela conversa livre: quem, o que disse e a revisão que o cliente viu.
+
+    ``character`` só vale para o anfitrião, que nomeia quem fala quando tem mais de um personagem.
+    """
+
+    npc: Id
+    text: CommandLine
+    revision: int = Field(ge=0)
+    character: Id | None = None
+
+
 class CopilotRequest(StrictModel):
     """Pergunta avulsa ao copiloto do anfitrião (sem estado: cada chamada leva o contexto atual)."""
 

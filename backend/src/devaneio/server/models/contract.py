@@ -35,6 +35,7 @@ from .requests import (
     LifecycleRequest,
     SayRequest,
     SheetEdit,
+    TalkRequest,
 )
 from .responses import (
     CharacterPreview,
@@ -47,6 +48,7 @@ from .responses import (
     SayResult,
     TableCreated,
     TableJoined,
+    TalkResult,
 )
 from .rules_view import RulesView
 from .settings import LlmSettingsUpdate, LlmSettingsView, LlmTestResult
@@ -75,6 +77,7 @@ class ApiRequests(StrictModel):
     command: CommandRequest
     lifecycle: LifecycleRequest
     say: SayRequest
+    talk: TalkRequest
     chat: ChatRequest
     character_preview: CharacterPreviewRequest
     copilot: CopilotRequest
@@ -96,6 +99,7 @@ class ApiResponses(StrictModel):
     command_result: CommandResult
     character_preview: CharacterPreview
     say_result: SayResult
+    talk_result: TalkResult
     copilot_answer: CopilotAnswer
     events: EventsView
     chat_message: ChatMessageView

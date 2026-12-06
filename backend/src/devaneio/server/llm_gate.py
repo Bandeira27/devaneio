@@ -36,6 +36,13 @@ SAY = LlmSlot(
     "say_busy",
     "já há uma ação de texto livre em andamento",
 )
+TALK = LlmSlot(
+    "talk",
+    "talk_rate_limited",
+    "espere {seconds} s para falar de novo com o NPC",
+    "talk_busy",
+    "já há uma conversa com o NPC em andamento",
+)
 COPILOT = LlmSlot(
     "copilot",
     "copilot_rate_limited",

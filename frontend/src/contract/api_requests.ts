@@ -15,6 +15,7 @@ export interface ApiRequests {
   command: CommandRequest;
   lifecycle: LifecycleRequest;
   say: SayRequest;
+  talk: TalkRequest;
   chat: ChatRequest;
   character_preview: CharacterPreviewRequest;
   copilot: CopilotRequest;
@@ -65,6 +66,17 @@ export interface LifecycleRequest {
 export interface SayRequest {
   text: string;
   revision: number;
+}
+/**
+ * Uma fala a um NPC pela conversa livre: quem, o que disse e a revisão que o cliente viu.
+ *
+ * ``character`` só vale para o anfitrião, que nomeia quem fala quando tem mais de um personagem.
+ */
+export interface TalkRequest {
+  npc: string;
+  text: string;
+  revision: number;
+  character?: string | null;
 }
 /**
  * Uma mensagem para o chat da mesa: uma linha de texto, para o grupo todo ou, com ``to``, um sussurro para um jogador.

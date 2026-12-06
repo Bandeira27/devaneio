@@ -55,6 +55,7 @@ from .session import (
     start_game,
 )
 from .table import Phase, Player, Role, TableMeta
+from .talk_llm import TalkProposal, ensure_talk, propose_talk, run_talk
 
 __all__ = [
     "COMMANDS",
@@ -80,6 +81,7 @@ __all__ = [
     "SaveFile",
     "Session",
     "TableMeta",
+    "TalkProposal",
     "ask_copilot",
     "build_save",
     "change_phase",
@@ -89,6 +91,7 @@ __all__ = [
     "connect_llm",
     "edit_character_inventory",
     "edit_character_sheet",
+    "ensure_talk",
     "execute",
     "explain_validation_error",
     "format_output",
@@ -103,8 +106,10 @@ __all__ = [
     "open_save",
     "parse_line",
     "preview_contexts",
+    "propose_talk",
     "rules_ids",
     "run_freeform",
+    "run_talk",
     "save_game",
     "split_actor",
     "start_game",

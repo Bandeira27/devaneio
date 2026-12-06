@@ -54,6 +54,8 @@ from .models import (
     TableCreated,
     TableJoined,
     TableView,
+    TalkRequest,
+    TalkResult,
     ValidateRequest,
     ValidationReport,
 )
@@ -360,6 +362,36 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             Failure(429, "`say_rate_limited`: intervalo mínimo entre textos"),
             Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
         ),
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/talk",
+        "_talk",
+        _PLAY,
+        "Conversa livre com um NPC: o LLM escolhe o tópico e dá a voz, o motor decide",
+        "bearer",
+        TalkResult,
+        request=TalkRequest,
+        failures=(
+            _BAD_BODY,
+            _NO_TABLE,
+            _STALE,
+            _NO_ACTION,
+            Failure(
+                403, "`no_character` (sem personagem) ou `forbidden` (personagem de outro jogador)"
+            ),
+            Failure(
+                422,
+                "`command_refused`: o NPC não está aqui ou não conversa assim, ou `actor_required` (anfitrião com vários personagens)",
+            ),
+            Failure(
+                409,
+                "`llm_disabled` (sem LLM), `talk_busy` (já há uma conversa), `already_acted` (o tópico gasta a ação) ou `talk_stale` (o motor não aceita mais a conversa)",
+            ),
+            Failure(429, "`talk_rate_limited`: intervalo mínimo entre conversas"),
+            Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
+        ),
+        notes="Só em NPC que conversa livremente (`free` ou `both`). Duas chamadas ao LLM fora do lock da mesa; ao final o motor revalida a conversa no estado de então e só a recusa (`talk_stale`) se ela já não vale. Num tópico com teste a fala do autor é a que vale. Gasta a ação do turno só se o tópico escolhido tem `costs_action`.",
     ),
     Endpoint(
         "GET",
