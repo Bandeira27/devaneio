@@ -36,51 +36,58 @@
       }
       @case ('ready') {
         <form class="dv-card dv-stack" (submit)="$event.preventDefault(); store.submit()">
-          <dv-field label="Nome do personagem" [error]="store.nameError()">
-            <input
-              dvInput
-              type="text"
-              autocomplete="off"
-              maxlength="40"
-              [value]="store.name()"
-              (input)="store.setName(fieldValue($event))"
-            />
-          </dv-field>
-          @if (store.rules(); as rules) {
-            <dv-disclosure label="Ajustar atributos" [open]="store.changed()">
-              <div class="character__attributes" role="group" aria-label="Atributos">
-                @for (attribute of rules.attributes; track attribute.id) {
-                  <div class="character__attribute">
-                    <dv-stepper
-                      [label]="attribute.name"
-                      [hint]="attribute.description"
-                      [min]="attribute.min"
-                      [max]="attribute.max"
-                      [value]="store.effective()[attribute.id] ?? attribute.default"
-                      (valueChange)="store.setAttribute(attribute.id, $event)"
-                    />
-                    @if (attribute.used_by.length > 0) {
-                      <p class="dv-note character__uses">
-                        Usado em: {{ commaList(attribute.used_by) }}.
-                      </p>
-                    }
-                  </div>
-                }
-              </div>
-              <button
-                dvButton
-                dvSize="sm"
-                type="button"
-                [dvBlocked]="!store.changed()"
-                [attr.aria-describedby]="store.changed() ? null : 'restore-reason'"
-                (click)="store.useDefaults()"
-              >
-                <dv-icon name="undo" size="sm" />Restaurar padrão
-              </button>
-              <span id="restore-reason" class="dv-visually-hidden"
-                >Os atributos já estão no padrão.</span
-              >
-            </dv-disclosure>
+          @if (store.created()) {
+            <p class="dv-note character__created">
+              {{ store.name() }} já foi criado. Falta só salvar a ficha; nome e atributos não mudam
+              mais por aqui.
+            </p>
+          } @else {
+            <dv-field label="Nome do personagem" [error]="store.nameError()">
+              <input
+                dvInput
+                type="text"
+                autocomplete="off"
+                maxlength="40"
+                [value]="store.name()"
+                (input)="store.setName(fieldValue($event))"
+              />
+            </dv-field>
+            @if (store.rules(); as rules) {
+              <dv-disclosure label="Ajustar atributos" [open]="store.changed()">
+                <div class="character__attributes" role="group" aria-label="Atributos">
+                  @for (attribute of rules.attributes; track attribute.id) {
+                    <div class="character__attribute">
+                      <dv-stepper
+                        [label]="attribute.name"
+                        [hint]="attribute.description"
+                        [min]="attribute.min"
+                        [max]="attribute.max"
+                        [value]="store.effective()[attribute.id] ?? attribute.default"
+                        (valueChange)="store.setAttribute(attribute.id, $event)"
+                      />
+                      @if (attribute.used_by.length > 0) {
+                        <p class="dv-note character__uses">
+                          Usado em: {{ commaList(attribute.used_by) }}.
+                        </p>
+                      }
+                    </div>
+                  }
+                </div>
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  [dvBlocked]="!store.changed()"
+                  [attr.aria-describedby]="store.changed() ? null : 'restore-reason'"
+                  (click)="store.useDefaults()"
+                >
+                  <dv-icon name="undo" size="sm" />Restaurar padrão
+                </button>
+                <span id="restore-reason" class="dv-visually-hidden"
+                  >Os atributos já estão no padrão.</span
+                >
+              </dv-disclosure>
+            }
           }
           @if (store.rules(); as rules) {
             @if (rules.sheet.length > 0) {

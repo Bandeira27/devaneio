@@ -75,3 +75,34 @@ def test_the_route_needs_a_player_and_valid_attributes(service):
     with pytest.raises(ApiFailure) as caught:
         service.preview_character("0" * 16, created.host_token, request)
     assert caught.value.status == 404
+
+
+def test_the_preview_does_not_mutate_its_input_and_is_repeatable(campaign, rules):
+    attributes = {"FOR": 4}
+    first = preview_max_hp(campaign, rules, attributes)
+    assert attributes == {"FOR": 4}
+    assert preview_max_hp(campaign, rules, attributes) == first  # sempre o mesmo, sem sorteio
+
+
+def test_the_attribute_limits_are_inclusive(campaign, rules):
+    low = rules.attributes[0]
+    assert preview_max_hp(campaign, rules, {low.id: low.max}) is not None
+    assert preview_max_hp(campaign, rules, {low.id: low.min}) is not None
+    with pytest.raises(EngineError):
+        preview_max_hp(campaign, rules, {low.id: low.max + 1})
+    with pytest.raises(EngineError):
+        preview_max_hp(campaign, rules, {low.id: low.min - 1})
+
+
+def test_the_route_spends_no_draw_and_writes_nothing(service):
+    created = service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7)
+    )
+    token = service.join_table(
+        created.table_id, JoinRequest(invite_code="convite", name="Bia")
+    ).token
+    before = service.load_session(created.table_id).state
+    service.preview_character(created.table_id, token, CharacterPreviewRequest(attributes={}))
+    after = service.load_session(created.table_id).state
+    assert after.rng_draws == before.rng_draws
+    assert after == before

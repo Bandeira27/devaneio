@@ -15,6 +15,7 @@ from devaneio.schema import (
     Id,
     StrictModel,
 )
+from devaneio.schema.rule import MAX_ITEM
 
 MAX_NAME = 40
 MAX_ATTRIBUTES = 30  # o mesmo teto de argumentos do `entrar`
@@ -147,7 +148,7 @@ def clean_note(value: object) -> object:
 
 
 SheetText = Annotated[str, BeforeValidator(clean_note), Field(max_length=MAX_NOTE_LENGTH)]
-ItemText = Annotated[str, BeforeValidator(clean_name), Field(min_length=1, max_length=MAX_NAME)]
+ItemText = Annotated[str, BeforeValidator(clean_name), Field(min_length=1, max_length=MAX_ITEM)]
 
 
 class SheetEdit(StrictModel):

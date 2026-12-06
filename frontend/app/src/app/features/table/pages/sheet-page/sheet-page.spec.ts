@@ -102,6 +102,17 @@ describe('Ficha do personagem', () => {
       return table;
     };
 
+    it('largar uma arma do sistema pede confirmação antes de ir ao servidor', async () => {
+      const { root, http, settle } = await open(armed(), withSheet());
+      const drop = [...root().querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Largar Punhos'),
+      );
+      drop?.click();
+      await settle();
+      http.expectNone(`/tables/${TABLE_ID}/characters/dara/inventory`);
+      expect(document.body.textContent).toContain('Largar Punhos?');
+    });
+
     it('largar um item manda o inventário sem ele, e a arma aparece pelo nome', async () => {
       const { root, http, settle } = await open(armed(), withSheet());
       expect(root().textContent).toContain('Punhos');
@@ -128,6 +139,9 @@ describe('Ficha do personagem', () => {
       const request = http.expectOne(`/tables/${TABLE_ID}/characters/dara/inventory`);
       expect(request.request.body).toEqual({ items: ['espada', 'punhos', 'tocha'] });
       request.flush(result);
+      await settle();
+      http.match(`/tables/${TABLE_ID}`).forEach((r) => r.flush(armed())); // a foto nova da mesa
+      http.match(`/tables/${TABLE_ID}/campaign`).forEach((r) => r.flush(campaignView()));
       await vi.waitFor(async () => {
         await settle();
         expect(input.value).toBe('');

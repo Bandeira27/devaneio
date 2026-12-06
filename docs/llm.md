@@ -47,7 +47,9 @@ Recursos vão só os que todos veem (`visible_to: all`), nem os do próprio pers
 modelo chega a todos; com os segredos ligados, vão todos, e também as regras do autor em frases (sem segredos, nenhuma).
 Nessas frases um fato aparece como "um fato oculto", nunca pelo texto, e a lista tem teto (`MAX_RULES_CHARS` em
 `llm/prompts.py`): as do fim saem com um aviso. O `jogar` do terminal é de uma pessoa só, que é o anfitrião, e liga os
-segredos. Mudanças de recurso que nem todo jogador vê ficam fora dos
+segredos. O inventário do personagem vai ao prompt, e agora é texto livre do jogador (até 30 itens de 40 caracteres, limpos de
+controle e invisíveis): ele pode escrever ali uma frase para influenciar o mestre. É o risco residual já aceito (a saída do
+modelo ainda passa pela lista de ações permitidas e pelo motor), e os campos da ficha **não** vão ao prompt. Mudanças de recurso que nem todo jogador vê ficam fora dos
 eventos recentes e da narração. O copiloto do anfitrião recebe todos, com quem pode ver cada um. A chave só viaja no cabeçalho da requisição. O
 cliente usa só a biblioteca padrão; pede `response_format: json_object` e, se o servidor recusar
 (HTTP 400/422), repete sem o campo e valida o JSON por conta própria.

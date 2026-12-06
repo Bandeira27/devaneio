@@ -51,6 +51,7 @@ export class TableActions {
   editSheet(characterId: string, values: Record<string, string>): Promise<boolean> {
     return this.act(async () => {
       await firstValueFrom(this.api.editSheet(this.tableId(), characterId, { values }));
+      await this.snapshot.refresh(); // a próxima edição parte da ficha nova, não da velha
     });
   }
 
@@ -58,6 +59,7 @@ export class TableActions {
   editInventory(characterId: string, items: string[]): Promise<boolean> {
     return this.act(async () => {
       await firstValueFrom(this.api.editInventory(this.tableId(), characterId, { items }));
+      await this.snapshot.refresh(); // a próxima edição parte do inventário novo, não do velho
     });
   }
 

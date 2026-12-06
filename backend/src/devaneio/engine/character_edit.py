@@ -21,7 +21,7 @@ from .errors import EngineError
 
 MAX_INVENTORY = 30
 
-_ITEM = re.compile(r"^\S(.*\S)?$")
+_ITEM = re.compile(r"\S(.*\S)?")
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,8 @@ def edit_sheet(
         elif field.kind == "choice":
             if value != "" and value not in field.options:
                 errors.append(f"'{key}': escolha uma das opções ({', '.join(field.options)})")
+        elif field.kind == "text" and "\n" in value:
+            errors.append(f"'{key}': texto curto não tem quebra de linha")
         elif len(value) > (limit := text_limit(field) or 0):
             errors.append(f"'{key}': passa de {limit} caracteres")
     if errors:
@@ -83,7 +85,7 @@ def edit_inventory(
     errors += [
         f"item '{item}' inválido: texto de 1 a {MAX_ITEM} caracteres, sem espaço nas pontas"
         for item in items
-        if not 1 <= len(item) <= MAX_ITEM or _ITEM.match(item) is None
+        if not 1 <= len(item) <= MAX_ITEM or _ITEM.fullmatch(item) is None
     ]
     names = {_fold(w.id) for w in rules.weapons} | {_fold(w.name) for w in rules.weapons}
     added = Counter(items) - Counter(character.inventory)

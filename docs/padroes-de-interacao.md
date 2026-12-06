@@ -13,6 +13,12 @@ O caminho **conduz**: criar a mesa ou aceitar o convite leva direto ao personage
 sem personagem é levado de volta a ele. O personagem não é um botão a descobrir. **Toda tela do caminho tem saída**, no mesmo lugar: um botão discreto abaixo da ação principal. O anfitrião volta às mesas da campanha, e quem foi convidado volta ao início; a mesa fica guardada e reaparece em "Continuar". Os passos não são clicáveis, porque o passo anterior pode já ter criado a mesa ou a entrada. O primeiro passo tem tela própria, em tela cheia como as outras do caminho (fora do quadro da campanha, para não parecer parte de "Mesas"; a barra lateral do app segue à vista): páginas de lista (as mesas da campanha) só apontam para ele com um botão, sem formulário nem passos embutidos. Só o anfitrião pode seguir sem
 personagem ("Ir para a mesa sem personagem"); para ele, "Criar personagem" fica na sala como retorno. Quem já tem
 personagem vai direto à sala, com o passo Personagem como feito. A tela larga mostra o contexto ao lado da tarefa; o celular mostra o mais provável primeiro (a tarefa; na home, "Continuar"). O que é técnico
+
+**A ficha em `/mesa/:id/ficha`** é a tela do personagem já criado: lê a ficha e edita o inventário (largar e guardar item,
+cada passo vai ao servidor; largar uma arma do sistema pede confirmação, porque o jogador não a recupera sozinho) e os
+campos que o autor definiu (um botão salva os que mudaram). Atributos só se escolhem na criação. Com a mesa pausada ou
+encerrada a ficha só se lê, com o motivo escrito na tela. Na criação, os campos da ficha vêm depois do `entrar`; se
+gravá-los falha, o personagem já existe, então a tela esconde nome e atributos e o botão vira "Salvar de novo".
 (endereço do servidor, código do convite) fica em "Opções avançadas", recolhido: o centro do convite é o link e o "Copiar".
 
 **A tela de entrar diz para onde o convite leva.** Com o convite no link, ela pergunta ao servidor o nome da mesa (o título

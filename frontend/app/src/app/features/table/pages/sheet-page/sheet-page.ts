@@ -6,8 +6,12 @@ import {
   inject,
   input,
   signal,
+  viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
+import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
@@ -77,6 +81,8 @@ export class SheetPage {
       : '';
   });
   private readonly router = inject(Router);
+  private readonly sheet = inject(Sheet);
+  private readonly addInput = viewChild<ElementRef<HTMLInputElement>>('addInput');
 
   constructor() {
     effect(() => {
@@ -102,14 +108,34 @@ export class SheetPage {
     }
   }
 
-  protected drop(index: number): Promise<boolean> {
+  /**
+   * Larga o item. Arma do sistema pede confirmação: o jogador não a recupera sozinho (só o kit, o anfitrião ou uma regra a
+   * dão). Depois, o foco vai ao campo de guardar, porque o botão que o tinha saiu da tela.
+   */
+  protected async drop(index: number): Promise<void> {
     const mine = this.store.character();
-    return mine
-      ? this.store.editInventory(
-          mine.id,
-          mine.inventory.filter((_, i) => i !== index),
-        )
-      : Promise.resolve(false);
+    const item = mine?.inventory[index];
+    if (!mine || item === undefined) {
+      return;
+    }
+    const weapon = this.store.rules()?.weapons.find((w) => w.id === item);
+    if (weapon !== undefined) {
+      const ok = await this.sheet.open<boolean>(ConfirmSheet, {
+        label: `Largar ${weapon.name}`,
+        data: {
+          title: `Largar ${weapon.name}?`,
+          text: 'É uma arma do sistema: você não a pega de volta sozinho. Só o kit, o anfitrião ou uma regra da campanha a devolvem.',
+          action: 'Largar',
+        },
+      });
+      if (ok !== true) {
+        return;
+      }
+    }
+    const kept = mine.inventory.filter((_, i) => i !== index);
+    if (await this.store.editInventory(mine.id, kept)) {
+      this.addInput()?.nativeElement.focus({ preventScroll: true });
+    }
   }
 
   protected async keep(): Promise<void> {

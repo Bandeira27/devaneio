@@ -63,6 +63,7 @@
             <form class="sheet__add dv-stack" (submit)="$event.preventDefault(); keep()">
               <dv-field label="Guardar um item" hint="Texto livre, até 40 caracteres.">
                 <input
+                  #addInput
                   dvInput
                   name="novo-item"
                   type="text"
@@ -96,11 +97,15 @@
                 dvButton="primary"
                 type="button"
                 [dvBlocked]="locked() !== '' || !dirty()"
+                [attr.aria-describedby]="locked() === '' && !dirty() ? 'save-reason' : null"
                 [dvLoading]="store.actionBusy()"
                 (click)="saveSheet()"
               >
                 <dv-icon name="ok" size="sm" />Salvar ficha
               </button>
+              <span id="save-reason" class="dv-visually-hidden"
+                >Nada mudou desde o último salvamento.</span
+              >
             </section>
           }
         }

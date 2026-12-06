@@ -6,7 +6,8 @@ from itertools import count
 import pytest
 from pydantic import ValidationError
 
-from conftest import make_storage, open_for_play
+from conftest import make_storage, open_for_play, save_session
+from devaneio.engine import GameStatus
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import (
     CommandRequest,
@@ -225,3 +226,75 @@ def test_the_items_are_cleaned_like_names_and_the_lists_have_ceilings():
         SheetEdit(values={"Classe": "x"})
     with pytest.raises(ValidationError):
         SheetEdit(values={"historia": "x" * 1001})
+
+
+def test_the_bodies_accept_exactly_the_ceilings():
+    assert len(InventoryEdit(items=[f"i{n}" for n in range(30)]).items) == 30
+    assert len(SheetEdit(values={f"c{n}": "x" for n in range(12)}).values) == 12
+    assert len(SheetEdit(values={"historia": "x" * 1000}).values["historia"]) == 1000
+    assert InventoryEdit(items=["x" * 40]).items == ["x" * 40]
+    with pytest.raises(ValidationError):
+        InventoryEdit(items=["x" * 41])
+    with pytest.raises(ValidationError):
+        InventoryEdit(items=[""])
+    with pytest.raises(ValidationError):
+        InventoryEdit(items=["   "])
+
+
+def test_a_full_note_and_a_full_bag_are_saved_through_the_service(desk):
+    desk.sheet(desk.bia, historia="x" * 1000)
+    assert len(desk.mine(desk.bia).sheet["historia"]) == 1000
+    desk.bag(desk.bia, *[f"i{n}" for n in range(30)])
+    assert len(desk.mine(desk.bia).inventory) == 30
+
+
+def test_a_private_value_is_in_no_event_and_no_log_line_anyone_reads(desk):
+    desk.sheet(desk.bia, segredo="Devo ao Conde.", classe="Ladino")
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    desk.sheet(desk.host, who="ana", tramas="Cobra do Conde.")
+    for token in (desk.host, desk.bia, desk.caio):
+        events = desk.service.get_events(desk.id, token, 0).events
+        dumped = "".join(e.model_dump_json() for e in events)
+        assert "Conde" not in dumped
+        assert "Ladino" not in dumped
+
+
+def test_the_command_result_of_the_editor_carries_no_field_value(desk):
+    result = desk.sheet(desk.bia, segredo="Devo ao Conde.")
+    assert "Conde" not in result.model_dump_json()
+    assert "segredo" not in result.model_dump_json()
+
+
+def test_a_value_of_a_field_the_author_removed_does_not_stop_the_table_from_opening(desk):
+    session = desk.service.load_session(desk.id)
+    state = session.state.model_copy(deep=True)
+    state.characters["bia"].sheet = {"classe": "Ladino", "sumiu": "campo que o autor tirou"}
+    save_session(desk.service, desk.id, session.__class__(**{**vars(session), "state": state}))
+    desk.service.get_table(desk.id, desk.host)  # abre, sem tropeçar no valor órfão
+    for token in (desk.bia, desk.caio):  # o jogador não lê o que a campanha não declara mais
+        view = desk.service.get_table(desk.id, token)
+        assert view.state.characters["bia"].sheet == {"classe": "Ladino"}
+    desk.sheet(desk.bia, historia="Nova.")
+    assert desk.service.load_session(desk.id).state.characters["bia"].sheet == {
+        "classe": "Ladino",
+        "sumiu": "campo que o autor tirou",
+        "historia": "Nova.",
+    }
+
+
+def test_nothing_is_edited_once_the_game_is_over(desk):
+    desk.cmd(desk.host, "ferir bia 99")
+    desk.cmd(desk.host, "ferir caio 99")
+    assert desk.service.get_table(desk.id, desk.bia).status is GameStatus.LOST
+    refused(lambda: desk.sheet(desk.bia, classe="Ladino"), 409, "game_over")
+    refused(lambda: desk.bag(desk.bia, "tocha"), 409, "game_over")
+    assert desk.mine(desk.bia).sheet == {}
+
+
+def test_a_refused_edit_does_not_write_anything(desk, rules):
+    before = desk.service.get_table(desk.id, desk.bia).revision
+    refused(lambda: desk.sheet(desk.bia, classe="Mago"), 422, "command_refused")
+    refused(lambda: desk.bag(desk.bia, "corda", rules.weapons[-1].id), 422, "command_refused")
+    after = desk.service.get_table(desk.id, desk.bia)
+    assert after.revision == before
+    assert after.state.characters["bia"].inventory == ["corda"]

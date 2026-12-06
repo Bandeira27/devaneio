@@ -59,3 +59,23 @@ def test_without_fields_the_sheet_is_as_before(tmp_path):
     session, _ = execute(base, 'entrar aria "Aria"')
     _, text = execute(session, "ficha")
     assert text.splitlines()[-1].startswith("Inventário:")
+
+
+def test_a_sheet_asked_by_id_shows_that_characters_fields(session):
+    _, text = execute(session, "ficha aria")
+    assert "Classe: Ladino" in text
+
+
+def test_the_fields_come_after_the_inventory_and_keep_their_line_breaks(session):
+    state = session.state.model_copy(deep=True)
+    state.characters["aria"].sheet = {"historia": "Linha um\nLinha dois"}
+    _, text = execute(replace(session, state=state), "ficha")
+    assert text.endswith("\nHistória: Linha um\nLinha dois")
+    assert text.index("Inventário:") < text.index("História:")
+
+
+def test_a_field_with_an_empty_value_is_left_out(session):
+    state = session.state.model_copy(deep=True)
+    state.characters["aria"].sheet = {"classe": ""}
+    _, text = execute(replace(session, state=state), "ficha")
+    assert "Classe" not in text

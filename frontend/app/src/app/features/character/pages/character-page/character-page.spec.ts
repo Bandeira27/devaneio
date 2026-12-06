@@ -390,6 +390,8 @@ describe('Personagem', () => {
       expect(root().querySelector('[role="alert"]')?.textContent).toContain('Texto grande demais');
       expect(root().querySelector('[role="alert"]')?.textContent).toContain('já foi criado');
       expect(root().textContent).toContain('Salvar de novo');
+      expect(root().querySelector('.character__created')?.textContent).toContain('já foi criado');
+      expect(root().querySelector('dv-stepper')).toBeNull(); // nome e atributos já não valem: só a ficha é regravada
       expect(router.url).toBe(url);
       await submit();
       http.expectNone(`/tables/${TABLE_ID}/commands`);
