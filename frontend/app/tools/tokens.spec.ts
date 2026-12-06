@@ -139,3 +139,12 @@ describe('o desbotado, por papel', () => {
     expect(Number(value('--dv-fade-floor-text'))).toBe(FADE_FLOOR);
   });
 });
+
+describe('rodapé das folhas (acessibilidade motora)', () => {
+  it('afasta os botões de ação em pelo menos space-4, para não errar o toque', () => {
+    const sheet = readFileSync(join(stylesDir, 'sheet.css'), 'utf-8');
+    const foot = /\.dv-sheet__foot\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    const gap = /gap:\s*var\(--dv-space-(\d+)\)/.exec(foot)?.[1];
+    expect(Number(gap)).toBeGreaterThanOrEqual(4);
+  });
+});
