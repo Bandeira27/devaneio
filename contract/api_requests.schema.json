@@ -1,6 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "CharacterPreviewRequest": {
+      "additionalProperties": false,
+      "description": "Os atributos escolhidos na criação, para o servidor dizer a vida que eles dão.",
+      "properties": {
+        "attributes": {
+          "maxProperties": 30,
+          "patternProperties": {
+            "^[A-Z][A-Z0-9_]*$": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "attributes"
+      ],
+      "title": "CharacterPreviewRequest",
+      "type": "object"
+    },
     "ChatRequest": {
       "additionalProperties": false,
       "description": "Uma mensagem para o chat da mesa: uma linha de texto, para o grupo todo ou, com ``to``, um sussurro para um jogador.",
@@ -321,6 +341,9 @@
     "chat": {
       "$ref": "#/$defs/ChatRequest"
     },
+    "character_preview": {
+      "$ref": "#/$defs/CharacterPreviewRequest"
+    },
     "copilot": {
       "$ref": "#/$defs/CopilotRequest"
     },
@@ -348,6 +371,7 @@
     "lifecycle",
     "say",
     "chat",
+    "character_preview",
     "copilot",
     "sheet_edit",
     "inventory_edit",

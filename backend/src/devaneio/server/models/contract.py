@@ -23,6 +23,7 @@ from .editor import (
     ValidationReport,
 )
 from .requests import (
+    CharacterPreviewRequest,
     ChatRequest,
     CommandRequest,
     CopilotRequest,
@@ -35,6 +36,7 @@ from .requests import (
     SheetEdit,
 )
 from .responses import (
+    CharacterPreview,
     ChatMessageView,
     ChatView,
     CommandResult,
@@ -73,6 +75,7 @@ class ApiRequests(StrictModel):
     lifecycle: LifecycleRequest
     say: SayRequest
     chat: ChatRequest
+    character_preview: CharacterPreviewRequest
     copilot: CopilotRequest
     sheet_edit: SheetEdit
     inventory_edit: InventoryEdit
@@ -90,6 +93,7 @@ class ApiResponses(StrictModel):
     table_joined: TableJoined
     invite_preview: InvitePreview
     command_result: CommandResult
+    character_preview: CharacterPreview
     say_result: SayResult
     copilot_answer: CopilotAnswer
     events: EventsView

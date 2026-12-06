@@ -30,6 +30,7 @@ export interface ApiResponses {
   table_joined: TableJoined;
   invite_preview: InvitePreview;
   command_result: CommandResult;
+  character_preview: CharacterPreview;
   say_result: SayResult;
   copilot_answer: CopilotAnswer;
   events: EventsView;
@@ -330,6 +331,12 @@ export interface EventView {
         | "heal"
       )
     | null;
+}
+/**
+ * O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados).
+ */
+export interface CharacterPreview {
+  max_hp: number | null;
 }
 /**
  * O resultado de um texto livre: o de um comando, mais a fala do mestre.

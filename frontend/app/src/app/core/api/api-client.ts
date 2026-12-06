@@ -8,6 +8,7 @@ import type {
   CampaignSummary,
   BookView,
   CampaignView,
+  CharacterPreview,
   ChatMessageView,
   CommandResult,
   CopilotAnswer,
@@ -29,6 +30,7 @@ import type {
   ValidationReport,
 } from '@contract/api_responses';
 import type {
+  CharacterPreviewRequest,
   ChatRequest,
   CommandRequest,
   CopilotRequest,
@@ -107,6 +109,18 @@ export class ApiClient {
   command(tableId: string, request: CommandRequest): Observable<CommandResult> {
     return this.http.post<CommandResult>(
       `${this.base(tableId)}/commands`,
+      request,
+      this.as(tableId),
+    );
+  }
+
+  /** A vida que os atributos escolhidos dariam (`max_hp` vazio se a fórmula sorteia); não grava nada. */
+  previewCharacter(
+    tableId: string,
+    request: CharacterPreviewRequest,
+  ): Observable<CharacterPreview> {
+    return this.http.post<CharacterPreview>(
+      `${this.base(tableId)}/character-preview`,
       request,
       this.as(tableId),
     );

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import NamedTuple
 
-from devaneio.engine import game_status
+from devaneio.engine import EngineError, game_status, preview_max_hp
 from devaneio.game import (
     CommandError,
     GameOverError,
@@ -42,6 +42,8 @@ from .models import (
     BookView,
     CampaignSummary,
     CampaignView,
+    CharacterPreview,
+    CharacterPreviewRequest,
     ChatMessageView,
     ChatRequest,
     ChatView,
@@ -384,6 +386,17 @@ class TableService:
         if token is None:
             raise ApiFailure(401, "unauthorized", "token ausente")
         return self._editing.inventory(table_id, token, character_id, request)
+
+    def preview_character(
+        self, table_id: str, token: str | None, request: CharacterPreviewRequest
+    ) -> CharacterPreview:
+        """A vida que os atributos escolhidos dariam, para a tela de criação; não grava nada."""
+        session, _, _, _ = self._open(table_id, token)
+        try:
+            max_hp = preview_max_hp(session.campaign, session.rules, request.attributes)
+        except EngineError as exc:
+            raise ApiFailure(422, "command_refused", str(exc)) from None
+        return CharacterPreview(max_hp=max_hp)
 
     def say(self, table_id: str, token: str | None, request: SayRequest) -> SayResult:
         """Texto livre pelo LLM do anfitrião (ver ``say.SayDesk``)."""

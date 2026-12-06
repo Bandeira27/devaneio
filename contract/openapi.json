@@ -952,6 +952,154 @@
         }
       }
     },
+    "/tables/{table_id}/character-preview": {
+      "post": {
+        "operationId": "preview_character",
+        "tags": [
+          "Jogo"
+        ],
+        "summary": "A vida que os atributos escolhidos dariam",
+        "description": "Só calcula: não grava nada nem gasta sorteio. `max_hp` vem vazio quando a fórmula tem dados (a vida é sorteada ao criar). Vale em qualquer fase. Precisa do token de quem está na mesa (jogador ou anfitrião).",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da mesa.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: token ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`command_refused`: atributo desconhecido ou fora dos limites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table_id}/characters/{character_id}/sheet": {
       "put": {
         "operationId": "edit_sheet",
@@ -4982,6 +5130,47 @@
           "sheet"
         ],
         "title": "Character",
+        "type": "object"
+      },
+      "CharacterPreview": {
+        "additionalProperties": false,
+        "description": "O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados).",
+        "properties": {
+          "max_hp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "max_hp"
+        ],
+        "title": "CharacterPreview",
+        "type": "object"
+      },
+      "CharacterPreviewRequest": {
+        "additionalProperties": false,
+        "description": "Os atributos escolhidos na criação, para o servidor dizer a vida que eles dão.",
+        "properties": {
+          "attributes": {
+            "maxProperties": 30,
+            "patternProperties": {
+              "^[A-Z][A-Z0-9_]*$": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "attributes"
+        ],
+        "title": "CharacterPreviewRequest",
         "type": "object"
       },
       "ChatMessageView": {

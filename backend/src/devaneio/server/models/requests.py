@@ -11,11 +11,13 @@ from devaneio.engine import MAX_INVENTORY
 from devaneio.schema import (
     MAX_NOTE_LENGTH,
     MAX_SHEET_FIELDS,
+    AttrId,
     Id,
     StrictModel,
 )
 
 MAX_NAME = 40
+MAX_ATTRIBUTES = 30  # o mesmo teto de argumentos do `entrar`
 
 
 MAX_SEED = 2**53  # mesma faixa portável de new_game
@@ -158,3 +160,9 @@ class InventoryEdit(StrictModel):
     """O inventário inteiro, na ordem que o jogador quer."""
 
     items: Annotated[list[ItemText], Field(max_length=MAX_INVENTORY)]
+
+
+class CharacterPreviewRequest(StrictModel):
+    """Os atributos escolhidos na criação, para o servidor dizer a vida que eles dão."""
+
+    attributes: Annotated[dict[AttrId, int], Field(max_length=MAX_ATTRIBUTES)]

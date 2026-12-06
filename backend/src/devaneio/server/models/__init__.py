@@ -46,6 +46,7 @@ from .requests import (
     MAX_LINE,
     MAX_NAME,
     MAX_SEED,
+    CharacterPreviewRequest,
     ChatRequest,
     CommandLine,
     CommandRequest,
@@ -62,6 +63,7 @@ from .requests import (
     clean_name,
 )
 from .responses import (
+    CharacterPreview,
     ChatMessageView,
     ChatView,
     CommandResult,
@@ -115,6 +117,8 @@ __all__ = [
     "BookView",
     "CampaignSummary",
     "CampaignView",
+    "CharacterPreview",
+    "CharacterPreviewRequest",
     "ChatMessageView",
     "ChatRequest",
     "ChatView",

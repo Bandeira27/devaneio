@@ -145,3 +145,9 @@ class TableJoined(StrictModel):
     player_id: Id
     token: str
     table: TableView
+
+
+class CharacterPreview(StrictModel):
+    """O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados)."""
+
+    max_hp: int | None

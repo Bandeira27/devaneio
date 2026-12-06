@@ -1,6 +1,15 @@
 """Regras como dados: expressões de dados, esquema do sistema de regras e validação."""
 
-from .expression import DiceRoll, EvalResult, ExpressionError, evaluate, identifiers, parse, roll
+from .expression import (
+    DiceRoll,
+    EvalResult,
+    ExpressionError,
+    evaluate,
+    has_dice,
+    identifiers,
+    parse,
+    roll,
+)
 from .extends import (
     RulesExtendsError,
     RuleSystemExtension,
@@ -69,6 +78,7 @@ __all__ = [
     "campaign_issues",
     "declared_resources",
     "evaluate",
+    "has_dice",
     "identifiers",
     "iter_formulas",
     "load_builtin_rules",

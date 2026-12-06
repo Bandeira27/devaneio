@@ -1023,6 +1023,27 @@
       "title": "Character",
       "type": "object"
     },
+    "CharacterPreview": {
+      "additionalProperties": false,
+      "description": "O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados).",
+      "properties": {
+        "max_hp": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "max_hp"
+      ],
+      "title": "CharacterPreview",
+      "type": "object"
+    },
     "ChatMessageView": {
       "additionalProperties": false,
       "description": "Uma mensagem do chat da mesa: para todos, ou um sussurro que só quem enviou e quem recebe veem. Texto puro: o servidor não escapa marcação.",
@@ -4388,6 +4409,9 @@
     "command_result": {
       "$ref": "#/$defs/CommandResult"
     },
+    "character_preview": {
+      "$ref": "#/$defs/CharacterPreview"
+    },
     "say_result": {
       "$ref": "#/$defs/SayResult"
     },
@@ -4474,6 +4498,7 @@
     "table_joined",
     "invite_preview",
     "command_result",
+    "character_preview",
     "say_result",
     "copilot_answer",
     "events",

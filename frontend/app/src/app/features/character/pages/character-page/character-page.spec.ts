@@ -401,4 +401,52 @@ describe('Personagem', () => {
       http.match(() => true);
     });
   });
+
+  describe('vida prevista', () => {
+    const previews = (http: Awaited<ReturnType<typeof open>>['http']) =>
+      http.match(`/tables/${TABLE_ID}/character-preview`);
+    const summary = (root: () => HTMLElement) =>
+      (root().querySelector('.character__preview') as HTMLElement).textContent ?? '';
+
+    it('pergunta ao servidor a vida dos atributos do começo e mostra no resumo', async () => {
+      const { http, root, settle } = await open();
+      const [first] = previews(http);
+      expect(first?.request.body).toEqual({ attributes: { FOR: 2, AGI: 2 } });
+      expect(summary(root)).not.toContain('Vida');
+      first?.flush({ max_hp: 10 });
+      await settle();
+      expect(summary(root)).toMatch(/Vida\s*10/);
+    });
+
+    it('refaz a pergunta ao mexer nos atributos e ignora a resposta velha', async () => {
+      const { http, root, click, settle } = await open();
+      const [initial] = previews(http);
+      await click('[aria-label="Aumentar Força"]');
+      const [fresh] = previews(http);
+      expect(fresh?.request.body).toEqual({ attributes: { FOR: 3, AGI: 2 } });
+      fresh?.flush({ max_hp: 12 });
+      await settle();
+      initial?.flush({ max_hp: 10 }); // a resposta da pergunta antiga chega depois
+      await settle();
+      expect(summary(root)).toMatch(/Vida\s*12/);
+    });
+
+    it('fórmula com dados: o resumo diz que a vida é sorteada', async () => {
+      const { http, root, settle } = await open();
+      previews(http)[0]?.flush({ max_hp: null });
+      await settle();
+      expect(summary(root)).toContain('sorteada');
+    });
+
+    it('se a pergunta falha, o resumo segue sem a vida e o formulário não é atrapalhado', async () => {
+      const { http, root, settle } = await open();
+      previews(http)[0]?.flush(
+        { error: { code: 'internal', message: 'x' } },
+        { status: 500, statusText: 'x' },
+      );
+      await settle();
+      expect(summary(root)).not.toContain('Vida');
+      expect(root().querySelector('form')).not.toBeNull();
+    });
+  });
 });

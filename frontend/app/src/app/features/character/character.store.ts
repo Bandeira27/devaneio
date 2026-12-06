@@ -35,6 +35,9 @@ export class CharacterStore {
   readonly sheet = signal<Record<string, string>>({});
   /** O id do personagem depois do `entrar`: com ele, tentar de novo só regrava a ficha, nunca cria outro. */
   readonly created = signal<string | null>(null);
+  /** A vida máxima que o servidor prevê para os atributos de agora; `null` se é sorteada, `undefined` se ainda não se sabe. */
+  readonly maxHp = signal<number | null | undefined>(undefined);
+  private previewTicket = 0;
   readonly saving = signal(false);
   readonly error = signal('');
 
@@ -78,6 +81,7 @@ export class CharacterStore {
         this.name.set(me?.name ?? ''); // o personagem nasce com o nome de quem joga; dá para trocar
       }
       this.state.set('ready');
+      void this.refreshPreview();
     } catch (error) {
       this.session.forgetIfLost(tableId, error);
       this.loadError.set(messageOf(error));
@@ -101,6 +105,7 @@ export class CharacterStore {
     const attribute = this.rules()?.attributes.find((a) => a.id === id);
     if (attribute !== undefined) {
       this.values.update((all) => ({ ...all, [id]: clampAttribute(attribute, value) }));
+      void this.refreshPreview();
     }
   }
 
@@ -117,15 +122,40 @@ export class CharacterStore {
       (item) => rules?.weapons.find((w) => w.id === item)?.name ?? item,
     );
   });
+  /**
+   * Pede ao servidor a vida dos atributos de agora (a fórmula é dele; a tela não a avalia). Só a última pergunta vale, e
+   * se falhar o resumo apenas fica sem a vida: ela é um adianto, não impede criar.
+   */
+  async refreshPreview(): Promise<void> {
+    const ticket = ++this.previewTicket;
+    try {
+      const view = await firstValueFrom(
+        this.api.previewCharacter(this.tableId(), { attributes: this.effective() }),
+      );
+      if (ticket === this.previewTicket) {
+        this.maxHp.set(view.max_hp);
+      }
+    } catch {
+      if (ticket === this.previewTicket) {
+        this.maxHp.set(undefined);
+      }
+    }
+  }
+
   /** Cada atributo com o valor escolhido e, se há kit, o inventário, para o resumo da ficha. */
   readonly preview = computed<{ label: string; value: string }[]>(() => {
     const attributes = (this.rules()?.attributes ?? []).map((a) => ({
       label: a.name,
       value: String(this.effective()[a.id]),
     }));
-    return this.kit().length === 0
-      ? attributes
-      : [...attributes, { label: 'Inventário', value: this.kit().join(', ') }];
+    const hp = this.maxHp();
+    const life =
+      hp === undefined
+        ? []
+        : [{ label: 'Vida', value: hp === null ? 'sorteada ao criar' : String(hp) }];
+    const bag =
+      this.kit().length === 0 ? [] : [{ label: 'Inventário', value: this.kit().join(', ') }];
+    return [...attributes, ...life, ...bag];
   });
   /** A soma dos atributos escolhidos. */
   readonly total = computed(() => Object.values(this.effective()).reduce((sum, v) => sum + v, 0));
@@ -144,6 +174,7 @@ export class CharacterStore {
     const rules = this.rules();
     if (rules !== null) {
       this.values.set(attributeDefaults(rules));
+      void this.refreshPreview();
     }
   }
 

@@ -2,7 +2,7 @@
 
 from .beats import BeatResult, activate_beat, complete_beat, fail_beat
 from .character_edit import MAX_INVENTORY, EditResult, edit_inventory, edit_sheet
-from .characters import AddCharacterResult, add_character
+from .characters import AddCharacterResult, add_character, preview_max_hp
 from .checks import OUTCOME_LABELS, CheckResult, classify_outcome, npc_check, resolve_check
 from .conditions import HIT, holds
 from .damage import INCAPACITATED_SUFFIX, DamageResult, TargetKind, apply_damage, deal_damage
@@ -80,6 +80,7 @@ __all__ = [
     "npc_ids_at",
     "npc_locations",
     "pass_turn",
+    "preview_max_hp",
     "resolve_check",
     "rest",
     "reveal_fact",

@@ -16,6 +16,7 @@ export interface ApiRequests {
   lifecycle: LifecycleRequest;
   say: SayRequest;
   chat: ChatRequest;
+  character_preview: CharacterPreviewRequest;
   copilot: CopilotRequest;
   sheet_edit: SheetEdit;
   inventory_edit: InventoryEdit;
@@ -71,6 +72,18 @@ export interface SayRequest {
 export interface ChatRequest {
   text: string;
   to?: string | null;
+}
+/**
+ * Os atributos escolhidos na criação, para o servidor dizer a vida que eles dão.
+ */
+export interface CharacterPreviewRequest {
+  attributes: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[A-Z][A-Z0-9_]*$".
+     */
+    [k: string]: number;
+  };
 }
 /**
  * Pergunta avulsa ao copiloto do anfitrião (sem estado: cada chamada leva o contexto atual).

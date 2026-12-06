@@ -8,7 +8,14 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from devaneio.rng import Rng
-from devaneio.rules import ExpressionError, RuleSystem, declared_resources, evaluate, parse
+from devaneio.rules import (
+    ExpressionError,
+    RuleSystem,
+    declared_resources,
+    evaluate,
+    has_dice,
+    parse,
+)
 from devaneio.schema import Campaign, Character, Event, GameState
 
 from .attributes import formula_values, resolve_attributes, resolve_resources
@@ -81,3 +88,23 @@ def add_character(
         )
     )
     return AddCharacterResult(new_state, character, text)
+
+
+def preview_max_hp(
+    campaign: Campaign, rules: RuleSystem, attributes: Mapping[str, int]
+) -> int | None:
+    """A vida máxima que a fórmula daria com esses atributos, para a tela de criação.
+
+    ``None`` se a fórmula tem dados: o valor sai de um sorteio na criação e prever gastaria o Rng. Atributo
+    desconhecido ou fora dos limites é ``EngineError``, como em ``add_character``.
+    """
+    who = "personagem novo"
+    full = resolve_attributes(rules, attributes, who)
+    resources = resolve_resources(declared_resources(rules, campaign), {}, who)
+    node = parse(rules.max_hp)
+    if has_dice(node):
+        return None
+    try:
+        return evaluate(node, formula_values(full, resources), Rng(0, 0)).total
+    except ExpressionError as exc:
+        raise EngineError(f"max_hp: {exc}") from exc

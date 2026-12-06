@@ -36,6 +36,7 @@ from .editor import (
 from .errors import ApiFailure
 from .models import (
     ApiError,
+    CharacterPreviewRequest,
     ChatRequest,
     CommandRequest,
     CopilotRequest,
@@ -154,6 +155,10 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.server.service.edit_inventory(
             match.group(1), self._token(), match.group(2), request
         )
+
+    def _preview_character(self, match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(CharacterPreviewRequest)
+        return 200, self.server.service.preview_character(match.group(1), self._token(), request)
 
     def _say(self, match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(SayRequest)

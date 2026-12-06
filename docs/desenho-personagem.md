@@ -81,7 +81,7 @@ Uma por vez, teste primeiro, `scripts/check` verde.
    fatia 5: preenchê-los usa a rota de edição, que só nasce lá.
 5. **Edição (feita).** Rotas `PUT`, evento `character_edited`, fase, limpeza do texto, a edição na `/ficha` e os campos da
    ficha na criação (em dois passos: `entrar`, depois a ficha; se a ficha falha, "Salvar de novo" não cria outro).
-6. **Vida prevista.** A rota de pré-visualização e o resumo. Pode ser cortada sem afetar o resto.
+6. **Vida prevista (feita).** A rota de pré-visualização e o resumo. Pode ser cortada sem afetar o resto.
 7. **Comando `ficha` do CLI** mostra os campos. Opcional.
 
 ## Fora desta etapa
