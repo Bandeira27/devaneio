@@ -95,7 +95,6 @@ export class TablesPage {
       return;
     }
     this.forgetToast = this.toasts.show({
-      key: 'forget',
       message: `Mesa “${title}” esquecida neste navegador.`,
       action: { label: 'Desfazer', run: () => this.restore(tableId) },
       focus: true,

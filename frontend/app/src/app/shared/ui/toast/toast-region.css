@@ -1,5 +1,6 @@
-/* Zero de altura e colada no pé da tela ao rolar: os toasts flutuam sobre a página sem empurrar nada nem cobrir o
-   título e as ações do alto. */
+/* Zero de altura e colada no pé da tela ao rolar: o toast flutua sobre a página sem empurrar nada nem cobrir o
+   título e as ações do alto. No celular ocupa a largura da tela; a partir da barra lateral fixa (56rem) vai para o canto
+   inferior direito. */
 :host {
   position: sticky;
   bottom: max(var(--dv-space-3), env(safe-area-inset-bottom));
@@ -13,7 +14,7 @@
   inset-inline: 0;
   bottom: 0;
   display: grid;
-  justify-items: center;
+  justify-items: stretch;
   gap: var(--dv-space-2);
   pointer-events: none; /* só o toast pega o ponteiro; a página por baixo continua clicável */
 }
@@ -23,7 +24,6 @@
   align-items: center;
   gap: var(--dv-space-3);
   box-sizing: border-box;
-  max-width: min(32rem, 100%);
   padding: var(--dv-space-2) var(--dv-space-3) var(--dv-space-2) var(--dv-space-4);
   border: var(--dv-border-width) solid var(--dv-border-control);
   border-radius: var(--dv-radius);
@@ -32,6 +32,16 @@
   font-size: var(--dv-text-ui);
   box-shadow: var(--dv-shadow-float);
   pointer-events: auto;
+}
+
+@media (min-width: 56rem) {
+  .toasts {
+    justify-items: end;
+  }
+
+  .toast {
+    max-width: min(32rem, 100%);
+  }
 }
 
 .toast__text {

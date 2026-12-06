@@ -9,8 +9,6 @@ export interface ToastOptions {
   message: string;
   /** A única ação do toast (desfazer); roda ao ser usada e o toast fecha. */
   action?: { label: string; run: () => void };
-  /** Um toast novo com a mesma chave fecha o anterior (`replaced`): o aviso é um só por assunto. */
-  key?: string;
   /** Leva o foco à ação ao aparecer: para quando o elemento que tinha o foco saiu da tela com a ação. */
   focus?: boolean;
   /** Avisa quem abriu que o toast fechou, e por quê. */
@@ -26,11 +24,12 @@ export interface ToastItem {
   readonly focus: boolean;
 }
 
-/** No máximo quantos toasts ficam à vista: o mais antigo cede o lugar. */
-const MAX_VISIBLE = 3;
-/** O mínimo que um toast fica (ms), e quanto cada caractere acrescenta: dá tempo de ler e de usar a ação. */
-const MIN_MS = 8000;
+/** O mínimo que um toast fica (ms): curto para uma confirmação, mais longo quando há uma ação para usar. */
+const MIN_MS = 5000;
+const MIN_WITH_ACTION_MS = 8000;
+/** Quanto cada caractere acrescenta ao tempo de ler; vale a partir do que passa do mínimo. */
 const PER_CHAR_MS = 50;
+const READ_LEAD_MS = 3000;
 /** Quanto ainda sobra, no mínimo, quando o ponteiro ou o foco sai de cima do toast. */
 const AFTER_RELEASE_MS = 3000;
 
@@ -41,35 +40,33 @@ interface Entry {
   startedAt: number;
 }
 
-/** Quanto tempo (ms) um toast com esta frase fica na tela. */
-export function toastDuration(message: string): number {
-  return Math.max(MIN_MS, MIN_MS - 3000 + PER_CHAR_MS * message.length);
+/** Quanto tempo (ms) um toast com esta frase fica na tela; com ação (desfazer) fica mais. */
+export function toastDuration(message: string, hasAction: boolean): number {
+  const min = hasAction ? MIN_WITH_ACTION_MS : MIN_MS;
+  return Math.max(min, min - READ_LEAD_MS + PER_CHAR_MS * message.length);
 }
 
 /**
  * Toasts: confirmação passageira de uma ação, com no máximo uma ação (desfazer). **Nunca** para erro nem para o que
- * exige ação (esses ficam no aviso, na página, e não somem sozinhos; rule 13). O toast fica o tempo de ler a frase (no
- * mínimo 8 s), **pausa** enquanto o ponteiro ou o foco estão sobre ele, e só some sozinho depois disso. Quem mostra é a
- * `dv-toast-region`, no shell.
+ * exige ação (esses ficam no aviso, na página, e não somem sozinhos; rule 13). **Há um por vez**: o novo toma o lugar do
+ * anterior (que fecha como `replaced`), então ações em sequência não empilham. O toast fica o tempo de ler a frase (no
+ * mínimo 5 s, 8 s com ação), **pausa** enquanto o ponteiro ou o foco estão sobre ele, e só some sozinho depois disso.
+ * Quem mostra é a `dv-toast-region`, no shell.
  */
 @Injectable({ providedIn: 'root' })
 export class Toasts {
-  /** Os toasts à vista, do mais antigo ao mais novo. */
+  /** O toast à vista (no máximo um; a lista facilita a saída animada da região). */
   readonly items = signal<readonly ToastItem[]>([]);
   private readonly entries = new Map<number, Entry>();
   private next = 0;
 
   /** Mostra um toast e devolve o id dele. */
   show(options: ToastOptions): number {
-    if (options.key !== undefined) {
-      for (const [id, entry] of this.entries) {
-        if (entry.options.key === options.key) {
-          this.close(id, 'replaced');
-        }
-      }
+    for (const id of [...this.entries.keys()]) {
+      this.close(id, 'replaced');
     }
     const id = this.next++;
-    const remaining = toastDuration(options.message);
+    const remaining = toastDuration(options.message, options.action !== undefined);
     const entry: Entry = { options, timer: undefined, remaining, startedAt: 0 };
     this.entries.set(id, entry);
     this.items.update((items) => [
@@ -77,13 +74,6 @@ export class Toasts {
       { id, message: options.message, action: options.action, focus: options.focus === true },
     ]);
     this.start(id);
-    while (this.items().length > MAX_VISIBLE) {
-      const oldest = this.items()[0];
-      if (oldest === undefined) {
-        break;
-      }
-      this.close(oldest.id, 'replaced');
-    }
     return id;
   }
 

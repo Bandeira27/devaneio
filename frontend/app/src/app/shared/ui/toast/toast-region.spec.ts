@@ -32,6 +32,15 @@ describe('DvToastRegion', () => {
     expect(region?.textContent).toContain('Mesa esquecida.');
   });
 
+  it('ações em sequência deixam um toast só na tela, o último', async () => {
+    for (const message of ['Um.', 'Dois.', 'Três.']) {
+      toasts.show({ message });
+      await settle();
+    }
+    expect(root().querySelectorAll('.toast')).toHaveLength(1);
+    expect(root().querySelector('.toast')?.textContent).toContain('Três.');
+  });
+
   it('a ação roda ao clicar e o toast some', async () => {
     const run = vi.fn();
     toasts.show({ message: 'Esquecida.', action: { label: 'Desfazer', run } });

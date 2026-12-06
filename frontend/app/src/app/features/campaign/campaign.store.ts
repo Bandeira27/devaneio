@@ -201,6 +201,6 @@ export class CampaignStore {
 
   /** Confirma uma ação por um toast passageiro (erro não passa por aqui: fica no aviso da página). */
   private confirm(message: string): void {
-    this.toasts.show({ message, key: 'tables-done' });
+    this.toasts.show({ message });
   }
 }

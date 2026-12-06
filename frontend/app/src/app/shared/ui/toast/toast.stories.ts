@@ -19,7 +19,6 @@ class ToastDemo {
   protected plain(): void {
     this.toasts.show({
       message: 'Mesa restaurada. Ela voltou para a lista de mesas.',
-      key: 'demo',
     });
   }
 
@@ -27,7 +26,6 @@ class ToastDemo {
     this.toasts.show({
       message: 'Mesa “Mesa de Ana” esquecida neste navegador.',
       action: { label: 'Desfazer', run: () => this.plain() },
-      key: 'demo',
     });
   }
 }
@@ -38,6 +36,6 @@ export default meta;
 export const ConfirmacaoEDesfazer: StoryObj = story(
   [DvToastRegion, ToastDemo],
   `<dv-toast-region />
-   <p class="dv-note">Pausa com o ponteiro ou o foco; fica pelo menos 8 s. Erro nunca vira toast.</p>
+   <p class="dv-note">Um por vez, no canto direito; pausa com o ponteiro ou o foco; fica 5 s (8 s com Desfazer). Erro nunca vira toast.</p>
    <dv-toast-demo />`,
 );

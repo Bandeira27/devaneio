@@ -11,25 +11,35 @@ describe('Toasts', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('mostra o toast e o fecha sozinho depois de pelo menos 8 s', () => {
+  it('mostra o toast e o fecha sozinho depois de pelo menos 5 s', () => {
     const closed: ToastCloseReason[] = [];
     toasts.show({ message: 'Feito.', onClose: (reason) => closed.push(reason) });
     expect(toasts.items()).toHaveLength(1);
-    vi.advanceTimersByTime(7900);
+    vi.advanceTimersByTime(4900);
     expect(toasts.items()).toHaveLength(1);
     vi.advanceTimersByTime(200);
     expect(toasts.items()).toHaveLength(0);
     expect(closed).toEqual(['expired']);
   });
 
+  it('com Desfazer fica pelo menos 8 s: dá tempo de ler e de usar a ação', () => {
+    toasts.show({ message: 'Esquecida.', action: { label: 'Desfazer', run: () => undefined } });
+    vi.advanceTimersByTime(7900);
+    expect(toasts.items()).toHaveLength(1);
+    vi.advanceTimersByTime(200);
+    expect(toasts.items()).toHaveLength(0);
+  });
+
   it('uma frase longa fica mais tempo', () => {
-    expect(toastDuration('x'.repeat(200))).toBeGreaterThan(toastDuration('curta'));
-    expect(toastDuration('curta')).toBe(8000);
+    expect(toastDuration('x'.repeat(200), false)).toBeGreaterThan(toastDuration('curta', false));
+    expect(toastDuration('curta', false)).toBe(5000);
+    expect(toastDuration('curta', true)).toBe(8000);
+    expect(toastDuration('x'.repeat(200), true)).toBeGreaterThan(toastDuration('curta', true));
   });
 
   it('pausa com o ponteiro ou o foco e volta a correr ao sair, com pelo menos 3 s', () => {
     const id = toasts.show({ message: 'Feito.' });
-    vi.advanceTimersByTime(7000);
+    vi.advanceTimersByTime(4000);
     toasts.hold(id);
     vi.advanceTimersByTime(60_000);
     expect(toasts.items()).toHaveLength(1);
@@ -56,19 +66,24 @@ describe('Toasts', () => {
     expect(closed).toEqual(['action', 'dismissed']);
   });
 
-  it('a mesma chave troca o toast e avisa o antigo com "replaced"', () => {
+  it('há um toast por vez: o novo toma o lugar do anterior e avisa quem o abriu com "replaced"', () => {
     const closed: ToastCloseReason[] = [];
-    toasts.show({ message: 'Um.', key: 'a', onClose: (reason) => closed.push(reason) });
-    toasts.show({ message: 'Dois.', key: 'a' });
+    toasts.show({ message: 'Um.', onClose: (reason) => closed.push(reason) });
+    toasts.show({ message: 'Dois.' });
     expect(toasts.items().map((item) => item.message)).toEqual(['Dois.']);
     expect(closed).toEqual(['replaced']);
   });
 
-  it('no máximo 3 à vista: o mais antigo cede o lugar', () => {
-    for (const message of ['1', '2', '3', '4']) {
+  it('várias ações seguidas deixam só o último toast, que conta o tempo inteiro', () => {
+    for (const message of ['1', '2', '3', '4', '5']) {
       toasts.show({ message });
+      vi.advanceTimersByTime(1000);
     }
-    expect(toasts.items().map((item) => item.message)).toEqual(['2', '3', '4']);
+    expect(toasts.items().map((item) => item.message)).toEqual(['5']);
+    vi.advanceTimersByTime(3900);
+    expect(toasts.items()).toHaveLength(1);
+    vi.advanceTimersByTime(200);
+    expect(toasts.items()).toHaveLength(0);
   });
 
   it('fechar duas vezes não avisa duas vezes', () => {
