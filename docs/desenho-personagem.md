@@ -84,6 +84,26 @@ Uma por vez, teste primeiro, `scripts/check` verde.
 6. **Vida prevista (feita).** A rota de pré-visualização e o resumo. Pode ser cortada sem afetar o resto.
 7. **Comando `ficha` do CLI (feito)** mostra os campos preenchidos; numa mesa, só os que todos veem (o texto não filtra por papel).
 
+## Evolução possível: inventário com catálogo
+
+Hoje o inventário é uma lista de textos livres (até 30 itens de 40 caracteres) e o dono decidiu deixá-lo assim por ora.
+Fica registrado o que um inventário mais robusto pediria, para quem retomar:
+
+- **Catálogo de itens na campanha** (`Campaign.items`): cada item com `id`, `name`, `description` e, se o sistema um dia
+  pedir, peso, empilhável e tipo. O editor ganha uma seção "Itens", no molde da "Ficha".
+- **Escolha em vez de texto:** o jogador guarda itens do catálogo num `dv-select`; o campo livre vira opcional (uma opção
+  da campanha) ou some. O inventário passa a guardar o `id` do item, e a tela mostra o nome, como já faz com as armas.
+- **O que isso resolve:** o texto do jogador deixa de ir ao prompt do mestre de IA (hoje o risco residual descrito em
+  [`llm.md`](llm.md)); a regra "o jogador não se dá arma" vira o catálogo simplesmente não listar armas; as regras do
+  autor poderiam citar um item por `id`, em vez de comparar texto.
+- **O que isso custa:** campanha e partida antigas guardam texto livre, então o catálogo precisa conviver com item sem
+  `id` (mostrado como está) ou ter migração; a validação do estado fica mais rígida (item que o autor removeu do
+  catálogo); e o kit inicial passa a apontar para o catálogo, com aviso no editor se o item não existe.
+- **Decisão de regras, não de tela:** quantidade, peso e equipar entram só se o sistema de regras os usar. Sem isso, o
+  catálogo é só nome e descrição.
+
+Nada disso está autorizado ainda (regra 9 do `AGENTS.md`): pede aval do dono e uma fatia própria, com teste primeiro.
+
 ## Fora desta etapa
 
 Orçamento de pontos, catálogo de itens com descrição e peso, campos numéricos novos e edição de atributos depois da
