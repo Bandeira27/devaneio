@@ -42,7 +42,9 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
    Em 2026-12-04 o dono autorizou o Livro (consulta ao mundo para anfitrião e jogador, com a memória do que o grupo já viu
    e a crônica) e a primeira etapa dos inimigos, em fatias; desenho em [`docs/desenho-livro.md`](docs/desenho-livro.md).
    Em 2026-12-05 o dono autorizou a ficha do personagem parametrizável (campos e kit definidos pelo autor, edição de
-   inventário e texto pelo jogador), em fatias; desenho em [`docs/desenho-personagem.md`](docs/desenho-personagem.md).)
+   inventário e texto pelo jogador), em fatias; desenho em [`docs/desenho-personagem.md`](docs/desenho-personagem.md).
+   Em 2026-12-06 o dono autorizou o diálogo com NPC (falas do autor, conversa livre com o LLM ou as duas, efeitos
+   declarados pelas regras, memória do que foi dito), em fatias; desenho em [`docs/desenho-dialogo.md`](docs/desenho-dialogo.md).)
 
 ## Leia sob demanda (não carregado sozinho)
 
