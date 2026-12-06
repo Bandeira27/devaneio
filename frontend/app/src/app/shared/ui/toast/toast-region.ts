@@ -14,7 +14,7 @@ import { DvTooltip } from '../tooltip/tooltip';
 import { Toasts, type ToastItem } from './toasts';
 
 /**
- * A região dos toasts (`Toasts`), uma só, no fim da página (no shell): cola no pé da tela ao rolar e não cobre o
+ * A região dos toasts (`Toasts`), uma só, no shell: presa ao canto da janela (não ao fim do conteúdo) e não cobre o
  * título nem as ações do alto. Nenhuma tela tem mais barra fixa no pé (o dock de ações da mesa e a barra de gravar
  * do editor correm com a página), então nada fica por baixo dela. Região viva educada (`role="status"`): o texto novo é anunciado sem
  * interromper. Cada toast tem o texto, no máximo uma ação (botão) e um dispensar; pausa com o ponteiro ou o foco (de teclado) sobre

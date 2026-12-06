@@ -1,8 +1,9 @@
-/* Zero de altura e colada no pé da tela ao rolar: o toast flutua sobre a página sem empurrar nada nem cobrir o
-   título e as ações do alto. No celular ocupa a largura da tela; a partir da barra lateral fixa (56rem) vai para o canto
-   inferior direito. */
+/* Presa à janela, com zero de altura: o toast flutua no canto da tela (e não no fim do conteúdo, que numa página curta
+   fica no meio dela) sem empurrar nada nem cobrir o título e as ações do alto. No celular ocupa a largura da tela; a
+   partir da barra lateral fixa (56rem) vai para o canto inferior direito. */
 :host {
-  position: sticky;
+  position: fixed;
+  inset-inline: var(--dv-gutter);
   /* Na mesa, sobe acima da conversa (o cartão ocupa o mesmo canto): `--dv-chat-height` e `--dv-chat-gap` vêm de
      `chat-dock/toast-clearance.ts`; fora da mesa não existem e o toast fica no pé. */
   bottom: calc(
