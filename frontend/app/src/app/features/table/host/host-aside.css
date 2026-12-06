@@ -5,7 +5,9 @@
  */
 :host {
   position: fixed;
-  inset-block: 0;
+  /* Começa abaixo do cabeçalho do app, que fica preso no topo e mais à frente (a mesa mora numa camada abaixo dele): com
+     `0`, o título e o × do painel ficavam escondidos atrás do cabeçalho e não havia como fechá-lo. */
+  inset-block: var(--dv-bar-height) 0;
   inset-inline-end: 0;
   z-index: var(--dv-z-panel);
   display: grid;

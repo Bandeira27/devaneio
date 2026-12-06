@@ -141,10 +141,12 @@ entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por turno.
 
 - **Celular:** uma coluna. Situação do turno ("Sua vez de agir", "Você já agiu · falta Zed"), cena (com a descrição sempre à vista, sem accordion)
-  e grupo, depois a história; a **barra de ações vem no fim da página**, depois da história (não fica presa): as ações do turno (Ir,
-  Testar, Atacar e, com LLM, Falar) em cima e, numa linha de apoio menor, Ficha e Comando. Quem leu mais acima vê "N novas" quando chega algo; tocar leva ao fim e o foco vai para a história.
-- **Altura baixa (celular em paisagem, ou zoom alto; `max-height: 30rem`):** as ações do turno e as de apoio dividem uma
-  só linha e os avisos da barra ficam limitados (4rem), para ela não tomar a tela (medido: de 34% para 20% de 360 px).
+  e grupo, depois a história; a **barra de ações vem no fim da página**, depois da história (não fica presa): a barra é uma linha só: o botão **Ações** (e, com
+  LLM, **Falar**, em destaque). Ações abre, **no próprio lugar**, um menu em grade de duas colunas com Ir, Testar, Atacar, Conversar, Ficha
+  e Comando, todos do mesmo tamanho; escolher um fecha o menu antes de a folha abrir (nunca uma folha sobre outra) e Esc o fecha. Decisão (rule 13): menu
+  em linha, não popover nem folha, porque a barra cresce com as ações do projeto e uma folha sobre a folha da ação seria modal sob modal. Custo aceito: Ir, Testar e Atacar passam de um toque a dois (Ações, depois o item); em troca, a barra tem sempre a mesma forma. O menu tem teto de altura (40% da janela) e rola por dentro. Quem leu mais acima vê "N novas" quando chega algo; tocar leva ao fim e o foco vai para a história.
+- **Altura baixa (celular em paisagem, ou zoom alto; `max-height: 30rem`):** os avisos da barra ficam limitados (4rem), para ela não
+  tomar a tela; com o menu fechado a barra é uma linha, e ao abrir o menu ele rola para dentro da janela.
 - **Tela larga (≥ 64rem):** situação, cena e grupo à esquerda e rolam com a página; só a barra de ações fica presa no
   topo dessa coluna, com a história, que ocupa o resto da largura, ao lado. A página rola: **não há rolagem aninhada**.
 - **Tela muito larga (≥ 90rem): três painéis.** Cena e grupo à esquerda, a história no meio, e à direita a **ficha de quem
@@ -172,3 +174,7 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
 Teclado completo; foco visível ≥ 3:1; nome acessível; alvo ≥ 44 px nos controles principais (≥ 24 px nos densos);
 informação nunca só por cor; `prefers-reduced-motion` respeitado; só tokens; sem rolagem horizontal em 320 px e texto a
 200 % sem perda; `h1` por tela; leitor de tela anuncia o que mudou e não repete.
+
+**Camadas** (`--dv-z-*`): `sticky` (10) para o que fica preso (cabeçalho, dock), `float` (50) para a pílula e o cartão da conversa (acima do dock),
+`panel` (100) para o painel lateral do anfitrião e `overlay` (1000) para folhas e avisos. A mesa mora numa camada abaixo do cabeçalho do app,
+então o painel do anfitrião começa **abaixo** dele (`top: var(--dv-bar-height)`): com `0`, o título e o × ficavam escondidos atrás do cabeçalho.

@@ -41,6 +41,16 @@ describe('DvPlayClock', () => {
     expect(visual(el)).toBe('1:02:06');
   });
 
+  it('ao voltar de uma aba escondida, confere a hora na hora, sem esperar o próximo tique', async () => {
+    const { fixture, el } = await render();
+    // Com a aba escondida o navegador não dispara o intervalo: só a hora do relógio anda.
+    vi.setSystemTime(Date.now() + 42_000);
+    expect(visual(el)).toBe('1:02:03');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await fixture.whenStable();
+    expect(visual(el)).toBe('1:02:45');
+  });
+
   it('na pausa e no fim fica parado', async () => {
     const { fixture, el, host } = await render();
     host.phase.set('paused');

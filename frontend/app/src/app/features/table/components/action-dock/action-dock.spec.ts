@@ -159,13 +159,53 @@ describe('Ações da mesa', () => {
     expect(labels).toContain('Ficha');
   });
 
-  it('sem mestre de IA, Testar é o botão em destaque', async () => {
+  it('sem mestre de IA, Ações é o botão em destaque', async () => {
     const semIa = await open();
     const primary = (app: typeof semIa) =>
       Array.from(app.root().querySelectorAll('dv-action-dock .dv-button--primary')).map((b) =>
         b.textContent?.trim(),
       );
-    expect(primary(semIa)).toEqual(['Testar']);
+    expect(primary(semIa)).toEqual(['Ações']);
+  });
+
+  describe('o menu de ações', () => {
+    const menu = (app: Awaited<ReturnType<typeof open>>) =>
+      app.root().querySelector('#dock-menu') as HTMLElement;
+    const toggle = (app: Awaited<ReturnType<typeof open>>) =>
+      app.root().querySelector('.dock__toggle') as HTMLButtonElement;
+
+    it('nasce fechado, abre e fecha no botão Ações, com o estado dito ao leitor de tela', async () => {
+      const app = await open();
+      expect(menu(app).hidden).toBe(true);
+      expect(toggle(app).getAttribute('aria-expanded')).toBe('false');
+      expect(toggle(app).getAttribute('aria-controls')).toBe('dock-menu');
+      await app.press('Ações');
+      expect(menu(app).hidden).toBe(false);
+      expect(toggle(app).getAttribute('aria-expanded')).toBe('true');
+      await app.press('Ações');
+      expect(menu(app).hidden).toBe(true);
+    });
+
+    it('escolher uma ação fecha o menu antes de abrir a folha (nunca uma folha sobre outra)', async () => {
+      const app = await open();
+      await app.press('Ações');
+      await app.press('Ir');
+      expect(menu(app).hidden).toBe(true);
+      expect(app.sheet()).not.toBeNull();
+      await app.inSheet('.dv-sheet__close');
+      expect(app.sheet()).toBeNull();
+      expect(document.activeElement).toBe(toggle(app)); // a folha devolve o foco a um botão que existe
+    });
+
+    it('Esc fecha o menu e devolve o foco ao botão que o abriu', async () => {
+      const app = await open();
+      await app.press('Ações');
+      menu(app).querySelector('button')?.focus();
+      menu(app).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await app.settle();
+      expect(menu(app).hidden).toBe(true);
+      expect(document.activeElement).toBe(toggle(app));
+    });
   });
 
   it('sem personagem, Ficha fica bloqueada com o motivo ligado', async () => {

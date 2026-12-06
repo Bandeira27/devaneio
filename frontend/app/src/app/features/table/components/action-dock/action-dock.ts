@@ -4,6 +4,7 @@ import {
   ElementRef,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { DvBadge } from '@shared/ui/badge/badge';
@@ -39,6 +40,14 @@ export class ActionDock {
     () => (this.hostPanel?.open() ?? false) && this.store.isHost(),
   );
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
+  private readonly toggle = viewChild.required<ElementRef<HTMLElement>>('toggle');
+  private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
+
+  /**
+   * As ações do turno moram num menu que abre no próprio lugar (não flutua nem escurece: nenhuma folha fica sobre
+   * outra). Escolher uma ação o fecha antes de a folha abrir.
+   */
+  protected readonly menuOpen = signal(false);
 
   /**
    * O motivo do bloqueio já está dito, em destaque, num aviso no alto da mesa (conexão perdida, fim da partida): aqui
@@ -88,8 +97,8 @@ export class ActionDock {
     const root = this.root().nativeElement;
     const acts = "button:not([disabled]):not([aria-disabled='true'])";
     const candidates = [
-      ...root.querySelectorAll<HTMLElement>(`.dock__main ${acts}`),
-      ...root.querySelectorAll<HTMLElement>(`.dock__minor ${acts}`),
+      ...root.querySelectorAll<HTMLElement>(`.dock__row ${acts}`),
+      ...root.querySelectorAll<HTMLElement>(`.dock__menu ${acts}`),
     ];
     const first = candidates.find((el) => el.checkVisibility?.() !== false);
     (first ?? root).focus();
@@ -101,8 +110,48 @@ export class ActionDock {
     queueMicrotask(() => this.focusActions());
   }
 
+  /**
+   * Abre ou fecha o menu. Ao abrir, ele rola para dentro da janela: numa janela baixa a barra, que cresce com o menu,
+   * passaria do pé da tela.
+   */
+  protected toggleMenu(): void {
+    const open = !this.menuOpen();
+    this.menuOpen.set(open);
+    if (open) {
+      requestAnimationFrame(() => this.menu().nativeElement.scrollIntoView?.({ block: 'nearest' }));
+    }
+  }
+
+  /** Esc fecha o menu aberto e devolve o foco ao botão que o abre (sem fechar o painel do anfitrião por baixo). */
+  protected escapeMenu(event: Event): void {
+    if (this.menuOpen()) {
+      event.stopPropagation();
+      this.menuOpen.set(false);
+      this.toggle().nativeElement.focus();
+    }
+  }
+
+  /** Fecha o menu e leva o foco ao botão "Ações": o item que o tinha some, e a folha devolveria o foco a ele. */
+  private closeMenu(): void {
+    if (this.menuOpen() || this.root().nativeElement.contains(document.activeElement)) {
+      this.toggle().nativeElement.focus();
+    }
+    this.menuOpen.set(false);
+  }
+
+  /**
+   * Faz a ação escolhida no menu: fecha o menu (com o foco no botão "Ações") e só então abre a folha.
+   */
+  protected pick(
+    action: 'go' | 'check' | 'attack' | 'talk' | 'sheetOfCharacter' | 'command' | 'say',
+  ): Promise<void> {
+    this.closeMenu();
+    return this[action]();
+  }
+
   /** Abre a folha de `Ir`; com `exitId` (uma saída tocada na cena) ela já abre na confirmação desse destino. */
   async go(exitId?: string): Promise<void> {
+    this.closeMenu();
     const line = await this.sheet.open<string>(GoSheet, {
       label: 'Ir',
       data: { exits: this.store.scene()?.exits ?? [], preselect: exitId },

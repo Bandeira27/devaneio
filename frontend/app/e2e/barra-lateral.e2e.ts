@@ -57,3 +57,31 @@ test('o painel do anfitrião flutua sobre a mesa sem mexer nela, e Esc o fecha',
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Anfitrião' })).toBeFocused();
 });
+
+test('o painel do anfitrião não fica sob o cabeçalho: o título e o × aparecem e fecham o painel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.goto('/#/c/sombra-do-vale/nova-mesa');
+  await page.getByLabel('Seu nome').fill('Ana');
+  await page.getByRole('button', { name: 'Criar mesa' }).click();
+  await page.getByLabel('Nome do personagem').fill('Mira');
+  await page.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
+  await page.getByRole('button', { name: 'Iniciar campanha' }).click();
+  await expect(page.getByRole('region', { name: 'A história' })).toContainText(
+    'A partida começou.',
+  );
+
+  await page.getByRole('button', { name: 'Anfitrião' }).click();
+  const panel = page.getByRole('complementary', { name: 'Painel do anfitrião' });
+  const close = panel.getByRole('button', { name: 'Fechar o painel' });
+  // O clique só acontece se nada cobre o botão: com o cabeçalho do app por cima, o teste esperaria até falhar.
+  await close.click({ timeout: 5_000 });
+  await expect(panel).toHaveCount(0);
+
+  // E o cabeçalho do app é o que está no topo, acima do painel.
+  await page.getByRole('button', { name: 'Anfitrião' }).click();
+  const head = await panel.getByRole('heading', { name: 'Painel do anfitrião' }).boundingBox();
+  const bar = await page.locator('.shell__bar').boundingBox();
+  expect(head?.y ?? 0).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+});

@@ -132,6 +132,7 @@
   --dv-z-base: 0;
   --dv-z-raised: 1;
   --dv-z-sticky: 10;
+  --dv-z-float: 50; /* a pílula e o cartão da conversa: acima de tudo que é preso (barras, dock), abaixo do painel lateral */
   --dv-z-panel: 100; /* o painel lateral flutuante do anfitrião: acima do que é preso (barras, dock), abaixo das folhas */
   --dv-z-overlay: 1000;
 

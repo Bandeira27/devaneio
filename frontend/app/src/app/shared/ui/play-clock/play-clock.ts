@@ -47,9 +47,18 @@ export class DvPlayClock {
       if (this.phase() !== 'running') {
         return;
       }
-      this.now.set(Date.now());
-      const timer = setInterval(() => this.now.set(Date.now()), 1000);
-      onCleanup(() => clearInterval(timer));
+      const tick = (): void => this.now.set(Date.now());
+      tick();
+      const timer = setInterval(tick, 1000);
+      // O navegador espaça os temporizadores de uma aba ou painel escondido (até um tique por minuto): ao voltar, o relógio
+      // ficaria parado no que mostrava até o próximo tique. Ao reaparecer, ele confere a hora na hora.
+      document.addEventListener('visibilitychange', tick);
+      window.addEventListener('focus', tick);
+      onCleanup(() => {
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', tick);
+        window.removeEventListener('focus', tick);
+      });
     });
   }
 }

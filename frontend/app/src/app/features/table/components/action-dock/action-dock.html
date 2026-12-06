@@ -1,4 +1,4 @@
-<section #root class="dock" aria-label="Ações" tabindex="-1">
+<section #root class="dock" aria-label="Ações" tabindex="-1" (keydown.escape)="escapeMenu($event)">
   @if (store.actionError() && !panelShowsFeedback()) {
     <dv-notice
       kind="error"
@@ -45,7 +45,33 @@
     }
   }
   <div class="dock__row">
-    <div class="dock__main">
+    <button
+      #toggle
+      [dvButton]="store.canSay() ? '' : 'primary'"
+      type="button"
+      class="dock__toggle"
+      aria-controls="dock-menu"
+      [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu()"
+    >
+      <dv-icon name="menu" size="sm" />Ações
+      <dv-icon [name]="menuOpen() ? 'up' : 'down'" size="sm" />
+    </button>
+    @if (store.canSay()) {
+      <button
+        dvButton="primary"
+        type="button"
+        [dvBlocked]="!!store.blockedReason() || store.actionBusy()"
+        [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
+        (click)="pick('say')"
+      >
+        <dv-icon name="say" size="sm" />Falar
+      </button>
+    }
+  </div>
+  <ul #menu id="dock-menu" class="dock__menu" aria-label="Ações do turno" [hidden]="!menuOpen()">
+    <li>
       <button
         dvButton
         type="button"
@@ -53,19 +79,23 @@
         [attr.aria-describedby]="
           store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null
         "
-        (click)="go()"
+        (click)="pick('go')"
       >
         <dv-icon name="go" size="sm" />Ir
       </button>
+    </li>
+    <li>
       <button
-        [dvButton]="store.canSay() ? '' : 'primary'"
+        dvButton
         type="button"
         [dvBlocked]="!!store.blockedReason() || store.actionBusy()"
         [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
-        (click)="check()"
+        (click)="pick('check')"
       >
         <dv-icon name="check" size="sm" />Testar
       </button>
+    </li>
+    <li>
       <button
         dvButton
         type="button"
@@ -73,49 +103,41 @@
         [attr.aria-describedby]="
           store.blockedReason() ? 'dock-reason' : attackReason() ? 'dock-act-reason' : null
         "
-        (click)="attack()"
+        (click)="pick('attack')"
       >
         <dv-icon name="attack" size="sm" />Atacar
       </button>
-      @if (talkNpcs().length > 0) {
+    </li>
+    @if (talkNpcs().length > 0) {
+      <li>
         <button
           dvButton
           type="button"
           [dvBlocked]="!!store.talkBlockedReason() || store.actionBusy()"
           [attr.aria-describedby]="store.talkBlockedReason() ? 'dock-reason' : null"
-          (click)="talk()"
+          (click)="pick('talk')"
         >
           <dv-icon name="talk" size="sm" />Conversar
         </button>
-      }
-      @if (store.canSay()) {
-        <button
-          dvButton="primary"
-          type="button"
-          [dvBlocked]="!!store.blockedReason() || store.actionBusy()"
-          [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
-          (click)="say()"
-        >
-          <dv-icon name="say" size="sm" />Falar
-        </button>
-      }
-    </div>
-    <div class="dock__minor">
+      </li>
+    }
+    <li class="dock__sheet">
       <button
         dvButton
         type="button"
-        class="dock__sheet"
         [dvBlocked]="!store.character()"
         [attr.aria-describedby]="store.character() ? null : 'no-character'"
-        (click)="sheetOfCharacter()"
+        (click)="pick('sheetOfCharacter')"
       >
         <dv-icon name="sheet" size="sm" />Ficha
       </button>
-      @if (store.isHost()) {
-        <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="command()">
+    </li>
+    @if (store.isHost()) {
+      <li>
+        <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="pick('command')">
           <dv-icon name="command" size="sm" />Comando
         </button>
-      }
-    </div>
-  </div>
+      </li>
+    }
+  </ul>
 </section>

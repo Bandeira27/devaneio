@@ -6,7 +6,7 @@
   position: fixed;
   inset-inline: var(--dv-gutter);
   bottom: var(--dv-space-3);
-  z-index: var(--dv-z-sticky);
+  z-index: var(--dv-z-float);
   display: flex;
   justify-content: flex-end;
   pointer-events: none;

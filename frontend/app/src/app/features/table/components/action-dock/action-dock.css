@@ -18,39 +18,42 @@
 }
 
 /*
- * Os botões têm o tamanho do conteúdo (ícone e rótulo lado a lado) e dividem a linha: no celular crescem por igual para
- * a linha não ficar com buracos; na tela larga ficam do tamanho que têm. As ações do turno são o centro; Ficha e
- * Comando são de apoio: não crescem e usam o texto em tinta. `display: contents` põe os dois grupos na mesma linha.
+ * A linha de baixo tem o botão "Ações" (e "Falar", com o mestre de IA ligado), que dividem a largura por igual. As ações
+ * do turno moram no menu logo acima da linha, que abre no próprio lugar: uma grade de duas colunas, todos os botões do
+ * mesmo tamanho e alinhados pela esquerda. A grade cresce com as ações do projeto sem mudar a forma da barra.
  */
 .dock__row {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--dv-space-2);
 }
 
-.dock__main,
-.dock__minor {
-  display: contents;
-}
-
 .dock__row .dv-button {
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 
-.dock__minor .dv-button {
-  flex: 0 0 auto;
-  padding-inline: var(--dv-space-3);
-  color: var(--dv-text-muted);
+.dock__menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Teto: com muitas ações a grade rola por dentro, em vez de passar do pé da janela. */
+  max-height: 40dvh;
+  overflow-y: auto;
 }
 
-/* Os pontos acompanham a largura do quadro da mesa (`.table-box`), como o resto da disposição dela. */
-@container table (min-width: 62rem) {
-  .dock__row .dv-button {
-    flex: 0 1 auto;
-  }
+/* `display: grid` vence o atributo `hidden`: sem isto o menu fechado continuaria à vista. */
+.dock__menu[hidden] {
+  display: none;
 }
 
-/* Com três colunas a ficha já está no painel ao lado: o botão sobra. */
+.dock__menu .dv-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* Com três colunas a ficha já está no painel ao lado: o item sobra. */
 @container table (min-width: 88rem) {
   .dock__sheet {
     display: none;

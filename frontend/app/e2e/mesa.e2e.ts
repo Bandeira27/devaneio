@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
+/** Abre o menu "Ações" da barra de ações (as ações do turno moram nele), se ainda estiver fechado. */
+async function openActions(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Ações', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+  }
+}
+
 /** Do início até a sala de espera: cria a mesa da campanha de exemplo e o personagem do anfitrião. */
 async function createTable(page: Page, host: string, character: string): Promise<void> {
   // Direto ao formulário (rotas por hash): as mesas dos outros testes já moram neste servidor, e a visão geral muda com elas.
@@ -74,6 +82,7 @@ test('o anfitrião pausa, retoma e encerra a partida, e o convidado acompanha', 
   await expect(page.getByText('Tato')).toBeVisible();
   await page.getByRole('button', { name: 'Iniciar campanha' }).click();
   await expect(page.getByRole('region', { name: 'A história' })).toBeVisible();
+  await openActions(guest);
   await expect(guest.getByRole('button', { name: 'Testar' })).toBeEnabled();
 
   await page.getByRole('button', { name: 'Anfitrião' }).click();
@@ -125,6 +134,7 @@ test('quem entra com a campanha já iniciada cai direto no jogo', async ({ page,
   await late.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
 
   await expect(late.getByRole('region', { name: 'A história' })).toBeVisible();
+  await openActions(late);
   await expect(late.getByRole('button', { name: 'Testar' })).toBeEnabled();
   await context.close();
 });
@@ -149,6 +159,7 @@ test('o anfitrião conversa com um NPC por um assunto do autor, sem LLM, e o gru
   );
 
   // Bram começa na vila: sem LLM só os assuntos do autor aparecem (nada de campo livre).
+  await openActions(page);
   await page.getByRole('button', { name: 'Conversar', exact: true }).click();
   const topics = page.getByRole('list', { name: 'Assuntos com Bram' });
   await expect(topics).toBeVisible();
