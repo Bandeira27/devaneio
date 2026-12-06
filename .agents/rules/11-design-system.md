@@ -46,9 +46,10 @@ própria rule ([12](12-movimento.md)).
 ## Acessibilidade é critério de aceitação
 
 Vale por componente e por tela, não é uma etapa final: navegação por teclado completa; foco visível; nome acessível;
-hierarquia semântica (`h1` por tela, landmarks); alvos de toque ≥ 44 px nos controles principais; **botões de ação de um modal ou folha nunca colados**: pelo menos
-`--dv-space-4` (1 rem) entre eles, para quem tem mobilidade reduzida, tremor ou mais idade não errar o toque e confirmar
-o que não quis (o espaço mora no `dv-sheet-foot`; nada de sobrescrever); informação nunca só
+hierarquia semântica (`h1` por tela, landmarks); alvos de toque ≥ 44 px nos controles principais; **botões de ação de um modal ou folha separados nas pontas**
+(`justify-content: space-between`: secundária à esquerda, primária à direita, o mais longe possível; um botão só encostado no outro
+faz errar o toque quem tem mobilidade reduzida, tremor ou mais idade; o `dv-sheet-foot` já faz isso, nada de sobrescrever);
+informação nunca só
 por cor (texto ou ícone junto); `prefers-reduced-motion` respeitado; regiões ao vivo sem anúncio duplicado. A lista
 objetiva de conferência está em `docs/design-system.md`.
 

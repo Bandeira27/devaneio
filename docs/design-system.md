@@ -171,9 +171,9 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
 
 ## Aceitação (por componente e por tela)
 
-Teclado completo; foco visível ≥ 3:1; nome acessível; alvo ≥ 44 px nos controles principais (≥ 24 px nos densos); **botões de ação de modal ou folha afastados ≥ `space-4`**
-(1 rem; Cancelar e a ação principal coladas fazem errar o toque quem tem mobilidade reduzida, tremor ou mais idade; o rodapé
-`dv-sheet-foot` já garante, e `tools/tokens.spec.ts` falha se o espaço diminuir);
+Teclado completo; foco visível ≥ 3:1; nome acessível; alvo ≥ 44 px nos controles principais (≥ 24 px nos densos); **botões de ação de modal ou folha separados nas pontas**
+(`space-between`: Cancelar à esquerda, a ação principal à direita, nunca lado a lado; encostados fazem errar o toque quem tem
+mobilidade reduzida, tremor ou mais idade; o rodapé `dv-sheet-foot` já faz isso, e `tools/tokens.spec.ts` falha se mudar);
 informação nunca só por cor; `prefers-reduced-motion` respeitado; só tokens; sem rolagem horizontal em 320 px e texto a
 200 % sem perda; `h1` por tela; leitor de tela anuncia o que mudou e não repete.
 

@@ -141,10 +141,19 @@ describe('o desbotado, por papel', () => {
 });
 
 describe('rodapé das folhas (acessibilidade motora)', () => {
-  it('afasta os botões de ação em pelo menos space-4, para não errar o toque', () => {
-    const sheet = readFileSync(join(stylesDir, 'sheet.css'), 'utf-8');
-    const foot = /\.dv-sheet__foot\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+  const sheet = readFileSync(join(stylesDir, 'sheet.css'), 'utf-8');
+  const foot = /\.dv-sheet__foot\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+
+  it('separa os botões de ação nas pontas (space-between), sem nenhum encostado no outro', () => {
+    expect(foot).toMatch(/justify-content:\s*space-between/);
+  });
+
+  it('mantém um respiro mínimo de space-4 quando a folha é estreita e os botões empilham', () => {
     const gap = /gap:\s*var\(--dv-space-(\d+)\)/.exec(foot)?.[1];
     expect(Number(gap)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('um botão sozinho continua na ponta direita', () => {
+    expect(sheet).toMatch(/\.dv-sheet__foot > :only-child\s*\{[^}]*margin-inline-start:\s*auto/);
   });
 });
