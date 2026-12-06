@@ -19,6 +19,7 @@ import { CheckSheet } from '../sheets/check-sheet';
 import { CommandSheet } from '../sheets/command-sheet';
 import { GoSheet } from '../sheets/go-sheet';
 import { SaySheet } from '../sheets/say-sheet';
+import { TalkSheet, type TalkChoice, type TalkSheetData } from '../sheets/talk-sheet';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /** As ações da mesa em botões. Cada uma abre uma folha, monta a linha de comando e o servidor decide. */
@@ -56,6 +57,9 @@ export class ActionDock {
       phase === 'ended'
     );
   });
+
+  /** Os NPCs da cena, com quem se pode puxar conversa (a folha lê o que cada um aceita). */
+  protected readonly talkNpcs = computed(() => this.store.scene()?.npcs ?? []);
 
   /** Por que Ir não serve agora (a cena já é conhecida e não tem saída), ou `''`. */
   protected readonly goReason = computed(() =>
@@ -155,6 +159,21 @@ export class ActionDock {
     const text = await this.sheet.open<string>(SaySheet, { label: 'Falar' });
     if (text) {
       await this.store.say(text);
+    }
+  }
+
+  /** Abre a folha de conversar; o assunto escolhido vira o comando `falar`, e o texto livre vai ao mestre de IA. */
+  protected async talk(): Promise<void> {
+    const data: TalkSheetData = {
+      npcs: this.talkNpcs(),
+      canFree: this.store.canSay(),
+      load: (npcId) => this.store.conversation(npcId),
+    };
+    const choice = await this.sheet.open<TalkChoice>(TalkSheet, { label: 'Conversar', data });
+    if (choice?.kind === 'topic') {
+      await this.store.run(`falar ${choice.npc} ${choice.topic}`);
+    } else if (choice?.kind === 'free') {
+      await this.store.talkTo(choice.npc, choice.text);
     }
   }
 

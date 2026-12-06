@@ -299,6 +299,49 @@ describe('Ações da mesa', () => {
     expect(app.sheet()).toBeNull();
   });
 
+  it('Conversar abre os assuntos do NPC e manda "falar <npc> <assunto>", sem gastar a ação', async () => {
+    const app = await open();
+    await app.press('Conversar');
+    const conversation = app.http.expectOne(`/tables/${TABLE_ID}/npcs/ferreiro/conversation`);
+    conversation.flush({
+      npc_id: 'ferreiro',
+      npc_name: 'ferreiro',
+      mode: 'lines',
+      here: true,
+      open_topics: [{ id: 'oficio', label: 'O ofício', check: false, costs_action: false }],
+      exchanges: [],
+    });
+    await app.settle();
+    await app.inSheet('.topic');
+    const request = app.commandRequest();
+    expect(request.request.body).toEqual({ line: 'falar ferreiro oficio', revision: 3 });
+    request.flush(commandResult());
+    await answerReread(app);
+  });
+
+  it('Conversar fica bloqueado com o motivo quando a mesa não deixa, mas não por já ter agido', async () => {
+    const press = async (view: TableView) => {
+      const app = await open(view);
+      const button = Array.from(app.root().querySelectorAll('dv-action-dock button')).find(
+        (b) => b.textContent?.trim() === 'Conversar',
+      ) as HTMLButtonElement;
+      return { button, root: app.root() };
+    };
+    const paused = await press(table({ phase: 'paused', role: 'player' }));
+    expect(paused.button.getAttribute('aria-disabled')).toBe('true');
+    const reason = paused.button.getAttribute('aria-describedby') as string;
+    expect(paused.root.querySelector(`#${reason}`)?.textContent).toContain('pausada');
+  });
+
+  it('Conversar aparece quando há NPC na cena', async () => {
+    const app = await open();
+    expect(
+      Array.from(app.root().querySelectorAll('dv-action-dock button')).some(
+        (b) => b.textContent?.trim() === 'Conversar',
+      ),
+    ).toBe(true);
+  });
+
   it('Falar só existe com o LLM ligado e manda o texto livre', async () => {
     const without = await open();
     expect(

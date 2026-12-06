@@ -11,6 +11,7 @@ import type {
   CharacterPreview,
   ChatMessageView,
   CommandResult,
+  ConversationView,
   CopilotAnswer,
   EditorCampaign,
   EditorTable,
@@ -25,6 +26,7 @@ import type {
   SayResult,
   SystemInfo,
   TableCreated,
+  TalkResult,
   TableJoined,
   TableView,
   ValidationReport,
@@ -42,6 +44,7 @@ import type {
   LlmSettingsUpdate,
   SayRequest,
   SheetEdit,
+  TalkRequest,
 } from '@contract/api_requests';
 import { TABLE } from './api.interceptor';
 import type { EventsQuery } from './api-types';
@@ -155,6 +158,19 @@ export class ApiClient {
 
   say(tableId: string, request: SayRequest): Observable<SayResult> {
     return this.http.post<SayResult>(`${this.base(tableId)}/say`, request, this.as(tableId));
+  }
+
+  /** Fala com um NPC pela conversa livre: o LLM escolhe o tópico e dá a voz, o servidor valida (`POST /talk`). */
+  talk(tableId: string, request: TalkRequest): Observable<TalkResult> {
+    return this.http.post<TalkResult>(`${this.base(tableId)}/talk`, request, this.as(tableId));
+  }
+
+  /** A conversa do grupo com um NPC: os tópicos abertos e o histórico (pública, igual para todos). */
+  conversation(tableId: string, npcId: string): Observable<ConversationView> {
+    return this.http.get<ConversationView>(
+      `${this.base(tableId)}/npcs/${encodeURIComponent(npcId)}/conversation`,
+      this.as(tableId),
+    );
   }
 
   /** Pergunta ao copiloto (só o anfitrião): a resposta volta só para quem perguntou. */

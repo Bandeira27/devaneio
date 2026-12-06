@@ -1,0 +1,67 @@
+<dv-sheet-head title="Conversar" />
+<form class="dv-stack" (submit)="$event.preventDefault(); send()">
+  @if (options.length > 1) {
+    <dv-choice legend="Com quem" [options]="options" [(value)]="npc" />
+  }
+  @switch (state()) {
+    @case ('loading') {
+      <dv-state kind="loading">Chamando {{ npcName() }}…</dv-state>
+    }
+    @case ('failed') {
+      <dv-state kind="error">
+        {{ error() }}
+        <button dvStateAction dvButton type="button" (click)="load()">Tentar de novo</button>
+      </dv-state>
+    }
+    @default {
+      @if (view(); as v) {
+        @if (v.open_topics.length === 0 && !free()) {
+          <p class="dv-note">{{ v.npc_name }} não tem o que conversar agora.</p>
+        }
+        @if (v.open_topics.length > 0) {
+          <ul class="topics" [attr.aria-label]="'Assuntos com ' + v.npc_name">
+            @for (topic of v.open_topics; track topic.id) {
+              <li>
+                <button dvButton type="button" class="topic" (click)="pick(topic.id)">
+                  <span class="topic__label">{{ topic.label }}</span>
+                  @if (topic.check) {
+                    <dv-badge tone="info" icon="check">Teste</dv-badge>
+                  }
+                  @if (topic.costs_action) {
+                    <dv-badge tone="warn">Gasta a ação</dv-badge>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (free()) {
+          <dv-field
+            [label]="'Dizer algo a ' + v.npc_name"
+            hint="O mestre de IA dá a voz dele. Não gasta a sua ação, a não ser que o assunto gaste."
+            [error]="textError()"
+          >
+            <textarea
+              dvInput
+              rows="3"
+              [attr.maxlength]="max"
+              [value]="text()"
+              (input)="typed($event)"
+            ></textarea>
+          </dv-field>
+        }
+      }
+    }
+  }
+  <dv-sheet-foot>
+    @if (free()) {
+      <span class="dv-note" aria-hidden="true">{{ text().length }}/{{ max }}</span>
+    }
+    <button dvButton type="button" (click)="ref.close()">
+      {{ free() ? 'Cancelar' : 'Fechar' }}
+    </button>
+    @if (free()) {
+      <button dvButton="primary" type="submit">Dizer</button>
+    }
+  </dv-sheet-foot>
+</form>

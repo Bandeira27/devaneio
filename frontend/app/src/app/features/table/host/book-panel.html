@@ -89,6 +89,7 @@
               @if (n.description) {
                 <p class="item__text">{{ n.description }}</p>
               }
+              <dv-npc-conversation [npcId]="n.id" [npcName]="n.name" />
               @if (n.notes.length > 0) {
                 <dv-disclosure [label]="'Notas privadas de ' + n.name">
                   <ul class="notes">

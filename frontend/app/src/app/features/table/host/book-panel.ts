@@ -7,6 +7,7 @@ import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvPips } from '@shared/ui/pips/pips';
+import { NpcConversation } from '../components/npc-conversation/npc-conversation';
 import { TableStore } from '../table.store';
 
 type Part = 'npcs' | 'locais' | 'faccoes' | 'fatos' | 'marcos' | 'cronica';
@@ -25,13 +26,13 @@ const NOUNS: Record<Part, [string, string]> = {
  * disposição, facção e notas privadas; locais com o atual marcado; facções com metas e notas) e o jogador, o que o
  * grupo já conheceu (NPCs, locais, fatos e marcos). Os dois leem também a crônica (a história do mundo, páginas públicas). Uma parte de cada vez, com busca por nome e descrição e, para o
  * anfitrião, o filtro de NPCs caídos (a busca e o filtro valem para todas as partes e ficam ao trocar de uma para
- * outra). Só leitura. Estados: sem nada, nenhum resultado e nenhum NPC caído; a contagem do resultado é anunciada
+ * outra). Em cada NPC, o histórico de conversa do grupo com ele (`dv-npc-conversation`, lido ao abrir). Só leitura. Estados: sem nada, nenhum resultado e nenhum NPC caído; a contagem do resultado é anunciada
  * (`role="status"`). Teclado: as partes e o filtro são botões com `aria-pressed`, e a busca é um campo `search`
  * com rótulo. Mora no painel do anfitrião e, para o jogador, em `BookAside`.
  */
 @Component({
   selector: 'dv-book-panel',
-  imports: [DvBadge, DvButton, DvDisclosure, DvField, DvInput, DvPips],
+  imports: [DvBadge, DvButton, DvDisclosure, DvField, DvInput, DvPips, NpcConversation],
   templateUrl: './book-panel.html',
   styleUrls: ['./host-lists.css', './book-panel.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

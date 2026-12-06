@@ -77,6 +77,17 @@
       >
         <dv-icon name="attack" size="sm" />Atacar
       </button>
+      @if (talkNpcs().length > 0) {
+        <button
+          dvButton
+          type="button"
+          [dvBlocked]="!!store.talkBlockedReason() || store.actionBusy()"
+          [attr.aria-describedby]="store.talkBlockedReason() ? 'dock-reason' : null"
+          (click)="talk()"
+        >
+          <dv-icon name="say" size="sm" />Conversar
+        </button>
+      }
       @if (store.canSay()) {
         <button
           dvButton="primary"

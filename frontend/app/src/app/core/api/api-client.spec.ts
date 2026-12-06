@@ -121,6 +121,17 @@ describe('ApiClient', () => {
     expect(http.expectOne(`/tables/${TABLE}/book`).request.method).toBe('GET');
   });
 
+  it('lê a conversa com um NPC e fala com ele', () => {
+    void firstValueFrom(api.conversation(TABLE, 'ferreiro'));
+    expect(http.expectOne(`/tables/${TABLE}/npcs/ferreiro/conversation`).request.method).toBe(
+      'GET',
+    );
+    void firstValueFrom(api.talk(TABLE, { npc: 'ferreiro', text: 'Oi', revision: 3 }));
+    const talk = http.expectOne(`/tables/${TABLE}/talk`);
+    expect(talk.request.method).toBe('POST');
+    expect(talk.request.body).toEqual({ npc: 'ferreiro', text: 'Oi', revision: 3 });
+  });
+
   it('codifica o id da mesa na URL', () => {
     void firstValueFrom(api.table('a/../b')).catch(() => undefined);
     expect(http.expectOne((r) => r.url.startsWith('/tables/')).request.url).toBe(

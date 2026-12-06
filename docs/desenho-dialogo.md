@@ -142,6 +142,24 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **O copiloto lê `conversas` (as últimas 20 trocas) e, em cada NPC, `conversa` (modo, voz e rótulos dos tópicos)**; ao reduzir o
   contexto por tamanho, as conversas encolhem junto com os eventos.
 
+## Escolhas da fatia 5
+
+- **Folha, não rota nem barra** (rule 13): conversar é decisão única e curta, no meio da mesa; o que está atrás não precisa ficar à
+  vista. O botão "Conversar" fica nas ações da mesa sempre que há NPC na cena, e **não é bloqueado por já ter agido** (conversar é de
+  graça; um tópico que gasta a ação leva o aviso "já agiu" do servidor). Sem NPC na cena o botão não aparece.
+- **A folha lê a conversa do servidor** ao abrir e a cada troca de NPC (carregando, erro com "Tentar de novo"). Cada assunto é um
+  botão que manda `falar <npc> <assunto>`; os selos "Teste" e "Gasta a ação" avisam antes. O campo de texto só existe se o NPC
+  conversa livremente **e** o mestre de IA está ligado; sem LLM, só os assuntos escritos.
+- **O histórico mora no Livro**, na página de cada NPC, num `dv-disclosure` "Conversas com X": a leitura só acontece ao abrir e se
+  repete a cada revisão enquanto estiver aberto. Alternativa descartada: um histórico dentro da folha, que a deixaria longa e repetiria
+  o que o feed já mostra. NPC que não conversa mostra "Ninguém conversou com X ainda."
+- **O histórico tem teto**: as últimas 50 trocas (o servidor corta) numa lista de altura limitada que rola; se a releitura falha, o
+  que já foi lido continua à vista, com o erro ao lado.
+- **Ao chegar a conversa, o foco vai ao primeiro assunto (ou ao campo)**; trocar de NPC apaga o texto que ia para o outro.
+- **Conversar e Falar usam o mesmo ícone** por falta de outro no catálogo; o rótulo os distingue (Conversar é com um NPC da cena,
+  Falar é com o mestre de IA).
+- **A resposta do NPC chega pelo feed da mesa** (o evento `talk` e a prosa), como qualquer outro evento: não há tela de resposta.
+
 ## Limite conhecido até a fatia 6
 
 O editor ainda não tem as lacunas do gatilho `talk`. Uma regra com ele, escrita à mão no arquivo, abre no editor com a

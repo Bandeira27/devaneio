@@ -7,7 +7,7 @@ import type {
   WeaponInfo,
 } from '@contract/api_responses';
 import type { LifecycleRequest } from '@contract/api_requests';
-import type { TableView } from '@contract/api_responses';
+import type { ConversationView, TableView } from '@contract/api_responses';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient } from '@core/api/api-client';
 import { isRetryable, messageOf } from '@core/api/api-failure';
@@ -139,6 +139,12 @@ export class TableStore implements OnDestroy {
     () =>
       connectionBlockOf(this.liveStatus()) ||
       blockedReasonOf(this.table(), this.rules(), this.character()),
+  );
+  /** Por que não dá para conversar agora, ou `''`. Como `blockedReason`, mas já ter agido no turno não impede: conversar é de graça. */
+  readonly talkBlockedReason = computed(
+    () =>
+      connectionBlockOf(this.liveStatus()) ||
+      blockedReasonOf(this.table(), this.rules(), this.character(), 'acted'),
   );
   readonly turnStatus = computed(() => turnStatusOf(this.table(), this.rules(), this.character()));
   readonly weapons = computed<WeaponInfo[]>(() => {
@@ -342,6 +348,16 @@ export class TableStore implements OnDestroy {
   /** Manda um texto livre ao mestre de IA; devolve se o servidor o aceitou. */
   say(text: string): Promise<boolean> {
     return this.actions.say(text);
+  }
+
+  /** Fala com um NPC pela conversa livre; devolve se o servidor aceitou. A resposta do NPC chega pelo feed. */
+  talkTo(npc: string, text: string): Promise<boolean> {
+    return this.actions.talkTo(npc, text);
+  }
+
+  /** A conversa do grupo com um NPC (tópicos abertos e histórico). Falha com `ApiFailure`; quem chama mostra. */
+  conversation(npcId: string): Promise<ConversationView> {
+    return firstValueFrom(this.api.conversation(this.tableId(), npcId));
   }
 
   ngOnDestroy(): void {

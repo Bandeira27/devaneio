@@ -1,0 +1,33 @@
+<dv-disclosure [label]="'Conversas com ' + npcName()" [(open)]="open">
+  @if (state() === 'loading') {
+    <dv-state kind="loading">Lendo a conversa…</dv-state>
+  }
+  @if (state() === 'failed') {
+    <dv-state kind="error">
+      {{ error() }}
+      <button dvStateAction dvButton type="button" (click)="load()">Tentar de novo</button>
+    </dv-state>
+  }
+  @if (view(); as v) {
+    @if (v.exchanges.length === 0) {
+      <p class="dv-note">Ninguém conversou com {{ npcName() }} ainda.</p>
+    } @else {
+      <ol class="talks">
+        @for (x of v.exchanges; track $index) {
+          <li class="talk">
+            <p class="talk__said">
+              <strong>{{ x.character_name }}:</strong> {{ x.said }}
+            </p>
+            <p class="talk__reply">
+              @if (x.reply) {
+                <strong>{{ v.npc_name }}:</strong> {{ x.reply }}
+              } @else {
+                {{ v.npc_name }} não se deixou convencer.
+              }
+            </p>
+          </li>
+        }
+      </ol>
+    }
+  }
+</dv-disclosure>

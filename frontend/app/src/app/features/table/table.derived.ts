@@ -8,7 +8,13 @@ import type {
   RulesView,
   TableView,
 } from '@contract/api_responses';
-import { ACT_BLOCK_TEXT, AttackTarget, actBlock, attackTargets } from '@shared/game/rules';
+import {
+  ACT_BLOCK_TEXT,
+  type ActBlock,
+  AttackTarget,
+  actBlock,
+  attackTargets,
+} from '@shared/game/rules';
 import { Scene, sceneOf } from '@shared/game/scene';
 
 /** O personagem de quem está olhando (o primeiro do jogador), ou `null` se ainda não criou. */
@@ -34,6 +40,7 @@ export function blockedReasonOf(
   table: TableView | null,
   rules: RulesView | null,
   character: Character | null,
+  except?: ActBlock,
 ): string {
   if (table === null || rules === null) {
     return '';
@@ -47,7 +54,7 @@ export function blockedReasonOf(
     host: table.role === 'host',
     rules,
   });
-  return block === null ? '' : ACT_BLOCK_TEXT[block];
+  return block === null || block === except ? '' : ACT_BLOCK_TEXT[block];
 }
 
 /** Quem dá para atacar na cena. */

@@ -47,6 +47,17 @@ export class TableActions {
     });
   }
 
+  /** Fala com um NPC pela conversa livre (o LLM escolhe o tópico e responde); devolve se o servidor aceitou. */
+  talkTo(npc: string, text: string): Promise<boolean> {
+    return this.act(async () => {
+      this.thinking.set(true);
+      this.saying.set(text);
+      await this.send((revision) =>
+        firstValueFrom(this.api.talk(this.tableId(), { npc, text, revision })),
+      );
+    });
+  }
+
   /** Grava campos da ficha do personagem; devolve se o servidor aceitou. Não depende da revisão: só toca o dono. */
   editSheet(characterId: string, values: Record<string, string>): Promise<boolean> {
     return this.act(async () => {

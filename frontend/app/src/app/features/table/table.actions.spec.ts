@@ -44,6 +44,20 @@ describe('TableActions', () => {
     expect(actions.busy()).toBe(false);
   });
 
+  it('a conversa livre manda NPC, texto e revisão, e fica ocupada enquanto o NPC pensa', async () => {
+    const { http, actions, refresh } = setup();
+    const done = actions.talkTo('ferreiro', 'Bom dia.');
+    expect(actions.thinking()).toBe(true);
+    expect(actions.saying()).toBe('Bom dia.');
+    const request = http.expectOne(`/tables/${TABLE_ID}/talk`);
+    expect(request.request.body).toEqual({ npc: 'ferreiro', text: 'Bom dia.', revision: 3 });
+    request.flush({ ...ok(), topic_id: '', reply: 'Dia.' });
+    expect(await done).toBe(true);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(actions.thinking()).toBe(false);
+    expect(actions.saying()).toBe('');
+  });
+
   it('o texto livre guarda a fala do mestre quando não houve evento', async () => {
     const { http, actions } = setup();
     const done = actions.say('Olho o altar.');

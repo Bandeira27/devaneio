@@ -1,0 +1,21 @@
+.talks {
+  max-height: 24rem;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--dv-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talk__said,
+.talk__reply {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A resposta do NPC recua um pouco: a troca se lê como pergunta e resposta. */
+.talk__reply {
+  padding-inline-start: var(--dv-space-3);
+  color: var(--dv-text-muted);
+}
