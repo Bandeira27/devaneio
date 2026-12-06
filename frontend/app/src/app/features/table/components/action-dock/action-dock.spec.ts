@@ -352,7 +352,9 @@ describe('Ações da mesa', () => {
       exchanges: [],
     });
     await app.settle();
-    await app.inSheet('.topic');
+    await app.inSheet('.topics input[type="radio"]');
+    app.http.expectNone(`/tables/${TABLE_ID}/commands`); // escolher só marca
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
     const request = app.commandRequest();
     expect(request.request.body).toEqual({ line: 'falar ferreiro oficio', revision: 3 });
     request.flush(commandResult());

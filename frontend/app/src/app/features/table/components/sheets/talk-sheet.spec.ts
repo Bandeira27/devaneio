@@ -42,32 +42,54 @@ const TWO = {
   canFree: true,
 };
 
+/** Os assuntos são opções de uma escolha única (a primeira entre as do NPC, se houver mais de um NPC). */
+const topicRadios = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll<HTMLInputElement>('.topics input[type="radio"]'));
+const confirm = (el: HTMLElement) =>
+  el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
+
 describe('TalkSheet', () => {
-  it('lê a conversa do NPC e lista os assuntos, com os selos de teste e de custo', async () => {
+  it('lê a conversa do NPC e lista os assuntos, com o que cada um exige', async () => {
     const { el, conversation } = await mount(ONE, () => Promise.resolve(view()));
     expect(conversation).toHaveBeenCalledWith('ferreiro');
-    const topics = Array.from(el.querySelectorAll('.topic'));
-    expect(topics.map((t) => t.querySelector('.topic__label')?.textContent)).toEqual([
+    const options = Array.from(el.querySelectorAll('.topics .option'));
+    expect(options.map((o) => o.querySelector('.label')?.textContent)).toEqual([
       'Perguntar do ofício',
       'Falar do irmão',
     ]);
-    expect(topics[0]?.textContent).not.toContain('Teste');
-    expect(topics[1]?.textContent).toContain('Teste');
-    expect(topics[1]?.textContent).toContain('Gasta a ação');
+    expect(options[0]?.querySelector('.detail')).toBeNull();
+    expect(options[1]?.querySelector('.detail')?.textContent).toBe(
+      'Pede um teste · Gasta a sua ação',
+    );
     expect(el.querySelector('textarea')).toBeNull();
   });
 
-  it('escolher um assunto devolve NPC e tópico', async () => {
+  it('escolher um assunto só o marca: quem age é o botão Conversar', async () => {
     const { el, close, fixture } = await mount(ONE, () => Promise.resolve(view()));
-    (el.querySelectorAll('.topic')[1] as HTMLButtonElement).click();
+    topicRadios(el)[1]?.click();
     fixture.detectChanges();
+    expect(close).not.toHaveBeenCalled();
+    confirm(el).click();
     expect(close).toHaveBeenCalledWith({ kind: 'topic', npc: 'ferreiro', topic: 'irmao' });
+  });
+
+  it('sem nada escolhido o botão Conversar fica bloqueado, com o motivo ligado, e não manda nada', async () => {
+    const { el, close, fixture } = await mount(ONE, () => Promise.resolve(view()));
+    expect(confirm(el).getAttribute('aria-disabled')).toBe('true');
+    expect(confirm(el).getAttribute('aria-describedby')).toBe('talk-reason');
+    expect(el.querySelector('#talk-reason')?.textContent).toContain('Escolha um assunto.');
+    confirm(el).click();
+    expect(close).not.toHaveBeenCalled();
+    topicRadios(el)[0]?.click();
+    fixture.detectChanges();
+    expect(confirm(el).getAttribute('aria-disabled')).not.toBe('true');
+    expect(el.querySelector('#talk-reason')).toBeNull();
   });
 
   it('sem assunto aberto e sem conversa livre, diz que não há o que conversar', async () => {
     const { el } = await mount(ONE, () => Promise.resolve(view({ open_topics: [] })));
     expect(el.textContent).toContain('Bram não tem o que conversar agora.');
-    expect(el.querySelector('.topic')).toBeNull();
+    expect(el.querySelector('.topics')).toBeNull();
   });
 
   it('conversa livre só aparece com o mestre de IA ligado e o NPC que a permite', async () => {
@@ -82,54 +104,67 @@ describe('TalkSheet', () => {
     expect(on.el.querySelector('textarea')).not.toBeNull();
   });
 
-  it('o texto livre vazio pede texto; com texto devolve o que foi dito', async () => {
+  it('o texto livre vazio bloqueia; com texto o botão devolve o que foi dito', async () => {
     const { el, close, fixture } = await mount(TWO, () =>
       Promise.resolve(view({ mode: 'free', open_topics: [] })),
     );
-    const form = el.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-    expect(close).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('Escreva o que você quer dizer.');
+    expect(confirm(el).getAttribute('aria-disabled')).toBe('true');
+    expect(el.querySelector('#talk-reason')?.textContent).toContain('escreva algo');
     const area = el.querySelector('textarea') as HTMLTextAreaElement;
     area.value = '  Bom dia, Bram.  ';
     area.dispatchEvent(new Event('input'));
-    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    confirm(el).click();
     expect(close).toHaveBeenCalledWith({ kind: 'free', npc: 'ferreiro', text: 'Bom dia, Bram.' });
+  });
+
+  it('o contador fica logo abaixo do campo, não no rodapé', async () => {
+    const { el, fixture } = await mount(TWO, () =>
+      Promise.resolve(view({ mode: 'free', open_topics: [] })),
+    );
+    const area = el.querySelector('textarea') as HTMLTextAreaElement;
+    area.value = 'Oi';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const count = el.querySelector('dv-field .dv-sheet__count');
+    expect(count?.textContent?.trim()).toBe('2/300');
+    expect(el.querySelector('.dv-sheet__foot .dv-note')).toBeNull();
+  });
+
+  it('assunto e texto são um ou outro: escrever tira a escolha, e escolher apaga o texto', async () => {
+    const { el, fixture } = await mount(TWO, () => Promise.resolve(view({ mode: 'both' })));
+    const area = el.querySelector('textarea') as HTMLTextAreaElement;
+    topicRadios(el)[0]?.click();
+    fixture.detectChanges();
+    area.value = 'Oi';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(topicRadios(el).some((r) => r.checked)).toBe(false);
+    topicRadios(el)[1]?.click();
+    fixture.detectChanges();
+    expect(area.value).toBe('');
   });
 
   it('o foco vai ao primeiro assunto quando a conversa chega', async () => {
     const { el } = await mount(ONE, () => Promise.resolve(view()));
     await new Promise((resolve) => setTimeout(resolve));
-    expect(document.activeElement).toBe(el.querySelector('.topic'));
+    expect(document.activeElement).toBe(topicRadios(el)[0]);
   });
 
-  it('o erro do campo some ao digitar, e trocar de NPC apaga o texto que ia ao outro', async () => {
-    const { el, fixture } = await mount(TWO, () =>
+  it('trocar de NPC apaga o que ia ao outro e lê a conversa do novo', async () => {
+    const { el, conversation, fixture } = await mount(TWO, () =>
       Promise.resolve(view({ mode: 'free', open_topics: [] })),
     );
-    const form = el.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-    expect(el.textContent).toContain('Escreva o que você quer dizer.');
     const area = el.querySelector('textarea') as HTMLTextAreaElement;
     area.value = 'Oi';
     area.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(el.textContent).not.toContain('Escreva o que você quer dizer.');
     (el.querySelectorAll('input[type="radio"]')[1] as HTMLInputElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((el.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
-  });
-
-  it('trocar de NPC lê a conversa do outro', async () => {
-    const { el, conversation, fixture } = await mount(TWO, () => Promise.resolve(view()));
-    (el.querySelectorAll('input[type="radio"]')[1] as HTMLInputElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
     expect(conversation).toHaveBeenLastCalledWith('sacerdote');
+    expect((el.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
   });
 
   it('falha ao ler mostra o erro e "Tentar de novo" lê outra vez', async () => {
@@ -142,6 +177,6 @@ describe('TalkSheet', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(conversation).toHaveBeenCalledTimes(2);
-    expect(el.querySelectorAll('.topic')).toHaveLength(2);
+    expect(topicRadios(el)).toHaveLength(2);
   });
 });

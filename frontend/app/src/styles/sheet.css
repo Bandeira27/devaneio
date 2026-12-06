@@ -203,3 +203,10 @@
     transform: translateX(-100%);
   }
 }
+
+/* O contador de caracteres de um campo da folha: logo abaixo do campo, à direita (não no rodapé, junto dos botões). */
+.dv-sheet__count {
+  display: block;
+  margin-top: var(--dv-space-1);
+  text-align: end;
+}

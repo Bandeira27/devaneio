@@ -19,27 +19,19 @@
           <p class="dv-note">{{ v.npc_name }} não tem o que conversar agora.</p>
         }
         @if (v.open_topics.length > 0) {
-          <ul class="topics" [attr.aria-label]="'Assuntos com ' + v.npc_name">
-            @for (topic of v.open_topics; track topic.id) {
-              <li>
-                <button dvButton type="button" class="topic" (click)="pick(topic.id)">
-                  <span class="topic__label">{{ topic.label }}</span>
-                  @if (topic.check) {
-                    <dv-badge tone="info" icon="check">Teste</dv-badge>
-                  }
-                  @if (topic.costs_action) {
-                    <dv-badge tone="warn">Gasta a ação</dv-badge>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
+          <div class="topics">
+            <dv-choice
+              [legend]="'Assuntos com ' + v.npc_name"
+              [options]="topicOptions()"
+              [value]="topic()"
+              (valueChange)="chooseTopic($event)"
+            />
+          </div>
         }
         @if (free()) {
           <dv-field
-            [label]="'Dizer algo a ' + v.npc_name"
+            [label]="(v.open_topics.length > 0 ? 'Ou diga algo a ' : 'Dizer algo a ') + v.npc_name"
             hint="O mestre de IA dá a voz dele. Não gasta a sua ação, a não ser que o assunto gaste."
-            [error]="textError()"
           >
             <textarea
               dvInput
@@ -48,20 +40,28 @@
               [value]="text()"
               (input)="typed($event)"
             ></textarea>
+            <span class="dv-sheet__count dv-note" aria-hidden="true"
+              >{{ text().length }}/{{ max }}</span
+            >
           </dv-field>
         }
       }
     }
   }
+  @if (!ready() && state() === 'ready') {
+    <p id="talk-reason" class="dv-note">
+      {{ free() ? 'Escolha um assunto ou escreva algo.' : 'Escolha um assunto.' }}
+    </p>
+  }
   <dv-sheet-foot>
-    @if (free()) {
-      <span class="dv-note" aria-hidden="true">{{ text().length }}/{{ max }}</span>
-    }
-    <button dvButton type="button" (click)="ref.close()">
-      {{ free() ? 'Cancelar' : 'Fechar' }}
+    <button dvButton type="button" (click)="ref.close()">Cancelar</button>
+    <button
+      dvButton="primary"
+      type="submit"
+      [dvBlocked]="!ready()"
+      [attr.aria-describedby]="ready() ? null : 'talk-reason'"
+    >
+      Conversar
     </button>
-    @if (free()) {
-      <button dvButton="primary" type="submit">Dizer</button>
-    }
   </dv-sheet-foot>
 </form>

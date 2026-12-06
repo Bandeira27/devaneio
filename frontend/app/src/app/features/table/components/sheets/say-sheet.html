@@ -13,9 +13,9 @@
       [value]="text()"
       (input)="text.set(fieldValue($event))"
     ></textarea>
+    <span class="dv-sheet__count dv-note" aria-hidden="true">{{ text().length }}/{{ max }}</span>
   </dv-field>
   <dv-sheet-foot>
-    <span class="dv-note" aria-hidden="true">{{ text().length }}/{{ max }}</span>
     <button dvButton="primary" type="submit">Enviar</button>
   </dv-sheet-foot>
 </form>

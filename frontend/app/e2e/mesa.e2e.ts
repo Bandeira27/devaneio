@@ -161,10 +161,11 @@ test('o anfitrião conversa com um NPC por um assunto do autor, sem LLM, e o gru
   // Bram começa na vila: sem LLM só os assuntos do autor aparecem (nada de campo livre).
   await openActions(page);
   await page.getByRole('button', { name: 'Conversar', exact: true }).click();
-  const topics = page.getByRole('list', { name: 'Assuntos com Bram' });
+  const topics = page.getByRole('group', { name: 'Assuntos com Bram' });
   await expect(topics).toBeVisible();
   await expect(page.getByLabel('Dizer algo a Bram')).toBeHidden();
-  await topics.getByRole('button', { name: /Perguntar do ofício/ }).click();
+  await topics.getByText('Perguntar do ofício').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Conversar', exact: true }).click();
 
   // A fala do autor chega ao feed dos dois.
   for (const who of [page, guest]) {

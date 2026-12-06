@@ -13,7 +13,6 @@ import {
 import type { ConversationView } from '@contract/api_responses';
 import { messageOf } from '@core/api/api-failure';
 import type { LoadState } from '@shared/game/load-state';
-import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { DvChoice, type ChoiceOption } from '@shared/ui/choice/choice';
 import { DvField } from '@shared/ui/field/field';
@@ -43,17 +42,17 @@ export type TalkChoice =
 /**
  * Folha de conversar com um NPC da cena, decisão única (rule 13: folha, não rota). Com mais de um NPC, escolhe-se com quem
  * (`dv-choice`); lê-se a conversa dele no servidor (carregando, erro com "Tentar de novo"). Mostra os assuntos que ele
- * aceita agora, cada um um botão (com selos "Teste" e "Gasta a ação" quando valem) e, se o NPC conversa livremente e o
- * mestre de IA está ligado, o campo de texto. Sem nada aberto, uma nota única. Devolve `TalkChoice`; quem abriu manda o
- * comando ou o texto. Trocar de NPC apaga o texto que ia para o outro. Teclado: opções e botões nativos; quando a conversa
- * chega o foco vai ao primeiro assunto ou ao campo (quem escolhe o NPC fica onde está); antes disso, no que a folha tiver.
- * Sem movimento próprio; em tela estreita os botões ocupam a largura toda.
+ * aceita agora como uma escolha única (a linha de apoio diz "Pede um teste" e "Gasta a sua ação") e, se o NPC conversa
+ * livremente e o mestre de IA está ligado, o campo de texto, com o contador logo abaixo. **Escolher não age**: marca o
+ * assunto, e quem confirma é o botão "Conversar" do rodapé, bloqueado (com o motivo dito) enquanto não há assunto nem
+ * texto. Assunto e texto são um ou outro: escolher um apaga o texto, escrever tira a escolha. Devolve `TalkChoice`; quem
+ * abriu manda o comando ou o texto. Trocar de NPC apaga o que ia para o outro. Teclado: opções e botões nativos; quando a
+ * conversa chega o foco vai ao primeiro assunto ou ao campo (quem escolhe o NPC fica onde está). Sem movimento próprio.
  */
 @Component({
   selector: 'dv-talk-sheet',
-  imports: [DvSheetHead, DvSheetFoot, DvBadge, DvButton, DvChoice, DvField, DvInput, DvState],
+  imports: [DvSheetHead, DvSheetFoot, DvButton, DvChoice, DvField, DvInput, DvState],
   templateUrl: './talk-sheet.html',
-  styleUrl: './talk-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TalkSheet {
@@ -69,8 +68,8 @@ export class TalkSheet {
   protected readonly view = signal<ConversationView | null>(null);
   protected readonly state = signal<LoadState>('loading');
   protected readonly error = signal('');
+  protected readonly topic = signal('');
   protected readonly text = signal('');
-  protected readonly textError = signal('');
 
   private latest = 0;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -82,7 +81,7 @@ export class TalkSheet {
       untracked(() => {
         // O que foi escrito era para o outro NPC: não vai a este por engano.
         this.text.set('');
-        this.textError.set('');
+        this.topic.set('');
         void this.load(npc);
       });
     });
@@ -128,24 +127,44 @@ export class TalkSheet {
     if (root.querySelector('input[type="radio"]:focus') !== null) {
       return;
     }
-    root.querySelector<HTMLElement>('.topic, textarea')?.focus();
+    root.querySelector<HTMLElement>('.topics input[type="radio"], textarea')?.focus();
   }
 
+  /** Os assuntos como opções de escolha: a linha de apoio diz o que ele exige ("Teste", "Gasta a sua ação"). */
+  protected readonly topicOptions = computed<ChoiceOption[]>(() =>
+    (this.view()?.open_topics ?? []).map((t) => ({
+      value: t.id,
+      label: t.label,
+      detail: [t.check ? 'Pede um teste' : '', t.costs_action ? 'Gasta a sua ação' : '']
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  );
+
+  /** Há o que mandar: um assunto escolhido ou, no campo livre, algum texto. */
+  protected readonly ready = computed(() => this.topic() !== '' || this.text().trim() !== '');
+
+  /** Escolher um assunto só o marca (quem confirma é o botão) e tira o texto: é um ou outro, nunca os dois. */
+  protected chooseTopic(topic: string): void {
+    this.topic.set(topic);
+    this.text.set('');
+  }
+
+  /** Escrever tira a escolha do assunto, pelo mesmo motivo. */
   protected typed(event: Event): void {
-    this.text.set(fieldValue(event));
-    this.textError.set('');
-  }
-
-  protected pick(topic: string): void {
-    this.ref.close({ kind: 'topic', npc: this.npc(), topic });
-  }
-
-  protected send(): void {
-    const text = this.text().trim();
-    if (text === '') {
-      this.textError.set('Escreva o que você quer dizer.');
-      return;
+    const text = fieldValue(event);
+    this.text.set(text);
+    if (text.trim() !== '') {
+      this.topic.set('');
     }
-    this.ref.close({ kind: 'free', npc: this.npc(), text });
+  }
+
+  /** O botão "Conversar": manda o assunto marcado ou o texto livre. */
+  protected send(): void {
+    if (this.topic() !== '') {
+      this.ref.close({ kind: 'topic', npc: this.npc(), topic: this.topic() });
+    } else if (this.text().trim() !== '') {
+      this.ref.close({ kind: 'free', npc: this.npc(), text: this.text().trim() });
+    }
   }
 }
