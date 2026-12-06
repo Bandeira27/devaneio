@@ -134,7 +134,7 @@ function tableGroup(tableId: string, role: StoredRole | null): SidebarGroup {
       id: 'table:sheet',
       label: 'Seu personagem',
       icon: 'person',
-      link: [...base, 'personagem'],
+      link: [...base, 'ficha'],
       exact: false,
     },
   ];

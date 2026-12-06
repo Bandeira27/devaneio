@@ -1,0 +1,37 @@
+<div class="dv-page">
+  <header class="dv-stack">
+    <a class="dv-back" [routerLink]="['/mesa', tableId()]">
+      <dv-icon name="back" size="sm" />Voltar à mesa
+    </a>
+    <h1 class="dv-display">{{ store.character()?.name ?? 'Seu personagem' }}</h1>
+    @if (store.character()) {
+      <p class="dv-lede">A sua ficha nesta mesa.</p>
+    }
+  </header>
+  <dv-ornament />
+  @switch (store.state()) {
+    @case ('loading') {
+      <dv-state kind="loading">Abrindo a sua ficha…</dv-state>
+    }
+    @case ('failed') {
+      <dv-state kind="error">
+        {{ store.loadError() }}
+        @if (store.loadRetryable()) {
+          <button dvStateAction dvButton type="button" (click)="store.load()">
+            <dv-icon name="retry" size="sm" />Tentar de novo
+          </button>
+        }
+      </dv-state>
+      <a dvButton routerLink="/">Voltar ao início</a>
+    }
+    @case ('ready') {
+      @if (store.character(); as mine) {
+        @if (store.rules(); as rules) {
+          <section class="dv-card dv-card--page" aria-label="Ficha">
+            <dv-character-card [character]="mine" [rules]="rules" />
+          </section>
+        }
+      }
+    }
+  }
+</div>

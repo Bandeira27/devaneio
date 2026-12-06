@@ -193,7 +193,7 @@ describe('a barra lateral: a mesa atual', () => {
     expect(items.map((item) => [item.label, item.link])).toEqual([
       ['Mesa', ['/mesa', TABLE]],
       ['Livro', ['/mesa', TABLE, 'livro']],
-      ['Seu personagem', ['/mesa', TABLE, 'personagem']],
+      ['Seu personagem', ['/mesa', TABLE, 'ficha']],
       ['Convidar', ['/mesa', TABLE, 'convite']],
     ]);
     expect(items[0]?.exact).toBe(true);

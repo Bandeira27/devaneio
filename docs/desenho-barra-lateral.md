@@ -72,7 +72,7 @@ Grupo contextual, só nas rotas `/mesa/:tableId/...`. Não expande a campanha da
 | -------------- | -------- | --------------------------- | -------------- |
 | Mesa           | `table`  | `/mesa/:tableId`            | todos          |
 | Livro          | `book`   | `/mesa/:tableId/livro`      | todos          |
-| Seu personagem | `person` | `/mesa/:tableId/personagem` | todos          |
+| Seu personagem | `person` | `/mesa/:tableId/ficha`      | todos          |
 | Convidar       | `add`    | `/mesa/:tableId/convite`    | só o anfitrião |
 
 O painel do anfitrião (copiloto, marcos, fatos, Livro) **não é item de menu**: abre pelo botão que já existe na mesa. O **Livro** é a exceção, porque ler a história pede uma página: o item leva à página do Livro ([`desenho-livro.md`](desenho-livro.md)), e o painel continua para a consulta rápida.
