@@ -65,11 +65,12 @@ def cmd_look(session: Session, _actor: str | None, _args: list[str]) -> tuple[Ga
 
 
 def cmd_sheet(session: Session, actor: str | None, args: list[str]) -> tuple[GameState, str]:
-    """`ficha [id]`: atributos, hp, recursos e inventário de um personagem.
+    """`ficha [id]`: atributos, hp, recursos, inventário e campos da ficha de um personagem.
 
-    Numa mesa, o texto vai a quem pediu sem filtro por papel, então só mostra os recursos que
-    todos veem; os de ``owner`` e ``host`` aparecem na ficha do app, para quem pode. Sem mesa (o
-    CLI, de quem conduz a partida), mostra todos.
+    Numa mesa, o texto vai a quem pediu sem filtro por papel, então só mostra os recursos e os campos
+    que todos veem; os de ``owner`` e ``host`` aparecem na ficha do app, para quem pode. Sem mesa (o
+    CLI, de quem conduz a partida), mostra todos. Campo sem valor e valor de campo que o autor tirou
+    ficam de fora.
     """
     if len(args) > 1:
         raise CommandError("uso: ficha [id]")
@@ -83,11 +84,16 @@ def cmd_sheet(session: Session, actor: str | None, args: list[str]) -> tuple[Gam
     values = ", ".join(f"{r.name} {character.resources[r.id]}/{r.max}" for r in shown)
     resources = f"\nRecursos: {values}" if values else ""
     inventory = ", ".join(character.inventory) or "vazio"
+    fields = "".join(
+        f"\n{f.name}: {character.sheet[f.id]}"
+        for f in session.campaign.sheet
+        if character.sheet.get(f.id) and can_see(f, host=session.table is None, owner=False)
+    )
     return session.state, (
         f"{character.name} ({character.id})\n"
         f"hp {character.hp}/{character.max_hp}\n"
         f"{attrs}{resources}\n"
-        f"Inventário: {inventory}"
+        f"Inventário: {inventory}{fields}"
     )
 
 
