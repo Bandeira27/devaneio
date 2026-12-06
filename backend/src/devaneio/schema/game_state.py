@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import Field, model_validator
 
 from .common import Id, StrictModel
+from .sheet import SheetValue
 
 
 class BeatStatus(StrEnum):
@@ -29,6 +30,9 @@ class Character(StrictModel):
     # Todos os recursos do sistema e da campanha, materializados na criação do personagem.
     resources: dict[str, int] = {}
     inventory: list[str] = []
+    # Valor de cada campo da ficha da campanha (id do campo para texto). Campo ausente vale vazio; chave de campo que
+    # a campanha tirou depois é ignorada ao ler.
+    sheet: dict[Id, SheetValue] = {}
 
     @model_validator(mode="after")
     def _hp_within_max(self) -> "Character":

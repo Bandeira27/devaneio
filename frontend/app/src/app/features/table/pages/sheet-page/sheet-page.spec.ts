@@ -26,6 +26,7 @@ function withCharacter(): TableView {
         max_hp: 8,
         resources: {},
         inventory: ['espada'],
+        sheet: {},
       },
     },
   };

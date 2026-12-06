@@ -169,6 +169,13 @@ export interface Character {
     [k: string]: number;
   };
   inventory: string[];
+  sheet: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: string;
+  };
 }
 /**
  * O que muda num NPC durante a partida: hp, onde está, se está de pé.
@@ -410,6 +417,14 @@ export interface Campaign {
    * @maxItems 200
    */
   rules: Rule[];
+  /**
+   * @maxItems 12
+   */
+  sheet: SheetField[];
+  /**
+   * @maxItems 20
+   */
+  starting_kit: string[];
 }
 /**
  * Um recurso declarado pelo sistema de regras ou pela campanha.
@@ -965,6 +980,24 @@ export interface CycleAck {
   reason: string;
 }
 /**
+ * Um campo da ficha que o jogador preenche: texto curto, texto longo ou uma escolha entre opções.
+ *
+ * ``max_length`` só existe em texto; vazio, vale o teto do tipo (``text_limit``). ``visible_to`` decide
+ * quem lê o valor, como nos recursos. Números não entram aqui: são atributos e recursos, que as regras usam.
+ */
+export interface SheetField {
+  id: string;
+  name: string;
+  description: string;
+  kind: "text" | "note" | "choice";
+  /**
+   * @maxItems 12
+   */
+  options: string[];
+  max_length: number | null;
+  visible_to: "all" | "owner" | "host";
+}
+/**
  * A campanha como um jogador comum a vê.
  *
  * Só o que o ``olhar`` do CLI mostra (título, premissa, local atual com saídas, NPCs ali,
@@ -1072,6 +1105,8 @@ export interface RulesView {
   description: string;
   attributes: AttributeInfo[];
   resources: ResourceInfo[];
+  sheet: SheetFieldInfo[];
+  starting_kit: string[];
   skills: SkillInfo[];
   difficulties: DifficultyInfo[];
   weapons: WeaponInfo[];
@@ -1099,6 +1134,18 @@ export interface ResourceInfo {
   description: string;
   min: number;
   max: number;
+  visible_to: "all" | "owner" | "host";
+}
+/**
+ * Um campo da ficha que o jogador preenche: o que pedir, de que tipo e com que limite.
+ */
+export interface SheetFieldInfo {
+  id: string;
+  name: string;
+  description: string;
+  kind: "text" | "note" | "choice";
+  options: string[];
+  max_length: number | null;
   visible_to: "all" | "owner" | "host";
 }
 /**

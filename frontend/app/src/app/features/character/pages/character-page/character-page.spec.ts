@@ -68,6 +68,7 @@ describe('Personagem', () => {
           max_hp: 1,
           resources: {},
           inventory: [],
+          sheet: {},
         },
       },
     };

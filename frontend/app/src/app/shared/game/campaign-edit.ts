@@ -37,6 +37,8 @@ export function emptyCampaign(id: string, title: string): Campaign {
     start_location_id: 'inicio',
     resources: [],
     rules: [],
+    sheet: [],
+    starting_kit: [],
     locations: [location('inicio', 'Início')],
     factions: [],
     npcs: [],

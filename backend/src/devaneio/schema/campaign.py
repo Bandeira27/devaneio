@@ -22,7 +22,8 @@ from .condition_types import (
     TurnAtLeast,
 )
 from .resources import Resource
-from .rule import MAX_RULES, Rule
+from .rule import MAX_RULES, ItemName, Rule
+from .sheet import MAX_KIT_ITEMS, MAX_SHEET_FIELDS, SheetField
 
 
 class Location(StrictModel):
@@ -138,6 +139,10 @@ class Campaign(StrictModel):
     lore: list[LoreEntry] = Field(default=[], max_length=MAX_LORE_PAGES)
     # Regras que citam o mundo desta campanha; somam-se às do sistema (que valem para toda campanha dele).
     rules: list[Rule] = Field(default=[], max_length=MAX_RULES)
+    # Campos que o jogador preenche na ficha, além de atributos e recursos; campanha antiga sem eles segue válida.
+    sheet: list[SheetField] = Field(default=[], max_length=MAX_SHEET_FIELDS)
+    # O que todo personagem leva ao nascer (armas pelo id do sistema; o resto é texto livre).
+    starting_kit: list[ItemName] = Field(default=[], max_length=MAX_KIT_ITEMS)
 
 
 __all__ = [

@@ -17,6 +17,7 @@ class Host {
     max_hp: 10,
     resources: {},
     inventory: ['punhos', 'item-sem-arma'],
+    sheet: {},
   };
 }
 

@@ -50,6 +50,16 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "sheet": {
+          "default": {},
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9_-]*$": {
+              "maxLength": 1000,
+              "type": "string"
+            }
+          },
+          "type": "object"
         }
       },
       "required": [
@@ -59,7 +69,8 @@
         "hp",
         "max_hp",
         "resources",
-        "inventory"
+        "inventory",
+        "sheet"
       ],
       "title": "Character",
       "type": "object"

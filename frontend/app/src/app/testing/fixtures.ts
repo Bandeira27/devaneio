@@ -57,6 +57,8 @@ export function rulesView(): RulesView {
     description: '',
     attributes: [attribute('FOR', 'Força'), attribute('AGI', 'Agilidade')],
     resources: [],
+    sheet: [],
+    starting_kit: [],
     skills: [{ id: 'lutar', name: 'Lutar', description: '', formula: '2d6 + FOR' }],
     difficulties: [{ id: 'normal', name: 'Normal', value: 9 }],
     weapons: [{ id: 'punhos', name: 'Punhos', description: '', skill: 'lutar', damage: '1d3' }],
@@ -145,6 +147,8 @@ export const hostCampaign: Campaign = {
   start_location_id: 'vila',
   resources: [],
   rules: [],
+  sheet: [],
+  starting_kit: [],
   locations: [
     loc('vila', 'Vila', { description: 'Casas.', private_notes: ['túnel sob a forja'] }),
     loc('floresta', 'Floresta'),

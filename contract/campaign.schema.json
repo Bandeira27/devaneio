@@ -1930,6 +1930,69 @@
       "title": "SetResource",
       "type": "object"
     },
+    "SheetField": {
+      "additionalProperties": false,
+      "description": "Um campo da ficha que o jogador preenche: texto curto, texto longo ou uma escolha entre opções.\n\n``max_length`` só existe em texto; vazio, vale o teto do tipo (``text_limit``). ``visible_to`` decide\nquem lê o valor, como nos recursos. Números não entram aqui: são atributos e recursos, que as regras usam.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "kind": {
+          "default": "text",
+          "enum": [
+            "text",
+            "note",
+            "choice"
+          ],
+          "type": "string"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "visible_to": {
+          "default": "all",
+          "enum": [
+            "all",
+            "owner",
+            "host"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "SheetField",
+      "type": "object"
+    },
     "TurnAtLeast": {
       "additionalProperties": false,
       "description": "Vale a partir de um turno.",
@@ -2039,6 +2102,25 @@
         "$ref": "#/$defs/Rule"
       },
       "maxItems": 200,
+      "type": "array"
+    },
+    "sheet": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SheetField"
+      },
+      "maxItems": 12,
+      "type": "array"
+    },
+    "starting_kit": {
+      "default": [],
+      "items": {
+        "maxLength": 40,
+        "minLength": 1,
+        "pattern": "^\\S(.*\\S)?$",
+        "type": "string"
+      },
+      "maxItems": 20,
       "type": "array"
     }
   },

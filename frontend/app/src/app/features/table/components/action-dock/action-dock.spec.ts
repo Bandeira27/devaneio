@@ -39,6 +39,7 @@ function table(over: Partial<TableView> = {}): TableView {
         max_hp: 10,
         resources: {},
         inventory: [],
+        sheet: {},
       },
     },
     npcs: {

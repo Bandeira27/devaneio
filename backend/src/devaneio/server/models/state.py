@@ -16,6 +16,7 @@ from devaneio.schema import (
     GameState,
     Id,
     Resource,
+    SheetField,
     StrictModel,
     can_see,
 )
@@ -105,7 +106,10 @@ class PlayerStateView(StrictModel):
             current_location_id=here,
             characters={
                 k: c.model_copy(
-                    update={"resources": _visible(declared, c.resources, owner=k in own)}
+                    update={
+                        "resources": _visible(declared, c.resources, owner=k in own),
+                        "sheet": _visible_sheet(campaign.sheet, c.sheet, owner=k in own),
+                    }
                 )
                 for k, c in state.characters.items()
             },
@@ -130,6 +134,15 @@ def _visible(declared: list[Resource], values: dict[str, int], *, owner: bool) -
         r.id: values[r.id]
         for r in declared
         if r.id in values and can_see(r, host=False, owner=owner)
+    }
+
+
+def _visible_sheet(
+    fields: list[SheetField], values: dict[str, str], *, owner: bool
+) -> dict[str, str]:
+    """Os valores da ficha que o jogador lê; o de campo que a campanha tirou fica de fora (na dúvida, não se mostra)."""
+    return {
+        f.id: values[f.id] for f in fields if f.id in values and can_see(f, host=False, owner=owner)
     }
 
 

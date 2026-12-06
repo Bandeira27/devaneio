@@ -47,6 +47,7 @@ function withCharacter(over: Partial<TableView> = {}): TableView {
         max_hp: 10,
         resources: {},
         inventory: [],
+        sheet: {},
       },
       zed: {
         id: 'zed',
@@ -56,6 +57,7 @@ function withCharacter(over: Partial<TableView> = {}): TableView {
         max_hp: 10,
         resources: {},
         inventory: [],
+        sheet: {},
       },
     },
   };

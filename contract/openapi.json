@@ -4355,6 +4355,25 @@
             },
             "maxItems": 200,
             "type": "array"
+          },
+          "sheet": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SheetField"
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "starting_kit": {
+            "default": [],
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "pattern": "^\\S(.*\\S)?$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
           }
         },
         "required": [
@@ -4372,7 +4391,9 @@
           "beats",
           "facts",
           "lore",
-          "rules"
+          "rules",
+          "sheet",
+          "starting_kit"
         ],
         "title": "Campaign",
         "type": "object"
@@ -4577,6 +4598,16 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "sheet": {
+            "default": {},
+            "patternProperties": {
+              "^[a-z0-9][a-z0-9_-]*$": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -4586,7 +4617,8 @@
           "hp",
           "max_hp",
           "resources",
-          "inventory"
+          "inventory",
+          "sheet"
         ],
         "title": "Character",
         "type": "object"
@@ -7483,6 +7515,18 @@
             },
             "type": "array"
           },
+          "sheet": {
+            "items": {
+              "$ref": "#/components/schemas/SheetFieldInfo"
+            },
+            "type": "array"
+          },
+          "starting_kit": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "skills": {
             "items": {
               "$ref": "#/components/schemas/SkillInfo"
@@ -7523,6 +7567,8 @@
           "description",
           "attributes",
           "resources",
+          "sheet",
+          "starting_kit",
           "skills",
           "difficulties",
           "weapons",
@@ -7659,6 +7705,133 @@
           "to"
         ],
         "title": "SetResource",
+        "type": "object"
+      },
+      "SheetField": {
+        "additionalProperties": false,
+        "description": "Um campo da ficha que o jogador preenche: texto curto, texto longo ou uma escolha entre opções.\n\n``max_length`` só existe em texto; vazio, vale o teto do tipo (``text_limit``). ``visible_to`` decide\nquem lê o valor, como nos recursos. Números não entram aqui: são atributos e recursos, que as regras usam.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "type": "string"
+          },
+          "kind": {
+            "default": "text",
+            "enum": [
+              "text",
+              "note",
+              "choice"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "default": [],
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "visible_to": {
+            "default": "all",
+            "enum": [
+              "all",
+              "owner",
+              "host"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "kind",
+          "options",
+          "max_length",
+          "visible_to"
+        ],
+        "title": "SheetField",
+        "type": "object"
+      },
+      "SheetFieldInfo": {
+        "additionalProperties": false,
+        "description": "Um campo da ficha que o jogador preenche: o que pedir, de que tipo e com que limite.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "note",
+              "choice"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visible_to": {
+            "enum": [
+              "all",
+              "owner",
+              "host"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "kind",
+          "options",
+          "max_length",
+          "visible_to"
+        ],
+        "title": "SheetFieldInfo",
         "type": "object"
       },
       "SkillInfo": {

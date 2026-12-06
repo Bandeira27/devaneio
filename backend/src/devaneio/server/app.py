@@ -413,8 +413,8 @@ class TableService:
         """O sistema de regras da mesa, para qualquer jogador.
 
         Alimenta os botões de ação, o formulário de personagem e a ficha. Regra do sistema é dado
-        público; dos recursos (do sistema e da campanha), o jogador não recebe os que só o
-        anfitrião vê.
+        público; dos recursos (do sistema e da campanha) e dos campos da ficha, o jogador não recebe
+        os que só o anfitrião vê.
         """
         session, _, _, player = self._open(table_id, token)
         host = player.role == "host"
@@ -423,7 +423,8 @@ class TableService:
             for r in declared_resources(session.rules, session.campaign)
             if can_see(r, host=host, owner=True)  # visível a quem pede em algum personagem
         ]
-        return RulesView.of(session.rules, declared)
+        fields = [f for f in session.campaign.sheet if can_see(f, host=host, owner=True)]
+        return RulesView.of(session.rules, declared, fields, session.campaign.starting_kit)
 
     # --- apoio -------------------------------------------------------------------
 

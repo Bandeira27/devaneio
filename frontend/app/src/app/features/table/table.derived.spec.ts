@@ -18,6 +18,7 @@ const bia: Character = {
   max_hp: 10,
   resources: {},
   inventory: [],
+  sheet: {},
 };
 
 function mesa(over: Partial<TableView> = {}): TableView {
@@ -104,6 +105,7 @@ describe('turnStatusOf', () => {
     max_hp: 10,
     resources: {},
     inventory: [],
+    sheet: {},
   };
   const com = (over: Partial<TableView>): TableView => {
     const view = mesa(over);

@@ -60,13 +60,28 @@ from .rule import (
     Trigger,
     effect_formula,
 )
+from .sheet import (
+    MAX_FIELD_OPTIONS,
+    MAX_KIT_ITEMS,
+    MAX_NOTE_LENGTH,
+    MAX_SHEET_FIELDS,
+    MAX_TEXT_LENGTH,
+    SheetField,
+    SheetKind,
+    text_limit,
+)
 from .state_validation import validate_against_campaign
 
 __all__ = [
     "EVENTS_WITH_ACTOR",
     "ID_REGEX",
     "MAX_CONDITION_DEPTH",
+    "MAX_FIELD_OPTIONS",
+    "MAX_KIT_ITEMS",
     "MAX_LORE_PAGES",
+    "MAX_NOTE_LENGTH",
+    "MAX_SHEET_FIELDS",
+    "MAX_TEXT_LENGTH",
     "AllOf",
     "AnyOf",
     "AtLocation",
@@ -121,6 +136,8 @@ __all__ = [
     "RuleResourceAtLeast",
     "RuleResourceAtMost",
     "SetResource",
+    "SheetField",
+    "SheetKind",
     "StrictModel",
     "Target",
     "Trigger",
@@ -131,6 +148,7 @@ __all__ = [
     "condition_lists",
     "effect_formula",
     "load_campaign",
+    "text_limit",
     "validate_against_campaign",
     "validate_campaign",
     "walk_conditions",

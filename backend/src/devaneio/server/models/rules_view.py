@@ -9,8 +9,11 @@ from devaneio.schema import (
     EVENTS_WITH_ACTOR,
     Id,
     Resource,
+    SheetField,
+    SheetKind,
     StrictModel,
     Visibility,
+    text_limit,
 )
 
 
@@ -33,6 +36,18 @@ class ResourceInfo(StrictModel):
     description: str
     min: int
     max: int
+    visible_to: Visibility
+
+
+class SheetFieldInfo(StrictModel):
+    """Um campo da ficha que o jogador preenche: o que pedir, de que tipo e com que limite."""
+
+    id: Id
+    name: str
+    description: str
+    kind: SheetKind
+    options: list[str]
+    max_length: int | None  # o limite do texto, já com o teto do tipo; vazio numa escolha
     visible_to: Visibility
 
 
@@ -94,6 +109,8 @@ class RulesView(StrictModel):
     description: str
     attributes: list[AttributeInfo]
     resources: list[ResourceInfo]
+    sheet: list[SheetFieldInfo]
+    starting_kit: list[str]
     skills: list[SkillInfo]
     difficulties: list[DifficultyInfo]
     weapons: list[WeaponInfo]
@@ -102,8 +119,14 @@ class RulesView(StrictModel):
     events_with_actor: list[str]
 
     @classmethod
-    def of(cls, rules: RuleSystem, resources: Sequence[Resource]) -> RulesView:
-        """A visão do sistema de regras, com os recursos que quem pede pode ver."""
+    def of(
+        cls,
+        rules: RuleSystem,
+        resources: Sequence[Resource],
+        sheet: Sequence[SheetField] = (),
+        starting_kit: Sequence[str] = (),
+    ) -> RulesView:
+        """A visão do sistema de regras, com os recursos e os campos da ficha que quem pede pode ver."""
         return cls(
             id=rules.id,
             name=rules.name,
@@ -130,6 +153,19 @@ class RulesView(StrictModel):
                 )
                 for r in resources
             ],
+            sheet=[
+                SheetFieldInfo(
+                    id=f.id,
+                    name=f.name,
+                    description=f.description,
+                    kind=f.kind,
+                    options=f.options,
+                    max_length=text_limit(f),
+                    visible_to=f.visible_to,
+                )
+                for f in sheet
+            ],
+            starting_kit=list(starting_kit),
             skills=[
                 SkillInfo(id=k.id, name=k.name, description=k.description, formula=k.formula)
                 for k in rules.skills

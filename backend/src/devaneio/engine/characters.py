@@ -37,7 +37,7 @@ def add_character(
     """Cria um personagem com atributos completos e hp pela fórmula do sistema.
 
     Atributos parciais completados pelos defaults do sistema (só mín/máx limitam); recursos do
-    sistema e da campanha no ``default`` de cada um; hp = max_hp pela fórmula do sistema,
+    sistema e da campanha no ``default`` de cada um; o kit inicial da campanha antes do que foi pedido; hp = max_hp pela fórmula do sistema,
     consumindo o Rng do estado se ela tiver dados.
     """
     if character_id in state.characters:
@@ -62,7 +62,7 @@ def add_character(
             hp=max_hp,
             max_hp=max_hp,
             resources=resources,
-            inventory=list(inventory),
+            inventory=[*campaign.starting_kit, *inventory],
         )
     except ValidationError as exc:
         raise EngineError(f"personagem '{character_id}' inválido: {exc}") from exc

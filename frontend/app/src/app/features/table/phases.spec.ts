@@ -18,6 +18,7 @@ const BIA: Character = {
   max_hp: 10,
   resources: {},
   inventory: [],
+  sheet: {},
 };
 
 /** A mesa vista pelo anfitrião (`p1`) ou por Bia (`p2`), na fase dada. */

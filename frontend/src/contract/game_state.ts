@@ -73,6 +73,13 @@ export interface Character {
     [k: string]: number;
   };
   inventory: string[];
+  sheet: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: string;
+  };
 }
 /**
  * O que muda num NPC durante a partida: hp, onde está, se está de pé.

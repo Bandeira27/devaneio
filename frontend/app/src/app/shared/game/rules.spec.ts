@@ -45,6 +45,8 @@ function rules(
     description: '',
     attributes: [FOR, MEN],
     resources: [],
+    sheet: [],
+    starting_kit: [],
     skills: [],
     difficulties: [],
     modifiers: [],
@@ -69,6 +71,7 @@ function character(over: Partial<Character> = {}): Character {
     max_hp: 10,
     resources: {},
     inventory: [],
+    sheet: {},
     ...over,
   };
 }

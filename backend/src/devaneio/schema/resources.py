@@ -1,6 +1,6 @@
 """Recursos: números com limites que personagens e NPCs carregam (estresse, mana, moedas)."""
 
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import model_validator
 
@@ -33,10 +33,19 @@ class Resource(StrictModel):
         return self
 
 
-def can_see(resource: Resource, *, host: bool, owner: bool) -> bool:
-    """Se quem olha vê o valor deste recurso.
+class HasVisibility(Protocol):
+    """O que tem um valor com quem o vê: um recurso ou um campo da ficha."""
 
-    ``host`` é o anfitrião; ``owner``, o jogador do personagem que carrega o recurso (de NPC,
+    @property
+    def visible_to(self) -> Visibility:
+        """Quem vê o valor."""
+        ...
+
+
+def can_see(resource: HasVisibility, *, host: bool, owner: bool) -> bool:
+    """Se quem olha vê o valor deste recurso ou campo da ficha.
+
+    ``host`` é o anfitrião; ``owner``, o jogador do personagem que carrega o valor (de NPC,
     ninguém é dono). O LLM e o que vai a todos olham como quem não é nem um nem outro.
     """
     if resource.visible_to == "all":
