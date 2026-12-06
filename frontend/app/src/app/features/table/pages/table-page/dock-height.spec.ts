@@ -31,7 +31,7 @@ class RailHost {
 
 describe('publishRailHeights', () => {
   const read = (name: string): string => document.documentElement.style.getPropertyValue(name);
-  const names = ['--dv-rail-top', '--dv-rail-side-height', '--dv-rail-dock-height'];
+  const names = ['--dv-rail-side-height', '--dv-rail-dock-height'];
 
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', FakeObserver);
@@ -44,7 +44,7 @@ describe('publishRailHeights', () => {
   });
 
   /** `wide` e `three`: o que o CSS da mesa diz da disposição (`--table-wide` e `--table-three`). */
-  async function mount(top: number, wide = true, three = false) {
+  async function mount(wide = true, three = false) {
     const fixture = TestBed.createComponent(RailHost);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -54,52 +54,40 @@ describe('publishRailHeights', () => {
     side.style.setProperty('--table-three', three ? '1' : '0');
     Object.defineProperty(side, 'offsetHeight', { value: 400, configurable: true });
     Object.defineProperty(dock, 'offsetHeight', { value: 100, configurable: true });
-    layout.getBoundingClientRect = () => ({ top }) as DOMRect;
     window.dispatchEvent(new Event('resize')); // o efeito já rodou: refaz a medida com as medidas combinadas
     await fixture.whenStable();
-    return { fixture, layout };
+    return { fixture };
   }
 
-  it('na tela larga publica onde a lateral começa na página, e as alturas da cena e da barra', async () => {
-    await mount(203);
-    expect(read('--dv-rail-top')).toBe('203px');
+  it('na tela larga publica as alturas da cena e da barra', async () => {
+    await mount();
     expect(read('--dv-rail-side-height')).toBe('400px');
     expect(read('--dv-rail-dock-height')).toBe('100px');
   });
 
-  it('o topo é da página, não da janela: soma a rolagem atual', async () => {
-    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(80);
-    await mount(123); // com a página rolada 80 px, a lateral aparece 80 px mais acima
-    expect(read('--dv-rail-top')).toBe('203px');
-  });
-
-  it('refaz o topo quando a janela muda de tamanho e quando algo aparece acima da lateral', async () => {
-    const { layout } = await mount(203);
-    layout.getBoundingClientRect = () => ({ top: 260 }) as DOMRect; // um aviso entrou acima
-    window.dispatchEvent(new Event('resize'));
-    expect(read('--dv-rail-top')).toBe('260px');
-    expect(FakeObserver.last?.observed.length).toBe(3); // cena, barra e o que fica acima da lateral
+  it('observa a cena e a barra, e refaz a medida quando a janela muda de tamanho', async () => {
+    await mount();
+    expect(FakeObserver.last?.observed.length).toBe(2);
   });
 
   it('na disposição estreita não há lateral: tudo zero', async () => {
-    await mount(203, false);
-    expect(read('--dv-rail-top')).toBe('0px');
+    await mount(false);
     expect(read('--dv-rail-dock-height')).toBe('0px');
   });
 
   it('avisa na raiz quando a mesa está em três colunas, e só então', async () => {
     const root = document.documentElement;
-    const two = await mount(203);
+    const two = await mount();
     expect(root.hasAttribute('data-table-three')).toBe(false);
     two.fixture.destroy();
-    const three = await mount(203, true, true);
+    const three = await mount(true, true);
     expect(root.hasAttribute('data-table-three')).toBe(true);
     three.fixture.destroy();
     expect(root.hasAttribute('data-table-three')).toBe(false); // ao sair da mesa, some
   });
 
-  it('ao destruir, para de observar e limpa as três medidas', async () => {
-    const { fixture } = await mount(203);
+  it('ao destruir, para de observar e limpa as medidas', async () => {
+    const { fixture } = await mount();
     fixture.destroy();
     expect(FakeObserver.last?.disconnected).toBe(true);
     names.forEach((name) => expect(read(name)).toBe(''));

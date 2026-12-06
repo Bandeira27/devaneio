@@ -9,7 +9,7 @@
  * turno) fica presa no topo, logo abaixo do cabeçalho, para a história longa não fazer o jogador perder onde está.
  * Largo (62rem): duas colunas; a lateral (situação, cena e grupo) fica presa no topo da janela, abaixo do cabeçalho, e as ações presas
  * logo abaixo dela, as duas à esquerda e sempre à vista enquanto a história corre ao lado. A página rola: não há rolagem
- * aninhada (só a lateral rola por dentro se não couber na janela).
+ * aninhada (a lateral alta corre com a página, sem barra própria).
  * Muito largo (88rem): três painéis. Cena e grupo à esquerda (presos no topo), a história no meio e, à direita, a
  * ficha de quem joga com as ações presas logo abaixo.
  */
@@ -129,24 +129,16 @@
 @container table (min-width: 62rem) {
   .table {
     --table-wide: 1;
-    /*
-     * A altura que a cena pode ter na lateral: a janela, menos onde a lateral começa na página e menos a barra de ações
-     * logo abaixo, para a barra já abrir à vista. Passando disso a cena rola por dentro. Nunca abaixo de 12rem: numa
-     * janela muito baixa a barra só aparece depois de rolar, mas a cena continua legível.
-     */
-    --rail-room: max(
-      12rem,
-      calc(
-        100dvh - var(--dv-rail-top, 0rem) - var(--dv-rail-dock-height, 0rem) - 2 * var(--dv-space-4)
-      )
-    );
+    /* O que fica embaixo da cena na janela: a barra de ações e a folga entre as duas (nada, na tela de três painéis). */
+    --rail-below: calc(var(--dv-rail-dock-height) + var(--dv-space-4));
   }
 
   /*
    * A lateral é uma peça só: a cena e o grupo em cima, a barra de ações logo abaixo, as duas presas juntas enquanto a
    * história corre. Os dois blocos dividem a mesma célula (a coluna inteira) e cada um fica preso no seu lugar: a cena
-   * no topo da janela, a barra colada no fim da cena (suas alturas vêm de `publishRailHeights`). Se a cena não couber na
-   * janela com a barra embaixo, é ela que rola por dentro: a barra nunca a invade.
+   * no topo da janela, a barra colada no fim da cena (suas alturas vêm de `publishRailHeights`). A cena não rola por
+   * dentro: se for mais alta que a janela, o `top` fica negativo e ela corre com a página até o fim dela aparecer acima
+   * da barra, e só então prende. A barra nunca a invade.
    */
   .table__layout {
     grid-template-columns: var(--table-rail) minmax(0, 1fr);
@@ -163,10 +155,10 @@
   .table__side {
     grid-area: rail;
     position: sticky;
-    top: calc(var(--dv-bar-height) + var(--dv-space-4));
-    max-height: var(--rail-room);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    top: min(
+      calc(var(--dv-bar-height) + var(--dv-space-4)),
+      calc(100dvh - var(--dv-rail-side-height) - var(--rail-below) - var(--dv-space-4))
+    );
   }
 
   .table__feed {
@@ -209,7 +201,10 @@
   .table__side {
     grid-area: side;
     grid-row: 1 / span 2;
-    max-height: calc(100dvh - var(--dv-bar-height) - 2 * var(--dv-space-4));
+  }
+
+  .table {
+    --rail-below: 0rem;
   }
 
   .table__dock {

@@ -122,7 +122,6 @@
     var(--dv-touch) + var(--dv-space-3) + max(var(--dv-space-3), env(safe-area-inset-top)) +
       var(--dv-border-width)
   ); /* a altura do cabeçalho preso no topo (shell): o que também fica preso no topo desce esse tanto */
-  --dv-rail-top: 0rem; /* a mesa atualiza em tempo de execução (tela larga): onde a lateral começa na página, para a cena caber na janela já na abertura */
   --dv-rail-side-height: 0rem; /* a mesa atualiza em tempo de execução (tela larga): a altura da cena e do grupo na lateral */
   --dv-rail-dock-height: 0rem; /* idem: a altura da barra de ações na lateral */
   --dv-side-width: 0rem; /* o shell atualiza em tempo de execução: a largura da barra lateral do app (zero no celular), para o que é preso à janela achar o centro da página */
