@@ -47,6 +47,7 @@ import { TableStore } from '../../table.store';
     RouterLink,
   ],
   templateUrl: './sheet-page.html',
+  styleUrl: './sheet-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SheetPage {

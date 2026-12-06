@@ -1,39 +1,41 @@
-@for (field of fields(); track field.id) {
-  @switch (field.kind) {
-    @case ('choice') {
-      <dv-select
-        [label]="field.name"
-        [hint]="hint(field)"
-        [options]="choices(field)"
-        [disabled]="disabled()"
-        [value]="values()[field.id] ?? ''"
-        (valueChange)="valueChange.emit({ id: field.id, value: $event })"
-      />
-    }
-    @case ('note') {
-      <dv-field [label]="field.name" [hint]="hint(field)">
-        <textarea
-          dvInput
-          rows="5"
+<div class="dv-stack">
+  @for (field of fields(); track field.id) {
+    @switch (field.kind) {
+      @case ('choice') {
+        <dv-select
+          [label]="field.name"
+          [hint]="hint(field)"
+          [options]="choices(field)"
           [disabled]="disabled()"
-          [attr.maxlength]="textLimit(field)"
           [value]="values()[field.id] ?? ''"
-          (input)="valueChange.emit({ id: field.id, value: fieldValue($event) })"
-        ></textarea>
-      </dv-field>
-    }
-    @default {
-      <dv-field [label]="field.name" [hint]="hint(field)">
-        <input
-          dvInput
-          type="text"
-          autocomplete="off"
-          [disabled]="disabled()"
-          [attr.maxlength]="textLimit(field)"
-          [value]="values()[field.id] ?? ''"
-          (input)="valueChange.emit({ id: field.id, value: fieldValue($event) })"
+          (valueChange)="valueChange.emit({ id: field.id, value: $event })"
         />
-      </dv-field>
+      }
+      @case ('note') {
+        <dv-field [label]="field.name" [hint]="hint(field)">
+          <textarea
+            dvInput
+            rows="5"
+            [disabled]="disabled()"
+            [attr.maxlength]="textLimit(field)"
+            [value]="values()[field.id] ?? ''"
+            (input)="valueChange.emit({ id: field.id, value: fieldValue($event) })"
+          ></textarea>
+        </dv-field>
+      }
+      @default {
+        <dv-field [label]="field.name" [hint]="hint(field)">
+          <input
+            dvInput
+            type="text"
+            autocomplete="off"
+            [disabled]="disabled()"
+            [attr.maxlength]="textLimit(field)"
+            [value]="values()[field.id] ?? ''"
+            (input)="valueChange.emit({ id: field.id, value: fieldValue($event) })"
+          />
+        </dv-field>
+      }
     }
   }
-}
+</div>

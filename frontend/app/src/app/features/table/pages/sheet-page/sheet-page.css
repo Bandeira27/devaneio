@@ -1,0 +1,16 @@
+/* O inventário: uma linha por item, o nome e o botão de largar lado a lado, sem marcador. */
+.sheet__items {
+  display: grid;
+  gap: var(--dv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dv-space-3);
+}

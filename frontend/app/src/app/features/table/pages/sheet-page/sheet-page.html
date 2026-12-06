@@ -41,10 +41,10 @@
             @if (mine.inventory.length === 0) {
               <p class="dv-note">Você não carrega nada.</p>
             } @else {
-              <ul class="dv-stack">
+              <ul class="sheet__items">
                 @for (item of mine.inventory; track $index) {
-                  <li>
-                    {{ nameOf(item) }}
+                  <li class="sheet__item">
+                    <span>{{ nameOf(item) }}</span>
                     @if (!locked()) {
                       <button
                         dvButton

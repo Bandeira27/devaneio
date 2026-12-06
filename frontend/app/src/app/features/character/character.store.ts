@@ -35,6 +35,8 @@ export class CharacterStore {
   readonly sheet = signal<Record<string, string>>({});
   /** O id do personagem depois do `entrar`: com ele, tentar de novo só regrava a ficha, nunca cria outro. */
   readonly created = signal<string | null>(null);
+  /** O personagem existe mas a ficha não foi salva: só então a tela vira "Salvar de novo" (não durante o envio normal). */
+  readonly retry = signal(false);
   /** A vida máxima que o servidor prevê para os atributos de agora; `null` se é sorteada, `undefined` se ainda não se sabe. */
   readonly maxHp = signal<number | null | undefined>(undefined);
   private previewTicket = 0;
@@ -201,6 +203,7 @@ export class CharacterStore {
       await this.saveSheet();
       await this.router.navigate(['/mesa', this.tableId()], { replaceUrl: true });
     } catch (error) {
+      this.retry.set(this.created() !== null);
       this.error.set(this.failureText(error));
     } finally {
       this.saving.set(false);

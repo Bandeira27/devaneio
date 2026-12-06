@@ -382,6 +382,7 @@ describe('Personagem', () => {
       await submit();
       line(http).flush(done);
       await settle();
+      expect(root().textContent).not.toContain('Salvar de novo'); // enquanto a ficha vai, nada pisca
       sheetCall(http).flush(
         { error: { code: 'command_refused', message: 'texto grande demais' } },
         { status: 422, statusText: 'x' },

@@ -36,7 +36,7 @@
       }
       @case ('ready') {
         <form class="dv-card dv-stack" (submit)="$event.preventDefault(); store.submit()">
-          @if (store.created()) {
+          @if (store.retry()) {
             <p class="dv-note character__created">
               {{ store.name() }} já foi criado. Falta só salvar a ficha; nome e atributos não mudam
               mais por aqui.
@@ -109,7 +109,7 @@
           }
           <button dvButton="primary" type="submit" [dvLoading]="store.saving()">
             <dv-icon name="ok" size="sm" />{{
-              store.created() ? 'Salvar de novo' : 'Salvar e ir para a sala'
+              store.retry() ? 'Salvar de novo' : 'Salvar e ir para a sala'
             }}
           </button>
           @if (store.llmNotice()) {
