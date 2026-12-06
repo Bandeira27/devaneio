@@ -26,6 +26,7 @@ from .reveal import RevealResult, reveal_fact, reveal_facts
 from .rule_runner import MAX_EVENTS, MAX_STEPS, RuleBudget, RuleRun, apply_rules
 from .setup import initial_state, sync_resources
 from .status import GameStatus, game_status
+from .talk import TalkResult, open_topics, talk
 from .turns import end_turn
 
 __all__ = [
@@ -52,6 +53,7 @@ __all__ = [
     "RevealResult",
     "RuleBudget",
     "RuleRun",
+    "TalkResult",
     "TargetKind",
     "activate_beat",
     "add_character",
@@ -79,6 +81,7 @@ __all__ = [
     "npc_check",
     "npc_ids_at",
     "npc_locations",
+    "open_topics",
     "pass_turn",
     "preview_max_hp",
     "resolve_check",
@@ -88,5 +91,6 @@ __all__ = [
     "set_resource",
     "sync_resources",
     "take_item",
+    "talk",
     "tension",
 ]

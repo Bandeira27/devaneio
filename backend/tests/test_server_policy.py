@@ -8,13 +8,19 @@ from devaneio.server import policy
 
 
 def test_roles_partition_exactly_the_game_commands():
-    groups = [policy.PLAYER_READ, policy.JOIN, policy.ACTIONS, policy.HOST_ONLY]
+    groups = [policy.PLAYER_READ, policy.JOIN, policy.ACTIONS, policy.TALK, policy.HOST_ONLY]
     assert set().union(*groups) == set(COMMANDS)
     assert sum(len(g) for g in groups) == len(COMMANDS)  # nenhum comando em dois papéis
 
 
 def test_every_command_gets_a_kind_and_unknown_ones_get_none():
-    assert {policy.classify(name) for name in COMMANDS} == {"read", "join", "action", "host"}
+    assert {policy.classify(name) for name in COMMANDS} == {
+        "read",
+        "join",
+        "action",
+        "talk",
+        "host",
+    }
     assert policy.classify("dançar") is None
     assert policy.classify("") is None
 

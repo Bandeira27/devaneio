@@ -1,0 +1,152 @@
+"""Conversa com um NPC por um tópico do autor: a fala, o teste do tópico (se houver) e o evento ``talk``.
+
+O que a conversa muda não é decidido aqui: as regras do autor escutam o evento (``OnTalk``). Quem
+orquestra compõe: o teste do tópico é um ``resolve_check`` comum, no log antes do ``talk``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from devaneio.rules import RuleSystem
+from devaneio.schema import Campaign, Event, GameState, Npc, Topic
+
+from .checks import CheckResult, resolve_check
+from .conditions import HIT, holds
+from .errors import EngineError
+from .lookup import npc_ids_at, npc_locations
+
+
+@dataclass(frozen=True)
+class TalkResult:
+    """O novo estado depois de uma conversa.
+
+    ``check`` é o teste do tópico, se ele tinha um; ``passed`` é ``True`` sem teste.
+    """
+
+    state: GameState
+    npc_id: str
+    topic_id: str
+    check: CheckResult | None
+    passed: bool
+    text: str
+
+
+def talk(
+    state: GameState,
+    campaign: Campaign,
+    rules: RuleSystem,
+    *,
+    character_id: str,
+    npc_id: str,
+    topic_id: str,
+) -> TalkResult:
+    """Um personagem fala com um NPC do local sobre um tópico, com a fala escrita pelo autor.
+
+    Recusa se o NPC não está aqui, está morto, não conversa, o tópico não existe, não está aberto
+    ou não tem fala escrita. Com ``check``, rola o teste antes: o ``talk`` entra no log depois do
+    ``check``, e a resposta é a fala do tópico se passou, ou a de falha se não. Não altera ``state``.
+    """
+    character = state.characters.get(character_id)
+    if character is None:
+        raise EngineError(f"personagem '{character_id}' não está no estado")
+    npc, topics = _speaker(state, campaign, npc_id)
+    topic = next((t for t in topics if t.id == topic_id), None)
+    if topic is None:
+        raise EngineError(f"npc '{npc_id}' não conversa sobre '{topic_id}' agora")
+    closed = _closed_reason(state, rules, npc_id, topic)
+    if closed is not None:
+        raise EngineError(closed)
+    if not topic.text:
+        raise EngineError(f"tópico '{topic_id}' não tem fala escrita; só o mestre de IA o conversa")
+
+    working, check = state, None
+    if topic.check is not None:
+        check = resolve_check(
+            state,
+            rules,
+            character_id=character_id,
+            skill_id=topic.check.skill,
+            difficulty_id=topic.check.difficulty,
+        )
+        working = check.state
+    passed = check is None or check.outcome in HIT
+    reply = topic.text if passed else topic.text_fail
+    text = _line(character.name, npc.name, topic, reply)
+
+    data: dict[str, object] = {
+        "actor_kind": "character",
+        "actor_id": character_id,
+        "npc_id": npc_id,
+        # O alvo é o NPC: o filtro do log (``hidden_events``) esconde a conversa de quem não o vê.
+        "target_kind": "npc",
+        "target_id": npc_id,
+        "npc_locations": npc_locations(state, ("npc", npc_id)),
+        "topic_id": topic_id,
+        "said": topic.label,
+        "reply": reply,
+        "passed": passed,
+    }
+    if check is not None:
+        data["outcome"] = check.outcome.value
+    new_state = working.model_copy(deep=True)
+    new_state.events.append(Event(turn=state.turn, kind="talk", text=text, data=data))
+    return TalkResult(new_state, npc_id, topic_id, check, passed, text)
+
+
+def open_topics(
+    state: GameState, campaign: Campaign, rules: RuleSystem, npc_id: str
+) -> list[Topic]:
+    """Os tópicos que o NPC aceita conversar agora, na ordem do autor.
+
+    Vazio se o NPC não está aqui, está morto ou não conversa. Um NPC hostil só aceita os de
+    ``parley``; os que dependem de ``when`` esperam as condições; os de ``once`` já conversados
+    saem da lista.
+    """
+    try:
+        _, topics = _speaker(state, campaign, npc_id)
+    except EngineError:
+        return []
+    return [t for t in topics if _closed_reason(state, rules, npc_id, t) is None]
+
+
+def _speaker(state: GameState, campaign: Campaign, npc_id: str) -> tuple[Npc, list[Topic]]:
+    """O NPC da campanha com os tópicos dele, se ele está aqui, vivo e conversa."""
+    live = state.npcs.get(npc_id)
+    static = next((n for n in campaign.npcs if n.id == npc_id), None)
+    if live is None or static is None:
+        raise EngineError(f"npc '{npc_id}' não está no estado")
+    if not live.alive:
+        raise EngineError(f"npc '{npc_id}' está morto")
+    if npc_id not in npc_ids_at(state, state.current_location_id):
+        raise EngineError(f"npc '{npc_id}' não está aqui")
+    if static.talk is None:
+        raise EngineError(f"npc '{npc_id}' não conversa")
+    return static, static.talk.topics
+
+
+def _closed_reason(state: GameState, rules: RuleSystem, npc_id: str, topic: Topic) -> str | None:
+    """Por que o tópico não pode ser conversado agora, ou ``None`` se pode."""
+    if state.npcs[npc_id].disposition < rules.dispositions.hostile_below and not topic.parley:
+        return f"npc '{npc_id}' está hostil e não conversa sobre '{topic.id}'"
+    if topic.once and _was_talked(state, npc_id, topic.id):
+        return f"tópico '{topic.id}' já foi conversado"
+    if not all(holds(condition, state) for condition in topic.when):
+        # A mesma frase do tópico que não existe: o jogador não descobre os que ainda estão fechados.
+        return f"npc '{npc_id}' não conversa sobre '{topic.id}' agora"
+    return None
+
+
+def _was_talked(state: GameState, npc_id: str, topic_id: str) -> bool:
+    """O grupo já conversou o tópico? Uma tentativa em que o teste falhou não conta."""
+    return any(
+        e.kind == "talk"
+        and (e.data.get("npc_id"), e.data.get("topic_id")) == (npc_id, topic_id)
+        and e.data.get("passed") is True
+        for e in state.events
+    )
+
+
+def _line(character: str, npc: str, topic: Topic, reply: str) -> str:
+    said = f"{character} falou com {npc} sobre «{topic.label}»."
+    return f"{said} {npc} diz: «{reply}»" if reply else f"{said} {npc} não se deixa convencer."

@@ -51,6 +51,7 @@ from devaneio.schema import (
     OnMove,
     OnResourceChanged,
     OnReveal,
+    OnTalk,
     RevealFact,
     Rule,
     SetResource,
@@ -204,6 +205,12 @@ def _matches(trigger: Trigger, event: Event, public: set[str]) -> bool:
         return _fits(trigger.fact_id, data.get("fact_id"))
     if isinstance(trigger, OnItem):
         return _fits(trigger.item, data.get("item"))
+    if isinstance(trigger, OnTalk):
+        return (
+            _fits(trigger.npc_id, data.get("npc_id"))
+            and _fits(trigger.topic_id, data.get("topic_id"))
+            and _fits(trigger.passed, data.get("passed"))
+        )
     return True
 
 
@@ -213,10 +220,14 @@ def _fits(wanted: object, found: object) -> bool:
 
 
 def _actor(event: Event) -> Who | None:
-    """Quem o evento afeta: quem testou, quem recebeu, quem carrega o recurso ou o item."""
+    """Quem o evento afeta: quem testou ou falou, quem recebeu, quem carrega o recurso ou o item."""
     if event.kind not in EVENTS_WITH_ACTOR:
         return None
-    keys = ("actor_kind", "actor_id") if event.kind == "check" else ("target_kind", "target_id")
+    keys = (
+        ("actor_kind", "actor_id")
+        if event.kind in ("check", "talk")
+        else ("target_kind", "target_id")
+    )
     kind, who = event.data.get(keys[0]), event.data.get(keys[1])
     if who is None:
         return None

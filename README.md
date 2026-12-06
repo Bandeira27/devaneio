@@ -33,7 +33,7 @@ uv venv && uv pip install -e ".[dev]"
 ```
 
 Dentro do jogo, digite `ajuda` para ver os comandos. Os mais usados: `olhar`, `entrar <id> "<nome>"`,
-`ir <local>`, `testar <habilidade> <dificuldade>`, `atacar <arma> <alvo>`, `ficha`, `fim` e `sair`.
+`ir <local>`, `testar <habilidade> <dificuldade>`, `atacar <arma> <alvo>`, `falar <npc> [<tópico>]`, `ficha`, `fim` e `sair`.
 
 ## Criar e gerenciar suas campanhas
 

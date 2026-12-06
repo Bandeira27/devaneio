@@ -12,7 +12,7 @@ from typing import Literal
 from devaneio.game import READ_ONLY, Phase, Role, TableMeta
 from devaneio.schema import GameState
 
-Kind = Literal["read", "join", "action", "host"]
+Kind = Literal["read", "join", "action", "talk", "host"]
 # Mexer na ficha e no inventário do próprio personagem: não é comando, mas a fase da mesa o trata como `join`.
 PERSONAL = "personal"
 # O que o texto livre ao mestre de IA é para a fase da mesa (ele gasta a ação principal, como `action`).
@@ -38,6 +38,8 @@ PLAYER_READ = frozenset(READ_ONLY) - {"marcos", "fatos", "log"}
 JOIN = frozenset({"entrar"})
 # Gastam a ação principal do personagem no turno. `ir` move o grupo todo e `atacar` aceita personagem alheio.
 ACTIONS = frozenset({"testar", "atacar", "ir"})
+# Conversar muda a partida, mas não gasta a ação principal nem segura o fim do turno.
+TALK = frozenset({"falar"})
 
 
 def classify(name: str) -> Kind | None:
@@ -48,6 +50,8 @@ def classify(name: str) -> Kind | None:
         return "join"
     if name in ACTIONS:
         return "action"
+    if name in TALK:
+        return "talk"
     if name in HOST_ONLY:
         return "host"
     return None

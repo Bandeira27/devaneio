@@ -10,6 +10,7 @@ Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um)
   ir <local>                             mover o grupo para um local conectado
   testar <habilidade> <dificuldade> [modificador]
   atacar <arma> <alvo> [modificador]     teste da habilidade da arma (precisa estar no inventário); acerto fere
+  falar <npc> [<tópico>]                 conversa com um NPC daqui; sem tópico, lista os que ele aceita
   ferir <alvo> <quantia> ["fonte"]       dano fixo (armadilha, queda...)
   curar <alvo> <quantia> ["fonte"]       cura fixa (poção, magia); levanta quem estava caído
   mudar <alvo> <RECURSO> <+N|-N>         soma ou subtrai num recurso (estresse, mana...), até o limite

@@ -19,17 +19,17 @@ O que não veio do dono e foi escolhido aqui está na tabela abaixo, cada um com
 
 ## Decisões
 
-| Decisão | O que a sustenta | O que a reverteria |
-| --- | --- | --- |
-| **Os efeitos são as regras "quando... então..." que já existem**, com um gatilho novo `talk`. | Reaproveita efeitos, validação, editor e frases; "regras do jogo são dados, nunca código". | Um efeito de conversa que as regras não expressam: aí entra um efeito novo, não um mecanismo paralelo. |
-| **A memória é derivada dos eventos `talk`**, sem campo novo no estado. | Sem migração; o log já é a verdade da partida. | Log grande demais ou necessidade de resumir: aí vira estado próprio. |
-| **Conversar não gasta a vez.** | Falar é barato na mesa; `once` impede girar o efeito. | Autor que queira custo (uma opção `costs_turn` futura). |
-| **A conversa é pública ao grupo.** | O grupo anda junto (`move`) e o feed é um só: uma conversa invisível aos outros seria estranha. | Pedido de sussurro: um campo por tópico, depois. |
-| **NPC hostil só conversa nos tópicos marcados `parley`.** | Permite negociar antes da luta sem liberar tudo, e a disposição deixa de ser mão única. | Autor que queira hostil mudo: basta não marcar `parley`. |
-| **O teste de um tópico (`check`) é rolado pelo próprio `falar`.** | `check_passed` é global ("algum personagem já passou"): um sucesso em qualquer lugar liberaria todos os tópicos de todos os NPCs. | Preferir o teste solto, ao custo de perder a ligação do teste com aquele NPC. |
-| **Duas chamadas ao LLM** nos modos livre e misto: escolhe o tópico só pelos rótulos; responde só com o texto do tópico escolhido. | O texto dos outros tópicos nunca vai ao modelo; senão ele poderia dizê-lo sem o tópico ter sido usado e sem o efeito disparar. | Custo e latência pesarem: aí uma chamada só, com rótulos. |
-| **Uma entrada só para o LLM falar: `POST /tables/{id}/talk`.** A ação `talk` não entra nas que o `/say` propõe. | Evita dois caminhos com respostas diferentes (um geraria resposta, o outro não). | Querer conversa por texto livre solto no `/say`: decisão futura, com a resposta gerada nos dois. |
-| **Memória por personagem, não por jogador.** | Um jogador pode ter vários personagens (`character_ids`). | Mesa com um personagem por jogador, em que dá no mesmo. |
+| Decisão                                                                                                                           | O que a sustenta                                                                                                                  | O que a reverteria                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Os efeitos são as regras "quando... então..." que já existem**, com um gatilho novo `talk`.                                     | Reaproveita efeitos, validação, editor e frases; "regras do jogo são dados, nunca código".                                        | Um efeito de conversa que as regras não expressam: aí entra um efeito novo, não um mecanismo paralelo. |
+| **A memória é derivada dos eventos `talk`**, sem campo novo no estado.                                                            | Sem migração; o log já é a verdade da partida.                                                                                    | Log grande demais ou necessidade de resumir: aí vira estado próprio.                                   |
+| **Conversar não gasta a vez.**                                                                                                    | Falar é barato na mesa; `once` impede girar o efeito.                                                                             | Autor que queira custo (uma opção `costs_turn` futura).                                                |
+| **A conversa é pública ao grupo.**                                                                                                | O grupo anda junto (`move`) e o feed é um só: uma conversa invisível aos outros seria estranha.                                   | Pedido de sussurro: um campo por tópico, depois.                                                       |
+| **NPC hostil só conversa nos tópicos marcados `parley`.**                                                                         | Permite negociar antes da luta sem liberar tudo, e a disposição deixa de ser mão única.                                           | Autor que queira hostil mudo: basta não marcar `parley`.                                               |
+| **O teste de um tópico (`check`) é rolado pelo próprio `falar`.**                                                                 | `check_passed` é global ("algum personagem já passou"): um sucesso em qualquer lugar liberaria todos os tópicos de todos os NPCs. | Preferir o teste solto, ao custo de perder a ligação do teste com aquele NPC.                          |
+| **Duas chamadas ao LLM** nos modos livre e misto: escolhe o tópico só pelos rótulos; responde só com o texto do tópico escolhido. | O texto dos outros tópicos nunca vai ao modelo; senão ele poderia dizê-lo sem o tópico ter sido usado e sem o efeito disparar.    | Custo e latência pesarem: aí uma chamada só, com rótulos.                                              |
+| **Uma entrada só para o LLM falar: `POST /tables/{id}/talk`.** A ação `talk` não entra nas que o `/say` propõe.                   | Evita dois caminhos com respostas diferentes (um geraria resposta, o outro não).                                                  | Querer conversa por texto livre solto no `/say`: decisão futura, com a resposta gerada nos dois.       |
+| **Memória por personagem, não por jogador.**                                                                                      | Um jogador pode ter vários personagens (`character_ids`).                                                                         | Mesa com um personagem por jogador, em que dá no mesmo.                                                |
 
 ## Dados
 
@@ -53,6 +53,8 @@ Duas regras do desenho:
 
 - **`once` vale para o efeito.** Usado o tópico, ele aparece como "já conversado" e relê-se do histórico, sem novo evento nem nova
   disparada. Isso impede ganhar disposição repetindo a mesma fala.
+- **Um teste que falha não gasta o tópico.** O grupo pode tentar de novo, e a regra do autor que quiser agir só no sucesso (ou só
+  na falha) filtra por `passed`. Sem o filtro, ela dispara a cada tentativa.
 - **O teste fica ligado ao NPC.** Se o tópico tem `check`, o `falar` rola o teste (compondo o `resolve_check`, como `atacar` compõe
   acerto e dano), registra o grau no evento e a regra pode filtrar por `passed`.
 
@@ -102,6 +104,16 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **Segunda ordem.** A resposta do NPC volta ao prompt nas próximas conversas. Mesmo teto e mesma limpeza, e nunca é lida como comando.
 - **Segredo na fala.** Notas privadas só com `--secrets`; o texto dos tópicos não liberados nem dos não escolhidos vai ao modelo.
 - **Concorrência.** `/say`, copiloto e conversa podem rodar juntos; a revalidação da fase 3 evita perder a conversa.
+
+## Escolhas da fatia 2
+
+- **`falar` serve a fala escrita em qualquer modo.** O modo diz o que o mestre de IA pode fazer além disso, não proíbe a fala do autor.
+- **O mestre de IA não propõe `falar`** (a política só aceita `action` e `host` nas propostas). A conversa com o LLM vem por rota própria.
+- **Um tópico fechado e um que não existe dão a mesma recusa** ("não conversa sobre ... agora"), para o jogador não descobrir os que
+  o autor ainda guarda. Só o `falar` sem tópico lista o que está aberto.
+- **O evento `talk` guarda o NPC como alvo** (`target_kind`/`target_id`), então o filtro do log esconde a conversa de quem não o vê.
+- **`falar <npc>` sem tópico só lista, mas pede a revisão atual** como os outros comandos que mudam a partida.
+- **Repetir um teste que falhou não custa nada além do log.** Se isso pesar, um tópico com teste passa a gastar a ação principal.
 
 ## Limite conhecido até a fatia 6
 

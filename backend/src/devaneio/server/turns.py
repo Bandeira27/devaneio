@@ -303,7 +303,7 @@ def resolve(player: Player, line: str, state: GameState) -> Plan:
 
     if kind == "host" and player.role != "host":
         raise ApiFailure(403, "forbidden", f"'{name}' é um comando do anfitrião")
-    if kind == "action":
+    if kind in ("action", "talk"):
         who = acting_character(player, actor)
         check_target(state, player, name, args)
         final = prefixed(who, rest)
@@ -321,7 +321,7 @@ def check_turn(table: TableMeta, state: GameState, plan: Plan, seen: int) -> Non
     A revisão que o cliente viu (só para quem muda a partida) e uma ação principal por
     personagem por turno.
     """
-    if plan.kind in ("action", "join", "host") and seen != len(state.events):
+    if plan.kind in ("action", "talk", "join", "host") and seen != len(state.events):
         raise _stale(state, seen)
     if plan.kind == "action" and table.acted.get(plan.actor) == state.turn:
         raise ApiFailure(409, "already_acted", f"'{plan.actor}' já agiu neste turno")
@@ -400,16 +400,20 @@ def acting_character(player: Player, named: str | None) -> str:
 
 
 def check_target(state: GameState, player: Player, name: str, args: list[str]) -> None:
-    """Confere que o jogador comum só ataca quem ele vê.
+    """Confere que o jogador comum só ataca e só fala com quem ele vê.
 
-    NPC de outro local responde como alvo inexistente, para o ataque não revelar nem ferir quem
-    o ``olhar`` não mostra.
+    O ataque a NPC de outro local responde como alvo inexistente; a conversa responde "não está aqui"
+    tanto para o NPC de outro local quanto para quem não existe. Nenhum dos dois revela o que o
+    ``olhar`` não mostra.
     """
-    if name != "atacar" or player.role == "host" or len(args) < 2:
+    if player.role == "host":
         return
-    npc_id = args[1]
-    if npc_id in state.npcs and npc_id not in npc_ids_at(state, state.current_location_id):
-        raise ApiFailure(422, "command_refused", f"alvo '{args[1]}' não está na partida")
+    here = npc_ids_at(state, state.current_location_id)
+    if name == "atacar" and len(args) >= 2:
+        if args[1] in state.npcs and args[1] not in here:
+            raise ApiFailure(422, "command_refused", f"alvo '{args[1]}' não está na partida")
+    elif name == "falar" and args and args[0] not in here:
+        raise ApiFailure(422, "command_refused", f"npc '{args[0]}' não está aqui")
 
 
 def check_join(state: GameState, player: Player, args: list[str]) -> None:

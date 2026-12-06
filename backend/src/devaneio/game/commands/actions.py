@@ -12,10 +12,12 @@ from devaneio.engine import (
     fail_beat,
     heal,
     move,
+    open_topics,
     pass_turn,
     resolve_check,
     rest,
     reveal_fact,
+    talk,
 )
 from devaneio.schema import GameState
 
@@ -184,3 +186,39 @@ def cmd_reveal(session: Session, _actor: str | None, args: list[str]) -> tuple[G
         raise CommandError("uso: revelar <id do fato>")
     result = reveal_fact(session.state, session.campaign, fact_id=args[0])
     return result.state, result.text
+
+
+def cmd_talk(session: Session, actor: str | None, args: list[str]) -> tuple[GameState, str]:
+    """`falar <npc> [<tópico>]`: conversa com um NPC do local; sem tópico, lista os que ele aceita."""
+    if len(args) not in (1, 2):
+        raise CommandError("uso: falar <npc> [<tópico>]")
+    character = resolve_actor(session, actor)
+    ensure_can_act(session, character)
+    npc_id = args[0]
+    if len(args) == 1:
+        return session.state, _listing(session, npc_id)
+    result = talk(
+        session.state,
+        session.campaign,
+        session.rules,
+        character_id=character.id,
+        npc_id=npc_id,
+        topic_id=args[1],
+    )
+    text = result.text if result.check is None else f"{result.check.text}\n{result.text}"
+    return result.state, text
+
+
+def _listing(session: Session, npc_id: str) -> str:
+    npc = next((n for n in session.campaign.npcs if n.id == npc_id), None)
+    name = npc.name if npc else npc_id
+    # Só os de fala escrita: os que só o mestre de IA conversa não se pedem pelo comando.
+    topics = [
+        t for t in open_topics(session.state, session.campaign, session.rules, npc_id) if t.text
+    ]
+    if (
+        not topics
+    ):  # uma mensagem só, de propósito: não diz se o NPC não está aqui ou se nada está aberto
+        raise CommandError(f"{name} não tem o que conversar agora")
+    lines = "\n".join(f"  {t.id}: {t.label}" for t in topics)
+    return f"{name} aceita conversar sobre:\n{lines}"

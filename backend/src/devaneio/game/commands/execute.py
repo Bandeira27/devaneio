@@ -20,6 +20,7 @@ from .actions import (
     cmd_join,
     cmd_rest,
     cmd_reveal,
+    cmd_talk,
 )
 from .errors import READ_ONLY, CommandError, GameOverError
 from .parsing import parse_line, split_actor
@@ -36,6 +37,7 @@ COMMANDS: dict[str, Handler] = {
     "ir": cmd_go,
     "testar": cmd_check,
     "atacar": cmd_attack,
+    "falar": cmd_talk,
     "ferir": cmd_hurt,
     "curar": cmd_heal,
     "mudar": cmd_change_resource,
