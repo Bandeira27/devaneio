@@ -58,6 +58,17 @@
       <dv-icon name="menu" size="sm" />Ações
       <dv-icon [name]="menuOpen() ? 'up' : 'down'" size="sm" />
     </button>
+    <button
+      dvButton
+      type="button"
+      [dvBlocked]="!!store.blockedReason() || !!goReason() || store.actionBusy()"
+      [attr.aria-describedby]="
+        store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null
+      "
+      (click)="pick('go')"
+    >
+      <dv-icon name="go" size="sm" />Ir
+    </button>
     @if (store.canSay()) {
       <button
         dvButton="primary"
@@ -71,19 +82,6 @@
     }
   </div>
   <ul #menu id="dock-menu" class="dock__menu" aria-label="Ações do turno" [hidden]="!menuOpen()">
-    <li>
-      <button
-        dvButton
-        type="button"
-        [dvBlocked]="!!store.blockedReason() || !!goReason() || store.actionBusy()"
-        [attr.aria-describedby]="
-          store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null
-        "
-        (click)="pick('go')"
-      >
-        <dv-icon name="go" size="sm" />Ir
-      </button>
-    </li>
     <li>
       <button
         dvButton

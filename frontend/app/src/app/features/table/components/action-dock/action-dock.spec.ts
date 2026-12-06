@@ -106,6 +106,17 @@ describe('Ações da mesa', () => {
     });
   });
 
+  it('Ir é um botão da própria barra, fora do menu Ações, e abre a folha com os destinos', async () => {
+    const app = await open();
+    const ir = Array.from(app.root().querySelectorAll('dv-action-dock .dock__row button')).find(
+      (b) => b.textContent?.trim() === 'Ir',
+    );
+    expect(ir).toBeDefined();
+    expect(app.root().querySelector('.dock__menu')?.textContent).not.toContain('Ir');
+    await app.press('Ir');
+    expect(app.sheet()?.querySelectorAll('input[type="radio"]').length).toBeGreaterThan(0);
+  });
+
   it('Ir abre as saídas e manda "ir <id>" com a revisão atual', async () => {
     const app = await open();
     await app.press('Ir');

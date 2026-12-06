@@ -97,7 +97,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--dv-space-2);
+  gap: var(--dv-space-4);
   margin-top: var(--dv-space-4);
   position: sticky;
   bottom: 0;
