@@ -53,13 +53,13 @@ De cima para baixo. O botão de minimizar fica no cabeçalho da página (acima);
 Uma entrada por campanha do catálogo, com o emblema pequeno e o título, levando a `/c/:id`. **Só a campanha ativa
 expande**; as outras ficam recolhidas. A ativa mostra os grupos de hoje (`PLAY` e `SCRIPT`), com os mesmos ícones e destinos:
 
-| Grupo    | Itens                                                                       | Só no computador do servidor? |
-| -------- | --------------------------------------------------------------------------- | ----------------------------- |
-| Campanha | Visão geral (`/c/:id`, exato), Mesas (`/c/:id/mesas`)                       | não                           |
-| Roteiro  | Geral (`roteiro`, exato), Prévia (`roteiro/previa`)                         | sim                           |
-| Mundo    | Locais, NPCs, Facções (`roteiro/locais`, `roteiro/npcs`, `roteiro/faccoes`) | sim                           |
-| História | Marcos, Fatos (`roteiro/marcos`, `roteiro/fatos`)                           | sim                           |
-| Mecânica | Recursos, Regras (`roteiro/recursos`, `roteiro/regras`)                     | sim                           |
+| Grupo    | Itens                                                                           | Só no computador do servidor? |
+| -------- | ------------------------------------------------------------------------------- | ----------------------------- |
+| Campanha | Visão geral (`/c/:id`, exato), Mesas (`/c/:id/mesas`)                           | não                           |
+| Roteiro  | Geral (`roteiro`, exato), Prévia (`roteiro/previa`)                             | sim                           |
+| Mundo    | Locais, NPCs, Facções (`roteiro/locais`, `roteiro/npcs`, `roteiro/faccoes`)     | sim                           |
+| História | Marcos, Fatos (`roteiro/marcos`, `roteiro/fatos`)                               | sim                           |
+| Mecânica | Recursos, Ficha, Regras (`roteiro/recursos`, `roteiro/ficha`, `roteiro/regras`) | sim                           |
 
 No fim da lista, e também só no computador do servidor, **Nova campanha** (`/c/nova/roteiro`). Com a campanha `nova` ativa a
 barra mostra só os grupos do roteiro, como o quadro faz hoje.
@@ -68,12 +68,12 @@ barra mostra só os grupos do roteiro, como o quadro faz hoje.
 
 Grupo contextual, só nas rotas `/mesa/:tableId/...`. Não expande a campanha da mesa: a mesa não é filha de campanha na rota.
 
-| Item           | Ícone    | Destino                     | Quem vê        |
-| -------------- | -------- | --------------------------- | -------------- |
-| Mesa           | `table`  | `/mesa/:tableId`            | todos          |
-| Livro          | `book`   | `/mesa/:tableId/livro`      | todos          |
-| Seu personagem | `person` | `/mesa/:tableId/ficha`      | todos          |
-| Convidar       | `add`    | `/mesa/:tableId/convite`    | só o anfitrião |
+| Item           | Ícone    | Destino                  | Quem vê        |
+| -------------- | -------- | ------------------------ | -------------- |
+| Mesa           | `table`  | `/mesa/:tableId`         | todos          |
+| Livro          | `book`   | `/mesa/:tableId/livro`   | todos          |
+| Seu personagem | `person` | `/mesa/:tableId/ficha`   | todos          |
+| Convidar       | `add`    | `/mesa/:tableId/convite` | só o anfitrião |
 
 O painel do anfitrião (copiloto, marcos, fatos, Livro) **não é item de menu**: abre pelo botão que já existe na mesa. O **Livro** é a exceção, porque ler a história pede uma página: o item leva à página do Livro ([`desenho-livro.md`](desenho-livro.md)), e o painel continua para a consulta rápida.
 

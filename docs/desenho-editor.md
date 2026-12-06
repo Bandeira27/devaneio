@@ -94,7 +94,13 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    renomear de locais, NPCs, marcos e fatos chegar às regras), e nas mesas em andamento o recurso volta ao valor
    inicial. Remover tira os valores iniciais dos NPCs e deixa condições e regras com o erro do servidor. A ficha do NPC
    ganhou o valor inicial de cada recurso (vazio é o padrão).
-6. **Regras** (feito, fatia 6b do [épico](epico-editor.md)): a seção lista as regras da campanha na ordem do motor, com a
+6. **Ficha do personagem** (feito, fatia 3 do [desenho do personagem](desenho-personagem.md)): a seção **Ficha**, no menu
+   Mecânica, tem dois blocos. **Campos**: cada um com nome (e id em "Avançado", que acompanha o nome), dica para o jogador,
+   tipo (texto curto, texto longo ou escolha), tamanho máximo (só em texto; vazio vale o teto do tipo), opções (só em
+   escolha, uma por linha) e quem lê o valor. Trocar o tipo larga o que o tipo novo não usa e corta o tamanho no teto dele
+   (`withSheetKind`). **Kit inicial**: os itens com que todo personagem nasce, um por linha, com um botão por arma do
+   sistema escolhido, porque a arma só vale pelo id. O servidor avisa quando um item tem o nome de uma arma e não o id.
+7. **Regras** (feito, fatia 6b do [épico](epico-editor.md)): a seção lista as regras da campanha na ordem do motor, com a
    frase que o servidor diz na conferência (`ValidationReport.rules`, as do sistema só contadas numa frase), ↑ ↓ e
    "Editar". A regra se edita direto na campanha, em `roteiro/regras/<posição>`, como uma frase com lacunas
    (`dv-blank`, `dv-blank-field`): "quando" com os filtros do gatilho, "se" (todas precisam valer; um "não" simples fica
@@ -104,7 +110,7 @@ Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O co
    quanto de um efeito fica no próprio campo. Um ciclo (`ValidationReport.cycles`) pede a confirmação e o motivo, que
    vão para `cycle_ack`. Toda regra tem pelo menos um efeito; remover tem desfazer. O "Usado em" dos recursos leva à
    regra.
-7. **Grupos de condições** (feito, fatia 6c): o "se" das regras e as condições de marcos e fatos são a mesma árvore
+8. **Grupos de condições** (feito, fatia 6c): o "se" das regras e as condições de marcos e fatos são a mesma árvore
    (`features/editor/components/condition-tree`, sobre `shared/game/condition-tree.ts`). Um grupo é uma cabeça
    "[ao menos uma destas ▾] valer:" com as condições recuadas dentro; os modos "ao menos uma", "todas", "nenhuma" e
    "nem todas" são `any`, `all`, `not(any)` e `not(all)`. A tela monta até dois níveis; um grupo mais fundo, vindo do

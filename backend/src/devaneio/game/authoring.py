@@ -85,8 +85,27 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     for found in condition_lists(campaign):
         conditions_of(found.where, found.conditions)
 
+    findings += _kit_findings(campaign, rules)
     findings += [Finding("aviso", f"narração '{pack.id}': {w}") for w in lint_pack(pack)]
     return findings
+
+
+def _kit_findings(campaign: Campaign, rules: RuleSystem) -> list[Finding]:
+    """Avisa do item do kit que tem o nome de uma arma, mas não o id: só o id a faz valer ao atacar."""
+    weapon_ids = {w.id for w in rules.weapons}
+    by_name = {w.name.casefold(): w.id for w in rules.weapons}
+    found: list[Finding] = []
+    for item in campaign.starting_kit:
+        weapon_id = by_name.get(item.casefold())
+        if weapon_id is not None and item not in weapon_ids:
+            found.append(
+                Finding(
+                    "aviso",
+                    f"kit inicial: '{item}' parece a arma '{weapon_id}', mas só o id vale; "
+                    f"escreva '{weapon_id}' para o personagem poder atacar com ela",
+                )
+            )
+    return found
 
 
 def _watched_npc(condition: Condition | RuleCondition) -> str | None:

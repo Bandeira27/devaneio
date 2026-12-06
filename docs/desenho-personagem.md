@@ -61,12 +61,12 @@ parcial** pelo jogador. A construção é em fatias (ver "Construção"). O que 
 
 ### Escolha de padrão ([rule 13](../.agents/rules/13-escolha-de-padrao.md))
 
-| Pergunta                                   | Resposta                                                                                |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Tira a pessoa do que está fazendo?         | Sim, e tudo bem: criar é um passo próprio e a ficha é leitura calma. Por isso é rota.   |
-| Precisa ver o que está atrás enquanto usa? | Não. Para consulta rápida, a mesa já tem a folha "Ficha".                               |
-| Decisão única ou consulta repetida?        | Criar é decisão única; a ficha é consulta, com edição pontual.                          |
-| Já existe algo que resolva?                | `CharacterCard`, `dv-list-editor`, `dv-stepper`, `dv-disclosure`, `dv-key-value`.       |
+| Pergunta                                   | Resposta                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Tira a pessoa do que está fazendo?         | Sim, e tudo bem: criar é um passo próprio e a ficha é leitura calma. Por isso é rota. |
+| Precisa ver o que está atrás enquanto usa? | Não. Para consulta rápida, a mesa já tem a folha "Ficha".                             |
+| Decisão única ou consulta repetida?        | Criar é decisão única; a ficha é consulta, com edição pontual.                        |
+| Já existe algo que resolva?                | `CharacterCard`, `dv-list-editor`, `dv-stepper`, `dv-disclosure`, `dv-key-value`.     |
 
 ## Construção (fatias)
 
@@ -76,7 +76,7 @@ Uma por vez, teste primeiro, `scripts/check` verde.
 1. **Ficha de leitura em `/ficha`.** Só frontend; reusa `CharacterCard`. Resolve o item da barra que não tinha tela.
 2. **Dados.** `sheet`, `starting_kit`, `Character.sheet`, validação tolerante, kit aplicado na criação, `RulesView`,
    visão do jogador e contrato.
-3. **Editor.** Seção "Ficha do personagem" (campos e kit).
+3. **Editor.** Seção "Ficha" (campos e kit), com o aviso do kit que usa o nome de uma arma em vez do id.
 4. **Criação rica.** Campos, kit à vista e "o que cada atributo faz".
 5. **Edição.** Rotas, evento, fase, limpeza do texto e a edição na `/ficha`.
 6. **Vida prevista.** A rota de pré-visualização e o resumo. Pode ser cortada sem afetar o resto.

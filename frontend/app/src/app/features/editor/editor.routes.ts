@@ -12,6 +12,7 @@ import { PreviewSection } from './sections/preview-section';
 import { ResourcesSection } from './sections/resources-section';
 import { RuleSection } from './sections/rule-section';
 import { RulesSection } from './sections/rules-section';
+import { SheetSection } from './sections/sheet-section';
 
 /** Sair da edição com alterações não gravadas pede confirmação. */
 const leave: CanDeactivateFn<EditorPage> = (page) => page.canLeave();
@@ -35,6 +36,7 @@ export const EDITOR_ROUTES: Routes = [
       { path: 'fatos', component: FactsSection },
       { path: 'cronica', component: LoreSection },
       { path: 'recursos', component: ResourcesSection },
+      { path: 'ficha', component: SheetSection },
       { path: 'regras', component: RulesSection },
       { path: 'regras/:posicao', component: RuleSection },
       { path: 'previa', component: PreviewSection },

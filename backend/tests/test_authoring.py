@@ -445,3 +445,17 @@ def test_a_check_with_an_unknown_system_reads_nothing(tmp_path, campaign_data):
     assert result.errors
     assert result.parsed is None
     assert result.system is None
+
+
+def test_a_kit_item_that_only_looks_like_a_weapon_gets_a_warning(campaign_data, rules, pack):
+    # "Punhos" é o nome da arma, mas o motor só a reconhece pelo id `punhos`.
+    campaign_data["starting_kit"] = ["corda", "Punhos", "punhos"]
+    assert findings(campaign_data, rules, pack) == [
+        "aviso: kit inicial: 'Punhos' parece a arma 'punhos', mas só o id vale; "
+        "escreva 'punhos' para o personagem poder atacar com ela"
+    ]
+
+
+def test_a_kit_with_ordinary_items_has_nothing_to_report(campaign_data, rules, pack):
+    campaign_data["starting_kit"] = ["corda", "tocha"]
+    assert findings(campaign_data, rules, pack) == []

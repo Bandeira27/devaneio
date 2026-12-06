@@ -30,6 +30,7 @@ import {
   addLocation,
   addNpc,
   addResource,
+  addSheetField,
   emptyCampaign,
   FORMULA_NAME,
   freeId,
@@ -60,6 +61,8 @@ const SECTION_OF: Record<string, string[]> = {
   lore: ['cronica'],
   resources: ['recursos'],
   rules: ['regras'],
+  sheet: ['ficha'],
+  starting_kit: ['ficha'],
 };
 
 /** Quanto se espera (ms) depois da última edição para conferir a campanha no servidor. */
@@ -71,7 +74,7 @@ export { NEW_CAMPAIGN };
 
 /** As listas de itens da campanha que o editor mexe. */
 type ListName =
-  'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'lore' | 'resources' | 'rules';
+  'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'lore' | 'resources' | 'rules' | 'sheet';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -292,6 +295,7 @@ export class EditorStore {
       beat: addBeat,
       fact: addFact,
       lore: addLore,
+      sheet: addSheetField,
       resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
       rule: (c: Campaign) => addRule(c, this.ruleChoices(), this.systemRuleIds()),
     }[kind](current);
@@ -302,6 +306,7 @@ export class EditorStore {
       beat: next.beats,
       fact: next.facts,
       lore: next.lore,
+      sheet: next.sheet,
       resource: next.resources,
       rule: next.rules,
     }[kind];
@@ -675,6 +680,7 @@ const SECTION_LABEL = {
   lore: 'Crônica',
   resources: 'Recursos',
   rules: 'Regras',
+  sheet: 'Ficha',
 } as const;
 
 /** A seção do roteiro de um erro; o erro de uma regra leva à tela dela (`rules.2.do.0` → `regras`, `2`). */
@@ -689,6 +695,9 @@ function whereIs(campaign: Campaign, path: string): string {
   const [head, index] = path.split('.');
   if (head === undefined || head === '') {
     return '';
+  }
+  if (head === 'starting_kit') {
+    return 'Ficha › Kit inicial';
   }
   if (!(head in SECTION_LABEL)) {
     return 'Visão geral';

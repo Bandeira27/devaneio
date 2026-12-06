@@ -53,6 +53,7 @@ export const SCRIPT: readonly NavGroup[] = [
     title: 'Mecânica',
     items: [
       { label: 'Recursos', icon: 'sheet', path: ['roteiro', 'recursos'], exact: false },
+      { label: 'Ficha', icon: 'person', path: ['roteiro', 'ficha'], exact: false },
       { label: 'Regras', icon: 'scroll', path: ['roteiro', 'regras'], exact: false },
     ],
   },

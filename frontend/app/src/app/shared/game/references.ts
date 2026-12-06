@@ -7,7 +7,7 @@ import type { Beat, Campaign, Rule } from '@contract/api_responses';
 
 /** Os tipos de item que têm id e são citados por outros. */
 export type ItemKind =
-  'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'lore' | 'resource' | 'rule';
+  'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'lore' | 'resource' | 'rule' | 'sheet';
 
 /** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
 export type Condition = Beat['activate_when'][number];

@@ -95,6 +95,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Fatos',
       'Crônica',
       'Recursos',
+      'Ficha',
       'Regras',
     ]);
     const titles = Array.from(root().querySelectorAll('.parts .group__title')).map((t) =>
@@ -207,6 +208,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Fatos',
       'Crônica',
       'Recursos',
+      'Ficha',
       'Regras',
     ]);
     const entry = app.root().querySelector('a.item--campaign.item--open');

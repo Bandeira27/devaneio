@@ -1,0 +1,109 @@
+<section class="dv-card dv-stack" aria-labelledby="ficha-titulo">
+  <h2 id="ficha-titulo" class="dv-section">Ficha do personagem</h2>
+  <p class="dv-note">
+    Campos que cada jogador preenche ao criar o personagem, além dos atributos e recursos do
+    sistema: classe, história, alcunha. Ele pode mudá-los depois. Até {{ limits.fields }} campos.
+  </p>
+  @if (store.campaign(); as c) {
+    <dv-list-editor
+      noun="campo"
+      empty="Ainda não há campos. A ficha tem só os atributos e os recursos."
+      [items]="c.sheet"
+      [max]="limits.fields"
+      [nameOf]="nameOf"
+      (add)="store.add('sheet')"
+      (remove)="remove($event)"
+      (move)="store.moveIn('sheet', $event.index, $event.delta)"
+    >
+      <ng-template let-field let-i="index">
+        <dv-name-id-fields
+          kind="sheet"
+          [id]="field.id"
+          [name]="field.name"
+          [path]="'sheet.' + i"
+          (nameChange)="setName(i, field, $event)"
+        />
+        <dv-field label="Dica para o jogador" hint="Opcional." [announce]="false">
+          <textarea
+            dvInput
+            rows="2"
+            [value]="field.description"
+            (input)="patch(i, field, { description: fieldValue($event) })"
+          ></textarea>
+        </dv-field>
+        <dv-choice
+          legend="Tipo"
+          [options]="kinds"
+          [value]="field.kind"
+          (valueChange)="setKind(i, field, $event)"
+        />
+        @if (field.kind === 'choice') {
+          <dv-lines-field
+            label="Opções"
+            [hint]="
+              'Uma por linha, até ' +
+              limits.options +
+              ' opções de ' +
+              limits.option +
+              ' caracteres.'
+            "
+            [error]="store.errorAt('sheet.' + i + '.options')"
+            [lines]="field.options"
+            (linesChange)="setOptions(i, field, $event)"
+          />
+        } @else {
+          <dv-field
+            label="Tamanho máximo"
+            [announce]="false"
+            [hint]="'Vazio vale ' + ceiling(field) + ', o máximo do tipo.'"
+            [error]="store.errorAt('sheet.' + i + '.max_length')"
+          >
+            <input
+              dvInput
+              type="number"
+              step="1"
+              min="1"
+              [attr.max]="ceiling(field)"
+              [value]="field.max_length ?? ''"
+              [attr.placeholder]="textLimit(field)"
+              (input)="setLength(i, field, $event)"
+            />
+          </dv-field>
+        }
+        <dv-choice
+          legend="Quem lê o valor"
+          [options]="visibility"
+          [value]="field.visible_to"
+          (valueChange)="setVisibility(i, field, $event)"
+        />
+      </ng-template>
+    </dv-list-editor>
+  }
+</section>
+
+<section class="dv-card dv-stack" aria-labelledby="kit-titulo">
+  <h2 id="kit-titulo" class="dv-section">Kit inicial</h2>
+  <p class="dv-note">
+    O que todo personagem leva ao nascer, antes de qualquer outra coisa. Até {{ limits.kit }} itens
+    de até {{ limits.item }} caracteres. Uma arma do sistema só vale pelo id: use os botões abaixo.
+  </p>
+  @if (store.campaign(); as c) {
+    <dv-lines-field
+      label="Itens"
+      hint="Um por linha."
+      [error]="store.errorAt('starting_kit')"
+      [lines]="c.starting_kit"
+      (linesChange)="setKit($event)"
+    />
+    @if (weapons().length > 0) {
+      <div class="dv-stack" role="group" aria-label="Armas do sistema">
+        <p class="dv-note">Armas do sistema:</p>
+        @for (weapon of weapons(); track weapon.id) {
+          <button dvButton dvSize="sm" type="button" (click)="addWeapon(weapon.id)">
+            <dv-icon name="add" size="sm" />Acrescentar {{ weapon.name }}
+          </button>
+        }
+      </div>
+    }
+  }
+</section>

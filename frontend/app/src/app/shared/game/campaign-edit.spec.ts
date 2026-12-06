@@ -7,6 +7,7 @@ import {
   defaultCondition,
   addLocation,
   addNpc,
+  addSheetField,
   emptyCampaign,
   freeId,
   fromLines,
@@ -14,7 +15,10 @@ import {
   removeItem,
   renameId,
   replaceAt,
+  sheetField,
+  SHEET_LIMITS,
   toLines,
+  withSheetKind,
   type Condition,
 } from './campaign-edit';
 
@@ -312,5 +316,47 @@ describe('edição da campanha', () => {
     const c = removeItem(base, 'lore', 'a');
     expect(c.lore.map((p) => p.id)).toEqual(['b']);
     expect(c.facts).toEqual(base.facts);
+  });
+});
+
+describe('ficha do personagem', () => {
+  it('um campo novo é texto curto que todos veem, com id livre a partir do nome', () => {
+    const c = addSheetField(addSheetField(emptyCampaign('n', 'N'), 'Classe'), 'Classe');
+    expect(c.sheet).toEqual([
+      {
+        id: 'classe',
+        name: 'Classe',
+        description: '',
+        kind: 'text',
+        options: [],
+        max_length: null,
+        visible_to: 'all',
+      },
+      expect.objectContaining({ id: 'classe-2', name: 'Classe' }),
+    ]);
+    expect(freeId(c, 'sheet', '???')).toBe('campo');
+  });
+
+  it('virar escolha guarda as opções; sair da escolha as larga', () => {
+    const field = sheetField('classe', 'Classe');
+    const choice = withSheetKind({ ...field, max_length: 50 }, 'choice');
+    expect(choice).toMatchObject({ kind: 'choice', max_length: null, options: [] });
+    const back = withSheetKind({ ...choice, options: ['A', 'B'] }, 'note');
+    expect(back).toMatchObject({ kind: 'note', options: [] });
+  });
+
+  it('trocar o tipo corta o tamanho no teto do tipo novo', () => {
+    const field = { ...sheetField('historia', 'História'), kind: 'note' as const, max_length: 900 };
+    expect(withSheetKind(field, 'text').max_length).toBe(SHEET_LIMITS.text);
+    expect(withSheetKind(field, 'note').max_length).toBe(900);
+  });
+
+  it('renomear o id e remover um campo não mexem no resto da campanha', () => {
+    const c = addSheetField(addNpc(emptyCampaign('n', 'N'), 'Bram'), 'Classe');
+    const renamed = renameId(c, 'sheet', 'classe', 'oficio');
+    expect(renamed.sheet.map((f) => f.id)).toEqual(['oficio']);
+    expect(renamed.npcs).toEqual(c.npcs);
+    expect(removeItem(c, 'sheet', 'classe').sheet).toEqual([]);
+    expect(c.sheet).toHaveLength(1);
   });
 });

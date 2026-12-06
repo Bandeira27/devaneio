@@ -7,6 +7,7 @@ import type {
   LoreEntry,
   Npc,
   Resource,
+  SheetField,
 } from '@contract/api_responses';
 import { slugify, uniqueId } from './names';
 import {
@@ -100,6 +101,42 @@ export function lorePage(id: string, title: string): LoreEntry {
   return { id, title, text: '' };
 }
 
+/** Os tetos da ficha, os mesmos do servidor (`schema/sheet.py`): o que passar deles ele recusa. */
+export const SHEET_LIMITS = {
+  fields: 12,
+  text: 80,
+  note: 1000,
+  options: 12,
+  option: 40,
+  kit: 20,
+  item: 40,
+} as const;
+
+/** Um campo novo da ficha: texto curto que todos veem. */
+export function sheetField(id: string, name: string): SheetField {
+  return {
+    id,
+    name,
+    description: '',
+    kind: 'text',
+    options: [],
+    max_length: null,
+    visible_to: 'all',
+  };
+}
+
+/**
+ * O campo trocado de tipo, coerente com o servidor: a escolha tem opções e não tem tamanho; o texto não tem opções e
+ * seu tamanho não passa do teto do tipo novo.
+ */
+export function withSheetKind(field: SheetField, kind: SheetField['kind']): SheetField {
+  if (kind === 'choice') {
+    return { ...field, kind, max_length: null };
+  }
+  const max = field.max_length === null ? null : Math.min(field.max_length, SHEET_LIMITS[kind]);
+  return { ...field, kind, options: [], max_length: max };
+}
+
 /** Um recurso novo: de 0 a 10, começa em 0, todos veem. */
 export function resource(id: string, name: string): Resource {
   return { id, name, description: '', min: 0, max: 10, default: 0, visible_to: 'all' };
@@ -116,6 +153,7 @@ export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
     lore: campaign.lore,
     resource: campaign.resources,
     rule: campaign.rules,
+    sheet: campaign.sheet,
   };
   return lists[kind].map((item) => item.id);
 }
@@ -143,7 +181,7 @@ export function formulaName(name: string): string {
 }
 
 /** Os tipos que o `about` de um fato nunca cita (ele fala de local, NPC, facção ou marco). */
-const NOT_ABOUT: readonly ItemKind[] = ['fact', 'lore', 'resource', 'rule'];
+const NOT_ABOUT: readonly ItemKind[] = ['fact', 'lore', 'resource', 'rule', 'sheet'];
 
 /** O id de um item sem nome aproveitável. */
 const ID_FALLBACK: Record<Exclude<ItemKind, 'resource'>, string> = {
@@ -154,6 +192,7 @@ const ID_FALLBACK: Record<Exclude<ItemKind, 'resource'>, string> = {
   fact: 'fact',
   lore: 'pagina',
   rule: 'regra',
+  sheet: 'campo',
 };
 
 /**
@@ -203,6 +242,12 @@ export function addFact(campaign: Campaign, text = 'Novo fato'): Campaign {
 export function addLore(campaign: Campaign, title = 'Nova página'): Campaign {
   const id = freeId(campaign, 'lore', title);
   return { ...campaign, lore: [...campaign.lore, lorePage(id, title)] };
+}
+
+/** Acrescenta um campo à ficha do personagem. */
+export function addSheetField(campaign: Campaign, name = 'Novo campo'): Campaign {
+  const id = freeId(campaign, 'sheet', name);
+  return { ...campaign, sheet: [...campaign.sheet, sheetField(id, name)] };
 }
 
 /** Acrescenta um recurso; `reserved` são os nomes do sistema que ele não pode repetir. */
@@ -279,6 +324,7 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
       complete_when: conditions(b.complete_when),
     })),
     lore: own(campaign.lore, 'lore'),
+    sheet: own(campaign.sheet, 'sheet'),
     facts: own(campaign.facts, 'fact').map((f) => ({
       ...f,
       // `about` só cita local, NPC, facção ou marco (`NOT_ABOUT` são os outros tipos); ids iguais em tipos diferentes são ambíguos
@@ -331,6 +377,7 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
       requires: kind === 'beat' ? b.requires.filter((r) => r !== id) : b.requires,
     })),
     lore: keep(campaign.lore, 'lore'),
+    sheet: keep(campaign.sheet, 'sheet'),
     facts: keep(campaign.facts, 'fact').map((f) => ({
       ...f,
       about: !NOT_ABOUT.includes(kind) && f.about === id ? null : f.about,
