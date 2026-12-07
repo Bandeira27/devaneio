@@ -10,17 +10,17 @@
   /* Paleta base */
   --dv-parchment: oklch(87% 0.054 89);
   --dv-ink: oklch(72% 0.058 85); /* tinta velha */
-  --dv-clay: oklch(73% 0.097 44); /* barro: a cor da ação */
-  --dv-verdigris: oklch(71% 0.049 167);
-  --dv-brick: oklch(74% 0.125 33); /* erro: nítido, nunca desbotado */
-  --dv-amber: oklch(75% 0.127 85); /* aviso */
-  --dv-dusk: oklch(71% 0.056 247); /* informação */
+  --dv-clay: oklch(73% 0.135 43); /* tijolo queimado: a cor da ação */
+  --dv-verdigris: oklch(72% 0.075 163);
+  --dv-brick: oklch(75% 0.15 27); /* erro: nítido, nunca desbotado */
+  --dv-amber: oklch(82% 0.135 92); /* aviso */
+  --dv-dusk: oklch(72% 0.085 248); /* informação */
 
   /* Superfícies, da mais funda à mais alta */
-  --dv-surface-0: oklch(16.5% 0.012 78); /* o fundo do app */
-  --dv-surface-1: oklch(22% 0.012 78); /* painel: o que contém controles */
-  --dv-surface-2: oklch(28% 0.012 78); /* página: cena, ficha, o que se lê */
-  --dv-surface-3: oklch(34% 0.012 78); /* destaque que se sobrepõe ao fundo: o aviso "N novas" */
+  --dv-surface-0: oklch(16.5% 0.016 165); /* o fundo do app */
+  --dv-surface-1: oklch(22% 0.016 165); /* painel: o que contém controles */
+  --dv-surface-2: oklch(28% 0.016 165); /* página: cena, ficha, o que se lê */
+  --dv-surface-3: oklch(34% 0.016 165); /* destaque que se sobrepõe ao fundo: o aviso "N novas" */
 
   /* Papéis */
   --dv-text: var(--dv-parchment);
@@ -28,10 +28,10 @@
   --dv-text-disabled: oklch(62% 0.03 90);
   --dv-speaker: var(--dv-ink); /* quem fala (o mestre, um NPC): tinta; o barro fica para ação */
   --dv-accent: var(--dv-clay);
-  --dv-accent-hover: oklch(78% 0.097 44);
-  --dv-accent-pressed: oklch(67% 0.097 44);
-  --dv-accent-disabled: oklch(40% 0.02 44);
-  --dv-on-accent: oklch(20% 0.012 78);
+  --dv-accent-hover: oklch(78% 0.135 43);
+  --dv-accent-pressed: oklch(67% 0.135 43);
+  --dv-accent-disabled: oklch(40% 0.025 45);
+  --dv-on-accent: oklch(16% 0.016 165);
   --dv-on-accent-disabled: oklch(72% 0.04 60);
   --dv-ok: var(--dv-verdigris);
   --dv-warn: var(--dv-amber);
@@ -59,7 +59,7 @@
   --dv-scrollbar-track: transparent;
 
   /* Fundo que escurece o que está atrás de uma folha */
-  --dv-scrim: oklch(8% 0.012 78 / 0.6);
+  --dv-scrim: oklch(8% 0.016 165 / 0.6);
 
   /* Memória por idade. A opacidade desce até o piso do papel do texto (feed.ts e tokens.spec conferem):
      o texto de leitura chega a 0,65; o que é cor de tom (nota, falante, dano, cura) tem piso maior,

@@ -22,13 +22,15 @@ estética e da arquitetura do app está em [`desenho-ui.md`](desenho-ui.md).
 
 ## Tokens
 
+**Superfícies frias, metais quentes.** O fundo e as superfícies são um verde-acinzentado bem escuro (matiz 165, croma baixo), e o texto, a tinta e o bronze são quentes (matiz 80 a 90): o contraste de temperatura separa o que repousa do que é metal e escrita, e o acento tijolo (matiz 43) é a única cor saturada de ação. Os tons de estado variam de brilho e matiz (verdigris, âmbar claro, tijolo-vermelho e poente), e o desfecho continua com ícone e texto, nunca só cor.
+
 Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nenhum estilo escreve valor próprio.
 
 | Grupo                 | Tokens                                                                                                                                                                                                                                                    |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Paleta**            | `parchment`, `ink`, `clay`, `verdigris`, `brick`, `amber`, `dusk`, `stain` (só decoração)                                                                                                                                                                 |
+| **Paleta**            | `parchment`, `ink`, `clay`, `verdigris`, `brick`, `amber`, `dusk`, `bronze` e `bronze-low` (aro das molduras)                                                                                                                                             |
 | **Superfícies**       | quatro degraus que sobem de verdade (≥ 1,1:1 entre vizinhos, medido pelo teste de tokens): `surface-0` (fundo do app), `-1` (painel: o que contém controles), `-2` (página: cena, ficha, o que se lê), `-3` (destaque que se sobrepõe: o aviso "N novas") |
-| **Papéis**            | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (barro: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                                            |
+| **Papéis**            | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (tijolo queimado, o `clay`: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                        |
 | **Tom de status**     | `ok`, `warn`, `info`, `danger`: cor de ícone e texto (passam em todas as superfícies, sem fundo próprio)                                                                                                                                                  |
 | **Contorno**          | `line` (decoração), `border-control` (≥ 3:1, carrega significado), `border-disabled`, `focus-ring`                                                                                                                                                        |
 | **Memória por idade** | `fade-floor-text` (0,65, texto de leitura), `fade-floor-quiet` (0,85, cores de tom), `opacity-stain`                                                                                                                                                      |
@@ -124,8 +126,8 @@ A **home** é capa + painel: à esquerda a apresentação, a premissa da campanh
 recente), à direita "Tenho um convite" (recolhido); criar mesa fica em `/c/:id/nova-mesa`. O cabeçalho e todas essas telas compartilham a mesma margem lateral (`--dv-gutter`). **Os passos têm um lugar só**: o topo da tela, acima do título e fora de cartões. Criar mesa também é uma tela de palco (`/c/:id/nova-mesa`), em tela cheia como entrar e personagem, fora do quadro da campanha: a lista de mesas só aponta para ela com um botão, porque uma página de lista com formulário não é um passo do caminho.
 
 **Hierarquia sem peso de fonte** (as duas fontes só têm peso 400): escala (`.dv-title`, `.dv-section`, marca em `text-display`),
-rótulos em caixa-alta com espaçamento (`tracking-label`), superfície, ornamento e cor com papel único (barro = ação e
-seleção (o cartão escolhido de `dv-choice` também usa o barro); tinta = quem fala). Três tipos de bloco: **painel** (`.dv-card`, controles), **página** (`.dv-card.dv-card--page`, o que se
+rótulos em caixa-alta com espaçamento (`tracking-label`), superfície, ornamento e cor com papel único (tijolo = ação e
+seleção (o cartão escolhido de `dv-choice` também usa o tijolo); tinta = quem fala). Três tipos de bloco: **painel** (`.dv-card`, controles), **página** (`.dv-card.dv-card--page`, o que se
 lê: mais clara, com filete de tinta no topo) e **sem caixa** (narração, grupo).
 
 O **cartão** e a **lista** não são componentes: são as classes `.dv-card` e `.dv-stack` (não havia comportamento a
