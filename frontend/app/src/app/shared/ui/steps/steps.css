@@ -23,7 +23,7 @@ li {
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border: var(--dv-border-width) dotted var(--dv-border-control);
+  border: var(--dv-border-width) solid var(--dv-border-control);
   border-radius: var(--dv-radius-round);
   transition:
     background-color var(--dv-duration-base) var(--dv-ease-standard),

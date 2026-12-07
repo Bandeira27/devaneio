@@ -23,7 +23,7 @@
 
 .message {
   margin: 0;
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-narration);
   line-height: var(--dv-leading-narration);
   color: var(--dv-text);

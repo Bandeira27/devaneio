@@ -12,7 +12,6 @@
   --dv-ink: oklch(72% 0.058 85); /* tinta velha */
   --dv-clay: oklch(73% 0.097 44); /* barro: a cor da ação */
   --dv-verdigris: oklch(71% 0.049 167);
-  --dv-stain: oklch(54.8% 0.078 74); /* mancha: só decoração */
   --dv-brick: oklch(74% 0.125 33); /* erro: nítido, nunca desbotado */
   --dv-amber: oklch(75% 0.127 85); /* aviso */
   --dv-dusk: oklch(71% 0.056 247); /* informação */
@@ -45,7 +44,11 @@
   --dv-surface-pressed: var(--dv-surface-3);
 
   /* Contornos: o contorno de controle carrega significado (>= 3:1); a linha é decoração */
-  --dv-line: oklch(48% 0.03 90); /* decoração: bordas pontilhadas, divisores */
+  --dv-line: oklch(48% 0.03 90); /* decoração: divisores e fios */
+  --dv-bronze: oklch(
+    62% 0.075 82
+  ); /* aro de bronze das molduras: a mesma família do PNG das molduras */
+  --dv-bronze-low: oklch(46% 0.06 78);
   --dv-border-control: var(--dv-text-muted);
   --dv-border-disabled: var(--dv-line);
   --dv-focus-ring: var(--dv-accent);
@@ -63,15 +66,16 @@
      porque a cor perde mais contraste que o pergaminho. */
   --dv-fade-floor-text: 0.65;
   --dv-fade-floor-quiet: 0.85;
-  --dv-opacity-stain: 0.08;
 
-  /* Tipografia: narração em IM Fell English (>= 15 px, é irregular em tamanho pequeno), notas mecânicas em
-     Special Elite, controles na fonte do sistema */
+  /* Tipografia: a interface inteira em Pixelify Sans; só a prosa da história (narração) fica em IM Fell English
+     (>= 15 px, é irregular em tamanho pequeno), para a leitura longa não cansar */
   --dv-font-narration: 'IM Fell English', Georgia, 'Times New Roman', serif;
-  --dv-font-note: 'Special Elite', 'Courier New', monospace;
+  --dv-font-note:
+    'Pixelify Sans', 'Courier New', monospace; /* notas e rótulos: pixel como o resto da interface */
   --dv-font-pixel:
     'Pixelify Sans', var(--dv-font-ui); /* títulos e rótulos curtos da identidade pixel; leitura longa não usa */
-  --dv-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --dv-font-ui:
+    'Pixelify Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* o texto da interface é pixel; a prosa longa fica em --dv-font-narration */
   --dv-text-display: 2.25rem; /* a marca e a abertura de uma tela */
   --dv-text-title: 1.75rem; /* o título da tela */
   --dv-text-section: 1.25rem; /* título de uma seção ou cartão */
@@ -93,9 +97,9 @@
   --dv-gutter: var(
     --dv-space-4
   ); /* a margem lateral da página, a mesma em todas as telas; cresce em tela larga (abaixo) */
-  --dv-radius: 2px;
-  --dv-radius-lg: 6px;
-  --dv-radius-round: 50%;
+  --dv-radius: 0; /* a identidade pixel não arredonda */
+  --dv-radius-lg: 0;
+  --dv-radius-round: 0;
   --dv-touch: 2.75rem; /* 44 px: alvo mínimo de toque */
   --dv-control-height: 2.25rem; /* botão com ponteiro preciso (mouse); em toque vale --dv-touch */
   --dv-control-height-sm: 2rem; /* botão compacto (`dvSize="sm"`): ações secundárias dentro de avisos, listas e painéis */
@@ -106,8 +110,7 @@
   --dv-focus-width: 2px;
   --dv-focus-offset: 2px;
   --dv-icon-sm: 1rem;
-  --dv-icon-md: 1.25rem;
-  --dv-icon-stroke: 1.5;
+  --dv-icon-md: 1.5rem;
   --dv-size-pip: 0.625rem;
   --dv-size-dot: 0.5rem;
   --dv-blur-secret: 0.3rem; /* a "tinta borrada" de um fato que o grupo ainda não conhece (painel do anfitrião) */
@@ -136,7 +139,6 @@
   --dv-sheet-max-height: 85dvh;
 
   /* Camadas (o CDK usa 1000 no overlay) */
-  --dv-z-base: 0;
   --dv-z-raised: 1;
   --dv-z-sticky: 10;
   --dv-z-float: 50; /* a pílula e o cartão da conversa: acima de tudo que é preso (barras, dock), abaixo do painel lateral */

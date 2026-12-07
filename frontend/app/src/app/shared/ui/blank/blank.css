@@ -54,7 +54,7 @@
 }
 
 .blank--empty {
-  border-bottom-style: dashed;
+  border-bottom-style: solid;
   color: var(--dv-text-muted);
   font-style: italic;
 }
@@ -76,7 +76,7 @@
   max-height: var(--dv-sheet-max-height);
   overflow-y: auto;
   padding: var(--dv-space-1);
-  border: var(--dv-border-width) dotted var(--dv-line);
+  border: var(--dv-border-width) solid var(--dv-line);
   border-radius: var(--dv-radius-lg);
   background: var(--dv-surface-3);
   box-shadow: var(--dv-shadow-float);

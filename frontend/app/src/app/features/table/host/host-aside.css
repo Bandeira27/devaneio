@@ -18,7 +18,7 @@
   padding-bottom: max(var(--dv-space-4), env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-inline-start: var(--dv-border-width) dotted var(--dv-line);
+  border-inline-start: var(--dv-border-width) solid var(--dv-line);
   background: var(--dv-surface-1);
   box-shadow: var(--dv-shadow-float);
 }

@@ -64,7 +64,7 @@
 }
 
 .card__title {
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-title);
   line-height: var(--dv-leading-narration);
   overflow-wrap: anywhere;
@@ -96,7 +96,7 @@
 /* "Nova campanha": contorno pontilhado (ainda não é nada) e o mais (+) no lugar do emblema. */
 .card--new {
   align-items: center;
-  border-style: dotted;
+  border-style: solid;
   background: transparent;
 }
 
@@ -106,7 +106,7 @@
   place-items: center;
   width: 3.5rem;
   height: 3.5rem;
-  border: var(--dv-border-width) dotted currentcolor;
+  border: var(--dv-border-width) solid currentcolor;
   border-radius: var(--dv-radius-round);
   color: var(--dv-text-muted);
 }

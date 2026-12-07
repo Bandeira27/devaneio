@@ -65,9 +65,8 @@ personagem, a `/mesa/:id` (a sala, último passo do caminho de entrada); o anfit
 
 A identidade antiga, o "Desbotado" (uma memória meio velha, meio incerta de existir, de fumaça e sépia), está sendo
 substituída em fatias por uma identidade pixel: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
-curtos, molduras com textura e, nas animações, 3D low-poly. Já valem a paleta (`tokens.css`) e a fonte; molduras, botões
-e telas entram nas próximas fatias, e até lá bordas pontilhadas e o resto da identidade antiga continuam. IM Fell English
-na narração, Special Elite nas notas mecânicas e controles na fonte do sistema ficam. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
+curtos, molduras com textura e, nas animações, 3D low-poly. Valem a paleta (`tokens.css`), a fonte, os ícones em grade de 8 por 8 pixels,
+as molduras de bronze, os campos e a barra lateral; linhas sólidas, sem cantos arredondados. Só a prosa da história fica em IM Fell English. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
 por superfície e contorno (ver [`design-system.md`](design-system.md)).
 
 - **Incerteza só na atmosfera, nunca na informação.** Resultado de teste, hp, botões e erros ficam nítidos.

@@ -30,7 +30,7 @@
   display: grid;
   gap: var(--dv-space-2);
   padding-inline-start: var(--dv-space-3);
-  border-inline-start: var(--dv-border-width-strong) dotted var(--dv-line);
+  border-inline-start: var(--dv-border-width-strong) solid var(--dv-line);
 }
 
 .group .group {

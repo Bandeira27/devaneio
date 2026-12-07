@@ -3,16 +3,15 @@
 .dv-title {
   margin: 0;
   overflow-wrap: anywhere; /* o nome de uma campanha ou cena é texto livre: nunca estoura a largura */
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-title);
-  font-style: italic;
   font-weight: var(--dv-weight-regular);
 }
 
 .dv-lede {
   margin: 0;
   overflow-wrap: anywhere; /* o nome de uma mesa é texto livre */
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-ui);
   font-size: var(--dv-text-narration);
   line-height: var(--dv-leading-narration);
 }
@@ -29,18 +28,16 @@
 .dv-section {
   margin: 0;
   overflow-wrap: anywhere;
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-section);
-  font-style: italic;
   font-weight: var(--dv-weight-regular);
 }
 
 /* A abertura de uma tela larga: a frase que apresenta a tela, maior que o título. */
 .dv-display {
   margin: 0;
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-display);
-  font-style: italic;
   font-weight: var(--dv-weight-regular);
   line-height: 1.15;
   overflow-wrap: anywhere;

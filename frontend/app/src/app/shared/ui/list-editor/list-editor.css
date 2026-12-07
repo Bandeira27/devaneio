@@ -15,7 +15,7 @@
 
 .item {
   padding-top: var(--dv-space-2);
-  border-top: var(--dv-border-width) dotted var(--dv-line);
+  border-top: var(--dv-border-width) solid var(--dv-line);
 }
 
 .item:first-child {

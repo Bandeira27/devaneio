@@ -14,7 +14,7 @@
 }
 
 .lobby__name {
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-narration);
   overflow-wrap: anywhere;
 }

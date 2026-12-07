@@ -1,8 +1,8 @@
 # Design system
 
 O visual do app é a **identidade pixel**: pergaminho escuro, couro e bronze, com Pixelify Sans nos títulos e rótulos
-curtos. Ela substitui, em fatias, a identidade antiga (o Desbotado, de fumaça, sépia e bordas pontilhadas): já valem a
-paleta e a fonte; molduras, botões e telas ainda seguem a antiga. A mecânica de desbotar o que já passou continua. Este documento é a referência dos
+curtos. Ela substituiu a identidade antiga (o Desbotado, de fumaça, sépia e bordas pontilhadas): paleta, fonte, ícones,
+molduras, botões, campos e a barra lateral já são pixel; sem cantos arredondados, sem manchas, linhas sólidas. A mecânica de desbotar o que já passou continua. Este documento é a referência dos
 valores e das decisões; as regras de como escrever estilo estão na [rule 11](../.agents/rules/11-design-system.md) e as
 de movimento na [rule 12](../.agents/rules/12-movimento.md) (detalhes em [`movimento.md`](movimento.md)). O porquê da
 estética e da arquitetura do app está em [`desenho-ui.md`](desenho-ui.md).
@@ -24,20 +24,20 @@ estética e da arquitetura do app está em [`desenho-ui.md`](desenho-ui.md).
 
 Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nenhum estilo escreve valor próprio.
 
-| Grupo              | Tokens                                                                                                                                                                                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Paleta**         | `parchment`, `ink`, `clay`, `verdigris`, `brick`, `amber`, `dusk`, `stain` (só decoração)                                                                                                                                                                     |
-| **Superfícies**    | quatro degraus que sobem de verdade (≥ 1,1:1 entre vizinhos, medido pelo teste de tokens): `surface-0` (fundo do app), `-1` (painel: o que contém controles), `-2` (página: cena, ficha, o que se lê), `-3` (destaque que se sobrepõe: o aviso "N novas") |
-| **Papéis**         | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (barro: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                                             |
-| **Tom de status**  | `ok`, `warn`, `info`, `danger`: cor de ícone e texto (passam em todas as superfícies, sem fundo próprio)                                                                                                                                                  |
-| **Contorno**       | `line` (decoração), `border-control` (≥ 3:1, carrega significado), `border-disabled`, `focus-ring`                                                                                                                                                        |
+| Grupo                 | Tokens                                                                                                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Paleta**            | `parchment`, `ink`, `clay`, `verdigris`, `brick`, `amber`, `dusk`, `stain` (só decoração)                                                                                                                                                                 |
+| **Superfícies**       | quatro degraus que sobem de verdade (≥ 1,1:1 entre vizinhos, medido pelo teste de tokens): `surface-0` (fundo do app), `-1` (painel: o que contém controles), `-2` (página: cena, ficha, o que se lê), `-3` (destaque que se sobrepõe: o aviso "N novas") |
+| **Papéis**            | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (barro: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                                            |
+| **Tom de status**     | `ok`, `warn`, `info`, `danger`: cor de ícone e texto (passam em todas as superfícies, sem fundo próprio)                                                                                                                                                  |
+| **Contorno**          | `line` (decoração), `border-control` (≥ 3:1, carrega significado), `border-disabled`, `focus-ring`                                                                                                                                                        |
 | **Memória por idade** | `fade-floor-text` (0,65, texto de leitura), `fade-floor-quiet` (0,85, cores de tom), `opacity-stain`                                                                                                                                                      |
-| **Tipografia**     | famílias (`font-narration`, `font-note`, `font-ui`), tamanhos (`text-display`, `-title`, `-section`, `-narration`, `-ui`, `-note`), `tracking-label`, `leading-*`, `weight-regular`                                                                       |
-| **Espaço e forma** | `space-1`, `2`, `3`, `4`, `6` e `8`, `radius`, `radius-lg`, `radius-round`, `touch` (44 px), `border-width`, `focus-*`, `size-pip`, `size-dot`                                                                                                            |
-| **Medida**         | `gutter` (a margem lateral da página), `measure-table` (medida de leitura dos campos e textos do roteiro), `-sheet`, `-dialog`, `-ornament`, `rail-width-*`, `sheet-max-height`                                                                           |
-| **Camada**         | `z-base`, `z-raised`, `z-sticky`, `z-overlay`                                                                                                                                                                                                             |
-| **Elevação**       | `shadow-float` (folha, diálogo); o pressionado troca a moldura do botão                                                                                                                                                                                           |
-| **Movimento**      | `duration-*`, `ease-*`, `stagger`, `motion-distance`                                                                                                                                                                                                      |
+| **Tipografia**        | famílias (`font-narration`, `font-note`, `font-ui`), tamanhos (`text-display`, `-title`, `-section`, `-narration`, `-ui`, `-note`), `tracking-label`, `leading-*`, `weight-regular`                                                                       |
+| **Espaço e forma**    | `space-1`, `2`, `3`, `4`, `6` e `8`, `radius`, `radius-lg`, `radius-round`, `touch` (44 px), `border-width`, `focus-*`, `size-pip`, `size-dot`                                                                                                            |
+| **Medida**            | `gutter` (a margem lateral da página), `measure-table` (medida de leitura dos campos e textos do roteiro), `-sheet`, `-dialog`, `-ornament`, `rail-width-*`, `sheet-max-height`                                                                           |
+| **Camada**            | `z-raised`, `z-sticky`, `z-overlay`                                                                                                                                                                                                                       |
+| **Elevação**          | `shadow-float` (folha, diálogo); o pressionado troca a moldura do botão                                                                                                                                                                                   |
+| **Movimento**         | `duration-*`, `ease-*`, `stagger`, `motion-distance`                                                                                                                                                                                                      |
 
 ### Contraste
 
@@ -55,17 +55,16 @@ As molduras só desenham a borda (`border-image`, fatia de 8 px no painel e 4 px
 o miolo é transparente, então a cor da superfície e do botão vem sempre dos tokens. O tamanho da borda é o token `--dv-frame-panel`/`--dv-frame-button`.
 Os PNGs saem de `frontend/app/tools/gerar_molduras.py` (determinístico; precisa de Pillow, é ferramenta de desenvolvimento): mudou o desenho, rode o script e versione os PNGs.
 O botão de perigo não usa a moldura: fica com contorno liso na cor de erro, que não se perderia no bronze.
-O selo é informação: sem caixa nem fundo, só ícone, texto em caixa-alta e um filete pontilhado, para nunca parecer um botão.
+O selo é informação: sem caixa nem fundo, só ícone, texto em caixa-alta e um filete, para nunca parecer um botão.
 **Sombra** só em quem flutua (folha, diálogo), sempre pelos tokens `shadow-*`. Nada de gradiente de cor.
 
 ## Tipografia
 
-Narração e títulos em IM Fell English (itálico nos títulos, ≥ 15 px: a fonte é irregular em tamanho pequeno), notas
-mecânicas em Special Elite, controles na fonte do sistema. Informação operacional ("já agiu", "fora de combate") não
+**A interface toda é Pixelify Sans** (títulos, rótulos, notas, botões, campos); só a **prosa da história** (a narração do
+feed, a premissa) fica em IM Fell English, em 15 px ou mais (a fonte é irregular em tamanho pequeno), para a leitura longa não cansar. Informação operacional ("já agiu", "fora de combate") não
 vai em nota fraca: vira selo com texto. O **selo de desfecho** abre a nota mecânica de cada teste, ataque, dano e cura no feed ("Sucesso", "Errou", "Ferido", "Curado"...): ícone, texto e tom, não clicável, e a cor do desfecho fica só nele.
 
-**Fonte pixel (Pixelify Sans, OFL).** Entra para títulos e rótulos curtos da nova identidade; narração e notas seguem
-nas fontes acima, porque leitura longa em pixel cansa. Vem do pacote `@fontsource/pixelify-sans` (peso 400, subconjunto
+**Fonte pixel (Pixelify Sans, OFL).** É a fonte da interface; a prosa da história segue em IM Fell English, porque leitura longa em pixel cansa. Vem do pacote `@fontsource/pixelify-sans` (peso 400, subconjunto
 `latin`), copiada pelo build como as outras, sem CDN. Medido no navegador: cobre todas as letras acentuadas do
 português, os dígitos e a pontuação comum (`& ( ) % # @ « » “ ” …`); **não** cobre `≤ ≥ №` nem letras fora do
 latim básico e do Latin-1 (`Ł ő ğ`), que caem na fonte de reserva da pilha. Texto que o autor digita (nome de campanha,
@@ -96,7 +95,7 @@ está no JSDoc de cada um.
 | `dv-field` + `dvInput`                   | rótulo, dica e erro de `input`, `select` e `textarea`                                                                                                                                                                                |
 | `dv-stepper`, `dv-copy-field`, `dv-pips` | valor com − e +, texto para copiar, pontos de vida (mudança animada)                                                                                                                                                                 |
 | `dv-notice`                              | aviso com ícone: informação, confirmação, atenção, erro; dispensável                                                                                                                                                                 |
-| `dv-badge`                               | selo de estado: anotação sem caixa (ícone, texto em caixa-alta e filete pontilhado), tom na cor; `pending` pulsa                                                                                                                     |
+| `dv-badge`                               | selo de estado: anotação sem caixa (ícone, texto em caixa-alta e filete), tom na cor; `pending` pulsa                                                                                                                                |
 | `dv-state`                               | carregando (só aparece após 300 ms, guardando o lugar e já anunciado ao leitor de tela; `immediate` pula a espera), vazio, erro ou indisponível, com ação opcional                                                                   |
 | `dv-key-value`                           | pares rótulo e valor (`dl`)                                                                                                                                                                                                          |
 | `dv-disclosure`                          | detalhe que abre e fecha (sobre `details`)                                                                                                                                                                                           |

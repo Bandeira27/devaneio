@@ -2,8 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--dv-space-2);
-  font-family: var(--dv-font-narration);
-  font-style: italic;
+  font-family: var(--dv-font-pixel);
   color: var(--dv-text);
   white-space: nowrap;
 }
@@ -13,7 +12,7 @@
   place-items: center;
   width: 1.75em;
   height: 1.75em;
-  border: var(--dv-border-width) dotted var(--dv-ink);
+  border: var(--dv-border-width) solid var(--dv-ink);
   border-radius: var(--dv-radius-round);
   color: var(--dv-ink);
   font-size: 0.7em;
