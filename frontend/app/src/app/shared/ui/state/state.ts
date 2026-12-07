@@ -15,7 +15,7 @@ export type StateKind = 'loading' | 'empty' | 'error' | 'unavailable';
 
 /**
  * O estado de uma tela ou de uma região: carregando (três pontos de fumaça e `role="status"`; só aparece depois de 300 ms
- * de espera, guardando o lugar, e some assim que a espera acaba), vazio,
+ * de espera, guardando o lugar e ficando na árvore de acessibilidade, e some assim que a espera acaba), vazio,
  * erro (`role="alert"`) ou indisponível. A mensagem é o conteúdo; uma ação opcional (tentar de novo, voltar) entra
  * em `[dvStateAction]`. Com `cover`, vira a abertura de uma tela: marca, pontos e mensagem centralizados, com a altura
  * de uma tela, para o carregamento e a folha de transição terem a mesma forma.

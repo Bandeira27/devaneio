@@ -6,9 +6,11 @@
   color: var(--dv-text-muted);
 }
 
-/* Carregando dentro da espera de 300 ms: guarda o lugar mas ainda não aparece (nem para o leitor de tela). */
+/* Carregando dentro da espera de 300 ms: guarda o lugar e ainda não aparece, mas continua na árvore de acessibilidade
+   (`opacity`, nunca `visibility` nem `display`): o leitor de tela anuncia "Lendo…" desde o início, sem esperar o desenho. */
 :host(.state--waiting) {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 :host(.state--error) {

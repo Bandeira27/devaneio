@@ -80,6 +80,21 @@ describe('DvState', () => {
       expect(el.classList.contains('state--waiting')).toBe(false); // vazio nunca espera
     });
 
+    it('na espera continua na árvore de acessibilidade: some só da vista, e o leitor de tela já o anuncia', () => {
+      const fixture = TestBed.createComponent(Host);
+      const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+      fixture.componentInstance.kind.set('loading');
+      fixture.detectChanges();
+      expect(el.classList.contains('state--waiting')).toBe(true);
+      expect(el.getAttribute('role')).toBe('status');
+      expect(el.hasAttribute('hidden')).toBe(false);
+      expect(el.hasAttribute('aria-hidden')).toBe(false);
+      const style = getComputedStyle(el);
+      expect(style.visibility).not.toBe('hidden');
+      expect(style.display).not.toBe('none');
+      expect(el.querySelector('.message')?.textContent).toContain('Nada por aqui.');
+    });
+
     it('vazio, erro e indisponível aparecem na hora', () => {
       const fixture = TestBed.createComponent(Host);
       const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
