@@ -57,6 +57,14 @@ Narração e títulos em IM Fell English (itálico nos títulos, ≥ 15 px: a fo
 mecânicas em Special Elite, controles na fonte do sistema. Informação operacional ("já agiu", "fora de combate") não
 vai em nota fraca: vira selo com texto. O **selo de desfecho** abre a nota mecânica de cada teste, ataque, dano e cura no feed ("Sucesso", "Errou", "Ferido", "Curado"...): ícone, texto e tom, não clicável, e a cor do desfecho fica só nele.
 
+**Fonte pixel (Pixelify Sans, OFL).** Entra para títulos e rótulos curtos da nova identidade; narração e notas seguem
+nas fontes acima, porque leitura longa em pixel cansa. Vem do pacote `@fontsource/pixelify-sans` (peso 400, subconjunto
+`latin`), copiada pelo build como as outras, sem CDN. Medido no navegador: cobre todas as letras acentuadas do
+português, os dígitos e a pontuação comum (`& ( ) % # @ « » “ ” …`); **não** cobre `≤ ≥ №` nem letras fora do
+latim básico e do Latin-1 (`Ł ő ğ`), que caem na fonte de reserva da pilha. Texto que o autor digita (nome de campanha,
+de personagem) usa a pilha completa, nunca só a fonte pixel. Justificativa da dependência (regra 5): a fonte desenhada à mão
+no protótipo só tinha letras, dígitos e nove símbolos, e quebrava com texto livre do autor.
+
 ## Layout e responsividade
 
 Móvel primeiro. **Toda página ocupa 100% da largura que o shell lhe dá, sem teto e sem coluna centrada**, com a mesma
