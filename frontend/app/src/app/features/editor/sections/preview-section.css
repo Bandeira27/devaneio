@@ -19,7 +19,6 @@
   margin: 0;
   font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-section);
-  font-style: italic;
   overflow-wrap: anywhere;
 }
 
@@ -58,7 +57,6 @@
   margin: 0;
   font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-ui);
-  font-style: italic;
   overflow-wrap: anywhere;
 }
 

@@ -127,7 +127,6 @@
   border-inline-start-width: var(--dv-border-width-strong);
   border-inline-start-style: solid;
   border-inline-start-color: var(--dv-warn);
-  font-style: italic;
 }
 
 .chat__message--whisper.chat__message--mine {

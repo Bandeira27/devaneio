@@ -8,9 +8,8 @@
   justify-items: center;
   gap: var(--dv-space-1);
   margin: var(--dv-space-6) 0 var(--dv-space-1);
-  font-family: var(--dv-font-narration);
+  font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-section);
-  font-style: italic;
   font-weight: var(--dv-weight-regular);
   color: var(--dv-text-muted);
 }

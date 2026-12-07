@@ -56,7 +56,6 @@
 .blank--empty {
   border-bottom-style: solid;
   color: var(--dv-text-muted);
-  font-style: italic;
 }
 
 .blank--invalid {
