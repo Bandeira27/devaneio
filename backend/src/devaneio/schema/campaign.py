@@ -146,6 +146,8 @@ class Campaign(StrictModel):
     sheet: list[SheetField] = Field(default=[], max_length=MAX_SHEET_FIELDS)
     # O que todo personagem leva ao nascer (armas pelo id do sistema; o resto é texto livre).
     starting_kit: list[ItemName] = Field(default=[], max_length=MAX_KIT_ITEMS)
+    # Se a mesa encena a rolagem do dado (mão e d20); desligada, o resultado aparece só em texto. O resultado vem sempre do motor.
+    dice_animation: bool = True
 
 
 __all__ = [

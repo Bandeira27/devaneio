@@ -55,6 +55,10 @@ Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o es
 
 Estado atual do app: pressionar e estados de botão, entrada e saída de avisos e pendências (`dv-enter`/`dv-leave`), folha (`dv-sheet-in`/`-out`, com fundo no mesmo ritmo), mudança de hp, cópia, pendência (`dv-pulse`), troca de rota com a página virando e a folha de transição e a tinta nova (`reveal` do feed, só no que chegou depois do carregamento) existem. Os tokens ainda sem uso estão numa lista de espera no `design-lint.spec.ts`, que só pode encolher.
 
+**A animação do dado é escolha do autor.** O campo `dice_animation` da campanha (ligado por padrão, editável na Visão geral
+do editor) diz se a mesa encena a rolagem; desligado, o resultado aparece só em texto. Ligado ou não, o resultado vem do motor e
+vale na hora: a cena só decora (a mesa que consome o campo vem em uma fatia própria).
+
 ## Rejeitado
 
 Máquina de escrever na narração (atrasa a leitura), parallax e manchas animadas (decoração), "levantar" cartão no

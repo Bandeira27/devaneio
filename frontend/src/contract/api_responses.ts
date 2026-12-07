@@ -446,6 +446,7 @@ export interface Campaign {
    * @maxItems 20
    */
   starting_kit: string[];
+  dice_animation: boolean;
 }
 /**
  * Um recurso declarado pelo sistema de regras ou pela campanha.

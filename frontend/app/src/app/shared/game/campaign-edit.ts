@@ -40,6 +40,7 @@ export function emptyCampaign(id: string, title: string): Campaign {
     rules: [],
     sheet: [],
     starting_kit: [],
+    dice_animation: true,
     locations: [location('inicio', 'Início')],
     factions: [],
     npcs: [],

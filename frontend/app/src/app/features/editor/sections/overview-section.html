@@ -51,5 +51,11 @@
       [error]="store.errorAt('rules_id')"
       (valueChange)="set({ rules_id: $event })"
     />
+    <dv-choice
+      legend="Animação do dado"
+      [options]="diceOptions"
+      [value]="c.dice_animation ? 'on' : 'off'"
+      (valueChange)="set({ dice_animation: $event === 'on' })"
+    />
   </section>
 }

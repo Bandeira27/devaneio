@@ -5158,6 +5158,10 @@
             },
             "maxItems": 20,
             "type": "array"
+          },
+          "dice_animation": {
+            "default": true,
+            "type": "boolean"
           }
         },
         "required": [
@@ -5177,7 +5181,8 @@
           "lore",
           "rules",
           "sheet",
-          "starting_kit"
+          "starting_kit",
+          "dice_animation"
         ],
         "title": "Campaign",
         "type": "object"

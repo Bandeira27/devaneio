@@ -2344,6 +2344,10 @@
       },
       "maxItems": 20,
       "type": "array"
+    },
+    "dice_animation": {
+      "default": true,
+      "type": "boolean"
     }
   },
   "required": [
