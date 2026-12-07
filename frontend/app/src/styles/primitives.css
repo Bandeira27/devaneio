@@ -7,10 +7,12 @@
   justify-content: center;
   gap: var(--dv-space-2);
   min-height: var(--dv-touch);
-  padding: 0 var(--dv-space-3);
-  border: var(--dv-border-width) solid var(--dv-border-control); /* sólido = o que se toca (pontilhado é papel) */
-  border-radius: var(--dv-radius);
-  background: transparent;
+  padding: 0 var(--dv-space-2);
+  /* Moldura de bronze em pixel (só a borda; o miolo é a cor do token): é o que se toca. */
+  border: var(--dv-frame-button) solid transparent;
+  border-image: url('./frames/botao.png') 4 / var(--dv-frame-button) stretch;
+  image-rendering: pixelated;
+  background: var(--dv-surface-3);
   color: var(--dv-text);
   font: inherit;
   text-decoration: none;
@@ -23,7 +25,7 @@
 /* Compacto: ação secundária dentro de aviso, lista ou painel. Em toque fica um pouco menor que o padrão, nunca abaixo de 2,5 rem. */
 .dv-button--sm {
   min-height: calc(var(--dv-touch) - var(--dv-space-2));
-  padding: 0 var(--dv-space-2);
+  padding: 0 var(--dv-space-1);
   font-size: var(--dv-text-note);
 }
 
@@ -46,32 +48,32 @@
 }
 
 .dv-button:active:not(:disabled):not([aria-disabled='true']) {
+  border-image-source: url('./frames/botao-baixo.png');
   background: var(--dv-surface-pressed);
-  box-shadow: var(--dv-shadow-press);
   transition-duration: var(--dv-duration-instant);
 }
 
 .dv-button--primary {
-  border: var(--dv-border-width) solid var(--dv-accent);
   background: var(--dv-accent);
   color: var(--dv-on-accent);
 }
 
 @media (hover: hover) {
   .dv-button--primary:hover:not(:disabled):not([aria-disabled='true']) {
-    border-color: var(--dv-accent-hover);
     background: var(--dv-accent-hover);
   }
 }
 
 .dv-button--primary:active:not(:disabled):not([aria-disabled='true']) {
-  border-color: var(--dv-accent-pressed);
   background: var(--dv-accent-pressed);
 }
 
-/* Perigo: contorno e texto na cor de erro, sem preenchimento. */
+/* Perigo: contorno liso e texto na cor de erro, sem a moldura de bronze (a cor de erro não se perde no metal). */
 .dv-button--danger {
-  border-color: var(--dv-danger);
+  padding-inline: calc(var(--dv-space-2) + var(--dv-frame-button) - var(--dv-border-width-strong));
+  border: var(--dv-border-width-strong) solid var(--dv-danger);
+  border-image: none;
+  background: transparent;
   color: var(--dv-danger);
 }
 
@@ -92,7 +94,8 @@
 
 .dv-button:disabled,
 .dv-button[aria-disabled='true'] {
-  border-color: var(--dv-border-disabled);
+  border-image-source: url('./frames/botao-baixo.png');
+  background: var(--dv-surface-1);
   color: var(--dv-text-disabled);
   cursor: not-allowed;
 }
@@ -143,9 +146,10 @@
 }
 
 .dv-card {
-  padding: var(--dv-space-4);
-  border: var(--dv-border-width) dotted var(--dv-line);
-  border-radius: var(--dv-radius);
+  padding: var(--dv-space-2);
+  border: var(--dv-frame-panel) solid transparent;
+  border-image: url('./frames/painel.png') 8 / var(--dv-frame-panel) round;
+  image-rendering: pixelated;
   background: var(--dv-surface-1);
 }
 
@@ -158,8 +162,8 @@
   list-style: none;
 }
 
-/* A "página": o que se lê (cena, ficha). Superfície mais clara e um filete de tinta no topo. */
+/* A "página": o que se lê (cena, ficha). Superfície mais clara e moldura própria (a de leitura, com o bisel invertido). */
 .dv-card--page {
-  border-top: var(--dv-border-width-strong) solid var(--dv-ink);
+  border-image-source: url('./frames/leitura.png');
   background: var(--dv-surface-2);
 }

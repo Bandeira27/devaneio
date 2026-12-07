@@ -36,7 +36,7 @@ Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nen
 | **Espaço e forma** | `space-1`, `2`, `3`, `4`, `6` e `8`, `radius`, `radius-lg`, `radius-round`, `touch` (44 px), `border-width`, `focus-*`, `size-pip`, `size-dot`                                                                                                            |
 | **Medida**         | `gutter` (a margem lateral da página), `measure-table` (medida de leitura dos campos e textos do roteiro), `-sheet`, `-dialog`, `-ornament`, `rail-width-*`, `sheet-max-height`                                                                           |
 | **Camada**         | `z-base`, `z-raised`, `z-sticky`, `z-overlay`                                                                                                                                                                                                             |
-| **Elevação**       | `shadow-float` (folha, diálogo), `shadow-press` (pressionado)                                                                                                                                                                                             |
+| **Elevação**       | `shadow-float` (folha, diálogo); o pressionado troca a moldura do botão                                                                                                                                                                                           |
 | **Movimento**      | `duration-*`, `ease-*`, `stagger`, `motion-distance`                                                                                                                                                                                                      |
 
 ### Contraste
@@ -48,10 +48,15 @@ de foco e texto desabilitado ≥ 3:1. O que desbota é medido **por papel** sobr
 
 ## Elevação
 
-O app é plano. Quem **repousa** se separa por superfície (0 a 3) e por contorno: o **pontilhado** é papel e
-informação, o **sólido fino** é o que se toca (botões, campos de texto, cartões de escolha e o primário cheio de barro). O selo é informação: sem caixa nem fundo, só ícone,
-texto em caixa-alta e um filete pontilhado, para nunca parecer um botão. **Sombra** só em quem flutua (folha, diálogo) e no estado pressionado,
-sempre pelos tokens `shadow-*`. Nada de gradiente de cor.
+O app é plano. Quem **repousa** se separa por superfície (0 a 3) e pela **moldura em pixel**: cartões e páginas
+têm aro de bronze, tira de couro e rebites (`frames/painel.png`, e `leitura.png` com o bisel invertido na página de leitura);
+botões têm aro de bronze e bisel (`frames/botao.png`; pressionado e bloqueado usam `botao-baixo.png`, o bisel invertido).
+As molduras só desenham a borda (`border-image`, fatia de 8 px no painel e 4 px no botão, ampliadas 2x, `image-rendering: pixelated`):
+o miolo é transparente, então a cor da superfície e do botão vem sempre dos tokens. O tamanho da borda é o token `--dv-frame-panel`/`--dv-frame-button`.
+Os PNGs saem de `frontend/app/tools/gerar_molduras.py` (determinístico; precisa de Pillow, é ferramenta de desenvolvimento): mudou o desenho, rode o script e versione os PNGs.
+O botão de perigo não usa a moldura: fica com contorno liso na cor de erro, que não se perderia no bronze.
+O selo é informação: sem caixa nem fundo, só ícone, texto em caixa-alta e um filete pontilhado, para nunca parecer um botão.
+**Sombra** só em quem flutua (folha, diálogo), sempre pelos tokens `shadow-*`. Nada de gradiente de cor.
 
 ## Tipografia
 

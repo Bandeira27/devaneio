@@ -99,6 +99,8 @@
   --dv-control-height-sm: 2rem; /* botão compacto (`dvSize="sm"`): ações secundárias dentro de avisos, listas e painéis */
   --dv-border-width: 1px;
   --dv-border-width-strong: 2px;
+  --dv-frame-panel: 1rem; /* moldura de painel em pixel: fatia de 8 px do PNG ampliada 2x (tools/gerar_molduras.py) */
+  --dv-frame-button: 0.5rem; /* moldura de botão: fatia de 4 px ampliada 2x */
   --dv-focus-width: 2px;
   --dv-focus-offset: 2px;
   --dv-icon-sm: 1rem;
@@ -141,7 +143,6 @@
 
   /* Elevação: só o que flutua ou está pressionado tem sombra; o que repousa se separa por superfície e contorno */
   --dv-shadow-float: 0 0.5rem 1.5rem oklch(10% 0.01 81 / 0.45);
-  --dv-shadow-press: inset 0 0.0625rem 0.125rem oklch(10% 0.01 81 / 0.4);
 
   /* Movimento (docs/movimento.md): cada movimento responde a uma pergunta da rule 12 */
   --dv-duration-instant: 80ms; /* pressionar */
