@@ -32,9 +32,11 @@
   overflow-y: auto;
   padding: var(--dv-space-4);
   padding-bottom: max(var(--dv-space-4), env(safe-area-inset-bottom));
-  border: var(--dv-border-width) dotted var(--dv-line);
+  border: var(--dv-frame-panel) solid transparent;
   border-bottom: 0;
-  border-radius: var(--dv-radius-lg) var(--dv-radius-lg) 0 0;
+  border-image: url('./frames/painel.png') 8 8 0 / var(--dv-frame-panel) var(--dv-frame-panel) 0
+    round;
+  image-rendering: pixelated;
   background: var(--dv-surface-1);
   color: var(--dv-text);
   box-shadow: var(--dv-shadow-float);
@@ -173,6 +175,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
+  border-image: none;
   border-radius: 0;
   animation-name: dv-side-in;
 }
