@@ -15,7 +15,7 @@
   color: var(--dv-text-muted);
 }
 
-/* O turno atual se destaca por ser texto pleno (os passados esmaecem): o rosa fica para ação. */
+/* O turno atual se destaca por ser texto pleno (os passados esmaecem): o barro fica para ação. */
 .feed__turn--current {
   color: var(--dv-text);
 }

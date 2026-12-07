@@ -36,7 +36,7 @@ function color(name: string): Rgb {
 const SURFACES = ['--dv-surface-0', '--dv-surface-1', '--dv-surface-2', '--dv-surface-3'];
 
 describe('conversão de cor', () => {
-  it('converte OKLCH para sRGB (a fumaça e a sépia do mockup)', () => {
+  it('converte OKLCH para sRGB (valores conhecidos do mockup)', () => {
     const [r, g, b] = oklchToSrgb(0.274, 0.01, 81).map((c) => Math.round(c * 255));
     expect([r, g, b]).toEqual([0x2a, 0x27, 0x22]);
     const sepia = oklchToSrgb(0.878, 0.045, 90).map((c) => Math.round(c * 255));
@@ -78,7 +78,7 @@ describe('contraste dos tokens', () => {
     }
   });
 
-  it.each(SURFACES)('o rosa de poeira (acento) passa em %s', (surface) => {
+  it.each(SURFACES)('o barro (acento) passa em %s', (surface) => {
     expect(contrast(color('--dv-accent'), color(surface))).toBeGreaterThanOrEqual(MIN);
   });
 

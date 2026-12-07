@@ -1,6 +1,8 @@
 # Design system
 
-O visual do app é o **Desbotado**: uma memória meio velha, meio incerta de existir. Este documento é a referência dos
+O visual do app é a **identidade pixel**: pergaminho escuro, couro e bronze, com Pixelify Sans nos títulos e rótulos
+curtos. Ela substitui, em fatias, a identidade antiga (o Desbotado, de fumaça, sépia e bordas pontilhadas): já valem a
+paleta e a fonte; molduras, botões e telas ainda seguem a antiga. A mecânica de desbotar o que já passou continua. Este documento é a referência dos
 valores e das decisões; as regras de como escrever estilo estão na [rule 11](../.agents/rules/11-design-system.md) e as
 de movimento na [rule 12](../.agents/rules/12-movimento.md) (detalhes em [`movimento.md`](movimento.md)). O porquê da
 estética e da arquitetura do app está em [`desenho-ui.md`](desenho-ui.md).
@@ -24,12 +26,12 @@ Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nen
 
 | Grupo              | Tokens                                                                                                                                                                                                                                                    |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Paleta**         | `sepia`, `ink`, `rose`, `verdigris`, `brick`, `amber`, `dusk`, `stain` (só decoração)                                                                                                                                                                     |
+| **Paleta**         | `parchment`, `ink`, `clay`, `verdigris`, `brick`, `amber`, `dusk`, `stain` (só decoração)                                                                                                                                                                     |
 | **Superfícies**    | quatro degraus que sobem de verdade (≥ 1,1:1 entre vizinhos, medido pelo teste de tokens): `surface-0` (fundo do app), `-1` (painel: o que contém controles), `-2` (página: cena, ficha, o que se lê), `-3` (destaque que se sobrepõe: o aviso "N novas") |
-| **Papéis**         | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (rosa: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                                             |
+| **Papéis**         | `text`, `text-muted`, `text-disabled`, `speaker` (quem fala: tinta), `accent` (barro: **só ação**; + `hover`, `pressed`, `disabled`), `on-accent`, `ok`, `warn`, `info`, `danger`, `selection`                                                             |
 | **Tom de status**  | `ok`, `warn`, `info`, `danger`: cor de ícone e texto (passam em todas as superfícies, sem fundo próprio)                                                                                                                                                  |
 | **Contorno**       | `line` (decoração), `border-control` (≥ 3:1, carrega significado), `border-disabled`, `focus-ring`                                                                                                                                                        |
-| **Desbotado**      | `fade-floor-text` (0,65, texto de leitura), `fade-floor-quiet` (0,85, cores de tom), `opacity-stain`                                                                                                                                                      |
+| **Memória por idade** | `fade-floor-text` (0,65, texto de leitura), `fade-floor-quiet` (0,85, cores de tom), `opacity-stain`                                                                                                                                                      |
 | **Tipografia**     | famílias (`font-narration`, `font-note`, `font-ui`), tamanhos (`text-display`, `-title`, `-section`, `-narration`, `-ui`, `-note`), `tracking-label`, `leading-*`, `weight-regular`                                                                       |
 | **Espaço e forma** | `space-1`, `2`, `3`, `4`, `6` e `8`, `radius`, `radius-lg`, `radius-round`, `touch` (44 px), `border-width`, `focus-*`, `size-pip`, `size-dot`                                                                                                            |
 | **Medida**         | `gutter` (a margem lateral da página), `measure-table` (medida de leitura dos campos e textos do roteiro), `-sheet`, `-dialog`, `-ornament`, `rail-width-*`, `sheet-max-height`                                                                           |
@@ -46,8 +48,8 @@ de foco e texto desabilitado ≥ 3:1. O que desbota é medido **por papel** sobr
 
 ## Elevação
 
-O Desbotado é plano. Quem **repousa** se separa por superfície (0 a 3) e por contorno: o **pontilhado** é papel e
-informação, o **sólido fino** é o que se toca (botões, campos de texto, cartões de escolha e o primário cheio de rosa). O selo é informação: sem caixa nem fundo, só ícone,
+O app é plano. Quem **repousa** se separa por superfície (0 a 3) e por contorno: o **pontilhado** é papel e
+informação, o **sólido fino** é o que se toca (botões, campos de texto, cartões de escolha e o primário cheio de barro). O selo é informação: sem caixa nem fundo, só ícone,
 texto em caixa-alta e um filete pontilhado, para nunca parecer um botão. **Sombra** só em quem flutua (folha, diálogo) e no estado pressionado,
 sempre pelos tokens `shadow-*`. Nada de gradiente de cor.
 
@@ -118,8 +120,8 @@ A **home** é capa + painel: à esquerda a apresentação, a premissa da campanh
 recente), à direita "Tenho um convite" (recolhido); criar mesa fica em `/c/:id/nova-mesa`. O cabeçalho e todas essas telas compartilham a mesma margem lateral (`--dv-gutter`). **Os passos têm um lugar só**: o topo da tela, acima do título e fora de cartões. Criar mesa também é uma tela de palco (`/c/:id/nova-mesa`), em tela cheia como entrar e personagem, fora do quadro da campanha: a lista de mesas só aponta para ela com um botão, porque uma página de lista com formulário não é um passo do caminho.
 
 **Hierarquia sem peso de fonte** (as duas fontes só têm peso 400): escala (`.dv-title`, `.dv-section`, marca em `text-display`),
-rótulos em caixa-alta com espaçamento (`tracking-label`), superfície, ornamento e cor com papel único (rosa = ação e
-seleção (o cartão escolhido de `dv-choice` também usa o rosa); tinta = quem fala). Três tipos de bloco: **painel** (`.dv-card`, controles), **página** (`.dv-card.dv-card--page`, o que se
+rótulos em caixa-alta com espaçamento (`tracking-label`), superfície, ornamento e cor com papel único (barro = ação e
+seleção (o cartão escolhido de `dv-choice` também usa o barro); tinta = quem fala). Três tipos de bloco: **painel** (`.dv-card`, controles), **página** (`.dv-card.dv-card--page`, o que se
 lê: mais clara, com filete de tinta no topo) e **sem caixa** (narração, grupo).
 
 O **cartão** e a **lista** não são componentes: são as classes `.dv-card` e `.dv-stack` (não havia comportamento a

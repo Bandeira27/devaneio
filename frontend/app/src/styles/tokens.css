@@ -1,5 +1,5 @@
 /*
- * Tokens do tema "Desbotado" (docs/design-system.md): a fonte única de cor, tipografia, espaço, forma, elevação e
+ * Tokens da identidade pixel, de couro, bronze e pergaminho escuro (docs/design-system.md): a fonte única de cor, tipografia, espaço, forma, elevação e
  * movimento. Cores só em OKLCH, sem hex, e fora deste arquivo nenhum estilo escreve cor, duração, curva, sombra nem
  * z-index (tools/design-lint.spec.ts confere). O contraste dos pares essenciais é medido por teste
  * (tools/tokens.spec.ts, WCAG >= 4,5:1 no texto e >= 3:1 no que não é texto). Incerteza só na atmosfera: nada
@@ -8,31 +8,31 @@
  */
 :root {
   /* Paleta base */
-  --dv-sepia: oklch(87.8% 0.045 90);
-  --dv-ink: oklch(72% 0.052 93); /* tinta velha */
-  --dv-rose: oklch(72% 0.063 38); /* rosa de poeira */
-  --dv-verdigris: oklch(72% 0.034 171);
+  --dv-parchment: oklch(87% 0.054 89);
+  --dv-ink: oklch(72% 0.058 85); /* tinta velha */
+  --dv-clay: oklch(73% 0.097 44); /* barro: a cor da ação */
+  --dv-verdigris: oklch(71% 0.049 167);
   --dv-stain: oklch(54.8% 0.078 74); /* mancha: só decoração */
-  --dv-brick: oklch(73% 0.11 28); /* erro: nítido, nunca desbotado */
-  --dv-amber: oklch(76% 0.1 85); /* aviso */
-  --dv-dusk: oklch(74% 0.05 230); /* informação */
+  --dv-brick: oklch(74% 0.125 33); /* erro: nítido, nunca desbotado */
+  --dv-amber: oklch(75% 0.127 85); /* aviso */
+  --dv-dusk: oklch(71% 0.056 247); /* informação */
 
   /* Superfícies, da mais funda à mais alta */
-  --dv-surface-0: oklch(21% 0.008 81); /* o fundo do app */
-  --dv-surface-1: oklch(26% 0.011 81); /* painel: o que contém controles */
-  --dv-surface-2: oklch(31% 0.013 81); /* página: cena, ficha, o que se lê */
-  --dv-surface-3: oklch(34.5% 0.015 81); /* destaque que se sobrepõe ao fundo: o aviso "N novas" */
+  --dv-surface-0: oklch(16.5% 0.012 78); /* o fundo do app */
+  --dv-surface-1: oklch(22% 0.012 78); /* painel: o que contém controles */
+  --dv-surface-2: oklch(28% 0.012 78); /* página: cena, ficha, o que se lê */
+  --dv-surface-3: oklch(34% 0.012 78); /* destaque que se sobrepõe ao fundo: o aviso "N novas" */
 
   /* Papéis */
-  --dv-text: var(--dv-sepia);
+  --dv-text: var(--dv-parchment);
   --dv-text-muted: var(--dv-ink);
   --dv-text-disabled: oklch(62% 0.03 90);
-  --dv-speaker: var(--dv-ink); /* quem fala (o mestre, um NPC): tinta; o rosa fica para ação */
-  --dv-accent: var(--dv-rose);
-  --dv-accent-hover: oklch(77% 0.063 38);
-  --dv-accent-pressed: oklch(66% 0.063 38);
-  --dv-accent-disabled: oklch(40% 0.02 38);
-  --dv-on-accent: oklch(24% 0.01 81);
+  --dv-speaker: var(--dv-ink); /* quem fala (o mestre, um NPC): tinta; o barro fica para ação */
+  --dv-accent: var(--dv-clay);
+  --dv-accent-hover: oklch(78% 0.097 44);
+  --dv-accent-pressed: oklch(67% 0.097 44);
+  --dv-accent-disabled: oklch(40% 0.02 44);
+  --dv-on-accent: oklch(20% 0.012 78);
   --dv-on-accent-disabled: oklch(72% 0.04 60);
   --dv-ok: var(--dv-verdigris);
   --dv-warn: var(--dv-amber);
@@ -56,11 +56,11 @@
   --dv-scrollbar-track: transparent;
 
   /* Fundo que escurece o que está atrás de uma folha */
-  --dv-scrim: oklch(10% 0.01 81 / 0.6);
+  --dv-scrim: oklch(8% 0.012 78 / 0.6);
 
   /* Memória por idade. A opacidade desce até o piso do papel do texto (feed.ts e tokens.spec conferem):
      o texto de leitura chega a 0,65; o que é cor de tom (nota, falante, dano, cura) tem piso maior,
-     porque a cor perde mais contraste que a sépia. */
+     porque a cor perde mais contraste que o pergaminho. */
   --dv-fade-floor-text: 0.65;
   --dv-fade-floor-quiet: 0.85;
   --dv-opacity-stain: 0.08;

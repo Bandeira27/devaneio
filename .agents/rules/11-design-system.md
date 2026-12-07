@@ -1,7 +1,8 @@
 # 11. Design system
 
-Vale para todo o app Angular (`frontend/app`). O visual é o **Desbotado** (fumaça e sépia, narração em IM Fell English,
-notas em Special Elite, bordas pontilhadas, o que já passou desbota). Esta rule fixa **como o estilo é escrito**; os
+Vale para todo o app Angular (`frontend/app`). O visual é a **identidade pixel**, em transição (pergaminho escuro, couro e bronze; narração em IM Fell English,
+notas em Special Elite, Pixelify Sans em títulos e rótulos curtos; o que já passou desbota). Enquanto as molduras não
+migram, valem as bordas pontilhadas atuais. Esta rule fixa **como o estilo é escrito**; os
 valores, a escala e os exemplos estão em [`docs/design-system.md`](../../docs/design-system.md), e o movimento tem a sua
 própria rule ([12](12-movimento.md)).
 
@@ -17,7 +18,7 @@ própria rule ([12](12-movimento.md)).
 - **Contraste é medido, não declarado.** Todo par de cor que carrega informação entra em `tools/tokens.spec.ts` (por
   revisão: o spec lista os pares à mão, nada acusa um par esquecido):
   texto ≥ 4,5:1, contorno de controle, anel de foco e texto desabilitado ≥ 3:1. O que desbota tem piso por papel
-  (`--dv-fade-floor-*`): a cor perde contraste mais que a sépia.
+  (`--dv-fade-floor-*`): a cor perde contraste mais que o pergaminho.
 - Elevação: o que repousa se separa por superfície e contorno; **sombra só em quem flutua** (folha, diálogo) ou está
   pressionado. Pontilhado é papel/informação; contorno sólido é o que se toca.
 

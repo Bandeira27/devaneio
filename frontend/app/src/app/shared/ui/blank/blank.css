@@ -27,7 +27,7 @@
   }
 }
 
-/* Uma ação ("+ condição"): contorno sólido e o rosa, como um botão; não é uma lacuna sem resposta. */
+/* Uma ação ("+ condição"): contorno sólido e o barro, como um botão; não é uma lacuna sem resposta. */
 .blank--action {
   border: var(--dv-border-width) solid var(--dv-border-control);
   border-radius: var(--dv-radius);

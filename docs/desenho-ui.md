@@ -61,19 +61,21 @@ de fase é uma ação do `TableStore` (`lifecycle`) e vira evento no log, então
 entra nos bloqueios de ação (`actBlock`, em `shared/game/rules.ts`). Criar uma mesa leva a `/mesa/:id/personagem` e, salvo o
 personagem, a `/mesa/:id` (a sala, último passo do caminho de entrada); o anfitrião pode pular o personagem.
 
-## Estética: Desbotado
+## Estética: pixel, de couro e bronze
 
-Uma memória desbotada, "meio velha, meio incerta de existir", como a palavra devaneio. Fumaça e sépia, IM Fell English na
-narração e nos títulos, Special Elite nas notas mecânicas, controles na fonte do sistema, bordas pontilhadas, manchas
-discretas. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
+A identidade antiga, o "Desbotado" (uma memória meio velha, meio incerta de existir, de fumaça e sépia), está sendo
+substituída em fatias por uma identidade pixel: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
+curtos, molduras com textura e, nas animações, 3D low-poly. Já valem a paleta (`tokens.css`) e a fonte; molduras, botões
+e telas entram nas próximas fatias, e até lá bordas pontilhadas e o resto da identidade antiga continuam. IM Fell English
+na narração, Special Elite nas notas mecânicas e controles na fonte do sistema ficam. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
 por superfície e contorno (ver [`design-system.md`](design-system.md)).
 
 - **Incerteza só na atmosfera, nunca na informação.** Resultado de teste, hp, botões e erros ficam nítidos.
 - **Memória por idade:** a cena atual é nítida e os turnos passados desbotam. O piso de opacidade é **por papel**: 0,65
   para o texto de leitura e 0,85 para o que é cor de tom (nota, falante, dano, cura), porque a cor perde mais contraste
-  que a sépia. Texto novo se "revela" com um fade (o movimento reduzido o encurta: [`movimento.md`](movimento.md)).
+  que o pergaminho. Texto novo se "revela" com um fade (o movimento reduzido o encurta: [`movimento.md`](movimento.md)).
 - **Cores em OKLCH**, sem hex, com variações por cor relativa. O contraste é medido por teste (WCAG >= 4,5:1 nos pares
-  essenciais): os valores da primeira ideia falhavam (tinta velha 4,1:1, rosa de poeira 3,9:1 sobre a fumaça) e
+  essenciais): os valores da primeira ideia falhavam (tinta velha 4,1:1, rosa de poeira 3,9:1 sobre a fumaça, na identidade antiga) e
   foram ajustados.
 - Na barra do anfitrião, fato oculto aparece como tinta borrada e "se revela" quando o motor o revela. O jogador
   nunca vê lacuna de fato oculto: isso revelaria que ele existe.
