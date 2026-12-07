@@ -50,8 +50,8 @@ class EventView(StrictModel):
 
     ``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um
     ataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos
-    demais eventos. O campo nunca leva dado, margem nem total (``data`` não sai); o ``text`` do evento é
-    outra coisa e já mostra a rolagem a quem o vê.
+    demais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o
+    ``text`` já a mostra a quem vê o evento). O campo nunca leva total nem margem (``data`` não sai).
     """
 
     index: int
@@ -61,6 +61,7 @@ class EventView(StrictModel):
     prose: str
     narration: str | None = None
     outcome: Outcome | None = None
+    d20: int | None = Field(default=None, ge=1, le=20)
 
 
 class TalkView(StrictModel):

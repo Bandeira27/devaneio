@@ -11,6 +11,7 @@ const event = (index: number, turn: number, over: Partial<EventView> = {}): Even
   prose: `prosa ${index}`,
   narration: null,
   outcome: null,
+  d20: null,
   ...over,
 });
 const eventsView = (

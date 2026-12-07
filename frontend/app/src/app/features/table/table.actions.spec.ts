@@ -79,6 +79,7 @@ describe('TableActions', () => {
       prose: 'p',
       narration: null,
       outcome: null,
+      d20: null,
     };
     http.expectOne(`/tables/${TABLE_ID}/commands`).flush(ok({ events: [event], text: 'Floresta' }));
     await done;

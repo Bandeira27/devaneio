@@ -1577,7 +1577,7 @@
     },
     "EventView": {
       "additionalProperties": false,
-      "description": "Um evento do log como o cliente o recebe.\n\nSem ``data``. ``prose`` é sempre a narração da gramática do próprio evento. ``narration`` é\no parágrafo do LLM para o lote de uma ação de texto livre, só no primeiro evento visível do\nlote (nos outros é ``None``). Os dois são exibição, nunca voltam ao estado, e são iguais para\ntodos os jogadores.\n\n``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um\nataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos\ndemais eventos. O campo nunca leva dado, margem nem total (``data`` não sai); o ``text`` do evento é\noutra coisa e já mostra a rolagem a quem o vê.",
+      "description": "Um evento do log como o cliente o recebe.\n\nSem ``data``. ``prose`` é sempre a narração da gramática do próprio evento. ``narration`` é\no parágrafo do LLM para o lote de uma ação de texto livre, só no primeiro evento visível do\nlote (nos outros é ``None``). Os dois são exibição, nunca voltam ao estado, e são iguais para\ntodos os jogadores.\n\n``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um\nataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos\ndemais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o\n``text`` já a mostra a quem vê o evento). O campo nunca leva total nem margem (``data`` não sai).",
       "properties": {
         "index": {
           "type": "integer"
@@ -1628,6 +1628,19 @@
             }
           ],
           "default": null
+        },
+        "d20": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1637,7 +1650,8 @@
         "text",
         "prose",
         "narration",
-        "outcome"
+        "outcome",
+        "d20"
       ],
       "title": "EventView",
       "type": "object"
@@ -3973,6 +3987,10 @@
           },
           "type": "array"
         },
+        "dice_animation": {
+          "default": true,
+          "type": "boolean"
+        },
         "skills": {
           "items": {
             "$ref": "#/$defs/SkillInfo"
@@ -4015,6 +4033,7 @@
         "resources",
         "sheet",
         "starting_kit",
+        "dice_animation",
         "skills",
         "difficulties",
         "weapons",

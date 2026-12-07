@@ -20,6 +20,7 @@ function event(index: number, turn: number, over: Partial<EventView> = {}): Even
     prose: `prosa ${index}`,
     narration: null,
     outcome: null,
+    d20: null,
     ...over,
   };
 }
@@ -192,6 +193,12 @@ describe('selo de desfecho', () => {
     expect(eventItem(event(0, 1, { kind: 'move', outcome: null })).seal).toBeNull();
     const old = { ...event(0, 1), outcome: undefined } as unknown as EventView;
     expect(eventItem(old).seal).toBeNull();
+  });
+
+  it('a face do d20 do servidor vai para o item; evento antigo, sem o campo, fica sem face', () => {
+    expect(eventItem(event(0, 1, { kind: 'check', d20: 13 })).d20).toBe(13);
+    const old = { ...event(0, 1), d20: undefined } as unknown as EventView;
+    expect(eventItem(old).d20).toBeNull();
   });
 
   it('nenhum rótulo se repete e todos têm tom e ícone que combinam', () => {

@@ -494,7 +494,13 @@ class TableService:
             if can_see(r, host=host, owner=True)  # visível a quem pede em algum personagem
         ]
         fields = [f for f in session.campaign.sheet if can_see(f, host=host, owner=True)]
-        return RulesView.of(session.rules, declared, fields, session.campaign.starting_kit)
+        return RulesView.of(
+            session.rules,
+            declared,
+            fields,
+            session.campaign.starting_kit,
+            session.campaign.dice_animation,
+        )
 
     # --- apoio -------------------------------------------------------------------
 

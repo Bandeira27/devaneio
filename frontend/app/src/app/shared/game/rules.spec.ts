@@ -45,6 +45,7 @@ function rules(
     id: 'default',
     name: 'Padrão',
     description: '',
+    dice_animation: true,
     attributes: [FOR, MEN],
     resources: [],
     sheet: [],

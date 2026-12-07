@@ -69,6 +69,8 @@
      Special Elite, controles na fonte do sistema */
   --dv-font-narration: 'IM Fell English', Georgia, 'Times New Roman', serif;
   --dv-font-note: 'Special Elite', 'Courier New', monospace;
+  --dv-font-pixel:
+    'Pixelify Sans', var(--dv-font-ui); /* títulos e rótulos curtos da identidade pixel; leitura longa não usa */
   --dv-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --dv-text-display: 2.25rem; /* a marca e a abertura de uma tela */
   --dv-text-title: 1.75rem; /* o título da tela */
@@ -150,6 +152,7 @@
   --dv-duration-base: 220ms; /* entrada, expandir */
   --dv-duration-slow: 360ms; /* folha, mudança de contexto */
   --dv-duration-narrative: 600ms; /* só a tinta nova da narração */
+  --dv-duration-dice: 900ms; /* só a cena do d20 (a mão lança, o dado rola e pousa); exceção documentada em docs/movimento.md */
   --dv-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --dv-ease-decelerate: cubic-bezier(0, 0, 0, 1);
   --dv-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
@@ -184,6 +187,7 @@
     --dv-duration-slow: 1ms;
     --dv-duration-narrative: 1ms;
     --dv-duration-pending: 1ms;
+    --dv-duration-dice: 1ms;
     --dv-stagger: 0ms;
     --dv-iterations-pending: 1;
     --dv-motion-distance: 0;

@@ -162,6 +162,7 @@
               <dv-feed-list
                 [loaded]="store.liveStatus() !== 'connecting'"
                 [items]="store.feedItems()"
+                [diceAnimation]="store.rules()?.dice_animation ?? false"
               />
               @if (store.llmNotice()) {
                 <dv-disclosure class="table__llm" label="Sobre o mestre de IA desta mesa">

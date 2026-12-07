@@ -308,8 +308,8 @@ export interface CommandResult {
  *
  * ``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um
  * ataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos
- * demais eventos. O campo nunca leva dado, margem nem total (``data`` não sai); o ``text`` do evento é
- * outra coisa e já mostra a rolagem a quem o vê.
+ * demais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o
+ * ``text`` já a mostra a quem vê o evento). O campo nunca leva total nem margem (``data`` não sai).
  */
 export interface EventView {
   index: number;
@@ -333,6 +333,7 @@ export interface EventView {
         | "heal"
       )
     | null;
+  d20: number | null;
 }
 /**
  * O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados).
@@ -1217,6 +1218,7 @@ export interface RulesView {
   resources: ResourceInfo[];
   sheet: SheetFieldInfo[];
   starting_kit: string[];
+  dice_animation: boolean;
   skills: SkillInfo[];
   difficulties: DifficultyInfo[];
   weapons: WeaponInfo[];

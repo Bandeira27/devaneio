@@ -168,6 +168,26 @@ def outcome_of(event: Event) -> Outcome | None:
     return None
 
 
+def d20_of(event: Event) -> int | None:
+    """A face do d20 de um teste, para a mesa encenar a rolagem; ``None`` em qualquer outro caso.
+
+    Só vale um teste com um único dado de vinte lados e uma face válida. O número já aparece na linha
+    mecânica (``text``) de quem vê o evento, então não revela nada a mais (nunca total nem margem).
+    """
+    if event.kind != "check":
+        return None
+    rolls = event.data.get("rolls")
+    if not isinstance(rolls, list) or len(rolls) != 1 or not isinstance(rolls[0], dict):
+        return None
+    values = rolls[0].get("values")
+    if rolls[0].get("dice") != "1d20" or not isinstance(values, list) or len(values) != 1:
+        return None
+    face = values[0]
+    return (
+        face if isinstance(face, int) and not isinstance(face, bool) and 1 <= face <= 20 else None
+    )
+
+
 def text_of(event: Event) -> str:
     """A linha mecânica do evento sem o desfecho que o selo já diz.
 
@@ -212,6 +232,7 @@ def events_view(
             prose=session.narrator.narrate(event, index, state),
             narration=cached.get(index),
             outcome=outcome_of(event),
+            d20=d20_of(event),
         )
         for index, event in enumerate(state.events)
         if index >= since and index not in hidden

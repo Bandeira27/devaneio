@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { FeedItem } from '@shared/game/feed';
+import type { FeedEvent, FeedItem } from '@shared/game/feed';
 import { FeedList } from './feed-list';
 
 function event(index: number): FeedItem {
@@ -13,17 +13,19 @@ function event(index: number): FeedItem {
     narration: `prosa ${index}`,
     note: `nota ${index}`,
     seal: null,
+    d20: null,
     fade: 0,
   };
 }
 
 @Component({
   imports: [FeedList],
-  template: `<dv-feed-list [items]="items()" [loaded]="loaded()" />`,
+  template: `<dv-feed-list [items]="items()" [loaded]="loaded()" [diceAnimation]="dice()" />`,
 })
 class Host {
   readonly items = signal<FeedItem[]>([event(0)]);
   readonly loaded = signal(false);
+  readonly dice = signal(true);
 }
 
 describe('FeedList', () => {
@@ -86,5 +88,37 @@ describe('FeedList', () => {
     (root.querySelector('dv-feed-list') as HTMLElement).click();
     await Promise.resolve();
     expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  describe('a cena do dado', () => {
+    const roll = (index: number): FeedItem => ({ ...(event(index) as FeedEvent), d20: 10 + index });
+
+    it('só a rolagem de d20 mais recente que chegou depois da carga ganha a cena', async () => {
+      const { fixture, host, root } = await loaded();
+      host.items.update((items) => [...items, roll(1), roll(2)]);
+      await fixture.whenStable();
+      const scenes = root.querySelectorAll('dv-dice-scene');
+      expect(scenes.length).toBe(1);
+      expect(scenes[0]?.textContent).toContain('12');
+      expect(scenes[0]?.closest('[data-key]')?.getAttribute('data-key')).toBe('e2');
+    });
+
+    it('a carga inicial não encena rolagem passada', async () => {
+      const fixture = TestBed.createComponent(Host);
+      fixture.componentInstance.items.set([roll(0)]);
+      await fixture.whenStable();
+      fixture.componentInstance.loaded.set(true);
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('dv-dice-scene')).toBeNull();
+    });
+
+    it('com a animação desligada pelo autor, o resultado fica só no texto', async () => {
+      const { fixture, host, root } = await loaded();
+      host.dice.set(false);
+      host.items.update((items) => [...items, roll(1)]);
+      await fixture.whenStable();
+      expect(root.querySelector('dv-dice-scene')).toBeNull();
+      expect(root.textContent).toContain('nota 1');
+    });
   });
 });

@@ -11,7 +11,16 @@ import {
 } from './live-feed';
 
 function event(index: number, text = `evento ${index}`): EventView {
-  return { index, turn: 0, kind: 'move', text, prose: text, narration: null, outcome: null };
+  return {
+    index,
+    turn: 0,
+    kind: 'move',
+    text,
+    prose: text,
+    narration: null,
+    outcome: null,
+    d20: null,
+  };
 }
 
 function chatMessage(seq: number, text = `mensagem ${seq}`): ChatMessageView {

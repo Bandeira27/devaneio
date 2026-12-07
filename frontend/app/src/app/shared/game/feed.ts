@@ -59,6 +59,8 @@ export interface FeedEvent {
   note: string;
   /** O desfecho em selo, ou `null` onde o evento não tem um. */
   seal: FeedSeal | null;
+  /** A face do d20 de um teste (`EventView.d20`), para a mesa encenar a rolagem; `null` onde não há. */
+  d20: number | null;
   /** De 0 (agora) a 1 (o mais antigo): cada papel do texto desbota até o seu piso (feed-list.css). */
   fade: number;
 }
@@ -146,6 +148,7 @@ export function buildFeed(
       // A linha mecânica só aparece quando diz algo além da prosa (o início, a pausa e o fim da partida não têm outra).
       note: event.text === narration ? '' : event.text,
       seal: outcome === null ? null : SEALS[outcome],
+      d20: event.d20 ?? null,
       fade: ageFade(currentTurn - event.turn),
     });
   }

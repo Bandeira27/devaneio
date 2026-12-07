@@ -35,6 +35,9 @@
             }
             {{ item.note }}
           </p>
+          @if (item.d20 !== null && showScene(item.key)) {
+            <dv-dice-scene [face]="item.d20" animate />
+          }
         </article>
       }
       @case ('talk') {

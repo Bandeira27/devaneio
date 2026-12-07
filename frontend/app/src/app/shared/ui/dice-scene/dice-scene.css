@@ -1,0 +1,152 @@
+/*
+ * Escala: 1 pixel do sprite = 0,125 rem (2 px). Mão de 128 quadros de lado (16 rem), dado pousado de 48 (6 rem) e
+ * dado rolando de 24 (3 rem). Só `transform` e `opacity` se animam.
+ */
+:host {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  width: min(100%, 30rem);
+  height: 17rem;
+  margin-block: var(--dv-space-2);
+}
+
+.dice {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 60%;
+}
+
+.dice__rest {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: 6rem;
+  height: 6rem;
+  margin: -3rem 0 0 -3rem;
+  overflow: hidden;
+}
+
+.dice__rest-sheet {
+  display: block;
+  height: 6rem;
+  max-width: none;
+  /* O quadro de repouso é o último dos 16. */
+  transform: translateX(-93.75%);
+  image-rendering: pixelated;
+}
+
+.dice__face {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  translate: -50% -50%;
+  color: var(--dv-on-accent);
+  font-family: var(--dv-font-pixel);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.dice__hand {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 16rem;
+  height: 16rem;
+  overflow: hidden;
+}
+
+.dice__hand-sheet {
+  display: block;
+  height: 16rem;
+  max-width: none;
+  image-rendering: pixelated;
+  animation: dice-hand var(--dv-duration-dice) steps(23) both;
+}
+
+/* O dado sai do ponto de soltura da mão e vai até o centro da bandeja. */
+.dice__fly {
+  position: absolute;
+  top: 55%;
+  left: 70%;
+  width: 0;
+  height: 0;
+  animation: dice-fly var(--dv-duration-dice) var(--dv-ease-decelerate) both;
+}
+
+.dice__tumble {
+  position: absolute;
+  top: -1.5rem;
+  left: -1.5rem;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+}
+
+.dice__tumble-sheet {
+  display: block;
+  height: 3rem;
+  max-width: none;
+  image-rendering: pixelated;
+  animation: dice-tumble var(--dv-duration-dice) both;
+}
+
+/* Com a cena animada, o dado pousado espera o rolante chegar. */
+:host(.dice--animated) .dice__rest,
+:host(.dice--animated) .dice__face {
+  animation: dice-land var(--dv-duration-dice) both;
+}
+
+@keyframes dice-hand {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-95.8333%);
+    opacity: 0;
+  }
+}
+
+@keyframes dice-fly {
+  0%,
+  58% {
+    transform: translate(calc(11.125rem - 70cqw), -1.85rem);
+    opacity: 0;
+  }
+  59% {
+    opacity: 1;
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes dice-tumble {
+  0%,
+  58% {
+    transform: translateX(0);
+    animation-timing-function: steps(15);
+  }
+  100% {
+    transform: translateX(-93.75%);
+  }
+}
+
+@keyframes dice-land {
+  0%,
+  99% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
