@@ -112,6 +112,9 @@
   /* Acima de tudo que a página tem (o dock e a lateral da mesa são sticky). */
   z-index: var(--dv-z-overlay);
   background: var(--dv-surface-0);
+  /* A chave da tela nasce abaixo do `padding-block` de `main`; a da cobertura, que cobre `main` inteiro, tem de nascer no
+     mesmo ponto, ou a chave "desce" na passagem de uma para a outra. */
+  padding-top: var(--dv-space-6);
   pointer-events: none; /* nunca engole o toque: se a tela já chegou, ela já responde */
 }
 
