@@ -105,7 +105,7 @@
   }
 }
 
-/* A cobertura da troca de tela: a chave sobre a página, na hora e por ao menos 300 ms (RoutePending). */
+/* A cobertura da troca de tela: a chave sobre a página, na hora e por ao menos 600 ms (RoutePending). */
 .shell__cover {
   position: absolute;
   inset: 0;

@@ -51,7 +51,7 @@ export class DvState {
   });
   /**
    * Carregando ainda dentro da espera: fica fora de vista (guardando o lugar), para o que chega logo não piscar. A
-   * abertura de tela (`cover`) não espera: o shell já a cobre por ao menos 300 ms, e uma lacuna em branco entre a
+   * abertura de tela (`cover`) não espera: o shell já a cobre por ao menos 600 ms, e uma lacuna em branco entre a
    * cobertura e a chave da própria tela seria pior que a chave.
    */
   protected readonly waiting = computed(() => this.loading() && !this.cover() && !this.shown());

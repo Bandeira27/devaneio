@@ -34,7 +34,7 @@
     >
       <router-outlet />
       <dv-toast-region />
-      <!-- Entra seco (opaca desde o primeiro quadro): o mínimo de 300 ms é da chave inteira, sem fade de entrada. -->
+      <!-- Entra seco (opaca desde o primeiro quadro): o mínimo de 600 ms é da chave inteira, sem fade de entrada. -->
       @if (pending.visible()) {
         <div class="shell__cover" aria-hidden="true" animate.leave="dv-leave">
           <dv-state kind="loading" cover>{{ openingText }}</dv-state>

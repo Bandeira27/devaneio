@@ -64,7 +64,7 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 
 - O cabeçalho é a âncora: fica parado e só a página "vira" (sai para a esquerda, entra da direita, um deslocamento curto).
 - **O carregamento é a transição.** Toda troca de tela é coberta pela chave (`dv-state` com `cover`), na hora e por ao menos
-  300 ms, mesmo quando a tela já está pronta; passando disso, a cobertura some no instante em que a tela chega. Não há texto à
+  600 ms, mesmo quando a tela já está pronta; passando disso, a cobertura some no instante em que a tela chega. Não há texto à
   vista: a região principal fica com `aria-busy` durante toda navegação e o leitor de tela ouve "Abrindo…" quando a chave
   aparece. Ela nunca bloqueia o toque. Navegação ignorada (mesma URL) não cobre nada.
 - As telas são pré-carregadas em segundo plano (`withPreloading`).

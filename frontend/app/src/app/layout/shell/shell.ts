@@ -36,7 +36,7 @@ import { OPENING_TEXT, RoutePending } from './route-pending';
  * marca fica no cabeçalho, porque a barra está fechada.
  *
  * Depois de cada navegação o foco vai para o `h1` da nova tela, para o leitor de tela dizer onde o usuário chegou. Toda troca
- * de tela (`RoutePending`) é coberta pela chave de abertura, por ao menos 300 ms: o carregamento é a transição.
+ * de tela (`RoutePending`) é coberta pela chave de abertura, por ao menos 600 ms: o carregamento é a transição.
  */
 @Component({
   selector: 'dv-shell',

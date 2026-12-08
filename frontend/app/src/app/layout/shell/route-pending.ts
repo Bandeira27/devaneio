@@ -12,7 +12,7 @@ import {
 export const OPENING_TEXT = 'Abrindo…';
 
 /** Quanto a cobertura fica à vista, no mínimo, depois que aparece (ms): nem a troca mais rápida a deixa piscar. */
-export const MIN_VISIBLE_MS = 300;
+export const MIN_VISIBLE_MS = 600;
 
 /**
  * Diz o estado da navegação em curso. `busy` vale do começo ao fim de toda navegação (é o `aria-busy` da região

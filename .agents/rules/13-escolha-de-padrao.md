@@ -27,7 +27,7 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 | Resultado de uma ação                                  | muda o próprio elemento                                  | rótulo, `badge` (existe)              |
 | Confirmação passageira de uma ação (salvou, removeu)   | toast: um só, pausa com ponteiro e foco, nunca para erro | `Toasts` e `dv-toast-region` (existe) |
 | Andamento de uma ação ou de uma leitura                | no próprio elemento, só depois de 300 ms                 | `dvLoading`, `dv-state` (existem)     |
-| Troca de tela (abertura)                               | a chave cobre a página, na hora e por ao menos 300 ms    | `dv-state` com `cover` (existe)       |
+| Troca de tela (abertura)                               | a chave cobre a página, na hora e por ao menos 600 ms    | `dv-state` com `cover` (existe)       |
 | Falha que bloqueia                                     | aviso de erro, com saída                                 | `notice` error, `state` (existem)     |
 | Condição que muda a decisão agora (perda, privacidade) | aviso de atenção                                         | `notice` warn (existe)                |
 | Explicação fixa de um estado                           | texto junto do que explica                               | `.dv-note` (existe)                   |
@@ -39,7 +39,7 @@ padrão está em [`docs/auditoria-padroes.md`](../../docs/auditoria-padroes.md).
 **Feedback, em três partes.** Sucesso e confirmação passageira vão para toast, um só por vez (o novo toma o lugar do
 anterior). Andamento fica no próprio elemento e só aparece depois de 300 ms (o botão, uma vez à vista, fica ao menos
 600 ms), para não piscar. A **troca de tela** é a exceção: o carregamento é a transição, então a chave aparece na hora e fica
-ao menos 300 ms, sem texto à vista (a mensagem vai só para o leitor de tela). Erro que bloqueia continua no aviso da página, porque o toast some sozinho. Quando a ação leva
+ao menos 600 ms, sem texto à vista (a mensagem vai só para o leitor de tela). Erro que bloqueia continua no aviso da página, porque o toast some sozinho. Quando a ação leva
 a pessoa a outra tela, a tela nova é a confirmação e não há toast.
 
 `info` não é aviso: é nota ou popover. Os usos antigos ficam numa lista que só encolhe (`tools/notice-info.spec.ts`).
