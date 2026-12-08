@@ -1,6 +1,6 @@
 /*
- * Escala: 1 pixel do sprite = 0,125 rem (2 px). Mão de 128 quadros de lado (16 rem), dado pousado de 48 (6 rem) e
- * dado rolando de 24 (3 rem). Só `transform` e `opacity` se animam.
+ * Escala: 1 pixel do sprite = 0,125 rem (2 px). Mão de 128 quadros de lado (16 rem); dado pousado e dado rolando de
+ * 48 (6 rem). Só `transform` e `opacity` se animam.
  */
 :host {
   position: relative;
@@ -32,20 +32,9 @@
   display: block;
   height: 6rem;
   max-width: none;
-  /* O quadro de repouso é o último dos 16. */
-  transform: translateX(-93.75%);
+  /* Um quadro por face, de 1 a 20, com o número já desenhado na face da frente: cada um é 5 % da folha. */
+  transform: translateX(calc(var(--dice-face, 19) * -5%));
   image-rendering: pixelated;
-}
-
-.dice__face {
-  position: absolute;
-  top: 55%;
-  left: 50%;
-  translate: -50% -50%;
-  color: var(--dv-on-accent);
-  font-family: var(--dv-font-pixel);
-  font-size: 1.75rem;
-  line-height: 1;
 }
 
 .dice__hand {
@@ -77,24 +66,23 @@
 
 .dice__tumble {
   position: absolute;
-  top: -1.5rem;
-  left: -1.5rem;
-  width: 3rem;
-  height: 3rem;
+  top: -3rem;
+  left: -3rem;
+  width: 6rem;
+  height: 6rem;
   overflow: hidden;
 }
 
 .dice__tumble-sheet {
   display: block;
-  height: 3rem;
+  height: 6rem;
   max-width: none;
   image-rendering: pixelated;
   animation: dice-tumble var(--dv-duration-dice) both;
 }
 
 /* Com a cena animada, o dado pousado espera o rolante chegar. */
-:host(.dice--animated) .dice__rest,
-:host(.dice--animated) .dice__face {
+:host(.dice--animated) .dice__rest {
   animation: dice-land var(--dv-duration-dice) both;
 }
 

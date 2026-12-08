@@ -85,8 +85,9 @@ Sprite é ilustração ou cena animada em várias cores (a mão, o dado, a chave
 2. **Paleta fechada:** as cores estão só em `frontend/app/tools/sprites-paleta.json`, por material (contorno, osso, bronze, pele,
    manga), com no máximo 3 tons cada. Os scripts leem esse arquivo; ninguém escreve cor em Python. O bronze imita os metais da
    moldura (`--dv-frame-hi`, `-mid`, `-lo`) e o contorno é o escuro da moldura (`--dv-frame-seam`), dentro de uma tolerância medida.
-3. **Pixel chapado:** transparência só 0 ou 255, sem meio-tom nem suavização; contorno de 1 pixel; luz vinda de cima à esquerda; três
-   tons por material.
+3. **Pixel chapado:** transparência só 0 ou 255, sem meio-tom nem suavização; contorno de 1 pixel só na silhueta (as dobras de
+   dentro se leem pelos tons, não por linha); luz vinda de cima à esquerda; três tons por material. O dado e a mão saem do mesmo
+   renderizador (`tools/malha.py`: z-buffer, malha por seções e elipsoides) e seguem o desenho da chave.
 4. **Quadros:** quadrados, de lado múltiplo de 8, lado a lado numa folha só; no máximo 48 KiB por folha.
 5. **Por script:** o PNG sai de um script em `tools/` (sem Blender nem editor de imagem), e se versiona o PNG junto.
 

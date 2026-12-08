@@ -70,6 +70,9 @@ ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola
   `RulesView`) diz se a mesa encena; desligado, o resultado aparece só em texto.
 - **Só o que é barato.** Os quadros andam por `transform: translateX` com `steps()` sobre um sprite, e `opacity`. A duração é o token
   `--dv-duration-dice` (900 ms), exclusivo da cena; com `prefers-reduced-motion` ela cai a 1 ms e o estado final aparece direto.
+- **O número está no sprite.** A folha do dado pousado tem um quadro por face, de 1 a 20, com o número em algarismos de pixel
+  dentro da face da frente; a cena escolhe o quadro pela face. Texto por cima vazava do triângulo, e o script recusa um
+  algarismo que encoste na aresta. O dado em voo cresce de 16 a 48 pixels de sprite, cada quadro desenhado no próprio tamanho.
 - **Sprites por script.** `tools/gerar_dado.py` e `tools/gerar_mao.py` (renderizador próprio, Pillow, sem Blender) geram
   `public/sprites/*`; mudou o desenho, rode os scripts e versione os PNGs. Como um sprite deve ser (escala, paleta, quadros) está em
   [`design-system.md`](design-system.md#sprites), e `tools/sprites.spec.ts` confere.

@@ -1,6 +1,7 @@
 <div class="dice dv-card dv-card--page">
-  <div class="dice__rest"><img class="dice__rest-sheet" src="sprites/d20.png" alt="" /></div>
-  <span class="dice__face">{{ face() }}</span>
+  <div class="dice__rest">
+    <img class="dice__rest-sheet" src="sprites/d20.png" alt="" [style.--dice-face]="face() - 1" />
+  </div>
 </div>
 @if (animate()) {
   <div class="dice__hand"><img class="dice__hand-sheet" src="sprites/mao.png" alt="" /></div>

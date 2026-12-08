@@ -18,11 +18,18 @@ describe('DvDiceScene', () => {
     return fixture;
   }
 
-  it('é decoração escondida do leitor de tela e mostra a face que o motor sorteou', async () => {
+  /** O quadro da folha de 20 faces que o dado pousado mostra (0 é a face 1). */
+  function restFrame(root: HTMLElement): string | undefined {
+    return root
+      .querySelector<HTMLElement>('.dice__rest-sheet')
+      ?.style.getPropertyValue('--dice-face');
+  }
+
+  it('é decoração escondida do leitor de tela e pousa na face que o motor sorteou', async () => {
     const fixture = await render();
-    const scene = (fixture.nativeElement as HTMLElement).querySelector('dv-dice-scene');
-    expect(scene?.getAttribute('aria-hidden')).toBe('true');
-    expect(scene?.textContent).toContain('17');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('dv-dice-scene')?.getAttribute('aria-hidden')).toBe('true');
+    expect(restFrame(root)).toBe('16');
   });
 
   it('sem animar, só o dado pousado: nem mão nem dado rolando', async () => {
@@ -41,7 +48,7 @@ describe('DvDiceScene', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.dice__hand')).not.toBeNull();
     expect(root.querySelector('.dice__fly')).not.toBeNull();
-    expect(root.querySelector('.dice__face')?.textContent).toContain('3');
+    expect(restFrame(root)).toBe('2');
     expect(root.querySelector('dv-dice-scene')?.classList).toContain('dice--animated');
   });
 });

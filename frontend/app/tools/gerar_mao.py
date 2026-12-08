@@ -15,7 +15,6 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from gerar_dado import LIGHT_TONE, MID_TONE, DARK_TONE
 from geometria import OUTLINE, tres_tons, VERTS, Vec, apply, axis_angle, cross, dot, norm, outward_faces, sub
 
 SIZE = 128
@@ -31,7 +30,7 @@ Tone = tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]
 SKIN: Tone = tres_tons("pele")
 SLEEVE: Tone = tres_tons("manga")
 BRONZE: Tone = tres_tons("bronze")
-BONE: Tone = (LIGHT_TONE, MID_TONE, DARK_TONE)
+BONE: Tone = tres_tons("osso")
 
 Xf = tuple[tuple[Vec, Vec, Vec], Vec]  # rotação, translação
 Poly = tuple[float, list[tuple[float, float]], Tone, Vec]
