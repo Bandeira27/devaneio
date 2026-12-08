@@ -177,6 +177,8 @@
     inset calc(5 * var(--dv-pixel)) calc(5 * var(--dv-pixel)) 0 0 var(--dv-frame-leather-hi),
     inset 0 0 0 calc(7 * var(--dv-pixel)) var(--dv-frame-leather),
     inset 0 0 0 calc(8 * var(--dv-pixel)) var(--dv-frame-shadow); /* página de leitura: o mesmo com o bisel invertido */
+  --dv-frame-button-on-shadow:
+    inset 0 0 0 calc(2 * var(--dv-pixel)) var(--dv-accent), var(--dv-frame-button-pressed-shadow); /* botão ligado (aba, filtro): o bisel afundado e um aro de acento por dentro da moldura */
   --dv-frame-button-shadow:
     inset 0 0 0 calc(1 * var(--dv-pixel)) var(--dv-frame-mid),
     inset 0 0 0 calc(2 * var(--dv-pixel)) var(--dv-frame-outline),

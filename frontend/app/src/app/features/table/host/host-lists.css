@@ -1,8 +1,8 @@
-/* Botão que liga e desliga (parte do painel, filtro): o estado ligado leva borda forte, cor de destaque e fundo. */
+/* Botão que liga e desliga (parte do painel, filtro): o estado ligado afunda e leva um aro de acento, cor de destaque e fundo. */
 .toggle[aria-pressed='true'] {
-  border-width: var(--dv-border-width-strong);
-  border-color: var(--dv-accent);
+  box-shadow: var(--dv-frame-button-on-shadow);
   background: var(--dv-surface-2);
+  color: var(--dv-accent);
 }
 
 /* As listas do painel do anfitrião (marcos, fatos, NPCs, locais): itens separados por um filete, tudo texto. */
