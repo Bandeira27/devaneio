@@ -124,6 +124,46 @@ describe('DvState', () => {
     expect(el.querySelector('dv-icon')).toBeNull();
   });
 
+  describe('a chave gira na fase do relógio do documento', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    });
+
+    function stubAnimations(): { startTime: number | null }[] {
+      const animations = [{ startTime: null as number | null }];
+      Object.defineProperty(Element.prototype, 'getAnimations', {
+        configurable: true,
+        value: () => animations,
+      });
+      return animations;
+    }
+
+    it('fixa o início da animação em 0, para todas as chaves ficarem no mesmo quadro', async () => {
+      const animations = stubAnimations();
+      const fixture = TestBed.createComponent(CoverHost);
+      await fixture.whenStable();
+      expect(animations.map((a) => a.startTime)).toEqual([0]);
+    });
+
+    it('sem chave (pontos, ícone), não mexe em animação nenhuma', async () => {
+      const animations = stubAnimations();
+      const { fixture, host } = await render();
+      host.kind.set('loading');
+      await fixture.whenStable();
+      expect(animations.map((a) => a.startTime)).toEqual([null]);
+    });
+
+    it('sem `getAnimations` (navegador antigo, jsdom), a chave só gira sem sincronia', async () => {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+      const failed = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const fixture = TestBed.createComponent(CoverHost);
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.key')).not.toBeNull();
+      expect(failed).not.toHaveBeenCalled();
+      failed.mockRestore();
+    });
+  });
+
   it('carregando com `cover` guarda a mensagem só para o leitor de tela: no status, fora da vista', async () => {
     const fixture = TestBed.createComponent(CoverHost);
     await fixture.whenStable();

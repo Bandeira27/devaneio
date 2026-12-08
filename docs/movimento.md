@@ -84,6 +84,9 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
   estado final, por decisão do dono. Passando de 300 ms, ela some no instante em que a navegação acaba. A navegação
   ignorada (mesma URL) não cobre nada, e um redirecionamento mantém a cobertura sem piscar. Entra seca, opaca desde o
   primeiro quadro, para a chave aparecer inteira pelos 300 ms; só a saída tem fade (`dv-leave`). Nunca bloqueia o toque.
+- **Todas as chaves giram juntas.** Ao aparecer, a chave fixa o `startTime` da animação em 0 (`getAnimations()`), e passa a
+  seguir o relógio do documento: em qualquer tela e a qualquer hora, duas chaves estão no mesmo quadro. Por isso a chave do
+  shell que sai e a da tela que entra, uma sobre a outra durante o fade de saída, são o mesmo desenho.
 - **As telas que carregam dados têm a sua chave.** O `cover` do `dv-state` aparece na hora, sem a espera de 300 ms dos pontos,
   para não abrir uma lacuna em branco entre a cobertura do shell e a tela.
 

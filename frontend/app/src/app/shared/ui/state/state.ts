@@ -1,8 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
   booleanAttribute,
   computed,
+  inject,
   input,
 } from '@angular/core';
 import { DvBrand } from '../brand/brand';
@@ -56,6 +59,7 @@ export class DvState {
     const kind = this.kind();
     return kind === 'error' ? 'danger' : kind === 'unavailable' ? 'warn' : 'info';
   });
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly role = computed(() => {
     const kind = this.kind();
     return kind === 'error'
@@ -64,4 +68,27 @@ export class DvState {
         ? 'status'
         : null;
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.keyed()) {
+        this.syncKey();
+      }
+    });
+  }
+
+  /**
+   * Põe a chave na fase do relógio do documento (`startTime = 0`): toda chave, em qualquer tela, fica no mesmo quadro
+   * no mesmo instante. Assim a chave do shell que sai e a da tela que entra, uma sobre a outra, são o mesmo desenho, e a
+   * troca é só a dissolução da cobertura. Sem `getAnimations` (jsdom), a chave gira sem a sincronia.
+   */
+  private syncKey(): void {
+    const sheet = this.element.nativeElement.querySelector('.key__sheet');
+    if (!sheet || typeof sheet.getAnimations !== 'function') {
+      return;
+    }
+    for (const animation of sheet.getAnimations()) {
+      animation.startTime = 0;
+    }
+  }
 }
