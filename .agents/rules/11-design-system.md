@@ -1,6 +1,6 @@
 # 11. Design system
 
-Vale para todo o app Angular (`frontend/app`). O visual é a **identidade pixel**, em transição (pergaminho escuro, couro e bronze; a interface toda em Pixelify Sans, ícones em grade de pixels,
+Vale para todo o app Angular (`frontend/app`). O visual é a identidade **Bronze** (pergaminho escuro, couro e bronze; a interface toda em Pixelify Sans, ícones em grade de pixels,
 molduras de bronze, sem cantos arredondados; só a prosa da história fica em IM Fell English; o que já passou desbota). Esta rule fixa **como o estilo é escrito**; os
 valores, a escala e os exemplos estão em [`docs/design-system.md`](../../docs/design-system.md), e o movimento tem a sua
 própria rule ([12](12-movimento.md)).

@@ -1,6 +1,6 @@
 # Design system
 
-O visual do app é a **identidade pixel**: pergaminho escuro, couro e bronze, com Pixelify Sans nos títulos e rótulos
+O visual do app é a identidade **Bronze**: pixel art 2D em pergaminho escuro, couro e bronze, com Pixelify Sans nos títulos e rótulos
 curtos. Ela substituiu a identidade antiga (o Desbotado, de fumaça, sépia e bordas pontilhadas): paleta, fonte, ícones,
 molduras, botões, campos e a barra lateral já são pixel; sem cantos arredondados, sem manchas, linhas sólidas. A mecânica de desbotar o que já passou continua. Este documento é a referência dos
 valores e das decisões; as regras de como escrever estilo estão na [rule 11](../.agents/rules/11-design-system.md) e as

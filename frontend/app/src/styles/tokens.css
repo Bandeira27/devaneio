@@ -1,5 +1,5 @@
 /*
- * Tokens da identidade pixel, de couro, bronze e pergaminho escuro (docs/design-system.md): a fonte única de cor, tipografia, espaço, forma, elevação e
+ * Tokens da identidade Bronze (pixel, couro, bronze e pergaminho escuro) (docs/design-system.md): a fonte única de cor, tipografia, espaço, forma, elevação e
  * movimento. Cores só em OKLCH, sem hex, e fora deste arquivo nenhum estilo escreve cor, duração, curva, sombra nem
  * z-index (tools/design-lint.spec.ts confere). O contraste dos pares essenciais é medido por teste
  * (tools/tokens.spec.ts, WCAG >= 4,5:1 no texto e >= 3:1 no que não é texto). Incerteza só na atmosfera: nada
@@ -85,7 +85,7 @@
   --dv-font-note:
     'Pixelify Sans', 'Courier New', monospace; /* notas e rótulos: pixel como o resto da interface */
   --dv-font-pixel:
-    'Pixelify Sans', var(--dv-font-ui); /* títulos e rótulos curtos da identidade pixel; leitura longa não usa */
+    'Pixelify Sans', var(--dv-font-ui); /* títulos e rótulos curtos da identidade Bronze; leitura longa não usa */
   --dv-font-ui:
     'Pixelify Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* o texto da interface é pixel; a prosa longa fica em --dv-font-narration */
   --dv-text-display: 2.25rem; /* a marca e a abertura de uma tela */

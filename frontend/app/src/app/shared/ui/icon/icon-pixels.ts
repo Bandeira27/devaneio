@@ -26,7 +26,7 @@ const ARROW: Grid = [
 const ARROW_DOWN = turn(ARROW);
 
 /**
- * Os ícones da identidade pixel: grades de 8 por 8 (`#` é um pixel aceso). Um quadro pequeno e chapado, como o resto da
+ * Os ícones da identidade Bronze: grades de 8 por 8 (`#` é um pixel aceso). Um quadro pequeno e chapado, como o resto da
  * interface; a cor vem de quem usa (`currentcolor`). O desenho está aqui, e não em arquivo de imagem, para herdar a cor
  * do texto e entrar no pacote sem requisição.
  */

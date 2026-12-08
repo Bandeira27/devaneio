@@ -61,10 +61,10 @@ de fase é uma ação do `TableStore` (`lifecycle`) e vira evento no log, então
 entra nos bloqueios de ação (`actBlock`, em `shared/game/rules.ts`). Criar uma mesa leva a `/mesa/:id/personagem` e, salvo o
 personagem, a `/mesa/:id` (a sala, último passo do caminho de entrada); o anfitrião pode pular o personagem.
 
-## Estética: pixel, de couro e bronze
+## Estética: Bronze
 
 A identidade antiga, o "Desbotado" (uma memória meio velha, meio incerta de existir, de fumaça e sépia), foi
-substituída por uma identidade pixel: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
+substituída pela identidade Bronze, em pixel art: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
 curtos, molduras com textura e, nas animações, 3D low-poly. Valem a paleta (`tokens.css`), a fonte, os ícones em grade de 8 por 8 pixels,
 as molduras de bronze, os campos e a barra lateral; linhas sólidas, sem cantos arredondados. Só a prosa da história fica em IM Fell English. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
 por superfície e contorno (ver [`design-system.md`](design-system.md)).
