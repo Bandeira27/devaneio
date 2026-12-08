@@ -99,7 +99,12 @@ describe('FeedList', () => {
       await fixture.whenStable();
       const scenes = root.querySelectorAll('dv-dice-scene');
       expect(scenes.length).toBe(1);
-      expect(scenes[0]?.textContent).toContain('12');
+      // o dado pousa no quadro da face 12 (a folha começa na face 1)
+      expect(
+        scenes[0]
+          ?.querySelector<HTMLElement>('.dice__rest-sheet')
+          ?.style.getPropertyValue('--dice-face'),
+      ).toBe('11');
       expect(scenes[0]?.closest('[data-key]')?.getAttribute('data-key')).toBe('e2');
     });
 
