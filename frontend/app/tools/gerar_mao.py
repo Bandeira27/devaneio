@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from gerar_dado import LIGHT_TONE, MID_TONE, DARK_TONE, OUTLINE, VERTS, Vec, apply, axis_angle, cross, dot, norm, outward_faces, sub
+from gerar_dado import LIGHT_TONE, MID_TONE, DARK_TONE, OUTLINE, tres_tons, VERTS, Vec, apply, axis_angle, cross, dot, norm, outward_faces, sub
 
 SIZE = 128
 FRAMES = 24
@@ -27,9 +27,9 @@ LIGHT: Vec = norm((-0.35, 0.85, -0.4))
 CENTRO = (SIZE / 2 + 12, SIZE / 2 - 4)
 
 Tone = tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]
-SKIN: Tone = ((222, 172, 126), (188, 138, 98), (140, 98, 72))
-SLEEVE: Tone = ((170, 84, 60), (130, 62, 46), (88, 42, 32))
-BRONZE: Tone = ((217, 191, 132), (184, 151, 90), (122, 98, 56))
+SKIN: Tone = tres_tons("pele")
+SLEEVE: Tone = tres_tons("manga")
+BRONZE: Tone = tres_tons("bronze")
 BONE: Tone = (LIGHT_TONE, MID_TONE, DARK_TONE)
 
 Xf = tuple[tuple[Vec, Vec, Vec], Vec]  # rotação, translação

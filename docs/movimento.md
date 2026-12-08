@@ -70,7 +70,8 @@ ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola
 - **Só o que é barato.** Os quadros andam por `transform: translateX` com `steps()` sobre um sprite, e `opacity`. A duração é o token
   `--dv-duration-dice` (900 ms), exclusivo da cena; com `prefers-reduced-motion` ela cai a 1 ms e o estado final aparece direto.
 - **Sprites por script.** `tools/gerar_dado.py` e `tools/gerar_mao.py` (renderizador próprio, Pillow, sem Blender) geram
-  `public/sprites/*`; mudou o desenho, rode os scripts e versione os PNGs.
+  `public/sprites/*`; mudou o desenho, rode os scripts e versione os PNGs. Como um sprite deve ser (escala, paleta, quadros) está em
+  [`design-system.md`](design-system.md#sprites), e `tools/sprites.spec.ts` confere.
 
 ## Rejeitado
 

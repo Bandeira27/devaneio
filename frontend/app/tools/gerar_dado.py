@@ -9,6 +9,7 @@ Uso: python3 gerar_dado.py
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 
@@ -29,10 +30,22 @@ FACES = [
     (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
 ]  # fmt: skip
 
-LIGHT_TONE = (232, 220, 176)
-MID_TONE = (201, 185, 138)
-DARK_TONE = (142, 129, 96)
-OUTLINE = (27, 24, 20)
+PALETA = json.loads((Path(__file__).resolve().parent / "sprites-paleta.json").read_text(encoding="utf-8"))
+
+
+def cor(hexa: str) -> tuple[int, int, int]:
+    """Converte `#rrggbb` da paleta única dos sprites (`sprites-paleta.json`) em tupla RGB."""
+    return int(hexa[1:3], 16), int(hexa[3:5], 16), int(hexa[5:7], 16)
+
+
+def tres_tons(material: str) -> tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]:
+    """Os três tons (claro, médio, escuro) de um material da paleta."""
+    claro, medio, escuro = PALETA[material]
+    return cor(claro), cor(medio), cor(escuro)
+
+
+LIGHT_TONE, MID_TONE, DARK_TONE = tres_tons("osso")
+OUTLINE = cor(PALETA["contorno"])
 LIGHT_DIR = (-0.25, 0.4, 0.88)
 
 Vec = tuple[float, float, float]
@@ -119,9 +132,9 @@ def render(rot: Mat, faces: list[tuple[int, int, int]], size: int = SIZE) -> Ima
         visiveis.append((zc, n, (pa, pb, pc)))
     for _, n, pts in sorted(visiveis, key=lambda t: t[0]):
         luz = dot(n, norm(LIGHT_DIR))
-        cor = LIGHT_TONE if luz > 0.7 else MID_TONE if luz > 0.35 else DARK_TONE
+        tom = LIGHT_TONE if luz > 0.7 else MID_TONE if luz > 0.35 else DARK_TONE
         poly = [(size / 2 + p[0] * escala, size / 2 - p[1] * escala) for p in pts]
-        draw.polygon(poly, fill=cor, outline=OUTLINE)
+        draw.polygon(poly, fill=tom, outline=OUTLINE)
     return img
 
 

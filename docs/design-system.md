@@ -74,6 +74,24 @@ latim básico e do Latin-1 (`Ł ő ğ`), que caem na fonte de reserva da pilha. 
 de personagem) usa a pilha completa, nunca só a fonte pixel. Justificativa da dependência (regra 5): a fonte desenhada à mão
 no protótipo só tinha letras, dígitos e nove símbolos, e quebrava com texto livre do autor.
 
+## Sprites
+
+Sprite é ilustração ou cena animada em várias cores (a mão, o dado); ícone é a grade de 8 por 8 de uma cor só
+(`icon-pixels.ts`). Se for pequeno, parado e de uma cor, é ícone. Para um sprite novo não destoar do resto:
+
+1. **Escala:** cada pixel do sprite vale um `--dv-pixel` (2 px): o dado de 48 quadros ocupa 6 rem, a mão de 128 ocupa 16 rem. Nunca
+   escala fracionada nem suavizada (`image-rendering: pixelated`).
+2. **Paleta fechada:** as cores estão só em `frontend/app/tools/sprites-paleta.json`, por material (contorno, osso, bronze, pele,
+   manga), com no máximo 3 tons cada. Os scripts leem esse arquivo; ninguém escreve cor em Python. O bronze imita os metais da
+   moldura (`--dv-frame-hi`, `-mid`, `-lo`) e o contorno é o escuro da moldura (`--dv-frame-seam`), dentro de uma tolerância medida.
+3. **Pixel chapado:** transparência só 0 ou 255, sem meio-tom nem suavização; contorno de 1 pixel; luz vinda de cima à esquerda; três
+   tons por material.
+4. **Quadros:** quadrados, de lado múltiplo de 8, lado a lado numa folha só; no máximo 48 KiB por folha.
+5. **Por script:** o PNG sai de um script em `tools/` (sem Blender nem editor de imagem), e se versiona o PNG junto.
+
+`tools/sprites.spec.ts` confere os itens 2, 3 e 4 em todo PNG de `public/sprites`, inclusive os que ainda não existem: sprite fora da
+paleta, com meio-tom ou pesado demais reprova o `scripts/check`. Cor nova é decisão de design: entra no JSON, com o motivo no commit.
+
 ## Layout e responsividade
 
 Móvel primeiro. **Toda página ocupa 100% da largura que o shell lhe dá, sem teto e sem coluna centrada**, com a mesma
