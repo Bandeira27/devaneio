@@ -46,16 +46,17 @@ Todos começam por `--dv-`. Mudar um valor é mudar o tema inteiro; por isso nen
 O contraste é medido por `tools/tokens.spec.ts` (WCAG): texto ≥ 4,5:1 sobre as superfícies, texto de cada tom sobre o
 fundo do tom, texto do botão de acento em repouso, `hover` e pressionado, texto selecionado; contorno de controle, anel
 de foco e texto desabilitado ≥ 3:1. O que desbota é medido **por papel** sobre a superfície 0, que é onde o feed mora.
-`--dv-line` e `--dv-stain` são decoração e ficam abaixo disso de propósito: nada essencial depende deles.
+`--dv-line` e as camadas `--dv-frame-*` são decoração e ficam abaixo disso de propósito: nada essencial depende delas.
 
 ## Elevação
 
-O app é plano. Quem **repousa** se separa por superfície (0 a 3) e pela **moldura em pixel**: cartões e páginas
-têm aro de bronze, tira de couro e rebites (`frames/painel.png`, e `leitura.png` com o bisel invertido na página de leitura);
-botões têm aro de bronze e bisel (`frames/botao.png`; pressionado e bloqueado usam `botao-baixo.png`, o bisel invertido).
-As molduras só desenham a borda (`border-image`, fatia de 8 px no painel e 4 px no botão, ampliadas 2x, `image-rendering: pixelated`):
-o miolo é transparente, então a cor da superfície e do botão vem sempre dos tokens. O tamanho da borda é o token `--dv-frame-panel`/`--dv-frame-button`.
-Os PNGs saem de `frontend/app/tools/gerar_molduras.py` (determinístico; precisa de Pillow, é ferramenta de desenvolvimento): mudou o desenho, rode o script e versione os PNGs.
+O app é plano. Quem **repousa** se separa por superfície (0 a 3) e pela **moldura em pixel**, desenhada **só em CSS, sem imagem**:
+as cores são os tokens `--dv-frame-*` (aro de bronze, costura, tira de couro) e o tamanho é múltiplo de `--dv-pixel` (2 px).
+O **cartão** (`.dv-card`) usa o `::before` para o aro, a costura e o couro, por camadas de sombra interna (`--dv-frame-panel-shadow`;
+`--dv-frame-read-shadow` na página de leitura, com o bisel invertido), e o `::after` para um rebite em cada quina. **Botões, campos e a folha**
+usam as mesmas camadas direto no `box-shadow` (`--dv-frame-button-shadow`; pressionado, bloqueado e campo usam `--dv-frame-button-pressed-shadow`,
+o bisel invertido). A espessura é reservada por `--dv-frame-panel` (8 pixels) e `--dv-frame-button` (4 pixels); a cor da superfície e do botão vem sempre dos tokens.
+Mudou a cor do bronze ou do couro: troque o token. Mudou o desenho: edite as camadas em `tokens.css`.
 O botão de perigo não usa a moldura: fica com contorno liso na cor de erro, que não se perderia no bronze.
 O selo é informação: sem caixa nem fundo, só ícone, texto em caixa-alta e um filete, para nunca parecer um botão.
 **Sombra** só em quem flutua (folha, diálogo), sempre pelos tokens `shadow-*`. Nada de gradiente de cor.

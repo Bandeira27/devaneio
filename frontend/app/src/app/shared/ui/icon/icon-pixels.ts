@@ -1,50 +1,59 @@
 import type { IconName } from './icon';
 
+type Grid = readonly string[];
+
+/** Gira a grade 90° no sentido horário. */
+function turn(rows: Grid): Grid {
+  return rows.map((_, y) => rows.map((__, x) => rows[rows.length - 1 - x]?.[y] ?? '.').join(''));
+}
+
+/** Espelha a grade na horizontal (esquerda vira direita). */
+function flip(rows: Grid): Grid {
+  return rows.map((row) => [...row].reverse().join(''));
+}
+
+/** A seta para a direita: as quatro direções saem dela por giro e espelho, para terem sempre o mesmo tamanho e peso. */
+const ARROW: Grid = [
+  '....#...',
+  '....##..',
+  '....###.',
+  '########',
+  '########',
+  '....###.',
+  '....##..',
+  '....#...',
+];
+const ARROW_DOWN = turn(ARROW);
+
 /**
  * Os ícones da identidade pixel: grades de 8 por 8 (`#` é um pixel aceso). Um quadro pequeno e chapado, como o resto da
  * interface; a cor vem de quem usa (`currentcolor`). O desenho está aqui, e não em arquivo de imagem, para herdar a cor
  * do texto e entrar no pacote sem requisição.
  */
-export const PIXELS: Record<IconName, readonly string[]> = {
-  go: [
-    '........',
-    '....#...',
-    '.....#..',
-    '#######.',
-    '#######.',
-    '.....#..',
-    '....#...',
-    '........',
-  ],
-  back: [
-    '........',
-    '...#....',
-    '..#.....',
-    '.#######',
-    '.#######',
-    '..#.....',
-    '...#....',
-    '........',
-  ],
-  up: [
-    '...##...',
+export const PIXELS: Record<IconName, Grid> = {
+  go: ARROW,
+  back: flip(ARROW),
+  down: ARROW_DOWN,
+  up: [...ARROW_DOWN].reverse(),
+  retry: [
+    '..####.#',
+    '.#....##',
+    '#....###',
+    '#......#',
+    '#......#',
+    '#......#',
+    '.#....#.',
     '..####..',
-    '.######.',
-    '...##...',
-    '...##...',
-    '...##...',
-    '...##...',
-    '........',
   ],
-  down: [
+  undo: [
+    '..#.....',
+    '.##.####',
+    '########',
+    '.##...##',
+    '......##',
+    '.....###',
+    '..#####.',
     '........',
-    '...##...',
-    '...##...',
-    '...##...',
-    '...##...',
-    '.######.',
-    '..####..',
-    '...##...',
   ],
   add: [
     '...##...',
@@ -105,26 +114,6 @@ export const PIXELS: Record<IconName, readonly string[]> = {
     '#.#..#.#',
     '##....##',
     '.######.',
-  ],
-  retry: [
-    '..####.#',
-    '.#....##',
-    '#....###',
-    '#......#',
-    '#......#',
-    '.#....#.',
-    '..####..',
-    '........',
-  ],
-  undo: [
-    '..#.....',
-    '.###.##.',
-    '####...#',
-    '.###...#',
-    '..#...##',
-    '....###.',
-    '........',
-    '........',
   ],
   trash: [
     '..####..',
@@ -329,7 +318,7 @@ export const PIXELS: Record<IconName, readonly string[]> = {
 };
 
 /** O traço SVG de um ícone: uma faixa de pixels acesos por linha (`h` largura, `v1` altura de um pixel). */
-export function pixelPath(rows: readonly string[]): string {
+export function pixelPath(rows: Grid): string {
   const runs: string[] = [];
   rows.forEach((row, y) => {
     for (const run of row.matchAll(/#+/g)) {

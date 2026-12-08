@@ -7,11 +7,10 @@
   justify-content: center;
   gap: var(--dv-space-2);
   min-height: var(--dv-touch);
-  padding: 0 var(--dv-space-2);
-  /* Moldura de bronze em pixel (só a borda; o miolo é a cor do token): é o que se toca. */
-  border: var(--dv-frame-button) solid transparent;
-  border-image: url('./frames/botao.png') 4 / var(--dv-frame-button) stretch;
-  image-rendering: pixelated;
+  padding: var(--dv-frame-button) calc(var(--dv-space-2) + var(--dv-frame-button));
+  /* Moldura de bronze em pixel, desenhada por camadas de sombra interna (tokens `--dv-frame-*`): é o que se toca. */
+  border: 0;
+  box-shadow: var(--dv-frame-button-shadow);
   background: var(--dv-surface-3);
   color: var(--dv-text);
   font: inherit;
@@ -25,7 +24,7 @@
 /* Compacto: ação secundária dentro de aviso, lista ou painel. Em toque fica um pouco menor que o padrão, nunca abaixo de 2,5 rem. */
 .dv-button--sm {
   min-height: calc(var(--dv-touch) - var(--dv-space-2));
-  padding: 0 var(--dv-space-1);
+  padding: var(--dv-frame-button) calc(var(--dv-space-1) + var(--dv-frame-button));
   font-size: var(--dv-text-note);
 }
 
@@ -48,7 +47,7 @@
 }
 
 .dv-button:active:not(:disabled):not([aria-disabled='true']) {
-  border-image-source: url('./frames/botao-baixo.png');
+  box-shadow: var(--dv-frame-button-pressed-shadow);
   background: var(--dv-surface-pressed);
   transition-duration: var(--dv-duration-instant);
 }
@@ -70,9 +69,10 @@
 
 /* Perigo: contorno liso e texto na cor de erro, sem a moldura de bronze (a cor de erro não se perde no metal). */
 .dv-button--danger {
-  padding-inline: calc(var(--dv-space-2) + var(--dv-frame-button) - var(--dv-border-width-strong));
+  padding: calc(var(--dv-frame-button) - var(--dv-border-width-strong))
+    calc(var(--dv-space-2) + var(--dv-frame-button) - var(--dv-border-width-strong));
   border: var(--dv-border-width-strong) solid var(--dv-danger);
-  border-image: none;
+  box-shadow: none;
   background: transparent;
   color: var(--dv-danger);
 }
@@ -94,7 +94,7 @@
 
 .dv-button:disabled,
 .dv-button[aria-disabled='true'] {
-  border-image-source: url('./frames/botao-baixo.png');
+  box-shadow: var(--dv-frame-button-pressed-shadow);
   background: var(--dv-surface-1);
   color: var(--dv-text-disabled);
   cursor: not-allowed;
@@ -109,11 +109,10 @@
 .dv-input {
   width: 100%;
   min-height: var(--dv-touch);
-  padding: 0 var(--dv-space-2);
+  padding: var(--dv-frame-button) calc(var(--dv-space-2) + var(--dv-frame-button));
   /* Campo é o que se toca: moldura de bronze com o bisel afundado (o oposto do botão). */
-  border: var(--dv-frame-button) solid transparent;
-  border-image: url('./frames/botao-baixo.png') 4 / var(--dv-frame-button) stretch;
-  image-rendering: pixelated;
+  border: 0;
+  box-shadow: var(--dv-frame-button-pressed-shadow);
   background: var(--dv-surface-1);
   color: var(--dv-text);
   /* Tamanho próprio, não herdado: dentro de um bloco de notas (13 px) o campo seguiria pequeno (e o iOS dá zoom < 16 px). */
@@ -141,17 +140,72 @@
  * perde o que a borda ganhou, para o texto não pular.
  */
 .dv-input[aria-invalid='true'] {
-  padding-inline: calc(var(--dv-space-2) + var(--dv-frame-button) - var(--dv-border-width-strong));
+  padding: calc(var(--dv-frame-button) - var(--dv-border-width-strong))
+    calc(var(--dv-space-2) + var(--dv-frame-button) - var(--dv-border-width-strong));
   border: var(--dv-border-width-strong) solid var(--dv-danger);
-  border-image: none;
+  box-shadow: none;
 }
 
+/*
+ * Moldura de painel em pixel, toda em CSS: o `::before` desenha o aro de bronze, a costura e a tira de couro por
+ * camadas de sombra interna, e o `::after` põe um rebite em cada quina. A borda do cartão só reserva o lugar; a
+ * cor da superfície continua vindo do token.
+ */
 .dv-card {
+  position: relative;
   padding: var(--dv-space-2);
   border: var(--dv-frame-panel) solid transparent;
-  border-image: url('./frames/painel.png') 8 / var(--dv-frame-panel) round;
-  image-rendering: pixelated;
   background: var(--dv-surface-1);
+}
+
+.dv-card::before,
+.dv-card::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--dv-frame-panel));
+  pointer-events: none;
+}
+
+.dv-card::before {
+  box-shadow: var(--dv-frame-panel-shadow);
+}
+
+/* Rebite: contorno de 5 pixels, miolo de 3 e um brilho de 1, em cada uma das quatro quinas. */
+.dv-card::after {
+  --rivet-outline: linear-gradient(var(--dv-frame-outline), var(--dv-frame-outline));
+  --rivet-body: linear-gradient(var(--dv-frame-mid), var(--dv-frame-mid));
+  --rivet-glint: linear-gradient(var(--dv-frame-hi), var(--dv-frame-hi));
+  background-image:
+    var(--rivet-glint), var(--rivet-glint), var(--rivet-glint), var(--rivet-glint),
+    var(--rivet-body), var(--rivet-body), var(--rivet-body), var(--rivet-body),
+    var(--rivet-outline), var(--rivet-outline), var(--rivet-outline), var(--rivet-outline);
+  background-repeat: no-repeat;
+  background-size:
+    var(--dv-pixel) var(--dv-pixel),
+    var(--dv-pixel) var(--dv-pixel),
+    var(--dv-pixel) var(--dv-pixel),
+    var(--dv-pixel) var(--dv-pixel),
+    calc(3 * var(--dv-pixel)) calc(3 * var(--dv-pixel)),
+    calc(3 * var(--dv-pixel)) calc(3 * var(--dv-pixel)),
+    calc(3 * var(--dv-pixel)) calc(3 * var(--dv-pixel)),
+    calc(3 * var(--dv-pixel)) calc(3 * var(--dv-pixel)),
+    calc(5 * var(--dv-pixel)) calc(5 * var(--dv-pixel)),
+    calc(5 * var(--dv-pixel)) calc(5 * var(--dv-pixel)),
+    calc(5 * var(--dv-pixel)) calc(5 * var(--dv-pixel)),
+    calc(5 * var(--dv-pixel)) calc(5 * var(--dv-pixel));
+  background-position:
+    left calc(2 * var(--dv-pixel)) top calc(2 * var(--dv-pixel)),
+    right calc(4 * var(--dv-pixel)) top calc(2 * var(--dv-pixel)),
+    left calc(2 * var(--dv-pixel)) bottom calc(4 * var(--dv-pixel)),
+    right calc(4 * var(--dv-pixel)) bottom calc(4 * var(--dv-pixel)),
+    left calc(2 * var(--dv-pixel)) top calc(2 * var(--dv-pixel)),
+    right calc(2 * var(--dv-pixel)) top calc(2 * var(--dv-pixel)),
+    left calc(2 * var(--dv-pixel)) bottom calc(2 * var(--dv-pixel)),
+    right calc(2 * var(--dv-pixel)) bottom calc(2 * var(--dv-pixel)),
+    left var(--dv-pixel) top var(--dv-pixel),
+    right var(--dv-pixel) top var(--dv-pixel),
+    left var(--dv-pixel) bottom var(--dv-pixel),
+    right var(--dv-pixel) bottom var(--dv-pixel);
 }
 
 /* Lista de registros com ação por linha: o contêiner das linhas `dv-record` (`shared/ui/record`). */
@@ -165,6 +219,9 @@
 
 /* A "página": o que se lê (cena, ficha). Superfície mais clara e moldura própria (a de leitura, com o bisel invertido). */
 .dv-card--page {
-  border-image-source: url('./frames/leitura.png');
   background: var(--dv-surface-2);
+}
+
+.dv-card--page::before {
+  box-shadow: var(--dv-frame-read-shadow);
 }
