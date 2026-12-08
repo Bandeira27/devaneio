@@ -33,7 +33,6 @@
   );
   padding: var(--dv-space-4);
   border: var(--dv-border-width) solid var(--dv-line);
-  border-radius: var(--dv-radius-lg);
   background: var(--dv-surface-1);
   color: var(--dv-text);
   box-shadow: var(--dv-shadow-float);

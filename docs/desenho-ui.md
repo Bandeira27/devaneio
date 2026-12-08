@@ -63,8 +63,8 @@ personagem, a `/mesa/:id` (a sala, último passo do caminho de entrada); o anfit
 
 ## Estética: pixel, de couro e bronze
 
-A identidade antiga, o "Desbotado" (uma memória meio velha, meio incerta de existir, de fumaça e sépia), está sendo
-substituída em fatias por uma identidade pixel: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
+A identidade antiga, o "Desbotado" (uma memória meio velha, meio incerta de existir, de fumaça e sépia), foi
+substituída por uma identidade pixel: pergaminho escuro, couro e bronze, Pixelify Sans em títulos e rótulos
 curtos, molduras com textura e, nas animações, 3D low-poly. Valem a paleta (`tokens.css`), a fonte, os ícones em grade de 8 por 8 pixels,
 as molduras de bronze, os campos e a barra lateral; linhas sólidas, sem cantos arredondados. Só a prosa da história fica em IM Fell English. Nada de gradiente de cor; sombra só no que flutua (folha, diálogo) ou está pressionado: o que repousa se separa
 por superfície e contorno (ver [`design-system.md`](design-system.md)).
@@ -113,7 +113,7 @@ Só do front, em `frontend/app/`; o backend continua só com a stdlib.
 | `eslint`, `@eslint/js`, `typescript-eslint`, `angular-eslint`                             | camadas, proibições de segurança e acessibilidade de template                                                                                                                 |
 | `eslint-plugin-jsdoc` (só dev)                                                            | impõe JSDoc nos exports do app e proíbe tipo dentro do JSDoc ([rule 10](../.agents/rules/10-documentacao.md)); compatível com ESLint 10 e TypeScript 6, nada vai ao navegador |
 | `storybook`, `@storybook/angular-vite`, `@storybook/addon-a11y` (só dev, 10.6.5 fixada)   | catálogo vivo dos componentes e dos tokens, com checagem de acessibilidade (axe) por story; resultado do spike na nota abaixo da tabela                                       |
-| `@fontsource/im-fell-english`, `@fontsource/special-elite`                                | as duas fontes (licença OFL) copiadas pelo build: nenhuma carga de CDN externa                                                                                                |
+| `@fontsource/im-fell-english`, `@fontsource/pixelify-sans`                                | as fontes (licença OFL) copiadas pelo build: nenhuma carga de CDN externa                                                                                                     |
 
 **Spike do Storybook (2026-11-16):** funciona com Angular 22, TypeScript 6 e zoneless; tema, fontes e a folha (CDK)
 renderizam; build em ~10 s e ~8,6 MB; 0 vulnerabilidades em produção (as 7 moderadas de dev já existiam, são do eslint);

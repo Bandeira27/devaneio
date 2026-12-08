@@ -105,7 +105,6 @@
   min-height: var(--dv-touch);
   padding-inline: var(--dv-space-2);
   border-left: var(--dv-border-width-strong) solid transparent;
-  border-radius: var(--dv-radius);
   color: var(--dv-text-muted);
   text-decoration: none;
   transition:
@@ -119,7 +118,6 @@
   justify-content: center;
   padding-inline: 0;
   border: var(--dv-border-width-strong) solid transparent;
-  border-radius: var(--dv-radius-round);
 }
 
 :host(.sidebar--collapsed) .item--active,
@@ -167,7 +165,6 @@
   width: 2rem;
   height: 2rem;
   border: var(--dv-border-width) solid var(--dv-border-control);
-  border-radius: var(--dv-radius-round);
   color: var(--dv-accent);
 }
 

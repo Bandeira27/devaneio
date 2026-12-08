@@ -38,7 +38,6 @@
 .badge__dot {
   width: var(--dv-size-dot);
   height: var(--dv-size-dot);
-  border-radius: var(--dv-radius-round);
   background: currentcolor;
   animation: dv-pulse var(--dv-duration-pending) var(--dv-ease-standard)
     var(--dv-iterations-pending);

@@ -4,7 +4,6 @@
   margin: var(--dv-space-1);
   padding: var(--dv-space-1) var(--dv-space-2);
   border: var(--dv-border-width) solid var(--dv-border-control);
-  border-radius: var(--dv-radius);
   background: var(--dv-surface-3);
   color: var(--dv-text);
   font-size: var(--dv-text-note);

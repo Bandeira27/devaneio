@@ -3,7 +3,7 @@
  * movimento. Cores só em OKLCH, sem hex, e fora deste arquivo nenhum estilo escreve cor, duração, curva, sombra nem
  * z-index (tools/design-lint.spec.ts confere). O contraste dos pares essenciais é medido por teste
  * (tools/tokens.spec.ts, WCAG >= 4,5:1 no texto e >= 3:1 no que não é texto). Incerteza só na atmosfera: nada
- * essencial fica abaixo disso; só decoração (linhas, manchas) pode ficar fraca. Um segundo tema seria só um bloco novo
+ * essencial fica abaixo disso; só decoração (linhas) pode ficar fraca. Um segundo tema seria só um bloco novo
  * de variáveis.
  */
 :root {
@@ -109,9 +109,6 @@
   --dv-gutter: var(
     --dv-space-4
   ); /* a margem lateral da página, a mesma em todas as telas; cresce em tela larga (abaixo) */
-  --dv-radius: 0; /* a identidade pixel não arredonda */
-  --dv-radius-lg: 0;
-  --dv-radius-round: 0;
   --dv-touch: 2.75rem; /* 44 px: alvo mínimo de toque */
   --dv-control-height: 2.25rem; /* botão com ponteiro preciso (mouse); em toque vale --dv-touch */
   --dv-control-height-sm: 2rem; /* botão compacto (`dvSize="sm"`): ações secundárias dentro de avisos, listas e painéis */

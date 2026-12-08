@@ -39,8 +39,8 @@ describe('conversão de cor', () => {
   it('converte OKLCH para sRGB (valores conhecidos do mockup)', () => {
     const [r, g, b] = oklchToSrgb(0.274, 0.01, 81).map((c) => Math.round(c * 255));
     expect([r, g, b]).toEqual([0x2a, 0x27, 0x22]);
-    const sepia = oklchToSrgb(0.878, 0.045, 90).map((c) => Math.round(c * 255));
-    expect(sepia).toEqual([0xe2, 0xd6, 0xb6]);
+    const bege = oklchToSrgb(0.878, 0.045, 90).map((c) => Math.round(c * 255));
+    expect(bege).toEqual([0xe2, 0xd6, 0xb6]);
   });
 
   it('mede o contraste da WCAG (preto sobre branco é 21:1)', () => {

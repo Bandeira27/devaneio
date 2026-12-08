@@ -12,7 +12,6 @@
   padding: 0 var(--dv-space-1);
   border: 0;
   border-bottom: var(--dv-border-width-strong) solid var(--dv-accent);
-  border-radius: var(--dv-radius) var(--dv-radius) 0 0;
   background: var(--dv-surface-2);
   color: var(--dv-text);
   font: inherit;
@@ -30,7 +29,6 @@
 /* Uma ação ("+ condição"): contorno sólido e o barro, como um botão; não é uma lacuna sem resposta. */
 .blank--action {
   border: var(--dv-border-width) solid var(--dv-border-control);
-  border-radius: var(--dv-radius);
   background: transparent;
   color: var(--dv-accent);
   font-family: var(--dv-font-ui);
@@ -76,7 +74,6 @@
   overflow-y: auto;
   padding: var(--dv-space-1);
   border: var(--dv-border-width) solid var(--dv-line);
-  border-radius: var(--dv-radius-lg);
   background: var(--dv-surface-3);
   box-shadow: var(--dv-shadow-float);
 }
@@ -87,7 +84,6 @@
   min-height: var(--dv-control-height);
   padding: var(--dv-space-2) var(--dv-space-3);
   border: 0;
-  border-radius: var(--dv-radius);
   background: transparent;
   color: var(--dv-text);
   font-family: var(--dv-font-ui);

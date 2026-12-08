@@ -16,7 +16,6 @@
 .pip {
   width: var(--dv-size-pip);
   height: var(--dv-size-pip);
-  border-radius: var(--dv-radius-round);
 }
 
 .pip {

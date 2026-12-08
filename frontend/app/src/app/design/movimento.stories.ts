@@ -40,7 +40,6 @@ import { story } from '../testing/story';
       display: block;
       width: var(--dv-size-pip);
       height: var(--dv-size-pip);
-      border-radius: var(--dv-radius-round);
       background: var(--dv-accent);
       transition-property: transform;
       transition-timing-function: var(--dv-ease-standard);

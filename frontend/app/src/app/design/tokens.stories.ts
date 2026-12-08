@@ -73,7 +73,6 @@ function readTokens(): Token[] {
       display: block;
       height: var(--dv-touch);
       border: var(--dv-border-width) solid var(--dv-line);
-      border-radius: var(--dv-radius);
     }
     .others {
       display: grid;

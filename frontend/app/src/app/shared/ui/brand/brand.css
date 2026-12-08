@@ -13,7 +13,6 @@
   width: 1.75em;
   height: 1.75em;
   border: var(--dv-border-width) solid var(--dv-ink);
-  border-radius: var(--dv-radius-round);
   color: var(--dv-ink);
   font-size: 0.7em;
   line-height: 1;

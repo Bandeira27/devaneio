@@ -35,7 +35,6 @@
   gap: var(--dv-space-4);
   padding: var(--dv-space-4);
   border: var(--dv-border-width) solid var(--dv-border-control);
-  border-radius: var(--dv-radius);
   background: var(--dv-surface-1);
   color: var(--dv-text);
   text-decoration: none;
@@ -107,6 +106,5 @@
   width: 3.5rem;
   height: 3.5rem;
   border: var(--dv-border-width) solid currentcolor;
-  border-radius: var(--dv-radius-round);
   color: var(--dv-text-muted);
 }

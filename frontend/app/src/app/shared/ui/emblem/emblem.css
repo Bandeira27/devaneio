@@ -3,7 +3,6 @@
   flex: none;
   place-items: center;
   border: var(--dv-border-width) solid currentcolor;
-  border-radius: var(--dv-radius-round);
   background: var(--dv-surface-1);
 }
 

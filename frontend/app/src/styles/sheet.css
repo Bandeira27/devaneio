@@ -140,7 +140,6 @@
 .cdk-overlay-pane.dv-sheet--dialog {
   width: min(100vw - 2 * var(--dv-space-4), var(--dv-measure-dialog));
   border-bottom: var(--dv-border-width) solid var(--dv-line);
-  border-radius: var(--dv-radius-lg);
   animation-name: dv-dialog-in;
 }
 
@@ -172,7 +171,6 @@
   overflow: hidden;
   border: 0;
   box-shadow: none;
-  border-radius: 0;
   animation-name: dv-side-in;
 }
 

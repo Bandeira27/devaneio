@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
-  overflow: clip; /* as manchas não criam rolagem; `clip` (ao contrário de `hidden`) não quebra o `sticky` */
+  overflow: clip; /* `clip` (ao contrário de `hidden`) não quebra o `sticky` */
 }
 
 /* A coluna da direita: o cabeçalho e a página. */
