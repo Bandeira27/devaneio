@@ -53,7 +53,7 @@ Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o es
 | Toast                                | confirmação passageira (`dv-toast-region`)            | 1, 2     | entra com `dv-enter` e sai com `dv-leave`                                                                                                                                                                                                                                                        |
 | Item atual da barra lateral          | barra lateral do app (`layout/sidebar`)               | 1, 3     | a marca na borda aparece com `base`, `standard`                                                                                                                                                                                                                                                  |
 | Cena do dado                         | rolagem de d20 que acabou de chegar (`dv-dice-scene`) | 1, 2     | `dice` (900 ms), só `transform` em sprite e `opacity`; o dado pousado vale na hora; mão e dado rolando passam por cima                                                                                                                                                                           |
-| Chave de abertura de tela            | toda troca de tela (`dv-state` com `cover`, no shell) | 1, 2     | `base` ao entrar, `fast` ao sair (`dv-enter`/`dv-leave`); a chave usa `key` (900 ms), uma volta em 8 quadros por `steps()` e `transform`; aparece na hora e fica ao menos 300 ms                                                                                                                 |
+| Chave de abertura de tela            | toda troca de tela (`dv-state` com `cover`, no shell) | 1, 2     | entra seca (opaca desde o primeiro quadro) e sai com `dv-leave` (`fast`); a chave usa `key` (900 ms), uma volta em 8 quadros por `steps()` e `transform`; aparece na hora e fica ao menos 300 ms                                                                                                 |
 
 Estado atual do app: pressionar e estados de botão, entrada e saída de avisos e pendências (`dv-enter`/`dv-leave`), folha (`dv-sheet-in`/`-out`, com fundo no mesmo ritmo), mudança de hp, cópia, pendência (`dv-pulse`), troca de rota com a página virando e a chave de abertura de tela e a tinta nova (`reveal` do feed, só no que chegou depois do carregamento) existem. Os tokens ainda sem uso estão numa lista de espera no `design-lint.spec.ts`, que só pode encolher.
 
@@ -82,8 +82,8 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
 - **Ela é a transição de telas.** Não há outra folha de transição. Toda navegação (`RoutePending`) cobre a página com a chave
   **na hora** e a mantém **ao menos 300 ms** (`MIN_VISIBLE_MS`), mesmo com a tela pronta: é a única animação que atrasa o
   estado final, por decisão do dono. Passando de 300 ms, ela some no instante em que a navegação acaba. A navegação
-  ignorada (mesma URL) não cobre nada, e um redirecionamento mantém a cobertura sem piscar. Entra e sai com `dv-enter` e
-  `dv-leave`, e nunca bloqueia o toque.
+  ignorada (mesma URL) não cobre nada, e um redirecionamento mantém a cobertura sem piscar. Entra seca, opaca desde o
+  primeiro quadro, para a chave aparecer inteira pelos 300 ms; só a saída tem fade (`dv-leave`). Nunca bloqueia o toque.
 - **As telas que carregam dados têm a sua chave.** O `cover` do `dv-state` aparece na hora, sem a espera de 300 ms dos pontos,
   para não abrir uma lacuna em branco entre a cobertura do shell e a tela.
 
