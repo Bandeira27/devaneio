@@ -15,7 +15,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from gerar_dado import LIGHT_TONE, MID_TONE, DARK_TONE, OUTLINE, tres_tons, VERTS, Vec, apply, axis_angle, cross, dot, norm, outward_faces, sub
+from gerar_dado import LIGHT_TONE, MID_TONE, DARK_TONE
+from geometria import OUTLINE, tres_tons, VERTS, Vec, apply, axis_angle, cross, dot, norm, outward_faces, sub
 
 SIZE = 128
 FRAMES = 24

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from gerar_dado import OUTLINE, Mat, Vec, apply, axis_angle, cross, dot, matmul, norm, sub, tres_tons
+from geometria import OUTLINE, Mat, Vec, apply, axis_angle, cross, dot, matmul, norm, sub, tres_tons
 
 SIZE = 64
 FRAMES = 8
