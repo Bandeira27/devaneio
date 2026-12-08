@@ -124,7 +124,7 @@
 
 @media (hover: hover) {
   .dv-input:hover:not(:disabled):not([aria-invalid='true']) {
-    background: var(--dv-surface-hover);
+    background-color: var(--dv-surface-hover);
   }
 }
 
@@ -132,6 +132,45 @@
   border-color: var(--dv-border-disabled);
   color: var(--dv-text-disabled);
   cursor: not-allowed;
+}
+
+/*
+ * A lista de escolha perde a seta do navegador: o triângulo é de três barras de pixel (5, 3 e 1), na cor do texto, e
+ * o acolchoamento da direita reserva o lugar dele.
+ */
+select.dv-input {
+  appearance: none;
+  padding-right: calc(var(--dv-space-2) + var(--dv-frame-button) + 7 * var(--dv-pixel));
+  background-image:
+    linear-gradient(currentcolor, currentcolor), linear-gradient(currentcolor, currentcolor),
+    linear-gradient(currentcolor, currentcolor);
+  background-repeat: no-repeat;
+  background-size:
+    calc(5 * var(--dv-pixel)) var(--dv-pixel),
+    calc(3 * var(--dv-pixel)) var(--dv-pixel),
+    var(--dv-pixel) var(--dv-pixel);
+  background-position:
+    right calc(var(--dv-space-2) + var(--dv-frame-button)) top calc(50% - 1.5 * var(--dv-pixel)),
+    right calc(var(--dv-space-2) + var(--dv-frame-button) + var(--dv-pixel)) top
+      calc(50% - 0.5 * var(--dv-pixel)),
+    right calc(var(--dv-space-2) + var(--dv-frame-button) + 2 * var(--dv-pixel)) top
+      calc(50% + 0.5 * var(--dv-pixel));
+}
+
+/* O cantinho de redimensionar da área de texto também é pixel: uma escada de três barras (3, 2 e 1). */
+textarea.dv-input::-webkit-resizer {
+  background-image:
+    linear-gradient(currentcolor, currentcolor), linear-gradient(currentcolor, currentcolor),
+    linear-gradient(currentcolor, currentcolor);
+  background-repeat: no-repeat;
+  background-size:
+    calc(3 * var(--dv-pixel)) var(--dv-pixel),
+    calc(2 * var(--dv-pixel)) var(--dv-pixel),
+    var(--dv-pixel) var(--dv-pixel);
+  background-position:
+    right bottom,
+    right bottom calc(var(--dv-pixel)),
+    right bottom calc(2 * var(--dv-pixel));
 }
 
 /*
