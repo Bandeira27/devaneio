@@ -25,6 +25,7 @@ interação mais intuitiva. Sem resposta, não existe. Nunca atrasa a operação
 | `--dv-stagger`            | 60 ms                 | escalonamento (no máximo 3 itens)                          |
 | `--dv-reveal-step`        | 1000 ms               | tempo de ler ~80 caracteres: um passo da fila (nunca zera) |
 | `--dv-duration-pending`   | 480 ms                | pulso de "pendente" (botão, selo, estado)                  |
+| `--dv-duration-key`       | 900 ms                | só a chave da abertura de tela (uma volta, 8 quadros)      |
 | `--dv-motion-distance`    | 0,25 rem              | deslocamento de entrada                                    |
 
 Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o escalonamento para 0 e a distância para 0. `--dv-reveal-step` **não** cai: a pausa é tempo de leitura, não movimento. A rolagem que acompanha o texto novo é suave (`behavior: smooth`) e, com movimento reduzido, direta.
@@ -53,6 +54,7 @@ Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o es
 | Toast                                | confirmação passageira (`dv-toast-region`)            | 1, 2     | entra com `dv-enter` e sai com `dv-leave`                                                                                                                                                                                                                                                        |
 | Item atual da barra lateral          | barra lateral do app (`layout/sidebar`)               | 1, 3     | a marca na borda aparece com `base`, `standard`                                                                                                                                                                                                                                                  |
 | Cena do dado                         | rolagem de d20 que acabou de chegar (`dv-dice-scene`) | 1, 2     | `dice` (900 ms), só `transform` em sprite e `opacity`; o dado pousado vale na hora; mão e dado rolando passam por cima                                                                                                                                                                           |
+| Chave de abertura de tela            | tela que abre carregando (`dv-state` com `cover`)     | 1, 2     | `key` (900 ms), uma volta em 8 quadros por `steps()` e `transform`, em laço só enquanto há pendência (`--dv-iterations-pending`); com movimento reduzido sobra o quadro parado                                                                                                                   |
 
 Estado atual do app: pressionar e estados de botão, entrada e saída de avisos e pendências (`dv-enter`/`dv-leave`), folha (`dv-sheet-in`/`-out`, com fundo no mesmo ritmo), mudança de hp, cópia, pendência (`dv-pulse`), troca de rota com a página virando e a folha de transição e a tinta nova (`reveal` do feed, só no que chegou depois do carregamento) existem. Os tokens ainda sem uso estão numa lista de espera no `design-lint.spec.ts`, que só pode encolher.
 
@@ -72,6 +74,20 @@ ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola
 - **Sprites por script.** `tools/gerar_dado.py` e `tools/gerar_mao.py` (renderizador próprio, Pillow, sem Blender) geram
   `public/sprites/*`; mudou o desenho, rode os scripts e versione os PNGs. Como um sprite deve ser (escala, paleta, quadros) está em
   [`design-system.md`](design-system.md#sprites), e `tools/sprites.spec.ts` confere.
+
+**A chave de abertura de tela (exceção aprovada pelo dono em 2026-12-07).** Carregando com `cover` é só uma chave 3D
+low-poly girando, sem texto à vista. Responde à pergunta 2 (o sistema está trabalhando na tela que a pessoa pediu) e é um
+indicador de pendência: só roda enquanto há pendência, não é brilho nem decoração solta. Sem mola nem salto: uma volta
+inteira em 8 quadros por `steps()`, e `transform` apenas.
+
+- **A mensagem não some, só deixa de ser vista.** O `role="status"` e o texto ("Abrindo a mesa…") continuam no `dv-state`,
+  fora da vista (`dv-visually-hidden`), para o leitor de tela. A chave é `aria-hidden`.
+- **Só a abertura de tela.** O carregamento dentro de um componente (botão, feed, ficha) segue com os pontos de `pending`.
+- **Tamanho.** 64 quadros por lado: 8 rem no celular e 16 rem a partir de 40 rem de largura (2 e 4 px por pixel do sprite,
+  sempre inteiro, para não borrar).
+- **Duração.** O token `--dv-duration-key` (900 ms), exclusivo da chave; com `prefers-reduced-motion` cai a 1 ms, roda uma vez e
+  sobra o quadro 0, a chave de frente.
+- **Sprite por script.** `tools/gerar_chave.py` gera `public/sprites/chave.png` (o bronze da paleta única, três tons).
 
 ## Rejeitado
 

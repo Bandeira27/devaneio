@@ -197,6 +197,7 @@
   --dv-duration-slow: 360ms; /* folha, mudança de contexto */
   --dv-duration-narrative: 600ms; /* só a tinta nova da narração */
   --dv-duration-dice: 900ms; /* só a cena do d20 (a mão lança, o dado rola e pousa); exceção documentada em docs/movimento.md */
+  --dv-duration-key: 900ms; /* só a chave da abertura de tela (uma volta inteira em 8 quadros); exceção documentada em docs/movimento.md */
   --dv-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --dv-ease-decelerate: cubic-bezier(0, 0, 0, 1);
   --dv-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
@@ -232,6 +233,7 @@
     --dv-duration-narrative: 1ms;
     --dv-duration-pending: 1ms;
     --dv-duration-dice: 1ms;
+    --dv-duration-key: 1ms;
     --dv-stagger: 0ms;
     --dv-iterations-pending: 1;
     --dv-motion-distance: 0;

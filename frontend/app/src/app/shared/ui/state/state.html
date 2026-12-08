@@ -1,10 +1,16 @@
-@if (cover()) {
-  <span class="mark" aria-hidden="true"><dv-brand size="lg" /><dv-ornament /></span>
-}
-@if (kind() === 'loading') {
-  <span class="pending" aria-hidden="true"><i></i><i></i><i></i></span>
+@if (keyed()) {
+  <span class="key" aria-hidden="true"
+    ><img class="key__sheet" src="sprites/chave.png" alt=""
+  /></span>
 } @else {
-  <dv-icon [name]="icon()" />
+  @if (cover()) {
+    <span class="mark" aria-hidden="true"><dv-brand size="lg" /><dv-ornament /></span>
+  }
+  @if (kind() === 'loading') {
+    <span class="pending" aria-hidden="true"><i></i><i></i><i></i></span>
+  } @else {
+    <dv-icon [name]="icon()" />
+  }
 }
-<p class="message"><ng-content /></p>
+<p class="message" [class.dv-visually-hidden]="keyed()"><ng-content /></p>
 <ng-content select="[dvStateAction]" />

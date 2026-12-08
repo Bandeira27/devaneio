@@ -64,3 +64,33 @@
   justify-items: center;
   gap: var(--dv-space-3);
 }
+
+/* A chave da abertura de tela: 8 quadros de 64 pixels numa folha, andando em `steps(8)` por `transform`. Com movimento
+   reduzido a duração cai a 1 ms e roda uma vez, sem preencher: sobra o quadro 0, a chave de frente. */
+.key {
+  --key-size: calc(64 * var(--dv-pixel));
+  display: block;
+  width: var(--key-size);
+  height: var(--key-size);
+  overflow: hidden;
+}
+
+@media (min-width: 40rem) {
+  .key {
+    --key-size: calc(128 * var(--dv-pixel));
+  }
+}
+
+.key__sheet {
+  display: block;
+  height: var(--key-size);
+  max-width: none;
+  image-rendering: pixelated;
+  animation: key-turn var(--dv-duration-key) steps(8) var(--dv-iterations-pending);
+}
+
+@keyframes key-turn {
+  to {
+    transform: translateX(-100%);
+  }
+}

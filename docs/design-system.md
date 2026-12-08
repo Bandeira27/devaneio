@@ -76,11 +76,12 @@ no protótipo só tinha letras, dígitos e nove símbolos, e quebrava com texto 
 
 ## Sprites
 
-Sprite é ilustração ou cena animada em várias cores (a mão, o dado); ícone é a grade de 8 por 8 de uma cor só
+Sprite é ilustração ou cena animada em várias cores (a mão, o dado, a chave); ícone é a grade de 8 por 8 de uma cor só
 (`icon-pixels.ts`). Se for pequeno, parado e de uma cor, é ícone. Para um sprite novo não destoar do resto:
 
-1. **Escala:** cada pixel do sprite vale um `--dv-pixel` (2 px): o dado de 48 quadros ocupa 6 rem, a mão de 128 ocupa 16 rem. Nunca
-   escala fracionada nem suavizada (`image-rendering: pixelated`).
+1. **Escala:** cada pixel do sprite vale um `--dv-pixel` (2 px): o dado de 48 quadros ocupa 6 rem, a mão de 128 ocupa 16 rem. Só a
+   chave da abertura de tela dobra isso em tela larga (64 quadros: 8 rem, e 16 rem a partir de 40 rem). Nunca escala fracionada nem
+   suavizada (`image-rendering: pixelated`).
 2. **Paleta fechada:** as cores estão só em `frontend/app/tools/sprites-paleta.json`, por material (contorno, osso, bronze, pele,
    manga), com no máximo 3 tons cada. Os scripts leem esse arquivo; ninguém escreve cor em Python. O bronze imita os metais da
    moldura (`--dv-frame-hi`, `-mid`, `-lo`) e o contorno é o escuro da moldura (`--dv-frame-seam`), dentro de uma tolerância medida.

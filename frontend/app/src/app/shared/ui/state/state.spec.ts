@@ -15,6 +15,9 @@ class Host {
 @Component({ imports: [DvState], template: `<dv-state kind="loading" cover>Abrindo…</dv-state>` })
 class CoverHost {}
 
+@Component({ imports: [DvState], template: `<dv-state kind="error" cover>Não abriu.</dv-state>` })
+class ErrorCoverHost {}
+
 @Component({
   imports: [DvState],
   template: `<dv-state kind="loading" immediate>Abrindo…</dv-state>`,
@@ -113,14 +116,48 @@ describe('DvState', () => {
     });
   });
 
-  it('com `cover` mostra a marca e ganha a forma de abertura de tela; sem, não', async () => {
+  it('carregando com `cover` é só a chave: sem marca, sem pontos e sem ícone, na forma de abertura de tela', async () => {
     const fixture = TestBed.createComponent(CoverHost);
+    await fixture.whenStable();
+    const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+    expect(el.classList.contains('state--cover')).toBe(true);
+    const sheet = el.querySelector('.key .key__sheet');
+    expect(sheet?.getAttribute('src')).toBe('sprites/chave.png');
+    expect(sheet?.getAttribute('alt')).toBe('');
+    expect(el.querySelector('.key')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.mark')).toBeNull();
+    expect(el.querySelector('.pending')).toBeNull();
+    expect(el.querySelector('dv-icon')).toBeNull();
+  });
+
+  it('carregando com `cover` guarda a mensagem só para o leitor de tela: no status, fora da vista', async () => {
+    const fixture = TestBed.createComponent(CoverHost);
+    await fixture.whenStable();
+    const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+    const message = el.querySelector('.message') as HTMLElement;
+    expect(el.getAttribute('role')).toBe('status');
+    expect(message.textContent).toContain('Abrindo…');
+    expect(message.classList.contains('dv-visually-hidden')).toBe(true);
+  });
+
+  it('carregando sem `cover` não tem a chave: continua nos pontos, com a mensagem à vista', async () => {
+    const { fixture, el, host } = await render();
+    host.kind.set('loading');
+    await fixture.whenStable();
+    expect(el.querySelector('.key')).toBeNull();
+    expect(el.querySelector('.message')?.classList.contains('dv-visually-hidden')).toBe(false);
+  });
+
+  it('os outros estados com `cover` mantêm a marca, o ícone e a mensagem à vista', async () => {
+    const fixture = TestBed.createComponent(ErrorCoverHost);
     await fixture.whenStable();
     const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
     expect(el.classList.contains('state--cover')).toBe(true);
     expect(el.querySelector('.mark .word')?.textContent).toBe('Devaneio');
     expect(el.querySelector('.mark dv-ornament')).not.toBeNull();
-    expect(el.getAttribute('role')).toBe('status');
+    expect(el.querySelector('dv-icon')).not.toBeNull();
+    expect(el.querySelector('.key')).toBeNull();
+    expect(el.querySelector('.message')?.classList.contains('dv-visually-hidden')).toBe(false);
   });
 
   it('mostra a mensagem e a ação projetada', async () => {
