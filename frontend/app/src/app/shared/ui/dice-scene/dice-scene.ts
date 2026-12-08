@@ -1,7 +1,8 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * A cena do d20: uma mão de baixo-poligonal lança o dado numa bandeja e ele pousa mostrando a face. É decoração:
+ * A cena do d20: uma mão low poly, de palma para baixo e com o dado envolto nos dedos, chacoalha, lança o dado numa
+ * bandeja e ele cai num arco e pousa mostrando a face (o número já desenhado no sprite, um quadro por face). É decoração:
  * `aria-hidden`, sem foco, e o resultado vive no texto do evento (a cena nunca é a única informação). A face vem do motor
  * (`EventView.d20`); aqui só se encena. O dado pousado aparece **na hora** (estado final); com `animate` a mão e o dado
  * rolando passam por cima e somem, e com movimento reduzido os tokens de duração a reduzem a um quadro só. Os sprites

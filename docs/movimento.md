@@ -68,8 +68,13 @@ ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola
   do carregamento, ganha a cena. As antigas ficam como a linha de texto.
 - **Escolha do autor.** O campo `dice_animation` da campanha (ligado por padrão, na Visão geral do editor; o jogador o lê na
   `RulesView`) diz se a mesa encena; desligado, o resultado aparece só em texto.
-- **Só o que é barato.** Os quadros andam por `transform: translateX` com `steps()` sobre um sprite, e `opacity`. A duração é o token
+- **Só o que é barato.** Os quadros andam por `transform: translateX` com `steps()` sobre um sprite; o arco e a sombra que cresce
+  são `transform` também, e o resto é `opacity`. A duração é o token
   `--dv-duration-dice` (900 ms), exclusivo da cena; com `prefers-reduced-motion` ela cai a 1 ms e o estado final aparece direto.
+- **O gesto.** Palma para baixo, a mão segura o dado como uma bola por cima: os dedos descem pela frente e o envolvem, o
+  polegar fecha por trás (cinemática inversa por dedo em `tools/mao_pegada.py`). Chacoalha duas vezes, recua, avança e solta
+  com um estalo do pulso; os dedos se abrem e relaxam, sem parar em nenhuma pose. Na soltura (o quadro 13 dos 24, contados do 0: 56,52 % do
+  tempo) o dado sai do sprite da mão e o CSS assume: voo até a bandeja num arco curto, girando, e uma sombra que cresce sob ele.
 - **O número está no sprite.** A folha do dado pousado tem um quadro por face, de 1 a 20, com o número em algarismos de pixel
   dentro da face da frente; a cena escolhe o quadro pela face. Texto por cima vazava do triângulo, e o script recusa um
   algarismo que encoste na aresta. O dado em voo cresce de 16 a 48 pixels de sprite, cada quadro desenhado no próprio tamanho.

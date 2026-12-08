@@ -132,4 +132,23 @@ describe('as folhas de sprites em public/sprites', () => {
     expect(png.width).toBe(meta.size * meta.frames);
     expect(meta.release.frame).toBeLessThan(meta.frames);
   });
+
+  it('a cena do dado solta o dado no quadro e no ponto que mao.json diz', () => {
+    const meta = JSON.parse(readFileSync(join(spritesDir, 'mao.json'), 'utf-8')) as {
+      frames: number;
+      release: { frame: number; x: number; y: number };
+    };
+    const css = readFileSync(join(root, 'src/app/shared/ui/dice-scene/dice-scene.css'), 'utf-8');
+    // o voo começa quando o dado some da mão
+    const percent = ((meta.release.frame / (meta.frames - 1)) * 100).toFixed(2);
+    expect(css).toMatch(
+      new RegExp(`\\b0%,\\s*${percent.replace('.', '\\.')}% \\{\\s*transform: translate\\(`),
+    );
+    // e parte de onde ele estava: a mão de 16 rem rente ao pé da cena de 17 rem, o voo a 55 % da altura
+    const x = meta.release.x * 0.125;
+    const y = 1 + meta.release.y * 0.125 - 17 * 0.55;
+    const start = /translate\(calc\(([\d.]+)rem - 70cqw\), (-?[\d.]+)rem\)/.exec(css);
+    expect(Number(start?.[1])).toBeCloseTo(x, 3);
+    expect(Number(start?.[2])).toBeCloseTo(y, 3);
+  });
 });
