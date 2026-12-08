@@ -93,6 +93,8 @@
 
 .dv-button:disabled,
 .dv-button[aria-disabled='true'] {
+  /* Sem transição ao bloquear: a cor do texto troca na hora e o fundo, se desbotasse, deixaria o texto claro sobre o laranja. */
+  transition: none;
   box-shadow: var(--dv-frame-button-pressed-shadow);
   background: var(--dv-surface-1);
   color: var(--dv-text-disabled);
