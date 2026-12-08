@@ -35,8 +35,8 @@ import { OPENING_TEXT, RoutePending } from './route-pending';
  * cabeçalho, onde está sempre, com a barra aberta, recolhida ou fechada; `Ctrl+B` (`Cmd+B`) faz o mesmo. No celular a
  * marca fica no cabeçalho, porque a barra está fechada.
  *
- * Depois de cada navegação o foco vai para o `h1` da nova tela, para o leitor de tela dizer onde o usuário chegou. Quando a troca de
- * tela demora (`RoutePending`), uma folha de transição cobre a página que está saindo, em vez de deixá-la parada.
+ * Depois de cada navegação o foco vai para o `h1` da nova tela, para o leitor de tela dizer onde o usuário chegou. Toda troca
+ * de tela (`RoutePending`) é coberta pela chave de abertura, por ao menos 300 ms: o carregamento é a transição.
  */
 @Component({
   selector: 'dv-shell',

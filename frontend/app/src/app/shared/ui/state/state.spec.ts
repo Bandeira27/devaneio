@@ -18,12 +18,6 @@ class CoverHost {}
 @Component({ imports: [DvState], template: `<dv-state kind="error" cover>Não abriu.</dv-state>` })
 class ErrorCoverHost {}
 
-@Component({
-  imports: [DvState],
-  template: `<dv-state kind="loading" immediate>Abrindo…</dv-state>`,
-})
-class ImmediateHost {}
-
 describe('DvState', () => {
   async function render() {
     const fixture = TestBed.createComponent(Host);
@@ -108,8 +102,8 @@ describe('DvState', () => {
       }
     });
 
-    it('`immediate` aparece na hora (a folha de transição do shell já espera por conta própria)', () => {
-      const fixture = TestBed.createComponent(ImmediateHost);
+    it('carregando com `cover` aparece na hora: a abertura de tela não espera os 300 ms dos pontos', () => {
+      const fixture = TestBed.createComponent(CoverHost);
       fixture.detectChanges();
       const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
       expect(el.classList.contains('state--waiting')).toBe(false);

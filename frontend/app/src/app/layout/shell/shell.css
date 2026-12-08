@@ -105,7 +105,7 @@
   }
 }
 
-/* A folha de transição: cobre a página que está saindo enquanto a próxima não chega (RoutePending). */
+/* A cobertura da troca de tela: a chave sobre a página, na hora e por ao menos 300 ms (RoutePending). */
 .shell__cover {
   position: absolute;
   inset: 0;
@@ -115,7 +115,7 @@
   pointer-events: none; /* nunca engole o toque: se a tela já chegou, ela já responde */
 }
 
-/* O conteúdo da folha acompanha a rolagem: numa página rolada ela ainda mostra que algo está abrindo. */
+/* A chave acompanha a rolagem: numa página rolada ela ainda mostra que algo está abrindo. */
 .shell__cover dv-state {
   position: sticky;
   top: 0;

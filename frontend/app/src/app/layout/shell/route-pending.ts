@@ -11,53 +11,68 @@ import {
 /** O que a tela diz (e o leitor de tela ouve) enquanto a troca de tela demora. */
 export const OPENING_TEXT = 'Abrindo…';
 
-/** Depois de quanto tempo de espera a folha de transição aparece (antes disso a troca de tela é só a troca). */
-export const SHOW_AFTER_MS = 150;
+/** Quanto a cobertura fica à vista, no mínimo, depois que aparece (ms): nem a troca mais rápida a deixa piscar. */
+export const MIN_VISIBLE_MS = 300;
 
 /**
  * Diz o estado da navegação em curso. `busy` vale do começo ao fim de toda navegação (é o `aria-busy` da região
- * principal); `visible` só vale quando a espera passou de `SHOW_AFTER_MS` (é a folha de transição). Os dois caem **no
- * instante em que a navegação acaba**: a tela pronta nunca fica esperando a folha. Só informa: quem desenha é o `Shell`.
+ * principal). `visible` é a cobertura da troca de tela (a chave): liga **na hora** em que a navegação começa e só desliga
+ * quando ela acaba **e** já passaram `MIN_VISIBLE_MS`; passando disso, cai no instante em que a navegação acaba. A
+ * navegação ignorada (mesma URL) não cobre nada, porque a tela não muda. Só informa: quem desenha é o `Shell`.
  */
 @Injectable()
 export class RoutePending {
   /** Há uma navegação em curso. */
   readonly busy = signal(false);
-  /** A espera já passou do limite: a folha de transição deve aparecer. */
+  /** A cobertura da troca de tela deve estar à vista. */
   readonly visible = signal(false);
 
-  private showTimer: ReturnType<typeof setTimeout> | undefined;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  private shownAt = 0;
 
   constructor() {
     const subscription = inject(Router).events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.start();
+      } else if (event instanceof NavigationSkipped) {
+        this.finish(true);
       } else if (
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
-        event instanceof NavigationError ||
-        event instanceof NavigationSkipped
+        event instanceof NavigationError
       ) {
-        this.finish();
+        this.finish(false);
       }
     });
     inject(DestroyRef).onDestroy(() => {
       subscription.unsubscribe();
-      clearTimeout(this.showTimer);
+      clearTimeout(this.hideTimer);
     });
   }
 
   private start(): void {
     this.busy.set(true);
-    clearTimeout(this.showTimer);
+    clearTimeout(this.hideTimer);
+    this.hideTimer = undefined;
     if (!this.visible()) {
-      this.showTimer = setTimeout(() => this.visible.set(true), SHOW_AFTER_MS);
+      this.shownAt = Date.now();
+      this.visible.set(true);
     }
   }
 
-  private finish(): void {
-    clearTimeout(this.showTimer);
+  /** `now`: tira a cobertura já, sem esperar o mínimo (a navegação ignorada nunca chegou a mudar a tela). */
+  private finish(now: boolean): void {
     this.busy.set(false);
-    this.visible.set(false);
+    clearTimeout(this.hideTimer);
+    const left = now ? 0 : MIN_VISIBLE_MS - (Date.now() - this.shownAt);
+    if (left <= 0) {
+      this.hideTimer = undefined;
+      this.visible.set(false);
+    } else {
+      this.hideTimer = setTimeout(() => {
+        this.hideTimer = undefined;
+        this.visible.set(false);
+      }, left);
+    }
   }
 }

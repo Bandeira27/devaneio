@@ -63,10 +63,10 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 ## Transição entre telas
 
 - O cabeçalho é a âncora: fica parado e só a página "vira" (sai para a esquerda, entra da direita, um deslocamento curto).
-- Se a troca demora mais de 150 ms (código ou dados), uma **folha de transição** cobre a página que estava saindo, com a
-  marca e "Abrindo…"; ela nunca bloqueia o toque e some no instante em que a tela chega (a tela pronta não espera a
-  folha). A região principal fica com `aria-busy` durante toda navegação e o leitor de tela ouve "Abrindo…" quando a folha
-  aparece. Troca rápida nunca mostra a folha.
+- **O carregamento é a transição.** Toda troca de tela é coberta pela chave (`dv-state` com `cover`), na hora e por ao menos
+  300 ms, mesmo quando a tela já está pronta; passando disso, a cobertura some no instante em que a tela chega. Não há texto à
+  vista: a região principal fica com `aria-busy` durante toda navegação e o leitor de tela ouve "Abrindo…" quando a chave
+  aparece. Ela nunca bloqueia o toque. Navegação ignorada (mesma URL) não cobre nada.
 - As telas são pré-carregadas em segundo plano (`withPreloading`).
 - **Nenhuma tela errada, nem por um instante:** quem já entrou na mesa não vê o convite do convidado; quem não é anfitrião
   não vê a tela do convite. Essas decisões são `canActivate` da rota, não redirecionamento depois de desenhar.

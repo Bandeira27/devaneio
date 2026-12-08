@@ -50,7 +50,7 @@
   animation-delay: calc(var(--dv-stagger) * 2);
 }
 
-/* Abertura de tela (e a folha de transição do shell): centralizada na altura da tela, sem saltar quando a tela chega. */
+/* Abertura de tela (e a cobertura de troca de tela do shell): centralizada na altura da tela, sem saltar quando a tela chega. */
 :host(.state--cover) {
   justify-items: center;
   align-content: start;

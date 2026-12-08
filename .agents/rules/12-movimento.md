@@ -22,7 +22,9 @@ Sem resposta convincente, a animação não existe. O PR que adiciona movimento 
   `max-height` etc. (expandir usa `grid-template-rows` ou `interpolate-size`). Sem `will-change` por padrão.
 - **CSS e o que o Angular já traz:** transições e `@keyframes` em CSS; `animate.enter`/`animate.leave` para o que entra e
   sai do template; `withViewTransitions` para rotas. Biblioteca de animação só com justificativa técnica escrita.
-- **Nunca atrasa a operação:** o estado final vale na hora; a animação só decora a chegada. Nada que bloqueie clique.
+- **Nunca atrasa a operação:** o estado final vale na hora; a animação só decora a chegada. Nada que bloqueie clique. Única
+  exceção: a cobertura de troca de tela (a chave) fica ao menos 300 ms, mesmo com a tela pronta, por decisão do dono
+  (2026-12-07): o carregamento é a transição, e o mínimo evita o lampejo. Nunca bloqueia o toque.
 - **Redução de movimento:** os tokens de duração caem para quase zero e a distância para zero em
   `prefers-reduced-motion: reduce` (em `tokens.css`); não há `!important` global. Feedback funcional continua por cor e
   texto. Usando os tokens, a preferência já vale, com duas exceções que o lint barra: animação `infinite` (use
@@ -34,7 +36,7 @@ Sem resposta convincente, a animação não existe. O PR que adiciona movimento 
 
 Máquina de escrever na narração, parallax, mancha animada, "levantar" cartão no `hover`, mola/salto, confete, brilho
 infinito em carregamento, animar o feed inteiro ao abrir. Carregando usa indicador de pendência que só roda enquanto há
-pendência.
+pendência (a chave da troca de tela roda também no mínimo de 300 ms).
 
 ## Como se testa
 

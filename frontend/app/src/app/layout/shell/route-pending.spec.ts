@@ -8,7 +8,7 @@ import {
   Router,
 } from '@angular/router';
 import { Subject } from 'rxjs';
-import { RoutePending, SHOW_AFTER_MS } from './route-pending';
+import { MIN_VISIBLE_MS, RoutePending } from './route-pending';
 
 describe('RoutePending', () => {
   let events: Subject<unknown>;
@@ -35,19 +35,29 @@ describe('RoutePending', () => {
     expect(pending.busy()).toBe(false);
   });
 
-  it('navegação rápida nunca mostra a folha', () => {
+  it('toda navegação mostra a cobertura na hora, mesmo a que acaba rápido', () => {
+    expect(pending.visible()).toBe(false);
     start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS - 10);
+    expect(pending.visible()).toBe(true);
+  });
+
+  it('a cobertura fica ao menos o mínimo, mesmo que a navegação acabe antes (e `busy` cai na hora)', () => {
+    start();
+    vi.advanceTimersByTime(50);
     end();
-    vi.advanceTimersByTime(SHOW_AFTER_MS * 4);
+    expect(pending.busy()).toBe(false);
+    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(MIN_VISIBLE_MS - 50 - 1);
+    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(2);
     expect(pending.visible()).toBe(false);
   });
 
-  it('navegação lenta mostra a folha depois do atraso e a tira no instante em que acaba', () => {
+  it('navegação que passa do mínimo tira a cobertura no instante em que acaba', () => {
     start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS + 1);
+    vi.advanceTimersByTime(MIN_VISIBLE_MS * 3);
     expect(pending.visible()).toBe(true);
-    end(); // a tela pronta não espera a folha
+    end(); // a tela pronta não espera mais a cobertura
     expect(pending.visible()).toBe(false);
     expect(pending.busy()).toBe(false);
   });
@@ -55,47 +65,51 @@ describe('RoutePending', () => {
   it.each([
     ['cancelada', () => new NavigationCancel(1, '/x', 'não')],
     ['com erro', () => new NavigationError(1, '/x', new Error('falhou'))],
-  ])('navegação %s também encerra a espera', (_nome, make) => {
+  ])('navegação %s também encerra a espera, respeitando o mínimo', (_nome, make) => {
     start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS + 10);
-    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(10);
     events.next(make());
-    expect(pending.visible()).toBe(false);
     expect(pending.busy()).toBe(false);
+    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(MIN_VISIBLE_MS);
+    expect(pending.visible()).toBe(false);
   });
 
-  it('navegação ignorada (mesma URL) também encerra a espera', () => {
+  it('navegação ignorada (mesma URL) não cobre nada: a tela não muda', () => {
     start();
     events.next(new NavigationSkipped(1, '/x', 'igual', 0));
     expect(pending.busy()).toBe(false);
-  });
-
-  it('uma navegação em cima da outra, ainda sem folha, conta o atraso desde a última', () => {
-    start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS - 10);
-    start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS - 10);
-    expect(pending.visible()).toBe(false);
-    vi.advanceTimersByTime(20);
-    expect(pending.visible()).toBe(true);
-  });
-
-  it('ao destruir, a folha pendente não aparece depois', () => {
-    start();
-    TestBed.resetTestingModule(); // destrói o serviço: o temporizador tem de ser limpo
-    vi.advanceTimersByTime(SHOW_AFTER_MS * 2);
     expect(pending.visible()).toBe(false);
   });
 
-  it('um redirecionamento (cancela e recomeça) conta o atraso de novo, sem deixar a folha presa', () => {
+  it('um redirecionamento (cancela e recomeça) mantém a cobertura sem piscar, e o mínimo conta desde a primeira', () => {
     start();
-    vi.advanceTimersByTime(SHOW_AFTER_MS + 1);
+    vi.advanceTimersByTime(100);
     events.next(new NavigationCancel(1, '/x', 'redirecionado'));
     start();
+    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(100);
+    end();
+    expect(pending.visible()).toBe(true);
+    vi.advanceTimersByTime(MIN_VISIBLE_MS - 200 + 1);
     expect(pending.visible()).toBe(false);
-    vi.advanceTimersByTime(SHOW_AFTER_MS + 1);
+  });
+
+  it('uma navegação nova durante a saída segura a cobertura até acabar', () => {
+    start();
+    end();
+    vi.advanceTimersByTime(MIN_VISIBLE_MS - 10);
+    start();
+    vi.advanceTimersByTime(MIN_VISIBLE_MS * 2);
     expect(pending.visible()).toBe(true);
     end();
     expect(pending.visible()).toBe(false);
+  });
+
+  it('ao destruir, a saída pendente não deixa temporizador', () => {
+    start();
+    end();
+    TestBed.resetTestingModule(); // destrói o serviço: o temporizador tem de ser limpo
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

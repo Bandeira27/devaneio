@@ -17,7 +17,8 @@ export type StateKind = 'loading' | 'empty' | 'error' | 'unavailable';
  * O estado de uma tela ou de uma região: carregando (três pontos de fumaça e `role="status"`; só aparece depois de 300 ms
  * de espera, guardando o lugar e ficando na árvore de acessibilidade, e some assim que a espera acaba), vazio,
  * erro (`role="alert"`) ou indisponível. A mensagem é o conteúdo; uma ação opcional (tentar de novo, voltar) entra
- * em `[dvStateAction]`. Com `cover`, vira a abertura de uma tela, com a altura de uma tela e centralizada. Carregando
+ * em `[dvStateAction]`. Com `cover`, vira a abertura de uma tela, com a altura de uma tela e centralizada, e o carregamento
+ * aparece na hora (a espera de 300 ms vale só para o carregamento de dentro de uma região). Carregando
  * com `cover` é só a chave girando (`public/sprites/chave.png`, de `tools/gerar_chave.py`): a mensagem continua no
  * `role="status"`, mas só para o leitor de tela. Os outros estados com `cover` mantêm a marca, o ícone e a mensagem.
  */
@@ -38,8 +39,6 @@ export class DvState {
   readonly kind = input<StateKind>('empty');
   /** Tela cheia de abertura, centralizada: carregando mostra só a chave; os outros estados, a marca e a mensagem. */
   readonly cover = input(false, { transform: booleanAttribute });
-  /** Aparece na hora, sem a espera de 300 ms: para quem já espera por conta própria (a folha de transição do shell). */
-  readonly immediate = input(false, { transform: booleanAttribute });
   private readonly loading = computed(() => this.kind() === 'loading');
   /** Abertura de tela carregando: a chave no lugar dos pontos e da mensagem (que fica só para o leitor de tela). */
   protected readonly keyed = computed(() => this.cover() && this.loading());
@@ -47,8 +46,12 @@ export class DvState {
     showAfterMs: PENDING_SHOW_AFTER_MS,
     minVisibleMs: 0,
   });
-  /** Carregando ainda dentro da espera: fica fora de vista (guardando o lugar), para o que chega logo não piscar. */
-  protected readonly waiting = computed(() => this.loading() && !this.immediate() && !this.shown());
+  /**
+   * Carregando ainda dentro da espera: fica fora de vista (guardando o lugar), para o que chega logo não piscar. A
+   * abertura de tela (`cover`) não espera: o shell já a cobre por ao menos 300 ms, e uma lacuna em branco entre a
+   * cobertura e a chave da própria tela seria pior que a chave.
+   */
+  protected readonly waiting = computed(() => this.loading() && !this.cover() && !this.shown());
   protected readonly icon = computed<IconName>(() => {
     const kind = this.kind();
     return kind === 'error' ? 'danger' : kind === 'unavailable' ? 'warn' : 'info';

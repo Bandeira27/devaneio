@@ -81,7 +81,7 @@ describe('Shell', () => {
   });
 });
 
-describe('Shell: folha de transição', () => {
+describe('Shell: a cobertura da troca de tela', () => {
   const visible = signal(false);
   const busy = signal(false);
 
@@ -97,18 +97,22 @@ describe('Shell: folha de transição', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('sem espera, não há folha e a região principal não está ocupada', () => {
+  it('sem troca em curso, não há cobertura e a região principal não está ocupada', () => {
     const { el } = mount();
     expect(el.querySelector('.shell__cover')).toBeNull();
     expect(el.querySelector('main')?.getAttribute('aria-busy')).toBeNull();
   });
 
-  it('com espera, a folha cobre a página, a região fica ocupada e o leitor de tela ouve "Abrindo…"', () => {
+  it('com troca em curso, a chave cobre a página, a região fica ocupada e o leitor de tela ouve "Abrindo…"', () => {
     const { fixture, el } = mount();
     visible.set(true);
     busy.set(true);
     fixture.detectChanges();
     expect(el.querySelector('.shell__cover')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.shell__cover .key')).not.toBeNull();
+    expect(el.querySelector('.shell__cover dv-state')?.classList.contains('state--waiting')).toBe(
+      false,
+    );
     expect(el.querySelector('main')?.getAttribute('aria-busy')).toBe('true');
     expect(el.querySelector('[role="status"].dv-visually-hidden')?.textContent).toContain(
       'Abrindo…',
