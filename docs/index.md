@@ -32,6 +32,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | O Livro: consulta ao mundo e memória do que o grupo viu     | [`desenho-livro.md`](desenho-livro.md)                                     |
 | Seu personagem: criação mais rica, ficha e edição           | [`desenho-personagem.md`](desenho-personagem.md)                           |
 | Diálogo com NPC: falas, conversa livre, efeitos e memória   | [`desenho-dialogo.md`](desenho-dialogo.md)                                 |
+| Desfecho da partida: resultado, resumo e próximos passos    | [`desenho-desfecho.md`](desenho-desfecho.md)                               |
 | Barra lateral global de navegação (menus e construção)      | [`desenho-barra-lateral.md`](desenho-barra-lateral.md)                     |
 | O app do jogador (visual, arquitetura, segurança)           | [`desenho-ui.md`](desenho-ui.md)                                           |
 | Visual, componentes e catálogo do app                       | [`design-system.md`](design-system.md)                                     |

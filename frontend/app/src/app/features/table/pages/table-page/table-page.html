@@ -92,17 +92,7 @@
             <a [routerLink]="store.backLink()">Ver as mesas</a>
           </dv-notice>
         }
-        @if (store.status() === 'won') {
-          <dv-notice kind="ok">
-            Vitória! A partida terminou.
-            <a [routerLink]="store.backLink()">Ver as mesas</a>
-          </dv-notice>
-        } @else if (store.status() === 'lost') {
-          <dv-notice kind="error">
-            Derrota. A partida terminou.
-            <a [routerLink]="store.backLink()">Ver as mesas</a>
-          </dv-notice>
-        }
+        <dv-outcome-card />
 
         @if (store.phase() === 'paused') {
           <dv-notice kind="warn">
@@ -112,11 +102,6 @@
             } @else {
               Dá para ler a história, mas não agir até ele retomar.
             }
-          </dv-notice>
-        } @else if (store.phase() === 'ended') {
-          <dv-notice>
-            Partida encerrada pelo anfitrião. A história continua aqui para ler.
-            <a [routerLink]="store.backLink()">Ver as mesas</a>
           </dv-notice>
         }
 

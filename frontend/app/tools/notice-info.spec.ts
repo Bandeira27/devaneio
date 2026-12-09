@@ -17,7 +17,7 @@ const ALLOWED: Record<string, number> = {
   'app/features/table/components/action-dock/action-dock.html': 1,
   'app/features/table/components/lobby/lobby.html': 1,
   'app/features/table/host/host-aside.html': 1,
-  'app/features/table/pages/table-page/table-page.html': 2,
+  'app/features/table/pages/table-page/table-page.html': 1,
 };
 
 function walk(dir: string): string[] {

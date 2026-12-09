@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.outcome__title {
+  margin: 0;
+}
+
+.outcome[data-outcome='won'] .outcome__title {
+  color: var(--dv-ok);
+}
+
+.outcome[data-outcome='lost'] .outcome__title {
+  color: var(--dv-danger);
+}
+
+.outcome__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-3) var(--dv-space-4);
+  margin: 0;
+}
+
+.outcome__facts dt {
+  color: var(--dv-text-muted);
+  font-size: var(--dv-text-ui);
+}
+
+.outcome__facts dd {
+  margin: 0;
+  font-size: var(--dv-text-section);
+}
+
+.outcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2);
+}

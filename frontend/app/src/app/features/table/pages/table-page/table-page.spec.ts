@@ -616,15 +616,36 @@ describe('Mesa', () => {
   it.each([
     ['won', 'Vitória'],
     ['lost', 'Derrota'],
-  ] as const)('partida terminada (%s) mostra o resultado', async (status, word) => {
-    const { root, events, settle } = await open(withCharacter({ status }));
+  ] as const)(
+    'partida terminada (%s) mostra o desfecho com o resumo e os próximos passos',
+    async (status, word) => {
+      const { root, events, settle } = await open(withCharacter({ status }));
+      events('0').flush(eventsView(3));
+      await settle();
+      const card = root().querySelector('dv-outcome-card') as HTMLElement;
+      expect(card.textContent).toContain(word);
+      expect(card.textContent).toContain('Turnos');
+      expect(card.textContent).toContain('Tempo de jogo');
+      const back = card.querySelector('a[href="/c/sombra-do-vale/mesas"]');
+      expect(back?.textContent).toContain('Voltar às mesas');
+      expect(card.querySelector('a[href$="/livro"]')?.textContent).toContain('Ver o Livro');
+      expect(card.textContent).not.toContain('Jogar de novo'); // só o anfitrião recria a mesa
+    },
+  );
+
+  it('o anfitrião vê Jogar de novo, que leva a criar uma mesa da mesma campanha', async () => {
+    const { root, events, settle } = await open(withCharacter({ status: 'won', role: 'host' }));
     events('0').flush(eventsView(3));
     await settle();
-    const notice = root().querySelector('dv-notice') as HTMLElement;
-    expect(notice.textContent).toContain(word);
-    expect(notice.textContent).toContain('A partida terminou.');
-    const back = notice.querySelector('a[href="/c/sombra-do-vale/mesas"]');
-    expect(back?.textContent).toContain('Ver as mesas');
+    const again = root().querySelector('dv-outcome-card a[href="/c/sombra-do-vale/nova-mesa"]');
+    expect(again?.textContent).toContain('Jogar de novo');
+  });
+
+  it('com a partida em andamento não há cartão de desfecho', async () => {
+    const { root, events, settle } = await open(withCharacter({}));
+    events('0').flush(eventsView(3));
+    await settle();
+    expect(root().querySelector('dv-outcome-card section')).toBeNull();
   });
 
   it('sem conexão mostra o estado em texto e volta ao vivo', async () => {

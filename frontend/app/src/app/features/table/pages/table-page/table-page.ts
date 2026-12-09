@@ -29,6 +29,7 @@ import { ChatDock } from '../../components/chat-dock/chat-dock';
 import { ConnectionBadge } from '../../components/connection-badge/connection-badge';
 import { FeedList } from '../../components/feed-list/feed-list';
 import { Lobby } from '../../components/lobby/lobby';
+import { OutcomeCard } from '../../components/outcome-card/outcome-card';
 import { PartyStrip } from '../../components/party-strip/party-strip';
 import { SceneCard } from '../../components/scene-card/scene-card';
 import { BookAside } from '../../components/book-aside/book-aside';
@@ -55,6 +56,7 @@ import { TableStore } from '../../table.store';
     FeedList,
     HostAside,
     Lobby,
+    OutcomeCard,
     PartyStrip,
     SceneCard,
   ],

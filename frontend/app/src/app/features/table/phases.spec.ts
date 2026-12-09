@@ -256,7 +256,7 @@ describe('Pausa e fim', () => {
 
   it('encerrada: aviso, ninguém age (nem o anfitrião) e a história fica para ler', async () => {
     const host = await open(mesa, table('ended', 'host', [{ ...BIA, id: 'ana', name: 'Ana' }]));
-    expect(host.text()).toContain('Partida encerrada pelo anfitrião');
+    expect(host.text()).toContain('Partida encerrada.');
     const buttons = Array.from(host.root().querySelectorAll<HTMLButtonElement>('.dock button'));
     for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       const button = buttons.find((b) => b.textContent?.trim() === label);
