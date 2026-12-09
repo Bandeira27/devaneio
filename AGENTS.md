@@ -46,7 +46,9 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
    Em 2026-12-06 o dono autorizou o diálogo com NPC (falas do autor, conversa livre com o LLM ou as duas, efeitos
    declarados pelas regras, memória do que foi dito), em fatias; desenho em [`docs/desenho-dialogo.md`](docs/desenho-dialogo.md).
    Em 2026-12-08 o dono autorizou o cartão de desfecho da partida (resultado, resumo e próximos passos no lugar do aviso
-   seco), sem mudar motor nem API; desenho em [`docs/desenho-desfecho.md`](docs/desenho-desfecho.md).)
+   seco), sem mudar motor nem API; desenho em [`docs/desenho-desfecho.md`](docs/desenho-desfecho.md).
+   Em 2026-12-09 o dono autorizou as contas de usuário (entrar de qualquer navegador, sessão em cookie, depois perfil, amigos
+   e biblioteca de personagens), em fatias; desenho em [`docs/desenho-contas.md`](docs/desenho-contas.md).)
 
 ## Leia sob demanda (não carregado sozinho)
 

@@ -1,0 +1,265 @@
+# Contas de usuário
+
+**Status: decidido em 2026-12-09; nada implementado ainda.** O dono autorizou as contas (regra 9 do
+[AGENTS.md](../AGENTS.md)), a construir em fatias. Este texto fixa o desenho da primeira; as outras ficam em
+"Fatias". O que vale hoje para entrar na mesa está em [`desenho-ui.md`](desenho-ui.md) e [`api-http.md`](api-http.md).
+
+## O que é e por quê
+
+Hoje a mesa e a partida vivem no servidor, mas a **credencial** de cada jogador é um token por mesa guardado no
+`localStorage` do navegador. Quem abre a mesa em outro navegador, em outro aparelho, ou limpa os dados do site, deixa de
+ser o jogador daquele assento. A única recuperação é o anfitrião reemitir o acesso, e só na máquina do servidor.
+
+Uma **conta** é a identidade da pessoa neste servidor, fora de qualquer mesa. Com ela a pessoa entra de qualquer
+navegador e, nas fatias seguintes, ganha perfil, amigos e uma biblioteca de personagens. Não é um cadastro de empresa: é
+o jeito de o grupo de amigos se reconhecer à mesa.
+
+## Decisões (do dono, 2026-12-09)
+
+- **O servidor é do anfitrião, por grupo.** As contas, os amigos e as mesas moram nele. Não há servidor central.
+- **Usuário e senha**, com `hashlib.scrypt` da biblioteca padrão: nenhuma dependência nova (regra 5). Passkey, e-mail e
+  login social ficam de fora (ver "Alternativas rejeitadas").
+- **Convidado continua possível.** Quem recebe um convite entra sem conta, como hoje, e pode depois **reivindicar** o
+  assento criando conta ou entrando.
+- **Conta só sobre conexão segura** (D1): HTTPS por proxy ou o próprio `localhost`. Na rede local em HTTP os amigos seguem
+  como convidados. Não há opção para liberar conta em HTTP aberto.
+- **Token da conta em cookie `HttpOnly`** (D2), e não no `localStorage`.
+- **Sessão** (D3): expira depois de 30 dias sem uso (a contagem recomeça a cada uso) e, de qualquer forma, 90 dias depois de
+  criada.
+- **Cadastro de fora** (D4): só com o convite de uma mesa que existe, com teto de contas e limite de tentativas. Na máquina
+  do servidor, livre.
+- **Redefinir a senha de quem perdeu o acesso** (D5): só na máquina do servidor, por comando, com o servidor parado.
+  Anfitrião de mesa remoto **não** redefine a senha de ninguém: ele assumiria a conta do amigo em todas as mesas.
+- **Código de recuperação** (D6): de uso único, mostrado uma vez na criação da conta.
+- **Reivindicar um assento mata o token de convidado** (D7).
+
+## Escopo da identidade
+
+A conta é identificada por um `uuid4` gerado pelo servidor. Ele **não deriva** do nome de usuário nem do endereço, então
+trocar o endereço do servidor não o muda. Mas ele só vale **neste banco**: não existe identidade global, e duas
+instalações do Devaneio não se reconhecem. Federar servidores, se um dia fizer sentido, é outra conversa e não é
+prometida aqui.
+
+Três coisas continuam separadas:
+
+- **`Account`**: a pessoa, neste servidor (usuário, nome de exibição, sessões).
+- **`Player`**: um assento numa mesa. Ganha um `account_id` **opcional**. O `Player.name` continua sendo o nome naquela
+  mesa; nenhum dado de perfil vai para ele.
+- **Personagem de campanha**: o estado dentro da partida, ligado ao `Player` por `character_ids`. A conta não o contém.
+
+## Modelo
+
+Migração 6 do banco, com o modelo ORM correspondente (o teste de aderência entre os dois vale):
+
+- `accounts`: `id` (uuid), `handle` (único), `display_name`, `password_hash`, `recovery_hash`, `created_at`.
+- `account_sessions`: `id`, `account_id`, `token_hash`, `label` (o aparelho), `created_at`, `last_seen_at`, `revoked_at`.
+
+`Player` ganha `account_id: Id | None` e `token_hash` passa a `str | None` (assento reivindicado não tem token de
+convidado). `find_player` ignora o `None`.
+
+**Nome de usuário (`handle`).** ASCII `a-z0-9_-`, de 3 a 24 caracteres, sempre em minúsculas, com índice `UNIQUE`. Duas
+pessoas que se cadastram ao mesmo tempo com o mesmo nome: uma recebe `409`. O **nome de exibição** é separado e livre, com
+a mesma limpeza de `PlayerName` (NFKC, sem invisíveis).
+
+**Senha.** scrypt com sal e os parâmetros dentro do próprio texto do hash (`scrypt$N$r$p$sal$hash`), para poder endurecer
+depois sem quebrar quem já tem conta. Começa em N=2^15, r=8, p=1 (cerca de 32 MiB por cálculo).
+
+**Tokens e código.** O token de sessão tem 256 bits e o código de recuperação 80 bits aleatórios; ambos têm entropia alta
+e ficam guardados só em sha256, como os tokens de hoje. A comparação é em tempo constante.
+
+## Conexão segura
+
+O servidor é HTTP puro; HTTPS só existe se alguém puser um proxy ou túnel na frente dele (ver
+[`https-com-amigos.md`](https-com-amigos.md)). Então o servidor precisa saber, por pedido, se a conexão do navegador até
+ele foi segura. As rotas de conta recusam o que não for (`403 https_required`).
+
+| Situação                                                                                         | Conexão                                                      |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Par TCP em loopback, sem cabeçalho de encaminhamento (o navegador está na máquina do servidor)   | segura                                                       |
+| Opção `--proxy-https` ligada, par TCP em loopback, `X-Forwarded-Proto` com o valor único `https` | segura                                                       |
+| Opção ligada, `X-Forwarded-Proto` ausente ou com outro valor                                     | insegura                                                     |
+| Opção desligada, qualquer cabeçalho de encaminhamento                                            | insegura (o cabeçalho é ignorado)                            |
+| Par TCP fora do loopback, mesmo com o cabeçalho                                                  | insegura (um cliente de fora não consegue se declarar HTTPS) |
+
+A regra que importa: o cabeçalho **só é levado em conta quando o endereço TCP é de loopback e o anfitrião declarou que há
+um proxy**. O endereço TCP o cliente não forja; o cabeçalho ele forja. Quem expõe o proxy deve manter o servidor em
+loopback (o padrão), para ninguém da rede conseguir falar com ele sem passar pelo proxy.
+
+Hoje nada no servidor **confia** em `X-Forwarded-Proto`: os cabeçalhos de encaminhamento só fazem o editor responder `404`
+([rule 05](../.agents/rules/05-seguranca-llm.md) item 25). Confiar neles é código novo, com esta regra e os testes dela.
+
+O app mostra um aviso quando a conexão é insegura, com saída para o guia. A decisão é sempre do servidor; o aviso só
+explica.
+
+## Sessão e cookie
+
+A sessão é **opaca e com estado**: um token aleatório, uma linha no banco, um por navegador. Não há refresh token nem
+JWT.
+
+|                    | Sessão opaca (escolhida)               | Token de acesso + refresh                                  |
+| ------------------ | -------------------------------------- | ---------------------------------------------------------- |
+| Revogar            | imediato, uma linha                    | só no refresh; o acesso vale até expirar                   |
+| Rotação e reuso    | não precisa                            | exige rotação, detecção de reuso e cuidado com várias abas |
+| Onde ficam         | um token                               | dois, e no `localStorage` um XSS leria os dois             |
+| Custo de verificar | o servidor já lê o banco a cada pedido | JWT pediria chave de assinatura e lista de revogação       |
+| Manutenção         | baixa                                  | alta                                                       |
+
+Refresh só compensa quando se quer verificar sem consultar o banco, em escala. Aqui é um processo só com SQLite.
+
+**O cookie.** Chama-se `dv_session_<porta>`: cookies não isolam porta, e dois servidores no mesmo host (um de teste, um de
+jogo) trocariam de sessão sem o nome. Tem `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` igual ao teto da sessão e
+`Secure` quando a conexão é segura **via proxy**. Em `localhost` por HTTP vai sem `Secure`; como cada navegador trata o
+`Secure` em `localhost` precisa ser conferido em Chrome e Firefox antes de fixar a regra.
+
+O app **nunca vê o token**. Sabe se há sessão perguntando `GET /accounts/me` (`401` é "sem sessão"). O token de
+**convidado** continua em `Authorization: Bearer`, guardado no `localStorage` como hoje; quando o pedido tem os dois, vale
+o `Authorization`.
+
+**O que o cookie ganha e o que não.** Um XSS não consegue ler o token nem levá-lo para fora. Mas ainda faz pedidos de dentro
+da página, porque o navegador manda o cookie sozinho. Por isso trocar a senha, regenerar o código de recuperação e "sair de
+todos" **pedem a senha de novo**: token roubado dá acesso à sessão, não a posse da conta.
+
+**CSRF.** Com cookie, o navegador de outro site poderia mandar pedidos em nome da pessoa. Três camadas:
+
+1. `SameSite=Strict`.
+2. Todo `POST`, `PUT` e `DELETE` que chega com cookie precisa de `Origin` igual à origem do servidor. A função do editor
+   (`origin_allowed`) só aceita `http://` e `Host` local, então esta é uma função nova, que conhece o esquema (`https`
+   quando a conexão é segura via proxy), em módulo próprio.
+3. Um cabeçalho próprio obrigatório (`X-Devaneio: 1`) que o app põe. Outra origem não o envia sem preflight, e `OPTIONS`
+   já responde `405`: não há CORS.
+
+**Ciclo de vida.**
+
+- **Expiração:** por ociosidade (30 dias, deslizante) e por teto (90 dias). Expirada, a sessão vira `401` e o app volta à
+  tela de entrada.
+- **Revogação individual:** a lista "aparelhos conectados" mostra cada sessão e deixa encerrar uma. **Global:** "sair de
+  todos", e também ao trocar a senha e ao usar o código de recuperação (a sessão atual sobrevive à troca de senha).
+- **Sair** revoga a sessão no servidor e manda o cookie vencer (`Max-Age=0`).
+- **`last_seen_at`** só é regravado se passou mais de uma hora, e a mesma regravação renova o `Max-Age` do cookie. Assim
+  autenticar continua sendo leitura e não disputa o único escritor do SQLite a cada pedido.
+
+## Senha e recuperação
+
+- **Trocar a senha** exige a senha atual e encerra as outras sessões.
+- **Código de recuperação:** mostrado uma vez, na criação da conta. É de **uso único**: usá-lo define uma senha nova, encerra
+  todas as sessões e **emite um código novo** (também mostrado uma vez). **Regenerar** exige a senha e invalida o anterior.
+- **Perdeu a senha e o código:** só o dono da máquina redefine, com `devaneio conta redefinir <usuário>`, que gera um código
+  de uso único e encerra as sessões. É comando, e não rota em `/editor`, porque quem expõe o servidor por proxy precisa
+  subir com `--sem-editor` ([rule 05](../.agents/rules/05-seguranca-llm.md) item 25), e a rota sumiria justamente para
+  ele. O custo é parar o servidor um instante: as ferramentas de banco pegam o mesmo `flock` e recusam rodar com ele de pé
+  ([`desenho-banco.md`](desenho-banco.md)).
+
+## Abuso no login
+
+O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, sem controle, esgotaria a memória.
+
+- **Limite de tentativas antes do scrypt**, por par (usuário, origem), com espera crescente. **Não** bloqueia a conta
+  inteira: isso deixaria qualquer um trancar a conta do outro. Atrás do proxy, a origem só vem de `X-Forwarded-For` com a
+  opção de proxy ligada e o par em loopback; sem isso todos parecem a mesma origem (limitação a documentar).
+- **Semáforo global de scrypt** (dois cálculos ao mesmo tempo). Cheio, o pedido recebe `429`.
+- **Usuário que não existe** calcula contra um hash fictício, para o tempo de resposta não dizer quem tem conta. A mensagem
+  de erro é a mesma para usuário inexistente e senha errada.
+- **Teto de contas** (`MAX_ACCOUNTS`), configurável.
+
+## Convites: três coisas diferentes
+
+- **Convite da mesa** (`invite_hash`): deixa entrar naquela mesa. Hoje não expira nem é consumido; só `host-access` o troca.
+- **Credencial de convidado** (`Player.token_hash`): prova que a pessoa é aquele assento.
+- **Autorização de cadastro**: de fora da máquina, a pessoa apresenta o convite de **uma mesa que existe**. O convite **não
+  é consumido** pelo cadastro, então o abuso é contido pelo teto de contas e pelo limite de tentativas. Um convite próprio de
+  cadastro (uso único, com validade) seria mais seguro e custaria uma tabela e rotas: não foi adotado, e pode ser se o teto
+  não bastar.
+
+Um convite que vazou, portanto, serve também para criar contas enquanto a mesa existir. Quem quer cortar isso troca o
+convite com `host-access`.
+
+## Reivindicar um assento
+
+`POST /tables/{id}/claim`. O cookie diz **quem é a conta**; o `Authorization: Bearer` diz **qual assento de convidado**
+(o mesmo que o app já manda para a mesa). Nada vai no corpo.
+
+Tudo dentro do lock da mesa (`storage.lock`) e de uma transação `BEGIN IMMEDIATE`. Mesa e contas estão no mesmo banco, então
+uma transação cobre as duas:
+
+1. Achar o `Player` pelo token de convidado. Token que não vale dá o mesmo `404` de hoje.
+2. Conferir que a conta existe.
+3. Se o assento já tem conta: `200` se for a mesma (repetir é seguro), `409 already_claimed` se for outra.
+4. Se a conta já tem **outro** assento nesta mesa: `409 account_already_seated`.
+5. Gravar `account_id` e **invalidar o token de convidado** (`token_hash` vira `None`).
+
+Não muda nada do jogador: `player_id`, `name`, `role`, `character_ids` e a conta de quem já agiu no turno ficam como
+estão. Mesa encerrada pode ser reivindicada (a pessoa ainda lê o desfecho). Quem **entra já logada** pelo convite cria o
+`Player` já com `account_id` e sem token de convidado.
+
+Depois do `200` o app apaga o token de convidado guardado. Consequência aceita: outros navegadores do mesmo convidado
+perdem o acesso até a pessoa entrar com a conta.
+
+**Autenticar na mesa.** `authenticate` tenta o token como convidado (como hoje) e, se não bater, usa a sessão da conta e
+procura o `Player` com aquele `account_id`.
+
+## API
+
+Rotas novas na tabela `ENDPOINTS` (`server/routes.py`), com a referência em [`api-http.md`](api-http.md):
+
+| Rota                                         | Para quê                                                                         |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `POST /accounts`                             | cria a conta (convite de uma mesa, se de fora) e devolve o código de recuperação |
+| `POST /accounts/login`, `/accounts/logout`   | entra e sai; o servidor põe e apaga o cookie                                     |
+| `GET /accounts/me`                           | a conta da sessão, ou `401`                                                      |
+| `GET /accounts/me/sessions`, `DELETE …/{id}` | os aparelhos conectados; encerrar um                                             |
+| `POST /accounts/me/password`                 | troca a senha (pede a atual)                                                     |
+| `POST /accounts/me/recovery`                 | regenera o código (pede a senha)                                                 |
+| `POST /accounts/recover`                     | usa o código: senha nova e código novo                                           |
+| `POST /tables/{id}/claim`                    | reivindica o assento                                                             |
+
+Todas exigem conexão segura. Erros: `403 https_required`, `401 invalid_credentials`, `409` (nome em uso, assento já
+reivindicado), `429` (limite de tentativas ou scrypt cheio).
+
+## Exportar e backup
+
+`devaneio exportar` já tira os hashes por padrão. Passa a tirar também o `account_id`, que não significa nada em outro
+banco; `--com-mesa` o mantém para reimportar **no mesmo banco**. `devaneio backup` copia o banco inteiro e passa a levar os
+hashes de senha: o arquivo já é `0600` e o desenho o diz.
+
+## Interface
+
+O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.md). A construir na fatia 1:
+
+- **Entrar e criar conta:** uma tela, com os dois caminhos. Quem chega por um convite vê o convite primeiro e a conta como
+  opção ("guardar este personagem na sua conta"), nunca como barreira.
+- **Conexão insegura:** `dv-notice` de tom `warn`, porque muda a decisão agora (a conta não funciona), com a saída para o
+  guia. Os campos ficam desabilitados.
+- **Aparelhos conectados**, **trocar a senha** e **código de recuperação**, num lugar só da conta.
+- O `SessionStore` continua guardando só tokens de convidado. O estado da conta vem de `GET /accounts/me`.
+
+## Fatias
+
+1. **Conta e sessão:** cadastro, entrada, aparelhos, troca de senha, código de recuperação, reivindicar assento, conexão
+   segura, limite de tentativas, `devaneio conta redefinir`.
+2. **Perfil e "minhas mesas"** vindas do servidor. Isso pede um índice `table_members(table_id, account_id, player_id)`,
+   mantido na mesma transação do jogador: varrer o JSON de todas as mesas não escala.
+3. **Amigos** e convite direto para a mesa.
+4. **Biblioteca de personagens.** Usar um personagem da biblioteca numa mesa **copia** os dados; editar um lado nunca muda o
+   outro. A ficha é definida por campanha (campos, atributos, sistema de regras), então como um personagem da biblioteca
+   cabe numa campanha diferente é pergunta da própria fatia.
+
+## Alternativas rejeitadas
+
+- **Credencial gerada pelo servidor quando a conexão é aberta.** Foi cogitada para evitar que a pessoa reutilize uma senha.
+  Descartada: o código gerado e o token de sessão trafegam em claro do mesmo jeito, e só a conexão segura resolve isso.
+- **SRP ou OPAQUE** (a senha nunca viaja). Dependência complexa, e o resto do tráfego (token, ações, chat) continuaria
+  aberto. **Mandar o hash feito no navegador** também não ajuda: o hash vira a senha.
+- **Refresh token e JWT.** Ver "Sessão e cookie".
+- **Passkey.** O WebAuthn só roda em HTTPS ou `localhost`; fica para depois, com HTTPS fácil.
+- **E-mail e login social.** Dependem de terceiros e de um endereço público; não combinam com um servidor caseiro.
+- **Redefinir senha pelo anfitrião da mesa.** Ele passaria a poder tomar a conta do amigo em todas as mesas.
+- **Rota de recuperação em `/editor`.** Some para quem usa proxy.
+- **Opção para liberar conta em HTTP aberto** (`--contas-sem-https`). Recusada pelo dono em 2026-12-09.
+
+## Fora desta fatia e questões abertas
+
+- **Excluir e desativar contas.** Excluir pede decidir o que acontece com o `account_id` dos assentos (a hipótese é
+  anonimizar o assento e manter o personagem), com os amigos e com a biblioteca. Desativar seria bloquear a entrada sem
+  apagar nada. Nenhum dos dois é construído agora.
+- Quem enxerga o nome de usuário de quem (fatia 3).
+- Identidade entre servidores, passkey e e-mail.
