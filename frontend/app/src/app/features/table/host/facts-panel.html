@@ -14,7 +14,7 @@
                 dvButton
                 dvSize="sm"
                 type="button"
-                [dvBlocked]="store.actionBusy()"
+                [dvBlocked]="store.actionLocked()"
                 [attr.aria-label]="labelOf(f.text)"
                 (click)="reveal(f.id, f.text)"
               >

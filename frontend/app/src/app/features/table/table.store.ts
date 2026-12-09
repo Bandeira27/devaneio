@@ -68,6 +68,13 @@ export class TableStore implements OnDestroy {
   /** A resposta da última ação sem evento, já na vez dela na fila da história (`RevealQueue`). */
   readonly reply = signal('');
   readonly actionBusy = this.actions.busy;
+  /** Nada de texto novo à espera de aparecer: a história da mesa toda (de quem agiu ou não) já foi contada. */
+  readonly storyIdle = this.queue.idle;
+  /**
+   * As ações de jogo esperam o servidor responder (`actionBusy`) e o texto terminar de aparecer (`storyIdle`): sem
+   * isso, uma ação nova atropela a narração que ainda está sendo contada.
+   */
+  readonly actionLocked = computed(() => this.actionBusy() || !this.storyIdle());
   readonly saying = this.actions.saying;
   readonly actionError = this.actions.error;
   readonly thinking = this.actions.thinking;

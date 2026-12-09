@@ -425,4 +425,36 @@ describe('Ações da mesa', () => {
     expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('O altar range.');
     expect(app.root().querySelector('.dock__said')).toBeNull(); // o eco some quando o mestre responde
   });
+
+  it('com o servidor já respondido mas o texto ainda aparecendo, as ações seguem bloqueadas', async () => {
+    const app = await open(
+      table({ llm: { enabled: true, description: 'm', notice: 'n', secrets: false } }),
+    );
+    await app.press('Falar');
+    await app.typeIn('textarea', 'Olho o altar.');
+    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
+    await app.settle();
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/say`)
+      .flush({ ...commandResult(), say: 'O altar range.', commands: [] });
+    await answerReread(app);
+    const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
+    const button = (label: string) =>
+      Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+    expect(dock.textContent).not.toContain('O altar range.'); // o POST acabou, o texto ainda espera a vez
+    expect(dock.textContent).toContain('A história está sendo contada');
+    for (const label of ['Ir', 'Testar', 'Atacar']) {
+      expect(button(label)?.getAttribute('aria-disabled'), label).toBe('true');
+      expect(button(label)?.getAttribute('aria-describedby'), label).toBe('dock-wait');
+    }
+    expect(button('Ficha')?.getAttribute('aria-disabled')).toBeNull(); // só lê: não espera o texto
+    await app.reveal();
+    expect(dock.textContent).toContain('O altar range.');
+    expect(dock.textContent).not.toContain('A história está sendo contada');
+    for (const label of ['Ir', 'Testar', 'Atacar']) {
+      expect(button(label)?.getAttribute('aria-disabled'), label).toBeNull();
+    }
+  });
 });

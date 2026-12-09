@@ -44,6 +44,11 @@
       </p>
     }
   }
+  @if (waiting()) {
+    <p id="dock-wait" class="dock__reason dv-note" role="status">
+      A história está sendo contada. As ações voltam quando o texto terminar.
+    </p>
+  }
   <div class="dock__row">
     <button
       #toggle
@@ -61,9 +66,9 @@
     <button
       dvButton
       type="button"
-      [dvBlocked]="!!store.blockedReason() || !!goReason() || store.actionBusy()"
+      [dvBlocked]="!!store.blockedReason() || !!goReason() || store.actionLocked()"
       [attr.aria-describedby]="
-        store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null
+        describedBy(store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null)
       "
       (click)="pick('go')"
     >
@@ -73,8 +78,8 @@
       <button
         dvButton="primary"
         type="button"
-        [dvBlocked]="!!store.blockedReason() || store.actionBusy()"
-        [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
+        [dvBlocked]="!!store.blockedReason() || store.actionLocked()"
+        [attr.aria-describedby]="describedBy(store.blockedReason() ? 'dock-reason' : null)"
         (click)="pick('say')"
       >
         <dv-icon name="say" size="sm" />Falar
@@ -86,8 +91,8 @@
       <button
         dvButton
         type="button"
-        [dvBlocked]="!!store.blockedReason() || store.actionBusy()"
-        [attr.aria-describedby]="store.blockedReason() ? 'dock-reason' : null"
+        [dvBlocked]="!!store.blockedReason() || store.actionLocked()"
+        [attr.aria-describedby]="describedBy(store.blockedReason() ? 'dock-reason' : null)"
         (click)="pick('check')"
       >
         <dv-icon name="check" size="sm" />Testar
@@ -97,9 +102,11 @@
       <button
         dvButton
         type="button"
-        [dvBlocked]="!!store.blockedReason() || !!attackReason() || store.actionBusy()"
+        [dvBlocked]="!!store.blockedReason() || !!attackReason() || store.actionLocked()"
         [attr.aria-describedby]="
-          store.blockedReason() ? 'dock-reason' : attackReason() ? 'dock-act-reason' : null
+          describedBy(
+            store.blockedReason() ? 'dock-reason' : attackReason() ? 'dock-act-reason' : null
+          )
         "
         (click)="pick('attack')"
       >
@@ -111,8 +118,8 @@
         <button
           dvButton
           type="button"
-          [dvBlocked]="!!store.talkBlockedReason() || store.actionBusy()"
-          [attr.aria-describedby]="store.talkBlockedReason() ? 'dock-reason' : null"
+          [dvBlocked]="!!store.talkBlockedReason() || store.actionLocked()"
+          [attr.aria-describedby]="describedBy(store.talkBlockedReason() ? 'dock-reason' : null)"
           (click)="pick('talk')"
         >
           <dv-icon name="talk" size="sm" />Conversar
@@ -132,7 +139,7 @@
     </li>
     @if (store.isHost()) {
       <li>
-        <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="pick('command')">
+        <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="pick('command')">
           <dv-icon name="command" size="sm" />Comando
         </button>
       </li>

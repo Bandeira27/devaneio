@@ -67,6 +67,14 @@ export class ActionDock {
     );
   });
 
+  /** O servidor já respondeu, mas o texto da história ainda está aparecendo: as ações esperam (ver `TableStore.actionLocked`). */
+  protected readonly waiting = computed(() => !this.store.actionBusy() && !this.store.storyIdle());
+
+  /** O motivo a ligar ao botão de ação: o que já existe e, sem ele, o aviso de que a história está sendo contada. */
+  protected describedBy(reasonId: string | null): string | null {
+    return reasonId ?? (this.waiting() ? 'dock-wait' : null);
+  }
+
   /** Os NPCs da cena, com quem se pode puxar conversa (a folha lê o que cada um aceita). */
   protected readonly talkNpcs = computed(() => this.store.scene()?.npcs ?? []);
 

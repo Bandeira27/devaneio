@@ -1,16 +1,16 @@
 <section class="dv-card dv-stack" aria-labelledby="turno-titulo">
   <h2 id="turno-titulo" class="dv-section">Ferramentas do turno</h2>
   <div class="tools">
-    <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="endTurn()">
+    <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="endTurn()">
       Fim do turno
     </button>
-    <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="rest()">
+    <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="rest()">
       Descansar
     </button>
-    <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="amount('ferir')">
+    <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="amount('ferir')">
       Ferir
     </button>
-    <button dvButton type="button" [dvBlocked]="store.actionBusy()" (click)="amount('curar')">
+    <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="amount('curar')">
       Curar
     </button>
   </div>
