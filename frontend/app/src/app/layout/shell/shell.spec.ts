@@ -118,6 +118,35 @@ describe('Shell: a cobertura da troca de tela', () => {
       'Abrindo…',
     );
   });
+
+  it('enquanto a chave cobre a página, a rolagem do documento fica travada; ao sair, destrava', () => {
+    const { fixture } = mount();
+    const root = document.documentElement;
+    expect(root.classList.contains('dv-scroll-locked')).toBe(false);
+    visible.set(true);
+    fixture.detectChanges();
+    expect(root.classList.contains('dv-scroll-locked')).toBe(true);
+    visible.set(false);
+    fixture.detectChanges();
+    expect(root.classList.contains('dv-scroll-locked')).toBe(false);
+  });
+
+  it('a chave entra com a página no topo: uma tela rolada não deixa a chave no meio da rolagem', () => {
+    const { fixture } = mount();
+    const root = document.documentElement;
+    root.scrollTop = 250;
+    visible.set(true);
+    fixture.detectChanges();
+    expect(root.scrollTop).toBe(0);
+  });
+
+  it('destruir o shell com a chave à vista não deixa a rolagem travada', () => {
+    const { fixture } = mount();
+    visible.set(true);
+    fixture.detectChanges();
+    fixture.destroy();
+    expect(document.documentElement.classList.contains('dv-scroll-locked')).toBe(false);
+  });
 });
 
 describe('Shell: a barra lateral e o botão do cabeçalho', () => {

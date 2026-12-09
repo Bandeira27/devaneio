@@ -24,7 +24,7 @@ Sem resposta convincente, a animação não existe. O PR que adiciona movimento 
   sai do template; `withViewTransitions` para rotas. Biblioteca de animação só com justificativa técnica escrita.
 - **Nunca atrasa a operação:** o estado final vale na hora; a animação só decora a chegada. Nada que bloqueie clique. Única
   exceção: a cobertura de troca de tela (a chave) fica ao menos 600 ms, mesmo com a tela pronta, por decisão do dono
-  (2026-12-07): o carregamento é a transição, e o mínimo evita o lampejo. Nunca bloqueia o toque.
+  (2026-12-07): o carregamento é a transição, e o mínimo evita o lampejo. Enquanto está à vista, a página de baixo não rola nem recebe toque (a barra e o cabeçalho, fora dela, continuam livres).
 - **Redução de movimento:** os tokens de duração caem para quase zero e a distância para zero em
   `prefers-reduced-motion: reduce` (em `tokens.css`); não há `!important` global. Feedback funcional continua por cor e
   texto. Usando os tokens, a preferência já vale, com duas exceções que o lint barra: animação `infinite` (use

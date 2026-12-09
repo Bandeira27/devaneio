@@ -57,7 +57,7 @@ escreve a mudança também deve passar por ela antes de pedir revisão.
 
 **Transição**
 
-- [ ] Trocar de tela não mostra tela errada nem salto de layout; toda troca mostra a chave por ao menos 600 ms e nunca bloqueia o toque.
+- [ ] Trocar de tela não mostra tela errada nem salto de layout; toda troca mostra a chave por ao menos 600 ms e, enquanto ela está à vista, a página de baixo não rola nem recebe toque.
 
 **Matriz visual** (navegador embutido ou `npm run storybook`, com o painel visível)
 

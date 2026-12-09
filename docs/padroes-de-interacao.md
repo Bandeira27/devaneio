@@ -66,7 +66,7 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 - **O carregamento é a transição.** Toda troca de tela é coberta pela chave (`dv-state` com `cover`), na hora e por ao menos
   600 ms, mesmo quando a tela já está pronta; passando disso, a cobertura some no instante em que a tela chega. Não há texto à
   vista: a região principal fica com `aria-busy` durante toda navegação e o leitor de tela ouve "Abrindo…" quando a chave
-  aparece. Ela nunca bloqueia o toque. Navegação ignorada (mesma URL) não cobre nada.
+  aparece. Enquanto está à vista, a página de baixo não rola nem recebe toque; a barra e o cabeçalho continuam livres, então o usuário nunca fica preso. Navegação ignorada (mesma URL) não cobre nada.
 - As telas são pré-carregadas em segundo plano (`withPreloading`).
 - **Nenhuma tela errada, nem por um instante:** quem já entrou na mesa não vê o convite do convidado; quem não é anfitrião
   não vê a tela do convite. Essas decisões são `canActivate` da rota, não redirecionamento depois de desenhar.

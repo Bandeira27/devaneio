@@ -115,11 +115,12 @@
   /* A chave da tela nasce abaixo do `padding-block` de `main`; a da cobertura, que cobre `main` inteiro, tem de nascer no
      mesmo ponto, ou a chave "desce" na passagem de uma para a outra. */
   padding-top: var(--dv-space-6);
-  pointer-events: none; /* nunca engole o toque: se a tela já chegou, ela já responde */
+  touch-action: none; /* a cobertura engole o toque e a roda: a página de baixo não rola nem recebe clique (`dv-scroll-locked`) */
 }
 
-/* A chave acompanha a rolagem: numa página rolada ela ainda mostra que algo está abrindo. */
+/* A chave fica no mesmo ponto da janela, role o que rolar: o travamento impede o usuário, mas não o código da tela nova
+   (a mesa abre rolada até o fim da história enquanto a chave ainda cobre). O `top` é a altura da barra mais o padding. */
 .shell__cover dv-state {
   position: sticky;
-  top: 0;
+  top: calc(var(--dv-bar-height) + var(--dv-space-6));
 }

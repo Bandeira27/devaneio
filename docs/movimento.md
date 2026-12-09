@@ -91,7 +91,7 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
   **na hora** e a mantém **ao menos 600 ms** (`MIN_VISIBLE_MS`), mesmo com a tela pronta: é a única animação que atrasa o
   estado final, por decisão do dono. Passando de 600 ms, ela some no instante em que a navegação acaba. A navegação
   ignorada (mesma URL) não cobre nada, e um redirecionamento mantém a cobertura sem piscar. Entra seca, opaca desde o
-  primeiro quadro, para a chave aparecer inteira pelos 600 ms; só a saída tem fade (`dv-leave`). Nunca bloqueia o toque.
+  primeiro quadro, para a chave aparecer inteira pelos 600 ms; só a saída tem fade (`dv-leave`). Enquanto está à vista, trava a rolagem do documento (`dv-scroll-locked`) e engole o toque: a página de baixo não rola nem recebe clique; a barra e o cabeçalho, fora dela, continuam livres.
 - **Todas as chaves giram juntas.** Ao aparecer, a chave fixa o `startTime` da animação em 0 (`getAnimations()`), e passa a
   seguir o relógio do documento: em qualquer tela e a qualquer hora, duas chaves estão no mesmo quadro. Por isso a chave do
   shell que sai e a da tela que entra, uma sobre a outra durante o fade de saída, são o mesmo desenho.

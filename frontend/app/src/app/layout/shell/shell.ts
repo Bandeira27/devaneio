@@ -86,6 +86,7 @@ export class Shell {
       }
     });
     this.publishSideWidth();
+    this.lockScrollWhileCovered();
     const subscription = inject(Router)
       .events.pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.focusHeadingWhenReady());
@@ -118,6 +119,30 @@ export class Shell {
       onCleanup(() => {
         observer.disconnect();
         root.style.removeProperty('--dv-side-width');
+      });
+    });
+  }
+
+  /**
+   * Com a chave sobre a página, a página de baixo volta ao topo e não rola: o documento fica travado (`dv-scroll-locked`, em
+   * `styles/base.css`). A barra de rolagem some com o travamento, então a largura dela é devolvida em `padding-right`,
+   * e a chave não se mexe na horizontal.
+   */
+  private lockScrollWhileCovered(): void {
+    effect((onCleanup) => {
+      if (!this.pending.visible()) {
+        return;
+      }
+      const root = document.documentElement;
+      root.scrollTop = 0; // a chave nasce no ponto de sempre, mesmo vindo de uma tela rolada; a tela nova também abre no topo
+      const bar = window.innerWidth - root.clientWidth;
+      root.classList.add('dv-scroll-locked');
+      if (bar > 0 && root.clientWidth > 0) {
+        root.style.paddingRight = `${bar}px`;
+      }
+      onCleanup(() => {
+        root.classList.remove('dv-scroll-locked');
+        root.style.removeProperty('padding-right');
       });
     });
   }
