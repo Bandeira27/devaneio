@@ -99,7 +99,7 @@ test('o anfitrião pausa, retoma e encerra a partida, e o convidado acompanha', 
     .getByRole('dialog', { name: 'Encerrar a partida' })
     .getByRole('button', { name: 'Encerrar', exact: true })
     .click();
-  await expect(guest.getByText('Partida encerrada pelo anfitrião.')).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Partida encerrada.' })).toBeVisible();
   await guestContext.close();
 });
 
