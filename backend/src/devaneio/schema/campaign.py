@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .common import Id, StrictModel
 from .condition_types import (
@@ -119,6 +119,9 @@ class LoreEntry(StrictModel):
     text: str = Field(min_length=1, max_length=MAX_LORE_TEXT)
 
 
+MAX_TEST_SKILLS = 30
+
+
 class Campaign(StrictModel):
     """A campanha: locais, NPCs, marcos e fatos, tudo estático (o que muda fica no `GameState`)."""
 
@@ -146,8 +149,19 @@ class Campaign(StrictModel):
     sheet: list[SheetField] = Field(default=[], max_length=MAX_SHEET_FIELDS)
     # O que todo personagem leva ao nascer (armas pelo id do sistema; o resto é texto livre).
     starting_kit: list[ItemName] = Field(default=[], max_length=MAX_KIT_ITEMS)
+    # As habilidades do sistema que o jogador pode testar nesta campanha, pelo id e em qualquer ordem; vazio = todas
+    # (campanha antiga segue válida). O motor recusa `testar` fora da lista; atacar usa a habilidade da arma e não depende dela.
+    test_skills: list[Id] = Field(default=[], max_length=MAX_TEST_SKILLS)
     # Se a mesa encena a rolagem do dado (mão e d20); desligada, o resultado aparece só em texto. O resultado vem sempre do motor.
     dice_animation: bool = True
+
+    @field_validator("test_skills")
+    @classmethod
+    def _test_skills_are_unique(cls, value: list[str]) -> list[str]:
+        repeated = sorted({x for x in value if value.count(x) > 1})
+        if repeated:
+            raise ValueError(f"habilidades repetidas em test_skills: {', '.join(repeated)}")
+        return value
 
 
 __all__ = [
@@ -155,6 +169,7 @@ __all__ = [
     "MAX_LORE_PAGES",
     "MAX_LORE_TEXT",
     "MAX_LORE_TITLE",
+    "MAX_TEST_SKILLS",
     "AllOf",
     "AnyOf",
     "AtLocation",

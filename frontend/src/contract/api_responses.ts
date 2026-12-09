@@ -449,6 +449,10 @@ export interface Campaign {
    * @maxItems 20
    */
   starting_kit: string[];
+  /**
+   * @maxItems 30
+   */
+  test_skills: string[];
   dice_animation: boolean;
 }
 /**

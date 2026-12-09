@@ -297,6 +297,11 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
     weapon_ids = {w.id for w in rules.weapons}
     skill_ids = {s.id for s in rules.skills}
     difficulty_ids = {d.id for d in rules.difficulties}
+    errors += [
+        f"test_skills: habilidade '{skill}' não existe no sistema"
+        for skill in campaign.test_skills
+        if skill not in skill_ids
+    ]
     for npc in campaign.npcs:
         errors += _topic_check_errors(npc, skill_ids, difficulty_ids)
         errors += _bounded_errors(

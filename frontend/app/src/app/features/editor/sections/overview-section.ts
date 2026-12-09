@@ -5,12 +5,13 @@ import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
+import { CheckList } from '../components/check-list';
 import { EditorStore } from '../editor.store';
 
-/** A visão geral da campanha: nome, premissa, onde o grupo começa, o sistema de regras e a animação do dado. */
+/** A visão geral da campanha: nome, premissa, onde o grupo começa, o sistema de regras as habilidades de teste e a animação do dado. */
 @Component({
   selector: 'dv-overview-section',
-  imports: [DvChoice, DvDisclosure, DvField, DvInput, DvSelect],
+  imports: [CheckList, DvChoice, DvDisclosure, DvField, DvInput, DvSelect],
   templateUrl: './overview-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,6 +27,11 @@ export class OverviewSection {
   );
   protected readonly systems = computed<SelectOption[]>(() =>
     this.store.systems().map((system) => ({ value: system.id, label: system.name })),
+  );
+
+  /** As habilidades do sistema escolhido, para o autor marcar as que o jogador pode testar. */
+  protected readonly skills = computed<SelectOption[]>(() =>
+    (this.store.rules()?.skills ?? []).map((skill) => ({ value: skill.id, label: skill.name })),
   );
 
   protected set(patch: Partial<NonNullable<ReturnType<EditorStore['campaign']>>>): void {

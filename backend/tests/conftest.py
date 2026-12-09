@@ -28,6 +28,7 @@ def campaign_data() -> dict:
     """
     data = copy.deepcopy(_CAMPAIGN_DATA)
     data["rules"] = []
+    data["test_skills"] = []  # os testes de motor usam qualquer habilidade do sistema
     for npc in data["npcs"]:
         npc.pop("talk", None)
     return data

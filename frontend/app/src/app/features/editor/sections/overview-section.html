@@ -51,6 +51,13 @@
       [error]="store.errorAt('rules_id')"
       (valueChange)="set({ rules_id: $event })"
     />
+    <dv-check-list
+      legend="Habilidades de teste"
+      hint="Nenhuma marcada: o jogador pode testar todas as habilidades do sistema. Marque só as que a sua história usa."
+      [options]="skills()"
+      [selected]="c.test_skills"
+      (selectedChange)="set({ test_skills: [...$event] })"
+    />
     <dv-choice
       legend="Animação do dado"
       [options]="diceOptions"

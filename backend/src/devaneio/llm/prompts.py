@@ -175,7 +175,11 @@ def build_context(
             -5:
         ],
         "catalogo": {
-            "habilidades": [{"id": s.id, "nome": s.name} for s in rules.skills],
+            "habilidades": [
+                {"id": s.id, "nome": s.name}
+                for s in rules.skills
+                if not campaign.test_skills or s.id in campaign.test_skills
+            ],
             "dificuldades": [
                 {"id": d.id, "nome": d.name, "valor": d.value} for d in rules.difficulties
             ],

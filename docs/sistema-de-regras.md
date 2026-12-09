@@ -137,6 +137,15 @@ muda com `"extends"` (um nível): listas mesclam por `id`, blocos campo a campo,
 sistema completo (`contract/rules_extension.schema.json`, `contract/narration_extension.schema.json`). Formato,
 regras da mescla e limites em [`desenho-sistemas-do-usuario.md`](desenho-sistemas-do-usuario.md).
 
+### Habilidades de teste da campanha
+
+O sistema pode ter muitas habilidades, e a campanha usa poucas. O campo opcional `test_skills` da campanha lista os ids
+das que o jogador pode **testar** (o botão "Testar habilidade", o comando `testar` e as propostas do mestre de IA);
+vazio ou ausente vale todas, e campanha antiga segue válida. O servidor entrega só essas na `RulesView`, o catálogo do
+mestre de IA lista só elas e o motor recusa `testar` fora da lista, com a lista na mensagem. Id que o sistema não tem é
+erro de carga. Atacar usa a habilidade da arma e não depende do campo, e o teste de um tópico de conversa é rolado pelo
+`falar`, então os dois seguem valendo. O autor marca as habilidades na Visão geral do editor.
+
 ```bash
 cd backend
 .venv/bin/python -m devaneio.cli verificar ../campaigns/minha-campanha.json

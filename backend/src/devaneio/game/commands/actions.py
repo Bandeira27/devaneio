@@ -71,6 +71,12 @@ def cmd_check(session: Session, actor: str | None, args: list[str]) -> tuple[Gam
         raise CommandError("uso: testar <habilidade> <dificuldade> [modificador]")
     character = resolve_actor(session, actor)
     ensure_can_act(session, character)
+    offered = session.campaign.test_skills
+    if offered and args[0] not in offered:
+        raise CommandError(
+            f"'{args[0]}' não está entre as habilidades que esta campanha oferece para teste: "
+            + ", ".join(offered)
+        )
     result = resolve_check(
         session.state,
         session.rules,

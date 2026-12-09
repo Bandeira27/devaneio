@@ -22,7 +22,7 @@ def reply(*actions, say=""):
     return json.dumps({"actions": list(actions), "say": say})
 
 
-CHECK = {"kind": "check", "skill": "furtividade", "difficulty": "normal"}
+CHECK = {"kind": "check", "skill": "investigar", "difficulty": "normal"}
 MOVE = {"kind": "move", "to": "floresta"}
 
 
@@ -69,7 +69,7 @@ def test_is_command(line, expected):
 def test_proposal_runs_through_the_engine(base):
     session, client = with_llm(base, reply(CHECK, MOVE, say="Você some entre as sombras."))
     result = run_freeform(session, "tento passar sem ser vista e sigo para a floresta")
-    assert result.commands == ("testar furtividade normal", "ir floresta")
+    assert result.commands == ("testar investigar normal", "ir floresta")
     assert result.say == "Você some entre as sombras."
     # ir para a floresta não conclui marco algum: chegada exige vila + persuadir
     assert kinds(result.session)[-2:] == ["check", "move"]
@@ -118,10 +118,10 @@ def test_engine_refusal_is_fed_back(base):
     bad = {"kind": "check", "skill": "voar", "difficulty": "normal"}
     session, client = with_llm(base, reply(bad), reply(CHECK))
     result = run_freeform(session, "tento voar")
-    assert result.commands == ("testar furtividade normal",)
+    assert result.commands == ("testar investigar normal",)
     feedback = client.calls[1]["messages"][-1]["content"]
     assert "ação 'testar voar normal' recusada" in feedback
-    assert "habilidade 'voar'" in feedback
+    assert "'voar' não está entre as habilidades" in feedback
 
 
 def test_two_failures_give_up_and_leave_the_session_untouched(base):
@@ -252,7 +252,7 @@ def test_allow_sees_each_line_with_the_session_already_advanced(base):
     run_freeform(session, "vou e tento passar", allow=allow)
     assert seen == [
         ("vila", "aria: ir floresta"),
-        ("floresta", "aria: testar furtividade normal"),
+        ("floresta", "aria: testar investigar normal"),
     ]
 
 
@@ -263,7 +263,7 @@ def test_a_refusal_from_allow_goes_back_to_the_model_as_feedback(base):
 
     session, client = with_llm(base, reply(MOVE), reply(CHECK))
     result = run_freeform(session, "vou", allow=allow)
-    assert result.commands == ("testar furtividade normal",)
+    assert result.commands == ("testar investigar normal",)
     assert "ação 'ir floresta' recusada: não pode ir" in client.calls[1]["messages"][-1]["content"]
     assert session.state == base.state  # a entrada não mudou
 

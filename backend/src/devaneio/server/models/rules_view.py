@@ -127,7 +127,9 @@ class RulesView(StrictModel):
         resources: Sequence[Resource],
         sheet: Sequence[SheetField] = (),
         starting_kit: Sequence[str] = (),
+        *,
         dice_animation: bool = True,
+        test_skills: Sequence[str] = (),
     ) -> RulesView:
         """A visão do sistema de regras, com os recursos e os campos da ficha que quem pede pode ver."""
         uses = _attribute_uses(rules)
@@ -175,6 +177,7 @@ class RulesView(StrictModel):
             skills=[
                 SkillInfo(id=k.id, name=k.name, description=k.description, formula=k.formula)
                 for k in rules.skills
+                if not test_skills or k.id in test_skills
             ],
             difficulties=[
                 DifficultyInfo(id=d.id, name=d.name, value=d.value) for d in rules.difficulties

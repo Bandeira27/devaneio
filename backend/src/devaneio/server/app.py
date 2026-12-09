@@ -499,7 +499,8 @@ class TableService:
             declared,
             fields,
             session.campaign.starting_kit,
-            session.campaign.dice_animation,
+            dice_animation=session.campaign.dice_animation,
+            test_skills=session.campaign.test_skills,
         )
 
     # --- apoio -------------------------------------------------------------------

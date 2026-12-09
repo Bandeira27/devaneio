@@ -305,21 +305,21 @@ def test_move_and_log(session):
 
 
 def test_check_with_single_character_needs_no_prefix(session):
-    session, text = run(session, 'entrar aria "Aria"', "testar furtividade dificil vantagem")
-    assert text.startswith("Aria testa Furtividade (2d6 + AGI, Vantagem) contra Difícil 11:")
+    session, text = run(session, 'entrar aria "Aria"', "testar investigar dificil vantagem")
+    assert text.startswith("Aria testa Investigar (2d6 + MEN, Vantagem) contra Difícil 11:")
     assert session.state.rng_draws == 2
 
 
 def test_prefix_selects_the_actor_when_several(session):
     session, _ = run(session, 'entrar aria "Aria"', 'entrar zed "Zed" MEN=5')
     with pytest.raises(CommandError, match="há vários personagens \\(aria, zed\\)"):
-        execute(session, "testar saber facil")
-    _, text = run(session, "zed: testar saber facil")
-    assert text.startswith("Zed testa Saber (2d6 + MEN) contra Fácil 7:")
+        execute(session, "testar investigar facil")
+    _, text = run(session, "zed: testar investigar facil")
+    assert text.startswith("Zed testa Investigar (2d6 + MEN) contra Fácil 7:")
     _, sheet = run(session, "ficha zed")
     assert sheet.startswith("Zed (zed)")
     with pytest.raises(CommandError, match="personagem 'bob' não está na partida"):
-        execute(session, "bob: testar saber facil")
+        execute(session, "bob: testar investigar facil")
 
 
 def test_hurt_npc_and_character(session):

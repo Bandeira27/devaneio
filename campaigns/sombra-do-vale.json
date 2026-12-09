@@ -4,6 +4,7 @@
   "title": "A Sombra do Vale",
   "premise": "Um culto esquecido desperta nas ruínas acima da vila de Pedra Alta. Alguém precisa subir a montanha antes que o deus adormecido abra os olhos.",
   "rules_id": "default",
+  "test_skills": ["persuadir", "investigar", "lutar"],
   "start_location_id": "vila",
   "locations": [
     {

@@ -163,6 +163,7 @@ export const hostCampaign: Campaign = {
   rules: [],
   sheet: [],
   starting_kit: [],
+  test_skills: [],
   dice_animation: true,
   locations: [
     loc('vila', 'Vila', { description: 'Casas.', private_notes: ['túnel sob a forja'] }),

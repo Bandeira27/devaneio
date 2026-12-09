@@ -621,6 +621,7 @@ def test_the_rules_catalog_shows_the_authors_system_when_the_campaign_extends_on
     data = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     data["id"] = "com-magia"
     data["rules_id"] = "meu-sistema"
+    data["test_skills"] = ["magia"]  # a lista escolhe entre as habilidades do sistema estendido
     folder = tmp_path / "campanhas"
     (folder / "sistemas").mkdir(parents=True)
     (folder / "campanha.json").write_text(json.dumps(data), encoding="utf-8")
