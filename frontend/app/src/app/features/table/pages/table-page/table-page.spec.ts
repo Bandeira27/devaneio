@@ -12,6 +12,7 @@ const event = (index: number, turn: number, over: Partial<EventView> = {}): Even
   narration: null,
   outcome: null,
   d20: null,
+  d6: null,
   ...over,
 });
 const eventsView = (
@@ -68,6 +69,7 @@ function withCharacter(over: Partial<TableView> = {}): TableView {
 async function open(
   table: TableView = withCharacter(),
   campaign: Campaign | ReturnType<typeof campaignView> = campaignView(),
+  rules: ReturnType<typeof rulesView> = rulesView(),
 ) {
   const app = await setup(url);
   app.session.save(TABLE_ID, {
@@ -78,7 +80,7 @@ async function open(
     savedAt: 1,
   });
   app.http.expectOne(`/tables/${TABLE_ID}`).flush(table);
-  app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+  app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rules);
   app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaign);
   await app.settle();
   const events = (wait: string) =>
@@ -417,6 +419,60 @@ describe('Mesa', () => {
     await reveal();
     expect(root().querySelectorAll('.feed__event--new').length).toBe(1);
     expect(root().querySelector('.feed__event--new')?.textContent).toContain('prosa 2');
+  });
+
+  describe('a rolagem de dado na fila da história', () => {
+    const roll = (index: number): EventView =>
+      event(index, 1, { kind: 'check', d20: 7, text: `teste ${index}` });
+
+    it('a cena vem na vez da rolagem, e o resultado por escrito só depois que o dado pousa', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [roll(2)]));
+      await settle();
+      expect(root().querySelector('dv-dice-overlay')).toBeNull();
+      await reveal(1); // a vez da rolagem: a mão lança
+      expect(root().querySelector('dv-dice-overlay')).not.toBeNull();
+      expect(root().textContent).not.toContain('prosa 2');
+      await reveal(0.9); // o dado pousou
+      expect(root().textContent).toContain('prosa 2');
+      expect(root().querySelector('dv-dice-overlay')).not.toBeNull();
+    });
+
+    it('com a animação desligada pelo autor, não há cena e o texto entra na vez de sempre', async () => {
+      const { root, events, settle, reveal } = await open(withCharacter(), campaignView(), {
+        ...rulesView(),
+        dice_animation: false,
+      });
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [roll(2)]));
+      await settle();
+      await reveal(1);
+      expect(root().querySelector('dv-dice-overlay')).toBeNull();
+      expect(root().textContent).toContain('prosa 2');
+    });
+
+    it('com movimento reduzido, não há cena e o texto entra na vez de sempre', async () => {
+      const { root, events, settle, reveal, clock } = await open();
+      clock.dice = 0;
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [roll(2)]));
+      await settle();
+      await reveal(1);
+      expect(root().querySelector('dv-dice-overlay')).toBeNull();
+      expect(root().textContent).toContain('prosa 2');
+    });
+
+    it('a rolagem do histórico, da carga inicial, não encena', async () => {
+      const { root, events, settle } = await open();
+      events('0').flush(eventsView(3, [roll(1)]));
+      await settle();
+      expect(root().querySelector('dv-dice-overlay')).toBeNull();
+      expect(root().textContent).toContain('prosa 1');
+    });
   });
 
   it('texto com HTML na narração e na fala aparece como texto', async () => {

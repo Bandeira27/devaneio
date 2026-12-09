@@ -10,6 +10,8 @@ export const REVEAL_STEP_FALLBACK_MS = 1000;
 export interface RevealClock {
   /** O tempo, em ms, de um passo da fila. Sempre maior que zero. */
   stepMs(): number;
+  /** Quanto dura a cena do dado (`--dv-duration-dice`); 0 quando não há movimento a mostrar (movimento reduzido). */
+  diceMs(): number;
   now(): number;
   /** Agenda `fn` e devolve como cancelar. */
   setTimer(fn: () => void, ms: number): () => void;
@@ -28,6 +30,18 @@ export const REVEAL_CLOCK = new InjectionToken<RevealClock>('REVEAL_CLOCK', {
       probe.remove();
       const ms = parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
       return Number.isFinite(ms) && ms > 0 ? ms : REVEAL_STEP_FALLBACK_MS;
+    },
+    diceMs: () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return 0;
+      }
+      const probe = document.createElement('span');
+      probe.style.transitionDuration = 'var(--dv-duration-dice)';
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).transitionDuration;
+      probe.remove();
+      const ms = parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
+      return Number.isFinite(ms) && ms > 0 ? ms : 0;
     },
     now: () => performance.now(),
     setTimer: (fn, ms) => {
@@ -51,18 +65,34 @@ export class RevealQueue {
 
   constructor(private readonly clock: RevealClock) {}
 
-  /** Põe um texto de `textLength` caracteres na fila; `reveal` roda quando chega a vez dele. */
-  enqueue(textLength: number, reveal: () => void): void {
+  /**
+   * Põe um texto de `textLength` caracteres na fila; `reveal` roda quando chega a vez dele. Uma rolagem de dado passa
+   * também `onRoll`: na vez dela a cena do dado começa (`onRoll`), e o texto, que já contaria o resultado, só aparece
+   * quando o dado pousa (`RevealClock.diceMs`), a mesma espera que o texto seguinte também faz. Sem movimento a mostrar
+   * (`diceMs` zero), não há cena e o texto entra na vez de sempre.
+   */
+  enqueue(textLength: number, reveal: () => void, onRoll?: () => void): void {
     const step = this.clock.stepMs();
     const now = this.clock.now();
+    const roll = onRoll === undefined ? 0 : this.clock.diceMs();
     const start = this.endsAt > now ? this.endsAt : now + REVEAL_LEAD_STEPS * step;
-    this.endsAt = start + revealWeight(textLength) * step;
+    this.endsAt = start + roll + revealWeight(textLength) * step;
     this.pending.update((count) => count + 1);
-    const cancel = this.clock.setTimer(() => {
-      this.cancels.delete(cancel);
-      this.pending.update((count) => count - 1);
-      reveal();
-    }, start - now);
+    if (onRoll !== undefined && roll > 0) {
+      const cancelRoll = this.clock.setTimer(() => {
+        this.cancels.delete(cancelRoll);
+        onRoll();
+      }, start - now);
+      this.cancels.add(cancelRoll);
+    }
+    const cancel = this.clock.setTimer(
+      () => {
+        this.cancels.delete(cancel);
+        this.pending.update((count) => count - 1);
+        reveal();
+      },
+      start + roll - now,
+    );
     this.cancels.add(cancel);
   }
 

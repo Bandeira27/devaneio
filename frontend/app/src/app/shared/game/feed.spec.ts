@@ -21,6 +21,7 @@ function event(index: number, turn: number, over: Partial<EventView> = {}): Even
     narration: null,
     outcome: null,
     d20: null,
+    d6: null,
     ...over,
   };
 }
@@ -193,6 +194,12 @@ describe('selo de desfecho', () => {
     expect(eventItem(event(0, 1, { kind: 'move', outcome: null })).seal).toBeNull();
     const old = { ...event(0, 1), outcome: undefined } as unknown as EventView;
     expect(eventItem(old).seal).toBeNull();
+  });
+
+  it('as faces do 2d6 do servidor vão para o item; evento antigo, sem o campo, fica sem faces', () => {
+    expect(eventItem(event(0, 1, { kind: 'check', d6: [5, 3] })).d6).toEqual([5, 3]);
+    const old = { ...event(0, 1), d6: undefined } as unknown as EventView;
+    expect(eventItem(old).d6).toBeNull();
   });
 
   it('a face do d20 do servidor vai para o item; evento antigo, sem o campo, fica sem face', () => {

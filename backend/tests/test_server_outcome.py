@@ -90,7 +90,17 @@ def test_the_event_view_never_carries_the_dice_list_the_total_or_the_margin(sess
     check = events_view(session, 0, role="player", own=frozenset())[-1]
     payload = check.model_dump()
     # `d20` é só a face de um único d20 (a mesa a encena); o `text` já a mostra a quem vê o evento.
-    assert set(payload) == {"index", "turn", "kind", "text", "prose", "narration", "outcome", "d20"}
+    assert set(payload) == {
+        "index",
+        "turn",
+        "kind",
+        "text",
+        "prose",
+        "narration",
+        "outcome",
+        "d20",
+        "d6",
+    }
     state_data = session.state.events[-1].data
     sent = json.dumps(payload)
     for secret in ("rolls", "margin"):
@@ -108,6 +118,7 @@ def test_outcome_and_d20_are_part_of_the_contract_and_nothing_else_was_added():
         "narration",
         "outcome",
         "d20",
+        "d6",
     ]
     assert EventView(index=0, turn=0, kind="move", text="t", prose="p").outcome is None
 

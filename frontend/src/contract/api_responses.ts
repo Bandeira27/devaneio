@@ -309,7 +309,8 @@ export interface CommandResult {
  * ``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um
  * ataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos
  * demais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o
- * ``text`` já a mostra a quem vê o evento). O campo nunca leva total nem margem (``data`` não sai).
+ * ``text`` já a mostra a quem vê o evento). ``d6`` é o par de faces de um teste de ``2d6``, pelo mesmo motivo. Os campos
+ * nunca levam total nem margem (``data`` não sai).
  */
 export interface EventView {
   index: number;
@@ -334,6 +335,7 @@ export interface EventView {
       )
     | null;
   d20: number | null;
+  d6: [number, number] | null;
 }
 /**
  * O que a criação mostra antes de salvar: a vida máxima, ou ``None`` se a fórmula sorteia (dados).

@@ -52,20 +52,30 @@ Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o es
 | Tooltip                              | balão de rótulo (`dvTooltip`)                         | 2        | `fast`, só opacidade; sai na hora                                                                                                                                                                                                                                                                |
 | Toast                                | confirmação passageira (`dv-toast-region`)            | 1, 2     | entra com `dv-enter` e sai com `dv-leave`                                                                                                                                                                                                                                                        |
 | Item atual da barra lateral          | barra lateral do app (`layout/sidebar`)               | 1, 3     | a marca na borda aparece com `base`, `standard`                                                                                                                                                                                                                                                  |
-| Cena do dado                         | rolagem de d20 que acabou de chegar (`dv-dice-scene`) | 1, 2     | `dice` (900 ms), só `transform` em sprite e `opacity`; o dado pousado vale na hora; mão e dado rolando passam por cima                                                                                                                                                                           |
+| Cena do dado                         | rolagem (d20 ou 2d6) que acabou de chegar (`dv-dice-overlay`) | 1, 2     | `dice` (900 ms), só `transform` em sprite e `opacity`; sobreposição centrada que escurece a mesa por ~2 s e sai com `dv-leave`; sem movimento reduzido não há cena |
 | Chave de abertura de tela            | toda troca de tela (`dv-state` com `cover`, no shell) | 1, 2     | entra seca (opaca desde o primeiro quadro) e sai com `dv-leave` (`fast`); a chave usa `key` (900 ms), uma volta em 8 quadros por `steps()` e `transform`; aparece na hora e fica ao menos 600 ms                                                                                                 |
 
 Estado atual do app: pressionar e estados de botão, entrada e saída de avisos e pendências (`dv-enter`/`dv-leave`), folha (`dv-sheet-in`/`-out`, com fundo no mesmo ritmo), mudança de hp, cópia, pendência (`dv-pulse`), troca de rota com a página virando e a chave de abertura de tela e a tinta nova (`reveal` do feed, só no que chegou depois do carregamento) existem. Os tokens ainda sem uso estão numa lista de espera no `design-lint.spec.ts`, que só pode encolher.
 
-**A cena do dado (exceção aprovada pelo dono em 2026-12-07).** `dv-dice-scene` encena a rolagem de um d20: uma mão 3D
-low-poly lança o dado numa bandeja e ele pousa mostrando a face. Responde às perguntas 1 e 2 (a resposta do sistema a uma
-ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola por sprites e pousa.
+**A cena do dado (exceção aprovada pelo dono em 2026-12-07; virou sobreposição em 2026-12-09).** `dv-dice-scene` encena a
+rolagem de um teste, um d20 ou dois d6 (2d6): uma mão 3D low-poly lança o dado (ou os dois cubos) numa bandeja e ele pousa
+mostrando a face. Responde às perguntas 1 e 2 (a resposta do sistema a uma ação: o teste foi feito e deu isto). Sem mola,
+quique nem confete: o dado rola por sprites e pousa.
 
-- **O resultado vale na hora.** A face vem do motor (`EventView.d20`, só de um teste de um único d20; o `text` do evento já a mostra
-  a quem vê) e está no texto do feed desde o primeiro quadro. A cena é `aria-hidden` e só decora: o dado pousado aparece de
-  imediato e a mão e o dado rolando passam por cima, sem bloquear clique nem leitura.
-- **Só a rolagem que acabou de chegar.** A carga inicial e o histórico não encenam; só a rolagem de d20 mais recente, chegada depois
-  do carregamento, ganha a cena. As antigas ficam como a linha de texto.
+- **É um momento de suspense, no centro da janela.** A cena não mora no texto da campanha: `dv-dice-overlay` a põe no
+  centro da janela, sobre a mesa escurecida (`--dv-scrim`), como a chave de troca de tela, para todos os jogadores ao mesmo
+  tempo. Usa `popover="manual"` (camada de cima, sem tirar o foco de quem está digitando). Fica ~2 s (`DICE_SHOW_MS`: a rolagem
+  de 900 ms e uma pausa para ver o resultado) e sai com `dv-leave`. Enquanto está à vista, o toque no fundo não chega à página
+  (exceção, como a chave, à regra de nada bloquear clique), mas nunca prende: um toque em qualquer ponto ou Esc a dispensa
+  na hora. Com movimento reduzido não há cena; o resultado fica só por escrito.
+- **O resultado fica por escrito, e só aparece quando o dado pousa.** A face vem do motor (`EventView.d20`, de um teste de um
+  único d20, ou `EventView.d6`, o par de faces de um teste de 2d6; o `text` do evento já as mostra a quem vê). Para não
+  estragar o suspense, a fila da história (`RevealQueue`) trata a rolagem em dois tempos: na vez dela a cena começa, e o
+  texto do resultado só entra 900 ms depois (`RevealClock.diceMs`, o `--dv-duration-dice`); o texto seguinte também espera
+  esse tempo. O feed não leva cena nenhuma, e a cena é `aria-hidden`, só decora.
+- **Só a rolagem que acabou de chegar.** A carga inicial e o histórico não encenam e entram de uma vez; só o que chega
+  depois do carregamento ganha a cena, uma por rolagem, na ordem da fila. Sem animação (escolha do autor) ou com movimento
+  reduzido (`diceMs` zero), não há cena nem espera extra: o texto entra na vez de sempre.
 - **Escolha do autor.** O campo `dice_animation` da campanha (ligado por padrão, na Visão geral do editor; o jogador o lê na
   `RulesView`) diz se a mesa encena; desligado, o resultado aparece só em texto.
 - **Só o que é barato.** Os quadros andam por `transform: translateX` com `steps()` sobre um sprite; o arco e a sombra que cresce
@@ -78,7 +88,7 @@ ação: o teste foi feito e deu isto). Sem mola, quique nem confete: o dado rola
 - **O número está no sprite.** A folha do dado pousado tem um quadro por face, de 1 a 20, com o número em algarismos de pixel
   dentro da face da frente; a cena escolhe o quadro pela face. Texto por cima vazava do triângulo, e o script recusa um
   algarismo que encoste na aresta. O dado em voo cresce de 16 a 48 pixels de sprite, cada quadro desenhado no próprio tamanho.
-- **Sprites por script.** `tools/gerar_dado.py` e `tools/gerar_mao.py` (renderizador próprio, Pillow, sem Blender) geram
+- **Sprites por script.** `tools/gerar_dado.py`, `tools/gerar_d6.py` (o cubo do 2d6, seis quadros com os pontos) e `tools/gerar_mao.py` (renderizador próprio, Pillow, sem Blender) geram
   `public/sprites/*`; mudou o desenho, rode os scripts e versione os PNGs. Como um sprite deve ser (escala, paleta, quadros) está em
   [`design-system.md`](design-system.md#sprites), e `tools/sprites.spec.ts` confere.
 

@@ -14,7 +14,7 @@ import { isRetryable, messageOf } from '@core/api/api-failure';
 import { LiveFeed, LiveStatus } from '@core/live/live-feed';
 import { TableLive } from '@core/live/table-live';
 import { SessionStore } from '@core/session/session-store';
-import { buildFeed } from '@shared/game/feed';
+import { buildFeed, type FeedEvent, type RollScene } from '@shared/game/feed';
 import { revealTextLength } from '@shared/game/reveal';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
@@ -242,6 +242,22 @@ export class TableStore implements OnDestroy {
     });
   }
 
+  /** A cena do dado de uma rolagem de d20 ou de 2d6, se o autor quer a animação; senão, `null`. */
+  private rollScene(item: FeedEvent): RollScene | null {
+    if (this.rules()?.dice_animation !== true || (item.d20 === null && item.d6 === null)) {
+      return null;
+    }
+    return { key: item.key, d20: item.d20, d6: item.d6 };
+  }
+
+  /** A cena do dado que está na tela agora, na vez da rolagem (`RevealQueue`); o texto dela vem quando o dado pousa. */
+  readonly dice = signal<RollScene | null>(null);
+
+  /** A cena da rolagem `key` saiu da tela (some sozinha ou foi dispensada). */
+  closeDice(key: string): void {
+    this.dice.update((scene) => (scene?.key === key ? null : scene));
+  }
+
   private enqueueNew(items: ReturnType<typeof buildFeed>): void {
     let carry: string[] = []; // marcadores de turno aparecem junto do primeiro texto do turno
     for (const item of items) {
@@ -255,8 +271,11 @@ export class TableStore implements OnDestroy {
       const keys = [...carry, item.key];
       carry = [];
       keys.forEach((key) => this.known.add(key));
-      this.queue.enqueue(revealTextLength(item), () =>
-        this.released.update((set) => new Set([...set, ...keys])),
+      const scene = item.type === 'event' ? this.rollScene(item) : null;
+      this.queue.enqueue(
+        revealTextLength(item),
+        () => this.released.update((set) => new Set([...set, ...keys])),
+        scene === null ? undefined : () => this.dice.set(scene),
       );
     }
   }

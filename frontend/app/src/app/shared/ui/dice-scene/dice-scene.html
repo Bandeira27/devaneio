@@ -1,16 +1,51 @@
-<div class="dice dv-card dv-card--page">
-  <div class="dice__shadow"></div>
-  <div class="dice__rest">
-    <img class="dice__rest-sheet" src="sprites/d20.png" alt="" [style.--dice-face]="face() - 1" />
-  </div>
-</div>
-@if (animate()) {
-  <div class="dice__hand"><img class="dice__hand-sheet" src="sprites/mao.png" alt="" /></div>
-  <div class="dice__fly">
-    <div class="dice__arc">
-      <div class="dice__tumble">
-        <img class="dice__tumble-sheet" src="sprites/d20p.png" alt="" />
+@if (faces(); as pair) {
+  <div class="dice dice--pair dv-card dv-card--page">
+    @for (face of pair; track $index) {
+      <div class="dice__piece" [class.dice__piece--second]="$index === 1">
+        <div class="dice__shadow"></div>
+        <div class="dice__rest">
+          <img
+            class="dice__rest-sheet dice__rest-sheet--d6"
+            src="sprites/d6.png"
+            alt=""
+            [style.--dice-face]="face - 1"
+          />
+        </div>
       </div>
+    }
+  </div>
+} @else {
+  <div class="dice dv-card dv-card--page">
+    <div class="dice__shadow"></div>
+    <div class="dice__rest">
+      <img
+        class="dice__rest-sheet"
+        src="sprites/d20.png"
+        alt=""
+        [style.--dice-face]="(face() ?? 1) - 1"
+      />
     </div>
   </div>
+}
+@if (animate()) {
+  <div class="dice__hand"><img class="dice__hand-sheet" src="sprites/mao.png" alt="" /></div>
+  @if (faces()) {
+    @for (n of [0, 1]; track n) {
+      <div class="dice__fly" [class.dice__fly--first]="n === 0" [class.dice__fly--second]="n === 1">
+        <div class="dice__arc">
+          <div class="dice__tumble">
+            <img class="dice__tumble-sheet" src="sprites/d6p.png" alt="" />
+          </div>
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="dice__fly">
+      <div class="dice__arc">
+        <div class="dice__tumble">
+          <img class="dice__tumble-sheet" src="sprites/d20p.png" alt="" />
+        </div>
+      </div>
+    </div>
+  }
 }

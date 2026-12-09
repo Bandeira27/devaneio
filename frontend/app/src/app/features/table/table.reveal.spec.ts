@@ -5,6 +5,7 @@ function fakeClock(step = 1000) {
   const timers: { at: number; fn: () => void; live: boolean }[] = [];
   const clock: RevealClock = {
     stepMs: () => step,
+    diceMs: () => 900,
     now: () => time,
     setTimer: (fn, ms) => {
       const timer = { at: time + ms, fn, live: true };
@@ -119,5 +120,72 @@ describe('RevealQueue', () => {
     advance(5000);
     expect(shown).toEqual([]);
     expect(queue.idle()).toBe(true);
+  });
+
+  describe('uma rolagem de dado', () => {
+    it('avisa que começou na vez dela e só mostra o texto depois que o dado pousa', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const events: string[] = [];
+      queue.enqueue(
+        10,
+        () => events.push('texto'),
+        () => events.push('dado'),
+      );
+      advance(999);
+      expect(events).toEqual([]);
+      advance(1);
+      expect(events).toEqual(['dado']);
+      advance(899);
+      expect(events).toEqual(['dado']);
+      advance(1);
+      expect(events).toEqual(['dado', 'texto']);
+    });
+
+    it('o tempo do dado entra na conta: o texto seguinte espera o dado e a leitura', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const shown: string[] = [];
+      queue.enqueue(
+        10,
+        () => shown.push('rolagem'),
+        () => undefined,
+      );
+      queue.enqueue(10, () => shown.push('depois'));
+      advance(1900);
+      expect(shown).toEqual(['rolagem']);
+      advance(999);
+      expect(shown).toEqual(['rolagem']);
+      advance(1);
+      expect(shown).toEqual(['rolagem', 'depois']);
+    });
+
+    it('sem movimento (tempo do dado zero), não há cena e o texto entra na vez de sempre', () => {
+      const { clock, advance } = fakeClock();
+      clock.diceMs = () => 0;
+      const queue = new RevealQueue(clock);
+      const events: string[] = [];
+      queue.enqueue(
+        10,
+        () => events.push('texto'),
+        () => events.push('dado'),
+      );
+      advance(1000);
+      expect(events).toEqual(['texto']);
+    });
+
+    it('descartada a fila, nem o aviso nem o texto saem', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const events: string[] = [];
+      queue.enqueue(
+        10,
+        () => events.push('texto'),
+        () => events.push('dado'),
+      );
+      queue.dispose();
+      advance(10_000);
+      expect(events).toEqual([]);
+    });
   });
 });

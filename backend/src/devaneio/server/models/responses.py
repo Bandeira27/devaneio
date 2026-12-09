@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -51,7 +51,8 @@ class EventView(StrictModel):
     ``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um
     ataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos
     demais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o
-    ``text`` já a mostra a quem vê o evento). O campo nunca leva total nem margem (``data`` não sai).
+    ``text`` já a mostra a quem vê o evento). ``d6`` é o par de faces de um teste de ``2d6``, pelo mesmo motivo. Os campos
+    nunca levam total nem margem (``data`` não sai).
     """
 
     index: int
@@ -62,6 +63,9 @@ class EventView(StrictModel):
     narration: str | None = None
     outcome: Outcome | None = None
     d20: int | None = Field(default=None, ge=1, le=20)
+    d6: list[Annotated[int, Field(ge=1, le=6)]] | None = Field(
+        default=None, min_length=2, max_length=2
+    )
 
 
 class TalkView(StrictModel):

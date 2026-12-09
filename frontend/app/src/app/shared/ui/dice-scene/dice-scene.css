@@ -108,6 +108,44 @@
   animation: dice-tumble var(--dv-duration-dice) both;
 }
 
+/*
+ * Dois d6 (teste de 2d6): cada cubo pousa deslocado do centro da bandeja, um para cada lado, e o segundo um pouco mais
+ * para cima. O voo usa os mesmos deslocamentos (`--dice-dx`, `--dice-dy`), então cada cubo cai onde o seu par pousa.
+ */
+.dice--pair .dice__piece {
+  position: absolute;
+  inset: 0;
+  translate: -2.4rem 0.4rem;
+}
+
+.dice--pair .dice__piece--second {
+  translate: 2.4rem -0.4rem;
+}
+
+.dice--pair .dice__shadow {
+  width: 3.5rem;
+  margin: 1.25rem 0 0 -1.75rem;
+}
+
+.dice__rest-sheet--d6 {
+  /* Seis quadros, um por face: cada um é 1/6 da folha. */
+  transform: translateX(calc(var(--dice-face, 5) * -16.6667%));
+}
+
+.dice__fly--first {
+  --dice-dx: -2.4rem;
+  --dice-dy: 0.4rem;
+}
+
+.dice__fly--second {
+  --dice-dx: 2.4rem;
+  --dice-dy: -0.4rem;
+}
+
+.dice__fly--second .dice__tumble {
+  transform: scaleX(-1);
+}
+
 /* Com a cena animada, o dado pousado espera o rolante chegar. */
 :host(.dice--animated) .dice__rest {
   animation: dice-land var(--dv-duration-dice) both;
@@ -142,7 +180,7 @@
     opacity: 1;
   }
   100% {
-    transform: translate(0, 0);
+    transform: translate(var(--dice-dx, 0), var(--dice-dy, 0));
     opacity: 0;
   }
 }

@@ -17,6 +17,7 @@ const event = (index: number): EventView => ({
   narration: null,
   outcome: null,
   d20: null,
+  d6: null,
 });
 const talk = (seq: number): TalkView => ({ seq, after: 0, to: 'bia', text: `f${seq}` });
 

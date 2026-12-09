@@ -33,6 +33,11 @@ export class ManualRevealClock implements RevealClock {
   stepMs(): number {
     return 1000;
   }
+  /** Quanto dura a rolagem do dado; 0 simula o movimento reduzido. */
+  dice = 900;
+  diceMs(): number {
+    return this.dice;
+  }
   now(): number {
     return this.time;
   }
@@ -106,5 +111,5 @@ export async function setup(url: string) {
     (root().querySelector(selector) as HTMLElement).click();
     await settle();
   };
-  return { harness, http, router, session, root, settle, reveal, type, submit, click };
+  return { harness, http, router, session, root, settle, reveal, type, submit, click, clock };
 }

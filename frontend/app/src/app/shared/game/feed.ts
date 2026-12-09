@@ -61,6 +61,8 @@ export interface FeedEvent {
   seal: FeedSeal | null;
   /** A face do d20 de um teste (`EventView.d20`), para a mesa encenar a rolagem; `null` onde não há. */
   d20: number | null;
+  /** As faces dos dois d6 de um teste de 2d6 (`EventView.d6`), para a mesma encenação; `null` onde não há. */
+  d6: readonly [number, number] | null;
   /** De 0 (agora) a 1 (o mais antigo): cada papel do texto desbota até o seu piso (feed-list.css). */
   fade: number;
 }
@@ -149,9 +151,18 @@ export function buildFeed(
       note: event.text === narration ? '' : event.text,
       seal: outcome === null ? null : SEALS[outcome],
       d20: event.d20 ?? null,
+      d6: event.d6 ?? null,
       fade: ageFade(currentTurn - event.turn),
     });
   }
   flushTalk(Number.POSITIVE_INFINITY);
   return items;
+}
+
+/** A cena do dado de uma rolagem: o d20 ou o par de d6 que a mesa encena quando chega a vez do evento. */
+export interface RollScene {
+  /** A chave do item de feed da rolagem. */
+  key: string;
+  d20: number | null;
+  d6: readonly [number, number] | null;
 }

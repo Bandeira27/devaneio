@@ -35,9 +35,6 @@
             }
             {{ item.note }}
           </p>
-          @if (item.d20 !== null && showScene(item.key)) {
-            <dv-dice-scene [face]="item.d20" animate />
-          }
         </article>
       }
       @case ('talk') {
@@ -60,4 +57,9 @@
     }
   }
   <div #end class="feed__end"></div>
+  @if (scene(); as scene) {
+    @for (s of [scene]; track s.key) {
+      <dv-dice-overlay [face]="s.d20" [faces]="s.d6" (closed)="sceneClosed.emit(s.key)" />
+    }
+  }
 </div>

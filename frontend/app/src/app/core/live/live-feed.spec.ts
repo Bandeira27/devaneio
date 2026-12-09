@@ -20,6 +20,7 @@ function event(index: number, text = `evento ${index}`): EventView {
     narration: null,
     outcome: null,
     d20: null,
+    d6: null,
   };
 }
 

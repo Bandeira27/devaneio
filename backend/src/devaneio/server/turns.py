@@ -188,6 +188,25 @@ def d20_of(event: Event) -> int | None:
     )
 
 
+def d6_of(event: Event) -> list[int] | None:
+    """As faces dos dois d6 de um teste de ``2d6``, para a mesa encenar a rolagem; ``None`` em qualquer outro caso.
+
+    Vale o mesmo que em ``d20_of``: um teste, uma única rolagem, faces válidas. Os números já aparecem
+    na linha mecânica (``text``) de quem vê o evento, e o campo nunca leva total nem margem.
+    """
+    if event.kind != "check":
+        return None
+    rolls = event.data.get("rolls")
+    if not isinstance(rolls, list) or len(rolls) != 1 or not isinstance(rolls[0], dict):
+        return None
+    values = rolls[0].get("values")
+    if rolls[0].get("dice") != "2d6" or not isinstance(values, list) or len(values) != 2:
+        return None
+    if not all(isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 6 for v in values):
+        return None
+    return list(values)
+
+
 def text_of(event: Event) -> str:
     """A linha mecânica do evento sem o desfecho que o selo já diz.
 
@@ -233,6 +252,7 @@ def events_view(
             narration=cached.get(index),
             outcome=outcome_of(event),
             d20=d20_of(event),
+            d6=d6_of(event),
         )
         for index, event in enumerate(state.events)
         if index >= since and index not in hidden

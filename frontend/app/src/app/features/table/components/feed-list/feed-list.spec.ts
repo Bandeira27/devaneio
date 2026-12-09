@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { FeedEvent, FeedItem } from '@shared/game/feed';
+import type { FeedEvent, FeedItem, RollScene } from '@shared/game/feed';
 import { FeedList } from './feed-list';
 
 function event(index: number): FeedItem {
@@ -14,18 +14,25 @@ function event(index: number): FeedItem {
     note: `nota ${index}`,
     seal: null,
     d20: null,
+    d6: null,
     fade: 0,
   };
 }
 
 @Component({
   imports: [FeedList],
-  template: `<dv-feed-list [items]="items()" [loaded]="loaded()" [diceAnimation]="dice()" />`,
+  template: `<dv-feed-list
+    [items]="items()"
+    [loaded]="loaded()"
+    [scene]="scene()"
+    (sceneClosed)="closed.update((keys) => [...keys, $event])"
+  />`,
 })
 class Host {
   readonly items = signal<FeedItem[]>([event(0)]);
   readonly loaded = signal(false);
-  readonly dice = signal(true);
+  readonly scene = signal<RollScene | null>(null);
+  readonly closed = signal<string[]>([]);
 }
 
 describe('FeedList', () => {
@@ -91,39 +98,57 @@ describe('FeedList', () => {
   });
 
   describe('a cena do dado', () => {
-    const roll = (index: number): FeedItem => ({ ...(event(index) as FeedEvent), d20: 10 + index });
-
-    it('só a rolagem de d20 mais recente que chegou depois da carga ganha a cena', async () => {
-      const { fixture, host, root } = await loaded();
-      host.items.update((items) => [...items, roll(1), roll(2)]);
-      await fixture.whenStable();
-      const scenes = root.querySelectorAll('dv-dice-scene');
-      expect(scenes.length).toBe(1);
-      // o dado pousa no quadro da face 12 (a folha começa na face 1)
-      expect(
-        scenes[0]
-          ?.querySelector<HTMLElement>('.dice__rest-sheet')
-          ?.style.getPropertyValue('--dice-face'),
-      ).toBe('11');
-      expect(scenes[0]?.closest('[data-key]')?.getAttribute('data-key')).toBe('e2');
+    const scene = (key: string, over: Partial<RollScene> = {}): RollScene => ({
+      key,
+      d20: 12,
+      d6: null,
+      ...over,
     });
+    const faces = (root: HTMLElement): string[] =>
+      [...root.querySelectorAll<HTMLElement>('dv-dice-overlay .dice__rest-sheet')].map((sheet) =>
+        sheet.style.getPropertyValue('--dice-face'),
+      );
 
-    it('a carga inicial não encena rolagem passada', async () => {
-      const fixture = TestBed.createComponent(Host);
-      fixture.componentInstance.items.set([roll(0)]);
-      await fixture.whenStable();
-      fixture.componentInstance.loaded.set(true);
-      await fixture.whenStable();
-      expect((fixture.nativeElement as HTMLElement).querySelector('dv-dice-scene')).toBeNull();
-    });
-
-    it('com a animação desligada pelo autor, o resultado fica só no texto', async () => {
+    it('sem cena, nada aparece, mesmo com uma rolagem no feed', async () => {
       const { fixture, host, root } = await loaded();
-      host.dice.set(false);
-      host.items.update((items) => [...items, roll(1)]);
+      host.items.update((items) => [...items, { ...(event(1) as FeedEvent), d20: 12 }]);
       await fixture.whenStable();
-      expect(root.querySelector('dv-dice-scene')).toBeNull();
+      expect(root.querySelector('dv-dice-overlay')).toBeNull();
       expect(root.textContent).toContain('nota 1');
+    });
+
+    it('a cena de um d20 abre sobre a mesa, fora do texto do feed, no quadro da face', async () => {
+      const { fixture, host, root } = await loaded();
+      host.scene.set(scene('e1'));
+      await fixture.whenStable();
+      expect(root.querySelectorAll('dv-dice-overlay').length).toBe(1);
+      expect(faces(root)).toEqual(['11']); // a folha começa na face 1
+      expect(root.querySelector('dv-dice-overlay')?.closest('[data-key]')).toBeNull();
+    });
+
+    it('a cena de um 2d6 abre com os dois dados, cada um na sua face', async () => {
+      const { fixture, host, root } = await loaded();
+      host.scene.set(scene('e1', { d20: null, d6: [5, 3] }));
+      await fixture.whenStable();
+      expect(faces(root)).toEqual(['4', '2']);
+    });
+
+    it('uma rolagem mais nova troca a cena', async () => {
+      const { fixture, host, root } = await loaded();
+      host.scene.set(scene('e1'));
+      await fixture.whenStable();
+      host.scene.set(scene('e2', { d20: null, d6: [1, 6] }));
+      await fixture.whenStable();
+      expect(root.querySelectorAll('dv-dice-overlay').length).toBe(1);
+      expect(faces(root)).toEqual(['0', '5']);
+    });
+
+    it('avisa qual cena saiu quando ela é dispensada', async () => {
+      const { fixture, host, root } = await loaded();
+      host.scene.set(scene('e1'));
+      await fixture.whenStable();
+      root.querySelector<HTMLElement>('dv-dice-overlay')?.click();
+      await vi.waitFor(() => expect(host.closed()).toEqual(['e1']));
     });
   });
 });
