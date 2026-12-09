@@ -137,12 +137,5 @@
         <dv-icon name="sheet" size="sm" />Ficha
       </button>
     </li>
-    @if (store.isHost()) {
-      <li>
-        <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="pick('command')">
-          <dv-icon name="command" size="sm" />Comando
-        </button>
-      </li>
-    }
   </ul>
 </section>

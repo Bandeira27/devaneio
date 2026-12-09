@@ -17,7 +17,6 @@ import { TableStore } from '../../table.store';
 import { AttackSheet } from '../sheets/attack-sheet';
 import { CharacterSheet } from '../sheets/character-sheet';
 import { CheckSheet } from '../sheets/check-sheet';
-import { CommandSheet } from '../sheets/command-sheet';
 import { GoSheet } from '../sheets/go-sheet';
 import { SaySheet } from '../sheets/say-sheet';
 import { TalkSheet, type TalkChoice, type TalkSheetData } from '../sheets/talk-sheet';
@@ -151,7 +150,7 @@ export class ActionDock {
    * Faz a ação escolhida no menu: fecha o menu (com o foco no botão "Ações") e só então abre a folha.
    */
   protected pick(
-    action: 'go' | 'check' | 'attack' | 'talk' | 'sheetOfCharacter' | 'command' | 'say',
+    action: 'go' | 'check' | 'attack' | 'talk' | 'sheetOfCharacter' | 'say',
   ): Promise<void> {
     if (action !== 'go' || this.menuOpen()) {
       this.closeMenu(); // Ir mora na barra, não no menu: com o menu fechado o foco fica nele e a folha o devolve
@@ -232,13 +231,6 @@ export class ActionDock {
       await this.store.run(`falar ${choice.npc} ${choice.topic}`);
     } else if (choice?.kind === 'free') {
       await this.store.talkTo(choice.npc, choice.text);
-    }
-  }
-
-  protected async command(): Promise<void> {
-    const line = await this.sheet.open<string>(CommandSheet, { label: 'Comando' });
-    if (line) {
-      await this.store.run(line);
     }
   }
 }

@@ -9,7 +9,6 @@ export type IconName =
   | 'sheet'
   | 'say'
   | 'talk'
-  | 'command'
   | 'ok'
   | 'warn'
   | 'info'

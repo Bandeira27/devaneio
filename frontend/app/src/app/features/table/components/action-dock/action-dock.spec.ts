@@ -25,7 +25,7 @@ function table(over: Partial<TableView> = {}): TableView {
       { id: 'p1', name: 'Ana', role: 'host', character_ids: [] },
       { id: 'p2', name: 'Bia', role: 'player', character_ids: ['bia'] },
     ],
-    role: 'host', // Comando é só do anfitrião; os testes de jogador comum passam `role: 'player'`
+    role: 'host', // os testes de jogador comum passam `role: 'player'`
     ...over,
   });
   view.state = {
@@ -161,15 +161,6 @@ describe('Ações da mesa', () => {
     await answerReread(app);
   });
 
-  it('Comando é só do anfitrião: o jogador comum não o vê', async () => {
-    const app = await open(table({ role: 'player' }));
-    const labels = Array.from(app.root().querySelectorAll('dv-action-dock button')).map((b) =>
-      b.textContent?.trim(),
-    );
-    expect(labels).not.toContain('Comando');
-    expect(labels).toContain('Ficha');
-  });
-
   it('sem mestre de IA, Ações é o botão em destaque', async () => {
     const semIa = await open();
     const primary = (app: typeof semIa) =>
@@ -239,31 +230,25 @@ describe('Ações da mesa', () => {
     app.http.expectNone(`/tables/${TABLE_ID}/commands`);
   });
 
-  it('Comando manda a linha crua e mostra a resposta de texto', async () => {
+  it('a resposta de texto de uma ação espera a vez e então aparece', async () => {
     const app = await open();
-    await app.press('Comando');
-    await app.typeIn('input', 'olhar');
-    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
-    await app.settle();
-    app.commandRequest().flush(commandResult({ text: 'Você vê uma vila.' }));
+    await app.press('Ir');
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
+    app.commandRequest().flush(commandResult({ text: 'Você chega à floresta.' }));
     await answerReread(app);
     expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain(
-      'Você vê uma vila.',
+      'Você chega à floresta.',
     ); // a resposta espera a vez
     await app.reveal();
-    expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('Você vê uma vila.');
+    expect(app.root().querySelector('dv-action-dock')?.textContent).toContain(
+      'Você chega à floresta.',
+    );
   });
 
   it('com a mesa adiante (stale_revision) relê e tenta de novo uma vez', async () => {
     const app = await open();
-    await app.press('Comando');
-    await app.typeIn('input', 'olhar');
-    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
-    await app.settle();
+    await app.press('Ir');
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
     app
       .commandRequest()
       .flush(
@@ -283,12 +268,8 @@ describe('Ações da mesa', () => {
 
   it('refresh pedido com outra leitura em voo dispara uma leitura nova depois do pedido', async () => {
     const app = await open();
-    await app.press('Comando');
-    await app.typeIn('input', 'olhar');
-    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
-    await app.settle();
+    await app.press('Ir');
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
     app.commandRequest().flush(commandResult({ text: 'ok' }));
     await app.settle();
     // a ação disparou a primeira releitura; enquanto ela voa, o long-poll traz a revisão seguinte
@@ -310,12 +291,8 @@ describe('Ações da mesa', () => {
 
   it('um erro do servidor aparece como texto e não trava os botões', async () => {
     const app = await open();
-    await app.press('Comando');
-    await app.typeIn('input', 'dança');
-    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
-    await app.settle();
+    await app.press('Ir');
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
     app
       .commandRequest()
       .flush(
@@ -329,7 +306,7 @@ describe('Ações da mesa', () => {
     expect(dock.querySelector<HTMLButtonElement>('button')?.disabled).toBe(false);
   });
 
-  it('já agiu neste turno: bloqueia as ações com o motivo ligado a cada botão, mas deixa Ficha e Comando', async () => {
+  it('já agiu neste turno: bloqueia as ações com o motivo ligado a cada botão, mas deixa Ficha livre', async () => {
     const app = await open(table({ acted: { bia: 0 } }));
     const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
     const button = (label: string) =>
@@ -340,7 +317,6 @@ describe('Ações da mesa', () => {
       expect(button(label)?.getAttribute('aria-describedby'), label).toBe('dock-reason');
     }
     expect(button('Ficha')?.getAttribute('aria-disabled')).toBeNull();
-    expect(button('Comando')?.getAttribute('aria-disabled')).toBeNull();
     expect(dock.querySelector('#dock-reason')?.textContent?.trim()).not.toBe('');
   });
 

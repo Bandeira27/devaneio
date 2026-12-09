@@ -139,7 +139,7 @@ valida o app; o app é validado pelo `ng build`.
 
 Criar mesa, sala de espera com o convite (link com endereço editável, que avisa quando for `localhost`), entrar mostrando o **aviso de
 privacidade do LLM**, criar personagem (nome e atributos do sistema), e a mesa: feed ao vivo e ações em botões (`Ir`,
-`Testar`, `Atacar`, `Ficha`, `Falar`, `Comando`). O anfitrião usa a mesma tela e cria o próprio personagem; os comandos só
+`Testar`, `Atacar`, `Ficha`, `Falar`). O anfitrião usa a mesma tela e cria o próprio personagem; os comandos só
 dele ficam para a barra lateral do anfitrião.
 
 ## Limites conhecidos
@@ -152,5 +152,5 @@ dele ficam para a barra lateral do anfitrião.
 - O aviso de privacidade do LLM (`TableView.llm.notice`) só chega depois de entrar, pois a leitura da mesa exige o
   token. Ele aparece na criação do personagem e na mesa (em `<details>`), não antes do nome. Mostrá-lo antes pediria
   um endpoint novo, sem token, que descreva só o LLM da mesa.
-- `Falar` e `Comando` esperam a resposta do servidor (o LLM pode levar segundos): o dock mostra "O mestre está pensando…"
+- As ações esperam a resposta do servidor e o texto terminar de aparecer (o LLM pode levar segundos): o dock mostra "O mestre está pensando…" (falar e conversar) ou "Enviando…", e depois "A história está sendo contada"
   e desabilita as ações. Em `stale_revision` o cliente relê e repete uma vez; qualquer outro erro vira texto na tela.
