@@ -29,7 +29,7 @@ from devaneio.game import (
 from devaneio.rules import declared_resources
 from devaneio.schema import Campaign, can_see
 
-from .auth import hash_secret, new_invite, new_token
+from .auth import Credential, hash_secret, new_invite, new_token
 from .catalog import Catalog
 from .chat import ChatDesk
 from .copilot import CopilotDesk
@@ -110,6 +110,18 @@ NOTICE_WITHOUT_SECRETS = ("", "Segredos, fatos ocultos e notas privadas não vã
 def _invalid_invite() -> ApiFailure:
     """A falha única para mesa inexistente e convite errado (não revela qual dos dois)."""
     return ApiFailure(401, "invalid_invite", "convite inválido")
+
+
+def _seat_of(table: TableMeta, account_id: str) -> str | None:
+    """O assento que a conta já tem na mesa, se tem."""
+    for player_id, player in table.players.items():
+        if player.account_id == account_id:
+            return player_id
+    return None
+
+
+def _already_seated() -> ApiFailure:
+    return ApiFailure(409, "account_already_seated", "esta conta já tem um assento nesta mesa")
 
 
 def _invite_matches(table: TableMeta, invite_code: str) -> bool:
@@ -219,11 +231,23 @@ class TableService:
             raise _invalid_invite()
         return InvitePreview(title=session.campaign.title)
 
-    def join_table(self, table_id: str, request: JoinRequest) -> TableJoined:
+    def invite_is_valid(self, table_id: str, invite_code: str) -> bool:
+        """O convite confere com o da mesa? Sem exceção: serve a quem decide por ele (o cadastro de conta)."""
+        try:
+            self.preview_invite(table_id, InvitePreviewRequest(invite_code=invite_code))
+        except ApiFailure:
+            return False
+        return True
+
+    def join_table(
+        self, table_id: str, request: JoinRequest, *, account_id: str | None = None
+    ) -> TableJoined:
         """Entrada de um jogador por convite.
 
         Mesa inexistente e convite errado respondem igual (401), para o convite não servir
-        de oráculo de existência; o limite de jogadores só vale depois.
+        de oráculo de existência; o limite de jogadores só vale depois. Quem entra já com a conta
+        (``account_id``) ganha o assento ligado a ela e **não** recebe token de convidado; a mesma
+        conta não ocupa dois assentos (409).
         """
         if not self.storage.exists(table_id):
             raise _invalid_invite()
@@ -240,9 +264,16 @@ class TableService:
                 raise ApiFailure(
                     409, "name_taken", f"já existe um jogador chamado '{request.name}'"
                 )
-            token = self._token_source()
+            if account_id is not None and _seat_of(table, account_id) is not None:
+                raise _already_seated()
+            token = None if account_id is not None else self._token_source()
             player_id = f"p{len(table.players) + 1}"
-            player = Player(name=request.name, role="player", token_hash=hash_secret(token))
+            player = Player(
+                name=request.name,
+                role="player",
+                token_hash=None if token is None else hash_secret(token),
+                account_id=account_id,
+            )
             table = table.model_copy(update={"players": {**table.players, player_id: player}})
             session = replace(session, table=table)
             self._records.save(table_id, session)
@@ -252,10 +283,31 @@ class TableService:
             table=self._view(table_id, session, table, "player", player_id),
         )
 
+    def claim_seat(self, table_id: str, guest_token: str, account_id: str) -> TableView:
+        """Passa o assento de um convidado para uma conta e mata o token de convidado.
+
+        Quem prova ser o assento é o token (``401`` se não é de ninguém); a conta já foi verificada por quem chama.
+        Tudo sob o lock da mesa, numa gravação só: dois pedidos pelo mesmo assento não passam os dois. Nome, papel,
+        personagens e o resto do jogador não mudam. A conta não pode ter outro assento na mesa (``409``). Mesa
+        encerrada aceita (a pessoa ainda lê o desfecho).
+        """
+        if not self.storage.exists(table_id):
+            raise ApiFailure(404, "table_not_found", "mesa não encontrada")
+        with self.storage.lock(table_id):
+            session = self.load_session(table_id)
+            table, player_id, player = authenticate(session, guest_token)
+            if _seat_of(table, account_id) is not None:
+                raise _already_seated()
+            claimed = player.model_copy(update={"account_id": account_id, "token_hash": None})
+            table = table.model_copy(update={"players": {**table.players, player_id: claimed}})
+            session = replace(session, table=table)
+            self._records.save(table_id, session)
+        return self._view(table_id, session, table, claimed.role, player_id)
+
     def get_events(
         self,
         table_id: str,
-        token: str | None,
+        token: Credential | None,
         since: int,
         *,
         wait: float = 0,
@@ -298,7 +350,7 @@ class TableService:
         finally:
             self.storage.leave_wait(table_id)
 
-    def _events_view(self, table_id: str, token: str | None, cursor: Cursor) -> EventsView:
+    def _events_view(self, table_id: str, token: Credential | None, cursor: Cursor) -> EventsView:
         session, table, player_id, player = self._open(table_id, token)
         presentation = self.storage.presentation(table_id)
         talk, talk_seq = presentation.talk_since(cursor.talk)
@@ -321,7 +373,7 @@ class TableService:
     def _wait_for_events(
         self,
         table_id: str,
-        token: str | None,
+        token: Credential | None,
         cursor: Cursor,
         *,
         wait: float,
@@ -344,16 +396,18 @@ class TableService:
             view = self._events_view(table_id, token, cursor)
         return view
 
-    def post_chat(self, table_id: str, token: str | None, request: ChatRequest) -> ChatMessageView:
+    def post_chat(
+        self, table_id: str, token: Credential | None, request: ChatRequest
+    ) -> ChatMessageView:
         """Envia uma mensagem ao chat da mesa (ver ``chat.ChatDesk``)."""
         return self._chat.post(table_id, token, request)
 
-    def get_chat(self, table_id: str, token: str | None, since: int) -> ChatView:
+    def get_chat(self, table_id: str, token: Credential | None, since: int) -> ChatView:
         """O histórico do chat desde ``since``."""
         return self._chat.read(table_id, token, since)
 
     def run_command(
-        self, table_id: str, token: str | None, request: CommandRequest
+        self, table_id: str, token: Credential | None, request: CommandRequest
     ) -> CommandResult:
         """Executa um comando de um jogador.
 
@@ -380,7 +434,7 @@ class TableService:
         return result
 
     def edit_sheet(
-        self, table_id: str, token: str | None, character_id: str, request: SheetEdit
+        self, table_id: str, token: Credential | None, character_id: str, request: SheetEdit
     ) -> CommandResult:
         """O dono do personagem grava campos da ficha (ver ``editing.EditDesk``)."""
         if not self.storage.exists(table_id):
@@ -390,7 +444,7 @@ class TableService:
         return self._editing.sheet(table_id, token, character_id, request)
 
     def edit_inventory(
-        self, table_id: str, token: str | None, character_id: str, request: InventoryEdit
+        self, table_id: str, token: Credential | None, character_id: str, request: InventoryEdit
     ) -> CommandResult:
         """O dono do personagem reorganiza o inventário (ver ``editing.EditDesk``)."""
         if not self.storage.exists(table_id):
@@ -400,7 +454,7 @@ class TableService:
         return self._editing.inventory(table_id, token, character_id, request)
 
     def preview_character(
-        self, table_id: str, token: str | None, request: CharacterPreviewRequest
+        self, table_id: str, token: Credential | None, request: CharacterPreviewRequest
     ) -> CharacterPreview:
         """A vida que os atributos escolhidos dariam, para a tela de criação; não grava nada."""
         session, _, _, _ = self._open(table_id, token)
@@ -410,7 +464,7 @@ class TableService:
             raise ApiFailure(422, "command_refused", str(exc)) from None
         return CharacterPreview(max_hp=max_hp)
 
-    def say(self, table_id: str, token: str | None, request: SayRequest) -> SayResult:
+    def say(self, table_id: str, token: Credential | None, request: SayRequest) -> SayResult:
         """Texto livre pelo LLM do anfitrião (ver ``say.SayDesk``)."""
         require_llm(self._llm_source)
         if not self.storage.exists(table_id):
@@ -419,7 +473,7 @@ class TableService:
             raise ApiFailure(401, "unauthorized", "token ausente")
         return self._say.run(table_id, token, request)
 
-    def talk(self, table_id: str, token: str | None, request: TalkRequest) -> TalkResult:
+    def talk(self, table_id: str, token: Credential | None, request: TalkRequest) -> TalkResult:
         """Fala com um NPC pelo LLM do anfitrião (ver ``talk.TalkDesk``)."""
         require_llm(self._llm_source)
         if not self.storage.exists(table_id):
@@ -428,7 +482,9 @@ class TableService:
             raise ApiFailure(401, "unauthorized", "token ausente")
         return self._talk.run(table_id, token, request)
 
-    def copilot(self, table_id: str, token: str | None, request: CopilotRequest) -> CopilotAnswer:
+    def copilot(
+        self, table_id: str, token: Credential | None, request: CopilotRequest
+    ) -> CopilotAnswer:
         """Consulta ao copiloto do anfitrião (ver ``copilot.CopilotDesk``)."""
         require_llm(self._llm_source)
         if not self.storage.exists(table_id):
@@ -437,12 +493,14 @@ class TableService:
             raise ApiFailure(401, "unauthorized", "token ausente")
         return self._copilot.run(table_id, token, request)
 
-    def get_table(self, table_id: str, token: str | None) -> TableView:
+    def get_table(self, table_id: str, token: Credential | None) -> TableView:
         """A mesa como o papel de quem pergunta pode ver."""
         session, table, player_id, player = self._open(table_id, token)
         return self._view(table_id, session, table, player.role, player_id)
 
-    def set_phase(self, table_id: str, token: str | None, request: LifecycleRequest) -> TableView:
+    def set_phase(
+        self, table_id: str, token: Credential | None, request: LifecycleRequest
+    ) -> TableView:
         """Inicia, pausa, retoma ou encerra a partida (só o anfitrião); devolve a mesa como ele a vê."""
         if not self.storage.exists(table_id):
             raise ApiFailure(404, "table_not_found", "mesa não encontrada")
@@ -451,7 +509,7 @@ class TableService:
         session, table, player_id = self._lifecycle.run(table_id, token, request)
         return self._view(table_id, session, table, "host", player_id)
 
-    def get_campaign(self, table_id: str, token: str | None) -> Campaign | CampaignView:
+    def get_campaign(self, table_id: str, token: Credential | None) -> Campaign | CampaignView:
         """A campanha como o papel de quem pergunta pode ver.
 
         A campanha inteira só para o anfitrião (o mestre); o jogador comum recebe a visão do
@@ -462,12 +520,14 @@ class TableService:
             return session.campaign
         return CampaignView.of(session.campaign, session.state)
 
-    def get_book(self, table_id: str, token: str | None) -> BookView:
+    def get_book(self, table_id: str, token: Credential | None) -> BookView:
         """O Livro da mesa: o que o grupo já conheceu do mundo, igual para todos os papéis."""
         session, _, _, _ = self._open(table_id, token)
         return BookView.of(session.campaign, session.state, session.rules)
 
-    def get_conversation(self, table_id: str, token: str | None, npc_id: str) -> ConversationView:
+    def get_conversation(
+        self, table_id: str, token: Credential | None, npc_id: str
+    ) -> ConversationView:
         """A conversa do grupo com um NPC: os tópicos abertos e o histórico, iguais para todos.
 
         O jogador só lê a de um NPC que o Livro já mostra; o anfitrião, a de qualquer NPC da
@@ -479,7 +539,7 @@ class TableService:
             raise ApiFailure(404, "npc_not_found", "npc não encontrado")
         return ConversationView.of(session.campaign, session.state, session.rules, npc_id)
 
-    def get_rules(self, table_id: str, token: str | None) -> RulesView:
+    def get_rules(self, table_id: str, token: Credential | None) -> RulesView:
         """O sistema de regras da mesa, para qualquer jogador.
 
         Alimenta os botões de ação, o formulário de personagem e a ficha. Regra do sistema é dado
@@ -505,7 +565,9 @@ class TableService:
 
     # --- apoio -------------------------------------------------------------------
 
-    def _open(self, table_id: str, token: str | None) -> tuple[Session, TableMeta, str, Player]:
+    def _open(
+        self, table_id: str, token: Credential | None
+    ) -> tuple[Session, TableMeta, str, Player]:
         """Carrega a mesa e autentica o jogador.
 
         404 e 401 saem daqui; partida ilegível é erro interno (a mensagem citaria

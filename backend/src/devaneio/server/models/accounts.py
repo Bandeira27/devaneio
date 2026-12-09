@@ -1,0 +1,93 @@
+"""A API das contas: corpos de entrada (limites largos; a regra de cada campo é do serviço) e respostas.
+
+Nenhuma resposta traz o token da sessão (ele vai só no cookie ``HttpOnly``) nem hash de senha ou de código.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import Field
+
+from devaneio.schema import StrictModel
+
+from .requests import InviteCode
+
+MAX_FIELD = 512  # teto só para o campo não crescer; o serviço aplica os limites de verdade
+
+type Text = Annotated[str, Field(max_length=MAX_FIELD)]
+
+
+class SignupRequest(StrictModel):
+    """Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização."""
+
+    handle: Text
+    display_name: Text
+    password: Text
+    table_id: str | None = None
+    invite_code: InviteCode | None = None
+
+
+class LoginRequest(StrictModel):
+    """Entrar com usuário e senha."""
+
+    handle: Text
+    password: Text
+
+
+class RecoverRequest(StrictModel):
+    """Usar o código de recuperação para definir uma senha nova."""
+
+    handle: Text
+    code: Text
+    password: Text
+
+
+class PasswordChange(StrictModel):
+    """Trocar a senha: a atual e a nova."""
+
+    current: Text
+    new: Text
+
+
+class PasswordConfirm(StrictModel):
+    """A senha, para confirmar uma operação sensível."""
+
+    password: Text
+
+
+class AccountView(StrictModel):
+    """A conta de quem está logado."""
+
+    id: str
+    handle: str
+    display_name: str
+
+
+class AccountStarted(StrictModel):
+    """Uma sessão começada: a conta e, quando foi emitido, o código de recuperação (que só aparece aqui)."""
+
+    account: AccountView
+    recovery_code: str | None = None
+
+
+class RecoveryCode(StrictModel):
+    """Um código de recuperação novo (só aparece aqui; o anterior deixou de valer)."""
+
+    recovery_code: str
+
+
+class SessionView(StrictModel):
+    """Um aparelho conectado: de quando, visto por último e se é o que está pedindo."""
+
+    id: str
+    label: str
+    created_at: float
+    last_seen_at: float
+    current: bool
+
+
+class Done(StrictModel):
+    """Resposta de quem só faz algo e não devolve dado."""
+
+    ok: bool = True

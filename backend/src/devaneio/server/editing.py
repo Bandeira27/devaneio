@@ -19,6 +19,7 @@ from devaneio.game import (
 from devaneio.schema import can_see
 
 from . import policy
+from .auth import Credential
 from .errors import ApiFailure
 from .models import CommandResult, InventoryEdit, SheetEdit
 from .storage import Storage
@@ -39,7 +40,7 @@ class EditDesk:
         self._save = save
 
     def sheet(
-        self, table_id: str, token: str, character_id: str, request: SheetEdit
+        self, table_id: str, token: Credential, character_id: str, request: SheetEdit
     ) -> CommandResult:
         """Grava os campos enviados; o jogador só alcança os que o papel dele enxerga."""
         return self._run(
@@ -55,7 +56,7 @@ class EditDesk:
         )
 
     def inventory(
-        self, table_id: str, token: str, character_id: str, request: InventoryEdit
+        self, table_id: str, token: Credential, character_id: str, request: InventoryEdit
     ) -> CommandResult:
         """Troca o inventário pela lista enviada."""
         return self._run(
@@ -68,7 +69,7 @@ class EditDesk:
     def _run(
         self,
         table_id: str,
-        token: str,
+        token: Credential,
         character_id: str,
         edit: Callable[[Session, bool], tuple[Session, str]],
     ) -> CommandResult:

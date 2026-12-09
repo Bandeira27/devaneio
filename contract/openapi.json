@@ -7,6 +7,10 @@
   },
   "tags": [
     {
+      "name": "Conta",
+      "description": "Conta de usuário: entrar de qualquer navegador, aparelhos, senha e recuperação. Só em conexão segura."
+    },
+    {
       "name": "Catálogo",
       "description": "As campanhas que o servidor oferece."
     },
@@ -745,7 +749,7 @@
           "Mesa"
         ],
         "summary": "Entra na mesa com o convite",
-        "description": "O token do jogador só aparece nesta resposta.",
+        "description": "O token de convidado só aparece nesta resposta. Quem entra com a sessão da conta (cookie) ganha o assento ligado a ela e `token` vem nulo.",
         "parameters": [
           {
             "name": "table_id",
@@ -809,7 +813,7 @@
             }
           },
           "409": {
-            "description": "`table_ended`, `table_full` (8 jogadores) ou `name_taken` (nome repetido)",
+            "description": "`table_ended`, `table_full` (8 jogadores), `name_taken` (nome repetido) ou `account_already_seated` (a conta já tem assento)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4374,6 +4378,1202 @@
           }
         }
       }
+    },
+    "/accounts": {
+      "post": {
+        "operationId": "signup",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Cria uma conta e já entra nela",
+        "description": "Só em conexão segura. A sessão vai no cookie `HttpOnly` da resposta, nunca no corpo. O `recovery_code` só aparece aqui. O convite da mesa não é consumido.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor; `invite_required`: de fora da máquina do servidor, criar conta pede o convite de uma mesa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`handle_taken`: o nome de usuário já existe; `accounts_full`: o teto de contas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`bad_handle`: nome de usuário fora de 3 a 24 letras minúsculas, números, hífen ou sublinhado; `bad_display_name`; `bad_password`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Entra com usuário e senha",
+        "description": "Só em conexão segura. Falhas seguidas da mesma origem passam a esperar, cada vez mais.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/recover": {
+      "post": {
+        "operationId": "recover",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Define uma senha nova com o código de recuperação",
+        "description": "O código vale uma vez. Encerra todas as sessões, abre uma nova e devolve um código novo (só aparece aqui).",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`bad_password`: a senha precisa ter de 8 a 128 caracteres, sem controle nem invisíveis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Sai desta sessão",
+        "description": "Revoga a sessão do cookie e manda o navegador apagá-lo. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me": {
+      "get": {
+        "operationId": "me",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "A conta de quem está logado",
+        "description": "Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/sessions": {
+      "get": {
+        "operationId": "my_sessions",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Os aparelhos conectados",
+        "description": "Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/sessions/{session_id}": {
+      "delete": {
+        "operationId": "revoke_session",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Encerra a sessão de um aparelho",
+        "description": "Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da sessão (um aparelho conectado).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`session_not_found`: a sessão não existe ou é de outra conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/logout-others": {
+      "post": {
+        "operationId": "logout_others",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Sai de todos os outros aparelhos",
+        "description": "Pede a senha. A sessão atual continua. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/password": {
+      "post": {
+        "operationId": "change_password",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Troca a senha",
+        "description": "Pede a senha atual e encerra as outras sessões. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`bad_password`: a senha precisa ter de 8 a 128 caracteres, sem controle nem invisíveis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/recovery": {
+      "post": {
+        "operationId": "new_recovery_code",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Gera outro código de recuperação",
+        "description": "Pede a senha. O código anterior deixa de valer; o novo só aparece nesta resposta. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table_id}/claim": {
+      "post": {
+        "operationId": "claim_seat",
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "Passa o assento de convidado para a conta",
+        "description": "A conta vem do cookie; o assento, do token de convidado no `Authorization`. O token de convidado morre na hora: repetir o pedido dá `401`. Nome, papel e personagens não mudam. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da mesa.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `unauthorized`: o token de convidado do `Authorization` não é de ninguém",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`account_already_seated`: a conta já tem outro assento nesta mesa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4408,6 +5608,54 @@
           "id"
         ],
         "title": "AboutItem",
+        "type": "object"
+      },
+      "AccountStarted": {
+        "additionalProperties": false,
+        "description": "Uma sessão começada: a conta e, quando foi emitido, o código de recuperação (que só aparece aqui).",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountView"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "account",
+          "recovery_code"
+        ],
+        "title": "AccountStarted",
+        "type": "object"
+      },
+      "AccountView": {
+        "additionalProperties": false,
+        "description": "A conta de quem está logado.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "display_name"
+        ],
+        "title": "AccountView",
         "type": "object"
       },
       "AllOf": {
@@ -5969,6 +7217,21 @@
         "title": "DifficultyInfo",
         "type": "object"
       },
+      "Done": {
+        "additionalProperties": false,
+        "description": "Resposta de quem só faz algo e não devolve dado.",
+        "properties": {
+          "ok": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "Done",
+        "type": "object"
+      },
       "EditorCampaign": {
         "additionalProperties": false,
         "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.",
@@ -7022,6 +8285,24 @@
         "title": "LogEvent",
         "type": "object"
       },
+      "LoginRequest": {
+        "additionalProperties": false,
+        "description": "Entrar com usuário e senha.",
+        "properties": {
+          "handle": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "handle",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
       "LoreEntry": {
         "additionalProperties": false,
         "description": "Uma página da crônica: a história do mundo, que **todo jogador pode ler** no Livro.\n\nSegredo não vai aqui (use fatos ou ``private_notes``). Os tetos de tamanho existem porque a\ncrônica viaja inteira na resposta do Livro e no contexto do copiloto.",
@@ -7722,6 +9003,38 @@
         "title": "OnTurnEnd",
         "type": "object"
       },
+      "PasswordChange": {
+        "additionalProperties": false,
+        "description": "Trocar a senha: a atual e a nova.",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "new": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "current",
+          "new"
+        ],
+        "title": "PasswordChange",
+        "type": "object"
+      },
+      "PasswordConfirm": {
+        "additionalProperties": false,
+        "description": "A senha, para confirmar uma operação sensível.",
+        "properties": {
+          "password": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "PasswordConfirm",
+        "type": "object"
+      },
       "PlayerStateView": {
         "additionalProperties": false,
         "description": "O estado do jogo como um jogador comum o vê.\n\nFica de fora: ``rng_seed``/``rng_draws`` (com eles o próximo sorteio seria previsível) e\n``events`` (vêm por ``EventView``, sem ``data``) e ``known_*`` (o que o grupo já viu: só o Livro, pela\nrota dele, os usa). ``revealed_facts`` vai inteiro: só tem fatos\njá públicos. NPCs só os do local atual e só como ``NpcView``; marcos só os que já começaram.\nRecursos só os que o jogador pode ver (``can_see``): os de ``owner`` só nos personagens dele.\nO anfitrião recebe o ``GameState`` inteiro.",
@@ -7857,6 +9170,42 @@
           "rules"
         ],
         "title": "PreviewView",
+        "type": "object"
+      },
+      "RecoverRequest": {
+        "additionalProperties": false,
+        "description": "Usar o código de recuperação para definir uma senha nova.",
+        "properties": {
+          "handle": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "code": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "handle",
+          "code",
+          "password"
+        ],
+        "title": "RecoverRequest",
+        "type": "object"
+      },
+      "RecoveryCode": {
+        "additionalProperties": false,
+        "description": "Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).",
+        "properties": {
+          "recovery_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recovery_code"
+        ],
+        "title": "RecoveryCode",
         "type": "object"
       },
       "Resource": {
@@ -8780,6 +10129,36 @@
         "title": "SayResult",
         "type": "object"
       },
+      "SessionView": {
+        "additionalProperties": false,
+        "description": "Um aparelho conectado: de quando, visto por último e se é o que está pedindo.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "number"
+          },
+          "last_seen_at": {
+            "type": "number"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "created_at",
+          "last_seen_at",
+          "current"
+        ],
+        "title": "SessionView",
+        "type": "object"
+      },
       "SetResource": {
         "additionalProperties": false,
         "description": "Põe o recurso em ``to`` (fórmula), preso aos limites dele.",
@@ -8976,6 +10355,52 @@
         "title": "SheetFieldInfo",
         "type": "object"
       },
+      "SignupRequest": {
+        "additionalProperties": false,
+        "description": "Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização.",
+        "properties": {
+          "handle": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "display_name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "invite_code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "handle",
+          "display_name",
+          "password"
+        ],
+        "title": "SignupRequest",
+        "type": "object"
+      },
       "SkillInfo": {
         "additionalProperties": false,
         "description": "Uma habilidade, com a fórmula.",
@@ -9051,14 +10476,22 @@
       },
       "TableJoined": {
         "additionalProperties": false,
-        "description": "A entrada numa mesa: o jogador, o token dele (que só aparece aqui) e a mesa.",
+        "description": "A entrada numa mesa: o jogador, o token de convidado dele (que só aparece aqui) e a mesa.\n\nQuem entra já logado não recebe token: o assento é da conta.",
         "properties": {
           "player_id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
             "type": "string"
           },
           "token": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "table": {
             "$ref": "#/components/schemas/TableView"
@@ -9273,6 +10706,10 @@
         ],
         "title": "TalkView",
         "type": "object"
+      },
+      "Text": {
+        "maxLength": 512,
+        "type": "string"
       },
       "Topic": {
         "additionalProperties": false,

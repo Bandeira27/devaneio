@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 
 from devaneio.game import Player, TableMeta
 
@@ -39,15 +40,31 @@ def bearer_token(header: str | None) -> str | None:
     return token.strip()
 
 
-def find_player(table: TableMeta, token: str) -> tuple[str, Player] | None:
-    """O jogador dono de um token.
+@dataclass(frozen=True)
+class AccountPass:
+    """A credencial de quem entrou com a conta: a sessão já foi verificada, falta achar o assento na mesa."""
 
-    Percorre todos os jogadores sempre (sem sair no primeiro acerto), para o tempo não depender
-    de qual token bateu.
+    account_id: str
+
+
+type Credential = str | AccountPass
+"""Quem pede acesso à mesa: o token de convidado (texto) ou a sessão de uma conta."""
+
+
+def find_player(table: TableMeta, credential: Credential) -> tuple[str, Player] | None:
+    """O jogador de uma credencial.
+
+    Token de convidado: percorre todos os jogadores sempre (sem sair no primeiro acerto), para o tempo não depender
+    de qual bateu; assento sem token (reivindicado) nunca bate. Conta: o assento que tem aquele ``account_id``.
     """
-    digest = hash_secret(token)
+    if isinstance(credential, AccountPass):
+        for player_id, player in table.players.items():
+            if player.account_id == credential.account_id:
+                return player_id, player
+        return None
+    digest = hash_secret(credential)
     found: tuple[str, Player] | None = None
     for player_id, player in table.players.items():
-        if hmac.compare_digest(digest, player.token_hash):
+        if player.token_hash is not None and hmac.compare_digest(digest, player.token_hash):
             found = (player_id, player)
     return found

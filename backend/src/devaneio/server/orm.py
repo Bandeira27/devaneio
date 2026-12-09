@@ -64,3 +64,39 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class Account(Base):
+    """Uma conta: a pessoa neste servidor (o ``id`` vale só neste banco).
+
+    ``password_hash`` é o texto do scrypt (ou ``!``, conta trancada); ``recovery_hash`` é o sha256 do código de
+    recuperação. Nenhum dos dois segredos existe aqui em claro.
+    """
+
+    __tablename__ = "accounts"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    handle: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    display_name: Mapped[str] = mapped_column(String, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    recovery_hash: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class AccountSession(Base):
+    """Uma sessão de conta, uma por navegador; o token só existe aqui como sha256.
+
+    Revogada (``revoked_at``) ou expirada, deixa de valer; a linha fica até a conta sumir.
+    """
+
+    __tablename__ = "account_sessions"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    label: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    last_seen_at: Mapped[float] = mapped_column(Float, nullable=False)
+    revoked_at: Mapped[float | None] = mapped_column(Float, nullable=True)

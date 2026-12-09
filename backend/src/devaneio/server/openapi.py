@@ -29,8 +29,10 @@ _PATH_PARAMS = {
     "npc_id": "Id do NPC.",
     "campaign_id": "Id da campanha.",
     "system_id": "Id do sistema de regras.",
+    "session_id": "Id da sessão (um aparelho conectado).",
 }
 _TAGS = {
+    "Conta": "Conta de usuário: entrar de qualquer navegador, aparelhos, senha e recuperação. Só em conexão segura.",
     "Catálogo": "As campanhas que o servidor oferece.",
     "Mesa": "Criar, entrar e ler a mesa.",
     "Jogo": "Jogar: comandos, texto livre, eventos e chat.",
@@ -44,6 +46,7 @@ _ACCESS_NOTES = {
     "public": "",
     "bearer": "Precisa do token de quem está na mesa (jogador ou anfitrião).",
     "host": "Só o anfitrião da mesa; precisa do token dele.",
+    "account": "Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
     "local": (
         "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, "
         "a resposta é 404."

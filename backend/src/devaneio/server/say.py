@@ -31,6 +31,7 @@ from devaneio.game import (
 )
 
 from . import policy
+from .auth import Credential
 from .errors import ApiFailure
 from .llm_gate import SAY, require_llm, reserve
 from .models import SayRequest, SayResult
@@ -64,7 +65,7 @@ class SayDesk:
         # Carrega a partida (erro interno se ela estiver ilegível) e a regrava; os dois sob o lock da mesa.
         self._load, self._save = stores
 
-    def run(self, table_id: str, token: str, request: SayRequest) -> SayResult:
+    def run(self, table_id: str, token: Credential, request: SayRequest) -> SayResult:
         """Aplica um texto livre: o LLM propõe ações, cada uma passa pela política da mesa, e a proposta inteira gasta uma ação."""
         storage = self._storage
         with storage.lock(table_id):  # fase 1

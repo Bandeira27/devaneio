@@ -7,6 +7,18 @@ from devaneio.schema import (
     StrictModel,
 )
 
+from .accounts import (
+    AccountStarted,
+    AccountView,
+    Done,
+    LoginRequest,
+    PasswordChange,
+    PasswordConfirm,
+    RecoverRequest,
+    RecoveryCode,
+    SessionView,
+    SignupRequest,
+)
 from .book import BookView
 from .campaign import CampaignSummary, CampaignView
 from .conversation import ConversationView
@@ -86,6 +98,11 @@ class ApiRequests(StrictModel):
     editor_validate: ValidateRequest
     editor_save: SaveRequest
     editor_llm_settings: LlmSettingsUpdate
+    signup: SignupRequest
+    login: LoginRequest
+    recover: RecoverRequest
+    password_change: PasswordChange
+    password_confirm: PasswordConfirm
 
 
 class ApiResponses(StrictModel):
@@ -121,4 +138,9 @@ class ApiResponses(StrictModel):
     editor_preview: PreviewView
     editor_llm_settings: LlmSettingsView
     editor_llm_test: LlmTestResult
+    account_started: AccountStarted
+    account: AccountView
+    account_sessions: list[SessionView]
+    recovery_code: RecoveryCode
+    done: Done
     error: ErrorResponse

@@ -22,6 +22,7 @@ from devaneio.game import (
     connect_llm,
 )
 
+from .auth import Credential
 from .errors import ApiFailure
 from .llm_gate import COPILOT, require_llm, reserve
 from .models import CopilotAnswer, CopilotRequest
@@ -46,7 +47,7 @@ class CopilotDesk:
         self._cooldown = cooldown  # segundos entre duas consultas ao copiloto da mesa
         self._load = load  # carrega a partida; levanta o erro interno se ela estiver ilegível
 
-    def run(self, table_id: str, token: str, request: CopilotRequest) -> CopilotAnswer:
+    def run(self, table_id: str, token: Credential, request: CopilotRequest) -> CopilotAnswer:
         """Responde uma pergunta do anfitrião; só ele vê a resposta."""
         storage = self._storage
         with storage.lock(table_id):  # fase 1

@@ -244,6 +244,78 @@
       "title": "LlmSettingsUpdate",
       "type": "object"
     },
+    "LoginRequest": {
+      "additionalProperties": false,
+      "description": "Entrar com usuário e senha.",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/Text"
+        },
+        "password": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "handle",
+        "password"
+      ],
+      "title": "LoginRequest",
+      "type": "object"
+    },
+    "PasswordChange": {
+      "additionalProperties": false,
+      "description": "Trocar a senha: a atual e a nova.",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/Text"
+        },
+        "new": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "current",
+        "new"
+      ],
+      "title": "PasswordChange",
+      "type": "object"
+    },
+    "PasswordConfirm": {
+      "additionalProperties": false,
+      "description": "A senha, para confirmar uma operação sensível.",
+      "properties": {
+        "password": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "password"
+      ],
+      "title": "PasswordConfirm",
+      "type": "object"
+    },
+    "RecoverRequest": {
+      "additionalProperties": false,
+      "description": "Usar o código de recuperação para definir uma senha nova.",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/Text"
+        },
+        "code": {
+          "$ref": "#/$defs/Text"
+        },
+        "password": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "handle",
+        "code",
+        "password"
+      ],
+      "title": "RecoverRequest",
+      "type": "object"
+    },
     "SaveRequest": {
       "additionalProperties": false,
       "description": "A campanha a gravar: o servidor a valida de novo e só grava sem erro.",
@@ -301,6 +373,52 @@
       "title": "SheetEdit",
       "type": "object"
     },
+    "SignupRequest": {
+      "additionalProperties": false,
+      "description": "Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização.",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/Text"
+        },
+        "display_name": {
+          "$ref": "#/$defs/Text"
+        },
+        "password": {
+          "$ref": "#/$defs/Text"
+        },
+        "table_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "invite_code": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "handle",
+        "display_name",
+        "password"
+      ],
+      "title": "SignupRequest",
+      "type": "object"
+    },
     "TalkRequest": {
       "additionalProperties": false,
       "description": "Uma fala a um NPC pela conversa livre: quem, o que disse e a revisão que o cliente viu.\n\n``character`` só vale para o anfitrião, que nomeia quem fala quando tem mais de um personagem.",
@@ -338,6 +456,10 @@
       ],
       "title": "TalkRequest",
       "type": "object"
+    },
+    "Text": {
+      "maxLength": 512,
+      "type": "string"
     },
     "ValidateRequest": {
       "additionalProperties": false,
@@ -402,6 +524,21 @@
     },
     "editor_llm_settings": {
       "$ref": "#/$defs/LlmSettingsUpdate"
+    },
+    "signup": {
+      "$ref": "#/$defs/SignupRequest"
+    },
+    "login": {
+      "$ref": "#/$defs/LoginRequest"
+    },
+    "recover": {
+      "$ref": "#/$defs/RecoverRequest"
+    },
+    "password_change": {
+      "$ref": "#/$defs/PasswordChange"
+    },
+    "password_confirm": {
+      "$ref": "#/$defs/PasswordConfirm"
     }
   },
   "required": [
@@ -419,7 +556,12 @@
     "inventory_edit",
     "editor_validate",
     "editor_save",
-    "editor_llm_settings"
+    "editor_llm_settings",
+    "signup",
+    "login",
+    "recover",
+    "password_change",
+    "password_confirm"
   ],
   "title": "ApiRequests",
   "type": "object"

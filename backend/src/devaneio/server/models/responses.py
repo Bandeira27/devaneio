@@ -152,10 +152,13 @@ class InvitePreview(StrictModel):
 
 
 class TableJoined(StrictModel):
-    """A entrada numa mesa: o jogador, o token dele (que só aparece aqui) e a mesa."""
+    """A entrada numa mesa: o jogador, o token de convidado dele (que só aparece aqui) e a mesa.
+
+    Quem entra já logado não recebe token: o assento é da conta.
+    """
 
     player_id: Id
-    token: str
+    token: str | None = None
     table: TableView
 
 

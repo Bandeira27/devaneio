@@ -15,6 +15,7 @@ from devaneio.game import new_game, save_game
 from devaneio.llm import LlmConfig
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.__main__ import main
+from devaneio.server.accounts import AccountService
 from devaneio.server.http import ApiServer, make_server
 from fakes import FakeLlmServer
 
@@ -693,7 +694,7 @@ class FakeServer:
 def test_main_warns_on_stderr_when_listening_outside_loopback(tmp_path, monkeypatch, capsys):
     servers = []
 
-    def fake_make_server(host, port, _service, _static=None, _editor=None):
+    def fake_make_server(host, port, _service, _static=None, _editor=None, **_accounts):
         servers.append(FakeServer(host, port))
         return servers[-1]
 
@@ -722,6 +723,19 @@ def test_the_say_interval_flag_must_be_a_finite_non_negative_number(tmp_path, ca
     assert "--intervalo-say" in capsys.readouterr().err
 
 
+class StubService:
+    """O que o ``main`` pede do serviço depois de criá-lo, para os testes que só espiam a criação."""
+
+    @staticmethod
+    def invite_is_valid(_table_id, _code):
+        return False
+
+
+def spy_on(seen, value):
+    seen.append(value)
+    return StubService()
+
+
 @pytest.mark.parametrize(("raw", "expected"), [("0", 0.0), ("2.5", 2.5), ("30", 30.0)])
 def test_the_say_interval_flag_reaches_the_service(tmp_path, monkeypatch, raw, expected):
     seen = []
@@ -729,11 +743,14 @@ def test_the_say_interval_flag_reaches_the_service(tmp_path, monkeypatch, raw, e
     def spy(*_args, **kwargs):
         seen.append(kwargs["say_cooldown"])
         assert kwargs["llm_secrets"] is False  # sem a flag, os segredos não vão ao LLM
+        return StubService()
 
     monkeypatch.setattr("devaneio.server.__main__.TableService", spy)
     monkeypatch.setattr(
         "devaneio.server.__main__.make_server",
-        lambda host, port, _service, _static=None, _editor=None: FakeServer(host, port),
+        lambda host, port, _service, _static=None, _editor=None, **_accounts: FakeServer(
+            host, port
+        ),
     )
     assert main(main_args(tmp_path, "--porta", "0", "--intervalo-say", raw)) == 0
     assert seen == [expected]
@@ -742,11 +759,13 @@ def test_the_say_interval_flag_reaches_the_service(tmp_path, monkeypatch, raw, e
 def test_the_secrets_flag_reaches_the_service(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(
-        "devaneio.server.__main__.TableService", lambda *_a, **kw: seen.append(kw["llm_secrets"])
+        "devaneio.server.__main__.TableService", lambda *_a, **kw: spy_on(seen, kw["llm_secrets"])
     )
     monkeypatch.setattr(
         "devaneio.server.__main__.make_server",
-        lambda host, port, _service, _static=None, _editor=None: FakeServer(host, port),
+        lambda host, port, _service, _static=None, _editor=None, **_accounts: FakeServer(
+            host, port
+        ),
     )
     assert main(main_args(tmp_path, "--porta", "0", "--segredos-no-llm")) == 0
     assert seen == [True]
@@ -875,11 +894,13 @@ def test_the_copilot_interval_flag_reaches_the_service(tmp_path, monkeypatch, ar
     seen = []
     monkeypatch.setattr(
         "devaneio.server.__main__.TableService",
-        lambda *_a, **kw: seen.append(kw["copilot_cooldown"]),
+        lambda *_a, **kw: spy_on(seen, kw["copilot_cooldown"]),
     )
     monkeypatch.setattr(
         "devaneio.server.__main__.make_server",
-        lambda host, port, _service, _static=None, _editor=None: FakeServer(host, port),
+        lambda host, port, _service, _static=None, _editor=None, **_accounts: FakeServer(
+            host, port
+        ),
     )
     assert main(main_args(tmp_path, "--porta", "0", *args)) == 0
     assert seen == [expected]
@@ -999,3 +1020,44 @@ def test_the_book_is_served_to_the_table_and_to_nobody_else(client):
     assert (status, error["error"]["code"]) == (401, "unauthorized")
     status, error, _ = client.call("GET", "/tables/nao-existe/book", auth="x")
     assert (status, error["error"]["code"]) == (404, "table_not_found")
+
+
+class QuietServer:
+    server_address = ("127.0.0.1", 0)
+
+    def serve_forever(self):
+        raise KeyboardInterrupt
+
+    def server_close(self):
+        pass
+
+
+def test_main_builds_the_accounts_and_trusts_no_proxy_by_default(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        "devaneio.server.__main__.make_server",
+        lambda *_args, **kwargs: seen.update(kwargs) or QuietServer(),
+    )
+    assert main(main_args(tmp_path, "--porta", "0")) == 0
+    assert isinstance(seen["accounts"], AccountService)
+    assert seen["trust_proxy"] is False
+
+
+def test_main_declares_the_proxy_with_the_option(tmp_path, monkeypatch, capsys):
+    seen = {}
+    monkeypatch.setattr(
+        "devaneio.server.__main__.make_server",
+        lambda *_args, **kwargs: seen.update(kwargs) or QuietServer(),
+    )
+    assert main(main_args(tmp_path, "--porta", "0", "--proxy-https")) == 0
+    assert seen["trust_proxy"] is True
+    assert "--proxy-https" not in capsys.readouterr().err  # em loopback não há o que avisar
+
+
+def test_main_warns_when_the_proxy_option_comes_with_a_network_listener(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr("devaneio.server.__main__.make_server", lambda *_a, **_k: QuietServer())
+    args = main_args(tmp_path, "--porta", "0", "--proxy-https", "--host", "0.0.0.0")  # noqa: S104 — teste do aviso
+    assert main(args) == 0
+    assert "sem passar pelo proxy" in capsys.readouterr().err

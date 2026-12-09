@@ -23,11 +23,16 @@ Phase = Literal["lobby", "running", "paused", "ended"]
 
 
 class Player(StrictModel):
-    """Um jogador da mesa: nome, papel e o hash do token (o token em si nunca é guardado)."""
+    """Um jogador da mesa: nome, papel e como ele prova quem é.
+
+    O token de convidado só existe aqui como hash (o token em si nunca é guardado). Quem entrou com a conta, ou
+    reivindicou o assento, tem ``account_id`` e não tem mais token de convidado.
+    """
 
     name: str
     role: Role
-    token_hash: str
+    token_hash: str | None = None
+    account_id: str | None = None
     character_ids: list[Id] = Field(default_factory=list)
 
 

@@ -15,6 +15,8 @@ from pydantic import BaseModel
 from devaneio.schema import Campaign
 
 from .models import (
+    AccountStarted,
+    AccountView,
     ArchivedLog,
     ArchivedTable,
     BookView,
@@ -31,6 +33,7 @@ from .models import (
     CopilotAnswer,
     CopilotRequest,
     CreateTableRequest,
+    Done,
     EditorCampaign,
     EditorTable,
     EditorTableClosed,
@@ -44,12 +47,19 @@ from .models import (
     LlmSettingsUpdate,
     LlmSettingsView,
     LlmTestResult,
+    LoginRequest,
+    PasswordChange,
+    PasswordConfirm,
     PreviewView,
+    RecoverRequest,
+    RecoveryCode,
     RulesView,
     SaveRequest,
     SayRequest,
     SayResult,
+    SessionView,
     SheetEdit,
+    SignupRequest,
     SystemInfo,
     TableCreated,
     TableJoined,
@@ -60,8 +70,8 @@ from .models import (
     ValidationReport,
 )
 
-type Access = Literal["public", "bearer", "host", "local"]
-"""Quem chama: ``public`` sem token; ``bearer`` jogador ou anfitrião; ``host`` só o anfitrião; ``local`` só a própria máquina."""
+type Access = Literal["public", "bearer", "host", "local", "account"]
+"""Quem chama: ``public`` sem token; ``bearer`` jogador ou anfitrião; ``host`` só o anfitrião; ``local`` só a própria máquina; ``account`` quem tem sessão de conta (cookie)."""
 
 
 @dataclass(frozen=True)
@@ -132,7 +142,25 @@ _NO_CAMPAIGN = Failure(404, "`not_found`: campanha desconhecida")
 _NO_CAMPAIGN_TABLES = Failure(404, "`campaign_not_found`: campanha inexistente")
 _INVALID = Failure(422, "`campaign_invalid`: a campanha tem erros; corrija antes de salvar")
 _NO_ARCHIVED = Failure(404, "`table_not_found`: mesa arquivada inexistente")
+_SECURE = Failure(
+    403,
+    "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); "
+    "`csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; "
+    "`origin_not_allowed`: o `Origin` não é o do próprio servidor",
+)
+_NO_SESSION = Failure(401, "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)")
+_BAD_CREDENTIALS = Failure(
+    401, "`invalid_credentials`: usuário ou senha incorretos (a mesma resposta para os dois)"
+)
+_RATE = Failure(
+    429,
+    "`rate_limited`: tentativas demais, espere o `Retry-After`; `busy`: o servidor está conferindo outras senhas",
+)
+_BAD_PASSWORD = Failure(
+    422, "`bad_password`: a senha precisa ter de 8 a 128 caracteres, sem controle nem invisíveis"
+)
 
+_ACCOUNT = "Conta"
 _CATALOG = "Catálogo"
 _TABLE = "Mesa"
 _PLAY = "Jogo"
@@ -255,10 +283,15 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             _BAD_BODY,
             Failure(401, "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)"),
             Failure(
-                409, "`table_ended`, `table_full` (8 jogadores) ou `name_taken` (nome repetido)"
+                409,
+                "`table_ended`, `table_full` (8 jogadores), `name_taken` (nome repetido) ou "
+                "`account_already_seated` (a conta já tem assento)",
             ),
         ),
-        notes="O token do jogador só aparece nesta resposta.",
+        notes=(
+            "O token de convidado só aparece nesta resposta. Quem entra com a sessão da conta (cookie) ganha o "
+            "assento ligado a ela e `token` vem nulo."
+        ),
     ),
     Endpoint(
         "POST",
@@ -706,5 +739,169 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "local",
         RulesView,
         failures=(_NOT_LOCAL, Failure(404, "`not_found`: sistema desconhecido")),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts",
+        "_signup",
+        _ACCOUNT,
+        "Cria uma conta e já entra nela",
+        "public",
+        AccountStarted,
+        status=201,
+        request=SignupRequest,
+        failures=(
+            _BAD_BODY,
+            _SECURE,
+            Failure(
+                403,
+                "`invite_required`: de fora da máquina do servidor, criar conta pede o convite de uma mesa",
+            ),
+            Failure(401, "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)"),
+            Failure(
+                422,
+                "`bad_handle`: nome de usuário fora de 3 a 24 letras minúsculas, números, hífen ou sublinhado; "
+                "`bad_display_name`; `bad_password`",
+            ),
+            Failure(
+                409,
+                "`handle_taken`: o nome de usuário já existe; `accounts_full`: o teto de contas",
+            ),
+            _RATE,
+        ),
+        notes=(
+            "Só em conexão segura. A sessão vai no cookie `HttpOnly` da resposta, nunca no corpo. O "
+            "`recovery_code` só aparece aqui. O convite da mesa não é consumido."
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/login",
+        "_login",
+        _ACCOUNT,
+        "Entra com usuário e senha",
+        "public",
+        AccountStarted,
+        request=LoginRequest,
+        failures=(_BAD_BODY, _SECURE, _BAD_CREDENTIALS, _RATE),
+        notes="Só em conexão segura. Falhas seguidas da mesma origem passam a esperar, cada vez mais.",
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/recover",
+        "_recover",
+        _ACCOUNT,
+        "Define uma senha nova com o código de recuperação",
+        "public",
+        AccountStarted,
+        request=RecoverRequest,
+        failures=(_BAD_BODY, _SECURE, _BAD_CREDENTIALS, _BAD_PASSWORD, _RATE),
+        notes=(
+            "O código vale uma vez. Encerra todas as sessões, abre uma nova e devolve um código novo "
+            "(só aparece aqui)."
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/logout",
+        "_logout",
+        _ACCOUNT,
+        "Sai desta sessão",
+        "account",
+        Done,
+        failures=(_SECURE,),
+        notes="Revoga a sessão do cookie e manda o navegador apagá-lo.",
+    ),
+    Endpoint(
+        "GET",
+        "/accounts/me",
+        "_me",
+        _ACCOUNT,
+        "A conta de quem está logado",
+        "account",
+        AccountView,
+        failures=(_SECURE, _NO_SESSION),
+    ),
+    Endpoint(
+        "GET",
+        "/accounts/me/sessions",
+        "_my_sessions",
+        _ACCOUNT,
+        "Os aparelhos conectados",
+        "account",
+        ListOf(SessionView),
+        failures=(_SECURE, _NO_SESSION),
+    ),
+    Endpoint(
+        "DELETE",
+        "/accounts/me/sessions/{session_id}",
+        "_revoke_session",
+        _ACCOUNT,
+        "Encerra a sessão de um aparelho",
+        "account",
+        Done,
+        failures=(
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`session_not_found`: a sessão não existe ou é de outra conta"),
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/logout-others",
+        "_logout_others",
+        _ACCOUNT,
+        "Sai de todos os outros aparelhos",
+        "account",
+        Done,
+        request=PasswordConfirm,
+        failures=(_BAD_BODY, _SECURE, _NO_SESSION, _BAD_CREDENTIALS, _RATE),
+        notes="Pede a senha. A sessão atual continua.",
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/password",
+        "_change_password",
+        _ACCOUNT,
+        "Troca a senha",
+        "account",
+        Done,
+        request=PasswordChange,
+        failures=(_BAD_BODY, _SECURE, _NO_SESSION, _BAD_CREDENTIALS, _BAD_PASSWORD, _RATE),
+        notes="Pede a senha atual e encerra as outras sessões.",
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/recovery",
+        "_new_recovery_code",
+        _ACCOUNT,
+        "Gera outro código de recuperação",
+        "account",
+        RecoveryCode,
+        request=PasswordConfirm,
+        failures=(_BAD_BODY, _SECURE, _NO_SESSION, _BAD_CREDENTIALS, _RATE),
+        notes="Pede a senha. O código anterior deixa de valer; o novo só aparece nesta resposta.",
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/claim",
+        "_claim_seat",
+        _TABLE,
+        "Passa o assento de convidado para a conta",
+        "account",
+        TableView,
+        failures=(
+            _SECURE,
+            _NO_SESSION,
+            _NO_TABLE,
+            Failure(
+                401, "`unauthorized`: o token de convidado do `Authorization` não é de ninguém"
+            ),
+            Failure(409, "`account_already_seated`: a conta já tem outro assento nesta mesa"),
+        ),
+        notes=(
+            "A conta vem do cookie; o assento, do token de convidado no `Authorization`. O token de convidado "
+            "morre na hora: repetir o pedido dá `401`. Nome, papel e personagens não mudam."
+        ),
     ),
 )

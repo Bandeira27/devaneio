@@ -5,6 +5,8 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
+export type Text = string;
+
 /**
  * Todos os corpos de requisição, reunidos só para gerar o contrato.
  */
@@ -24,6 +26,11 @@ export interface ApiRequests {
   editor_validate: ValidateRequest;
   editor_save: SaveRequest;
   editor_llm_settings: LlmSettingsUpdate;
+  signup: SignupRequest;
+  login: LoginRequest;
+  recover: RecoverRequest;
+  password_change: PasswordChange;
+  password_confirm: PasswordConfirm;
 }
 /**
  * Criar uma mesa: a campanha, o nome do anfitrião e, opcionalmente, a semente.
@@ -148,4 +155,42 @@ export interface LlmSettingsUpdate {
   model: string;
   timeout?: number;
   api_key?: string | null;
+}
+/**
+ * Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização.
+ */
+export interface SignupRequest {
+  handle: Text;
+  display_name: Text;
+  password: Text;
+  table_id?: string | null;
+  invite_code?: string | null;
+}
+/**
+ * Entrar com usuário e senha.
+ */
+export interface LoginRequest {
+  handle: Text;
+  password: Text;
+}
+/**
+ * Usar o código de recuperação para definir uma senha nova.
+ */
+export interface RecoverRequest {
+  handle: Text;
+  code: Text;
+  password: Text;
+}
+/**
+ * Trocar a senha: a atual e a nova.
+ */
+export interface PasswordChange {
+  current: Text;
+  new: Text;
+}
+/**
+ * A senha, para confirmar uma operação sensível.
+ */
+export interface PasswordConfirm {
+  password: Text;
 }

@@ -26,6 +26,54 @@
       "title": "AboutItem",
       "type": "object"
     },
+    "AccountStarted": {
+      "additionalProperties": false,
+      "description": "Uma sessão começada: a conta e, quando foi emitido, o código de recuperação (que só aparece aqui).",
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/AccountView"
+        },
+        "recovery_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "account",
+        "recovery_code"
+      ],
+      "title": "AccountStarted",
+      "type": "object"
+    },
+    "AccountView": {
+      "additionalProperties": false,
+      "description": "A conta de quem está logado.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "handle",
+        "display_name"
+      ],
+      "title": "AccountView",
+      "type": "object"
+    },
     "AllOf": {
       "additionalProperties": false,
       "description": "Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``).",
@@ -1464,6 +1512,21 @@
         "value"
       ],
       "title": "DifficultyInfo",
+      "type": "object"
+    },
+    "Done": {
+      "additionalProperties": false,
+      "description": "Resposta de quem só faz algo e não devolve dado.",
+      "properties": {
+        "ok": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "title": "Done",
       "type": "object"
     },
     "EditorCampaign": {
@@ -3232,6 +3295,20 @@
       "title": "PreviewView",
       "type": "object"
     },
+    "RecoveryCode": {
+      "additionalProperties": false,
+      "description": "Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).",
+      "properties": {
+        "recovery_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recovery_code"
+      ],
+      "title": "RecoveryCode",
+      "type": "object"
+    },
     "Resource": {
       "additionalProperties": false,
       "description": "Um recurso declarado pelo sistema de regras ou pela campanha.\n\nO id divide o espaço de nomes com os atributos: uma fórmula usa ``STRESS`` como usa ``FOR``.\nO valor fica sempre em [``min``, ``max``]; ``default`` é o valor inicial.",
@@ -4117,6 +4194,36 @@
       "title": "SayResult",
       "type": "object"
     },
+    "SessionView": {
+      "additionalProperties": false,
+      "description": "Um aparelho conectado: de quando, visto por último e se é o que está pedindo.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "number"
+        },
+        "last_seen_at": {
+          "type": "number"
+        },
+        "current": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "created_at",
+        "last_seen_at",
+        "current"
+      ],
+      "title": "SessionView",
+      "type": "object"
+    },
     "SetResource": {
       "additionalProperties": false,
       "description": "Põe o recurso em ``to`` (fórmula), preso aos limites dele.",
@@ -4367,14 +4474,22 @@
     },
     "TableJoined": {
       "additionalProperties": false,
-      "description": "A entrada numa mesa: o jogador, o token dele (que só aparece aqui) e a mesa.",
+      "description": "A entrada numa mesa: o jogador, o token de convidado dele (que só aparece aqui) e a mesa.\n\nQuem entra já logado não recebe token: o assento é da conta.",
       "properties": {
         "player_id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "type": "string"
         },
         "token": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "table": {
           "$ref": "#/$defs/TableView"
@@ -4949,6 +5064,24 @@
     "editor_llm_test": {
       "$ref": "#/$defs/LlmTestResult"
     },
+    "account_started": {
+      "$ref": "#/$defs/AccountStarted"
+    },
+    "account": {
+      "$ref": "#/$defs/AccountView"
+    },
+    "account_sessions": {
+      "items": {
+        "$ref": "#/$defs/SessionView"
+      },
+      "type": "array"
+    },
+    "recovery_code": {
+      "$ref": "#/$defs/RecoveryCode"
+    },
+    "done": {
+      "$ref": "#/$defs/Done"
+    },
     "error": {
       "$ref": "#/$defs/ErrorResponse"
     }
@@ -4984,6 +5117,11 @@
     "editor_preview",
     "editor_llm_settings",
     "editor_llm_test",
+    "account_started",
+    "account",
+    "account_sessions",
+    "recovery_code",
+    "done",
     "error"
   ],
   "title": "ApiResponses",

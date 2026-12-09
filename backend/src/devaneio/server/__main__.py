@@ -14,12 +14,14 @@ import ipaddress
 import math
 import os
 import sys
+import time
 import webbrowser
 from pathlib import Path
 
 from devaneio.game import LlmConfig, LlmError
 
 from .accesslog import use_color
+from .accounts import DEFAULT_MAX_ACCOUNTS, AccountService
 from .app import COPILOT_COOLDOWN, SAY_COOLDOWN, TableService
 from .banner import banner
 from .catalog import Catalog, CatalogError
@@ -118,6 +120,20 @@ def main(argv: list[str] | None = None) -> int:
         help="desliga o editor de campanhas (ligado por padrão; só atende pedidos desta máquina)",
     )
     parser.add_argument(
+        "--proxy-https",
+        action="store_true",
+        help=(
+            "há um proxy ou túnel HTTPS na mesma máquina, na frente do servidor (ele PRECISA mandar X-Forwarded-Proto): confia nesse cabeçalho "
+            "(só vale com o servidor em loopback, o padrão). Sem isso, contas só funcionam em localhost"
+        ),
+    )
+    parser.add_argument(
+        "--max-contas",
+        type=int,
+        default=DEFAULT_MAX_ACCOUNTS,
+        help="limite de contas de usuário neste servidor",
+    )
+    parser.add_argument(
         "--sem-navegador", action="store_true", help="não abre o navegador ao subir"
     )
     parser.add_argument(
@@ -159,12 +175,32 @@ def main(argv: list[str] | None = None) -> int:
         llm_secrets=args.segredos_no_llm,
     )
     editor = None if args.sem_editor else EditorService(catalog, storage, settings)
-    server = make_server(args.host, args.porta, service, static, editor)
+    accounts = AccountService(
+        db,
+        clock=time.time,
+        invite_check=service.invite_is_valid,
+        max_accounts=args.max_contas,
+    )
+    server = make_server(
+        args.host,
+        args.porta,
+        service,
+        static,
+        editor,
+        accounts=accounts,
+        trust_proxy=args.proxy_https,
+    )
     port = server.server_address[1]
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(
             f"aviso: escutando em {args.host}: HTTP em claro, inclusive tokens. "
             "Use rede local, VPN ou um proxy TLS.",
+            file=sys.stderr,
+        )
+    if args.proxy_https and args.host not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            f"aviso: --proxy-https com --host {args.host}: o servidor também está ao alcance da rede, sem passar pelo "
+            "proxy. Deixe-o em 127.0.0.1 (o padrão) para só o proxy chegar nele.",
             file=sys.stderr,
         )
     url = browser_url(args.host, port)

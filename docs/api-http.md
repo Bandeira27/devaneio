@@ -166,6 +166,29 @@ ações (só conversa) nada é gravado e a ação não é gasta.
 - A fala e a narração do LLM passam por um filtro (sem controle, ANSI, bidi nem invisíveis) porque chegam à tela dos
   outros. Falha do servidor de LLM é `502 llm_unavailable` sem detalhes do provedor (ficam no stderr).
 
+## Contas (`/accounts/*`, só em conexão segura)
+
+A conta é a identidade da pessoa neste servidor (o desenho está em [`desenho-contas.md`](desenho-contas.md)). A sessão vai
+num cookie `dv_session_<porta>` (`HttpOnly`, `SameSite=Strict`, `Secure` atrás de proxy HTTPS), nunca no corpo nem no
+`localStorage`. O token de convidado continua em `Authorization: Bearer`, e o `Authorization` vale antes do cookie.
+
+- **Conexão segura:** o próprio localhost, ou um proxy local declarado com `--proxy-https` que manda um único
+  `X-Forwarded-Proto: https`. Fora disso, toda rota de conta responde `403 https_required`; quem não tem conta joga como
+  convidado, como sempre. Sem contas no servidor (testes, `make_server` sem `accounts`) as rotas respondem `404`.
+- **CSRF:** pedido que muda algo e usa o cookie precisa do cabeçalho `X-Devaneio: 1` (`403 csrf`) e, se traz `Origin`, ele
+  tem de ser o do próprio servidor, com o esquema da conexão (`403 origin_not_allowed`). Convidado, que usa só o
+  `Authorization`, não precisa.
+- **Rotas:** `POST /accounts` (cadastro; de fora da máquina pede `table_id` e `invite_code` de uma mesa, sem consumi-lo),
+  `POST /accounts/login`, `POST /accounts/recover` (código de uso único), `POST /accounts/logout`, `GET /accounts/me`,
+  `GET /accounts/me/sessions`, `DELETE /accounts/me/sessions/{session_id}`, e, pedindo a senha, `POST
+/accounts/me/password`, `/accounts/me/logout-others` e `/accounts/me/recovery`.
+- **Assento:** `POST /tables/{id}/claim` (cookie da conta + token de convidado no `Authorization`) passa o assento de
+  convidado para a conta e **mata o token de convidado**. Entrar numa mesa (`POST /tables/{id}/players`) com o cookie cria o
+  assento já ligado à conta, com `token: null`.
+- **Limites:** o login conta falhas por (usuário, origem) e passa a responder `429 rate_limited` com `Retry-After`; o
+  cálculo da senha é limitado a dois ao mesmo tempo (`429 busy`). A redefinição de senha não tem rota: é
+  `devaneio conta redefinir <usuário>` na máquina do servidor, parado.
+
 ## Configuração do LLM (`/editor/settings/llm`, só da máquina do servidor)
 
 Mesma guarda do editor (`/editor/*`: loopback, sem cabeçalho de proxy, `Host` local e `Origin` do próprio servidor; senão 404 ou 403).

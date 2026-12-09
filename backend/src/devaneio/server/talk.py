@@ -30,6 +30,7 @@ from devaneio.game import (
 )
 
 from . import policy
+from .auth import Credential
 from .errors import ApiFailure
 from .llm_gate import TALK, require_llm, reserve
 from .models import TalkRequest, TalkResult
@@ -62,7 +63,7 @@ class TalkDesk:
         )
         self._load, self._save = stores
 
-    def run(self, table_id: str, token: str, request: TalkRequest) -> TalkResult:
+    def run(self, table_id: str, token: Credential, request: TalkRequest) -> TalkResult:
         """Aplica uma fala a um NPC: o LLM escolhe o tópico e responde, o motor valida e grava."""
         storage = self._storage
         with storage.lock(table_id):  # fase 1

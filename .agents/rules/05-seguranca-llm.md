@@ -161,9 +161,9 @@ O LLM é **entrada não confiável**. O que ele devolve é um palpite a validar,
 24. **O front trata todo texto como não confiável.** O servidor sanitiza caracteres de controle em nomes, falas e
     prosa, mas **não escapa marcação**: nome de jogador, fala do LLM, narração e texto de campanha são exibidos só por
     interpolação (nunca `innerHTML` nem `bypassSecurityTrust*`; o lint que os barra é pré-condição do app e entra com
-    ele, antes de qualquer tela). O token do jogador fica no
+    ele, antes de qualquer tela). O token do jogador (convidado) fica no
     `localStorage` e só viaja em `Authorization`: nunca em URL (o código do convite vai no fragmento). É um risco
-    aceito (XSS leria o token), reduzido por CSP e pelo lint. **Pré-condição do editor de campanhas:** validar o
+    aceito (XSS leria o token), reduzido por CSP e pelo lint. O token da **conta** não: vive só em cookie `HttpOnly` (item 26). **Pré-condição do editor de campanhas:** validar o
     cabeçalho `Host` e responder só em localhost, contra DNS rebinding.
 
 25. **O editor de campanhas escreve arquivo sem login, então a defesa é o lugar, conferida por pedido.** Está sempre
@@ -191,6 +191,20 @@ O LLM é **entrada não confiável**. O que ele devolve é um palpite a validar,
     anfitrião e do editor. Ela é o `scalar.js` de terceiros guardado em `server/apidocs/` (versão fixa, hash conferido por
     teste, origem em `NOTICE.md`): o CSP só deixa a página falar com a própria origem, e `docs.js` desliga a telemetria, o
     agente de IA e a barra de anúncios do Scalar. Atualizar o arquivo é decisão do dono. Os testes estão em `test_server_apidocs.py`.
+
+26. **Contas: conexão segura, cookie e CSRF.** Toda rota de conta exige conexão segura, decidida pelo servidor (`secure_connection.py`):
+    o par TCP em loopback sem cabeçalhos de encaminhamento, ou, com `--proxy-https`, par em loopback e um único
+    `X-Forwarded-Proto: https`; qualquer outra coisa é `403 https_required`. Cabeçalho de proxy de quem não vem do
+    loopback, ou sem a opção, é ignorado (cliente de fora não o forja). A sessão é opaca, de 256 bits, guardada só em
+    sha256, uma por navegador, revogável; vai em cookie `HttpOnly`, `SameSite=Strict` (e `Secure` atrás de proxy) e só é
+    lida em conexão segura. Como o cookie é enviado sozinho, todo pedido que muda algo e o usa exige `X-Devaneio: 1` e,
+    se há `Origin`, o do próprio servidor com o esquema da conexão (`OPTIONS` já é `405`, sem CORS). Senha: `scrypt` com
+    parâmetros no hash, limite global de cálculos simultâneos e limite de falhas por (usuário, origem), nunca bloqueio da
+    conta toda; usuário inexistente gasta o mesmo cálculo (sem enumeração). Código de recuperação de uso único,
+    guardado em hash; redefinição pelo dono só pela linha de comando com o servidor parado (não há rota). O `account_id`
+    não sai na exportação padrão e o backup passa a conter hashes de senha (arquivo `0600`). **Risco aceito:** com
+    `--proxy-https`, quem fala com o loopback da máquina é tratado como o proxy. Os testes estão em
+    `test_server_secure_connection.py`, `test_server_accounts*.py` e `test_server_seats.py`.
 
 ## Checklist ao mexer em `llm/`, `game/`, `cli/` ou carga de arquivos
 

@@ -31,7 +31,7 @@ from devaneio.rules import CheckOutcome, declared_resources
 from devaneio.schema import Campaign, Event, GameState, can_see
 
 from . import policy
-from .auth import find_player
+from .auth import Credential, find_player
 from .errors import ApiFailure
 from .models import MAX_NAME, CommandRequest, CommandResult, EventView, Outcome
 
@@ -314,7 +314,7 @@ def visible_text(
     return "\n".join(line for line in text.split("\n") if line not in secret)
 
 
-def authenticate(session: Session, token: str) -> tuple[TableMeta, str, Player]:
+def authenticate(session: Session, token: Credential) -> tuple[TableMeta, str, Player]:
     """A mesa da partida e o jogador dono do token.
 
     404 se a partida não é uma mesa, 401 se o token não é de ninguém.

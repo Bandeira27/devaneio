@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from devaneio.game import TableMeta
 
-from .auth import find_player
+from .auth import Credential, find_player
 from .database import Database
 from .errors import ApiFailure
 from .models import ChatMessageView, ChatRequest, ChatView
@@ -150,7 +150,7 @@ class ChatDesk:
         except ValidationError:
             raise RuntimeError(f"mesa ilegível: {table_id}") from None
 
-    def _who(self, table_id: str, token: str | None) -> tuple[TableMeta, str, str, str]:
+    def _who(self, table_id: str, token: Credential | None) -> tuple[TableMeta, str, str, str]:
         if token is None:
             raise ApiFailure(401, "unauthorized", "token ausente")
         table = self._table(table_id)
@@ -160,7 +160,9 @@ class ChatDesk:
         player_id, player = found
         return table, player_id, player.name, player.role
 
-    def post(self, table_id: str, token: str | None, request: ChatRequest) -> ChatMessageView:
+    def post(
+        self, table_id: str, token: Credential | None, request: ChatRequest
+    ) -> ChatMessageView:
         """Envia uma mensagem à mesa toda ou, com ``to``, um sussurro a outro jogador. ``409 ended`` na mesa encerrada, ``429`` se escreve rápido demais."""
         if not self._storage.exists(table_id):
             raise ApiFailure(404, "table_not_found", "mesa não encontrada")
@@ -193,7 +195,7 @@ class ChatDesk:
             self._storage.announce_change(table_id)
         return message
 
-    def read(self, table_id: str, token: str | None, since: int) -> ChatView:
+    def read(self, table_id: str, token: Credential | None, since: int) -> ChatView:
         """As mensagens que o jogador pode ver (públicas e os sussurros dele) com ``seq`` > ``since``, até 100, em ordem."""
         table, player_id, _, _ = self._who(table_id, token)
         return self._store.since(table_id, since, player_id, _names(table))

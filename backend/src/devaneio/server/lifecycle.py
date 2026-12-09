@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 from devaneio.game import LifecycleError, Session, TableMeta, change_phase
 
+from .auth import Credential
 from .errors import ApiFailure
 from .models import LifecycleRequest
 from .storage import Storage
@@ -32,7 +33,7 @@ class LifecycleDesk:
         self._clock = clock
 
     def run(
-        self, table_id: str, token: str, request: LifecycleRequest
+        self, table_id: str, token: Credential, request: LifecycleRequest
     ) -> tuple[Session, TableMeta, str]:
         """Aplica a transição e devolve a partida e a mesa novas e o id de quem pediu (o anfitrião)."""
         with self._storage.lock(table_id):

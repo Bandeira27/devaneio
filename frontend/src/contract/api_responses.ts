@@ -54,6 +54,11 @@ export interface ApiResponses {
   editor_preview: PreviewView;
   editor_llm_settings: LlmSettingsView;
   editor_llm_test: LlmTestResult;
+  account_started: AccountStarted;
+  account: AccountView;
+  account_sessions: SessionView[];
+  recovery_code: RecoveryCode;
+  done: Done;
   error: ErrorResponse;
 }
 /**
@@ -276,11 +281,13 @@ export interface TableCreated {
   table: TableView;
 }
 /**
- * A entrada numa mesa: o jogador, o token dele (que só aparece aqui) e a mesa.
+ * A entrada numa mesa: o jogador, o token de convidado dele (que só aparece aqui) e a mesa.
+ *
+ * Quem entra já logado não recebe token: o assento é da conta.
  */
 export interface TableJoined {
   player_id: string;
-  token: string;
+  token: string | null;
   table: TableView;
 }
 /**
@@ -1482,6 +1489,43 @@ export interface LlmSettingsView {
 export interface LlmTestResult {
   ok: boolean;
   message: string;
+}
+/**
+ * Uma sessão começada: a conta e, quando foi emitido, o código de recuperação (que só aparece aqui).
+ */
+export interface AccountStarted {
+  account: AccountView;
+  recovery_code: string | null;
+}
+/**
+ * A conta de quem está logado.
+ */
+export interface AccountView {
+  id: string;
+  handle: string;
+  display_name: string;
+}
+/**
+ * Um aparelho conectado: de quando, visto por último e se é o que está pedindo.
+ */
+export interface SessionView {
+  id: string;
+  label: string;
+  created_at: number;
+  last_seen_at: number;
+  current: boolean;
+}
+/**
+ * Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).
+ */
+export interface RecoveryCode {
+  recovery_code: string;
+}
+/**
+ * Resposta de quem só faz algo e não devolve dado.
+ */
+export interface Done {
+  ok: boolean;
 }
 /**
  * O corpo de toda resposta de erro.
