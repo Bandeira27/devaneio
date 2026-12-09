@@ -33,7 +33,8 @@
 
 .dock__menu {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Duas colunas só quando o rótulo mais longo ("Testar habilidade") cabe em cada uma; senão, uma, sem o texto passar do botão. */
+  grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc(50% - var(--dv-space-2))), 1fr));
   gap: var(--dv-space-2);
   margin: 0;
   padding: 0;
@@ -51,20 +52,6 @@
 .dock__menu .dv-button {
   width: 100%;
   justify-content: flex-start;
-}
-
-/*
- * "Testar habilidade" é o rótulo mais longo: na coluna estreita de um celular quebrava em duas linhas e o botão ficava mais
- * alto que os vizinhos. Em barra estreita o item ocupa a linha inteira.
- */
-@container table (max-width: 30rem) {
-  .dock__wide {
-    grid-column: 1 / -1;
-  }
-}
-
-.dock__menu .dv-button {
-  white-space: nowrap;
 }
 
 /* O motivo de um item bloqueado fica logo abaixo dele, não longe no alto da barra. */
