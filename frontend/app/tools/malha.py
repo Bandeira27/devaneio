@@ -75,14 +75,16 @@ class Malha:
         self._pecas += 1
         return self._pecas
 
-    def caixa(self, xf: Xf, centro: Vec, tamanho: Vec, tons: Tons) -> None:
-        """Caixa alinhada aos eixos da peça (a unha)."""
+    def caixa(self, xf: Xf, centro: Vec, tamanho: Vec, tons: Tons, por_face: bool = False) -> None:
+        """Caixa alinhada aos eixos da peça (a unha); com `por_face`, cada face é uma peça (para as arestas do d6)."""
         pid = self.nova_peca()
         cx, cy, cz = centro
         sx, sy, sz = (t / 2 for t in tamanho)
         cantos = [ponto(xf, (cx + (sx if i & 1 else -sx), cy + (sy if i & 2 else -sy), cz + (sz if i & 4 else -sz))) for i in range(8)]
         meio = ponto(xf, centro)
         for a, b, c, d in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)):
+            if por_face:
+                pid = self.nova_peca()
             self.tris.append((orientar((cantos[a], cantos[b], cantos[c]), meio), tons, pid))
             self.tris.append((orientar((cantos[a], cantos[c], cantos[d]), meio), tons, pid))
 
