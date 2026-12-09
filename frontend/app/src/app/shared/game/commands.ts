@@ -119,6 +119,23 @@ export function heal(targetId: string, amount: number, source = ''): string {
   return amountLine('curar', targetId, amount, source);
 }
 
+/** A linha `mudar <alvo> <RECURSO> <+N|-N>`: soma ou tira, e o motor para no limite do recurso. */
+export function changeResource(targetId: string, resourceId: string, by: number): string {
+  if (!Number.isInteger(by) || by === 0) {
+    throw new CommandError(`mudança inválida: ${String(by)}`);
+  }
+  const sign = by > 0 ? '+' : '-';
+  return `mudar ${token('alvo', targetId)} ${token('recurso', resourceId)} ${sign}${Math.abs(by)}`;
+}
+
+/** A linha `definir <alvo> <RECURSO> <N>`: põe o recurso num valor (o motor confere os limites). */
+export function setResource(targetId: string, resourceId: string, value: number): string {
+  if (!Number.isInteger(value)) {
+    throw new CommandError(`valor inválido: ${String(value)}`);
+  }
+  return `definir ${token('alvo', targetId)} ${token('recurso', resourceId)} ${value}`;
+}
+
 /** A linha `fim`: encerra o turno. */
 export const END_TURN = 'fim';
 

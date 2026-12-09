@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { END_TURN, REST, type AmountVerb } from '@shared/game/commands';
 import { DvButton } from '@shared/ui/button/button';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { TableStore } from '../table.store';
 import { AMOUNT_COPY, AmountSheet } from './sheets/amount-sheet';
+import { ResourceSheet } from './sheets/resource-sheet';
 
 /**
  * As ferramentas do turno do anfitrião: fim do turno e descansar (pedem confirmação, mexem com o grupo todo) e ferir e
- * curar à mão (alvo, quantia e fonte). Cada uma monta a linha de comando que o servidor já conhece.
+ * curar à mão (alvo, quantia e fonte) e ajustar um recurso (ouro, mana...). Cada uma monta a linha de comando que o servidor já conhece.
  */
 @Component({
   selector: 'dv-turn-tools',
@@ -20,6 +21,8 @@ import { AMOUNT_COPY, AmountSheet } from './sheets/amount-sheet';
 export class TurnTools {
   protected readonly store = inject(TableStore);
   private readonly sheet = inject(Sheet);
+  /** Os recursos que o sistema de regras declara; sem eles não há o que ajustar. */
+  protected readonly resources = computed(() => this.store.rules()?.resources ?? []);
 
   protected async endTurn(): Promise<void> {
     const ok = await this.sheet.open<boolean>(ConfirmSheet, {
@@ -53,6 +56,16 @@ export class TurnTools {
     const line = await this.sheet.open<string>(AmountSheet, {
       label: AMOUNT_COPY[verb].title,
       data: { verb, targets: this.store.host()?.targets ?? [] },
+    });
+    if (line) {
+      await this.store.run(line);
+    }
+  }
+
+  protected async adjustResource(): Promise<void> {
+    const line = await this.sheet.open<string>(ResourceSheet, {
+      label: 'Ajustar recurso',
+      data: { targets: this.store.host()?.targets ?? [], resources: this.resources() },
     });
     if (line) {
       await this.store.run(line);

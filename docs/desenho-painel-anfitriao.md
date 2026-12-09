@@ -58,7 +58,9 @@ enquanto a partida roda. As regras de cada fase estão em [`api-http.md`](api-ht
   `core/api/api-failure.ts`). Aviso fixo de que ele vê a campanha inteira, segredos inclusive, e que a resposta só o
   anfitrião lê. Sem memória entre perguntas.
 - **Ferramentas do turno.** Fim do turno e Descansar (com confirmação: mexem com o grupo todo), Ferir e Curar (alvo,
-  quantidade e fonte opcional, em folha). O anfitrião pode ferir NPC escondido: isso não aparece para os jogadores.
+  quantidade e fonte opcional, em folha) e Ajustar recurso (alvo, recurso, somar, tirar ou definir e quanto; monta `mudar` ou
+  `definir`, e o motor confere os limites). Ajustar recurso fica bloqueado, com o motivo escrito, quando o sistema de regras não
+  declara recursos. O anfitrião pode ferir NPC escondido: isso não aparece para os jogadores.
 - **Marcos.** Título, status em selo (texto e ícone), requisitos, notas privadas; Ativar, Concluir e Falhar bloqueados com
   o motivo conforme o status; Concluir e Falhar pedem confirmação, e cada botão leva o nome do marco.
 - **Fatos.** Texto, de quem fala, "Oculto" ou "Revelado no turno N" e o botão Revelar (com confirmação: não tem volta). O oculto aparece como tinta

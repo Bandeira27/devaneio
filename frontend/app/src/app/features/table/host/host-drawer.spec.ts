@@ -1,5 +1,5 @@
 import { By } from '@angular/platform-browser';
-import type { TableView } from '@contract/api_responses';
+import type { RulesView, TableView } from '@contract/api_responses';
 import { TABLE_ID, hostCampaign, hostState, rulesView, tableView } from '../../../testing/fixtures';
 import { setup } from '../../../testing/setup';
 import { TableStore } from '../table.store';
@@ -17,11 +17,15 @@ function hostTable(over: Partial<TableView> = {}): TableView {
 }
 
 /** O painel abre por cima da mesa (a rota antiga leva à mesa e pede o painel): `root` é o painel. */
-async function open(table: TableView = hostTable(), role: 'host' | 'player' = 'host') {
+async function open(
+  table: TableView = hostTable(),
+  role: 'host' | 'player' = 'host',
+  rules: RulesView = rulesView(),
+) {
   const app = await setup(url);
   app.session.save(TABLE_ID, { token: 'tk', playerId: 'p1', role, title: 'x', savedAt: 1 });
   app.http.expectOne(`/tables/${TABLE_ID}`).flush(table);
-  app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+  app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rules);
   app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
   await app.settle();
   const live = () =>
@@ -428,6 +432,34 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await settle();
     expect(http.expectOne(`/tables/${TABLE_ID}/commands`).request.body.line).toBe('ferir bia 1');
+  });
+
+  it('Ajustar recurso abre a folha e manda a linha de mudar', async () => {
+    const resources = [
+      { id: 'MANA', name: 'Mana', description: '', min: 0, max: 10, visible_to: 'all' as const },
+    ];
+    const { root, http, settle } = await open(hostTable(), 'host', { ...rulesView(), resources });
+    const adjust = Array.from(
+      root().querySelectorAll<HTMLButtonElement>('dv-turn-tools button'),
+    ).find((b) => b.textContent?.trim() === 'Ajustar recurso');
+    adjust?.click();
+    await settle();
+    const form = document.querySelector('dv-resource-sheet form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    expect(http.expectOne(`/tables/${TABLE_ID}/commands`).request.body.line).toBe(
+      'mudar bia MANA +1',
+    );
+  });
+
+  it('sem recursos no sistema, Ajustar recurso fica bloqueado e diz por quê', async () => {
+    const { root } = await open();
+    const adjust = Array.from(
+      root().querySelectorAll<HTMLButtonElement>('dv-turn-tools button'),
+    ).find((b) => b.textContent?.trim() === 'Ajustar recurso');
+    expect(adjust?.getAttribute('aria-disabled')).toBe('true');
+    const reason = root().querySelector('#' + adjust?.getAttribute('aria-describedby'));
+    expect(reason?.textContent).toContain('não declara recursos');
   });
 
   it('a pergunta ao copiloto em várias linhas vai como uma linha só (o servidor recusa quebra)', async () => {

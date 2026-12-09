@@ -13,7 +13,21 @@
     <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="amount('curar')">
       Curar
     </button>
+    <button
+      dvButton
+      type="button"
+      [dvBlocked]="store.actionLocked() || resources().length === 0"
+      [attr.aria-describedby]="resources().length === 0 ? 'turn-no-resources' : null"
+      (click)="adjustResource()"
+    >
+      Ajustar recurso
+    </button>
   </div>
+  @if (resources().length === 0) {
+    <p id="turn-no-resources" class="dv-note">
+      Este sistema de regras não declara recursos (ouro, mana...) para ajustar.
+    </p>
+  }
   <p class="dv-note">
     Ferir um NPC que o grupo não vê não aparece para os jogadores. O que você faz aqui entra no
     registro da mesa.

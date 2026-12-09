@@ -6,6 +6,7 @@ import {
   REST,
   attack,
   beat,
+  changeResource,
   check,
   go,
   heal,
@@ -13,6 +14,7 @@ import {
   join,
   quote,
   reveal,
+  setResource,
 } from './commands';
 import { MAX_ARG, normalizeName } from './names';
 
@@ -105,5 +107,22 @@ describe('comandos do anfitrião', () => {
     expect(() => heal('bia', 1, 'a'.repeat(MAX_SOURCE + 1))).toThrow(CommandError);
     expect(() => hurt('bram', 1, 'a\nb')).toThrow(CommandError);
     expect(() => hurt('bram', 1, 'a\u0007b')).toThrow(CommandError);
+  });
+});
+
+describe('comandos de recurso', () => {
+  it('mudar soma ou tira com o sinal à vista e definir põe o valor', () => {
+    expect(changeResource('bia', 'MANA', 3)).toBe('mudar bia MANA +3');
+    expect(changeResource('bia', 'MANA', -2)).toBe('mudar bia MANA -2');
+    expect(setResource('ferreiro', 'OURO', 0)).toBe('definir ferreiro OURO 0');
+    expect(setResource('ferreiro', 'OURO', -4)).toBe('definir ferreiro OURO -4');
+  });
+
+  it('recusa mudança nula, valor que não é inteiro e id fora do formato', () => {
+    expect(() => changeResource('bia', 'MANA', 0)).toThrow(CommandError);
+    expect(() => changeResource('bia', 'MANA', 1.5)).toThrow(CommandError);
+    expect(() => setResource('bia', 'MANA', Number.NaN)).toThrow(CommandError);
+    expect(() => changeResource('bia; fim', 'MANA', 1)).toThrow(CommandError);
+    expect(() => setResource('bia', 'MA NA', 1)).toThrow(CommandError);
   });
 });

@@ -1,0 +1,23 @@
+<dv-sheet-head title="Ajustar recurso" />
+@if (data.targets.length === 0 || data.resources.length === 0) {
+  <p class="dv-note">
+    {{
+      data.resources.length === 0
+        ? 'Este sistema de regras não tem recursos para ajustar.'
+        : 'Não há ninguém para ajustar.'
+    }}
+  </p>
+} @else {
+  <form class="dv-stack" (submit)="$event.preventDefault(); send()">
+    <dv-choice legend="Quem" [options]="targetOptions()" [(value)]="target" />
+    <dv-choice legend="Recurso" [options]="resourceOptions()" [(value)]="resource" />
+    <dv-choice legend="Como" [options]="modes" [(value)]="mode" />
+    <dv-stepper [label]="label()" [min]="bounds().min" [max]="bounds().max" [(value)]="amount" />
+    @if (error()) {
+      <p class="dv-note" role="alert">{{ error() }}</p>
+    }
+    <dv-sheet-foot>
+      <button dvButton="primary" type="submit">{{ action() }}</button>
+    </dv-sheet-foot>
+  </form>
+}
