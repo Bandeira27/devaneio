@@ -1,4 +1,4 @@
-<dv-sheet-head title="Testar" />
+<dv-sheet-head title="Testar habilidade" />
 <form class="dv-stack" (submit)="$event.preventDefault(); ref.close(command())">
   <dv-choice legend="Habilidade" [options]="skills()" [(value)]="skill" grid />
   <dv-disclosure [label]="'Ajustar: ' + summary()">

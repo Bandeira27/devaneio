@@ -249,7 +249,7 @@ describe('Pausa e fim', () => {
     const host = await open(mesa, table('paused', 'host', [{ ...BIA, id: 'ana', name: 'Ana' }]));
     expect(host.text()).toContain('Você ainda pode agir');
     const check = Array.from(host.root().querySelectorAll<HTMLButtonElement>('.dock button')).find(
-      (b) => b.textContent?.includes('Testar'),
+      (b) => b.textContent?.includes('Testar habilidade'),
     );
     expect(check?.getAttribute('aria-disabled')).toBeNull();
   });
@@ -258,7 +258,7 @@ describe('Pausa e fim', () => {
     const host = await open(mesa, table('ended', 'host', [{ ...BIA, id: 'ana', name: 'Ana' }]));
     expect(host.text()).toContain('Partida encerrada pelo anfitrião');
     const buttons = Array.from(host.root().querySelectorAll<HTMLButtonElement>('.dock button'));
-    for (const label of ['Ir', 'Testar', 'Atacar']) {
+    for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       const button = buttons.find((b) => b.textContent?.trim() === label);
       expect(button?.getAttribute('aria-disabled')).toBe('true');
     }

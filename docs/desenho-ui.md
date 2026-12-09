@@ -139,7 +139,7 @@ valida o app; o app é validado pelo `ng build`.
 
 Criar mesa, sala de espera com o convite (link com endereço editável, que avisa quando for `localhost`), entrar mostrando o **aviso de
 privacidade do LLM**, criar personagem (nome e atributos do sistema), e a mesa: feed ao vivo e ações em botões (`Ir`,
-`Testar`, `Atacar`, `Ficha`, `Falar`). O anfitrião usa a mesma tela e cria o próprio personagem; os comandos só
+`Testar habilidade`, `Atacar`, `Ficha`, `Falar`). O anfitrião usa a mesma tela e cria o próprio personagem; os comandos só
 dele ficam para a barra lateral do anfitrião.
 
 ## Limites conhecidos

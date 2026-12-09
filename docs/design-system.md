@@ -179,9 +179,9 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
 
 - **Celular:** uma coluna. Situação do turno ("Sua vez de agir", "Você já agiu · falta Zed"), cena (com a descrição sempre à vista, sem accordion)
   e grupo, depois a história; a **barra de ações vem no fim da página**, depois da história (não fica presa): a barra é uma linha só: o botão **Ações**, o botão **Ir** (que abre a folha com os destinos; mover o grupo é o gesto mais comum, então não
-  fica escondido no menu) e, com LLM, **Falar**, em destaque. Ações abre, **no próprio lugar**, um menu em grade de duas colunas com Testar, Atacar, Conversar
+  fica escondido no menu) e, com LLM, **Falar**, em destaque. Ações abre, **no próprio lugar**, um menu em grade de duas colunas com Testar habilidade, Atacar, Conversar
   e Ficha, todos do mesmo tamanho; escolher um fecha o menu antes de a folha abrir (nunca uma folha sobre outra) e Esc o fecha. Decisão (rule 13): menu
-  em linha, não popover nem folha, porque a barra cresce com as ações do projeto e uma folha sobre a folha da ação seria modal sob modal. Custo aceito: Testar e Atacar passam de um toque a dois (Ações, depois o item; Ir fica a um toque); em troca, a barra tem sempre a mesma forma. O menu tem teto de altura (40% da janela) e rola por dentro. Quem leu mais acima vê "N novas" quando chega algo; tocar leva ao fim e o foco vai para a história.
+  em linha, não popover nem folha, porque a barra cresce com as ações do projeto e uma folha sobre a folha da ação seria modal sob modal. Custo aceito: Testar habilidade e Atacar passam de um toque a dois (Ações, depois o item; Ir fica a um toque); em troca, a barra tem sempre a mesma forma. O menu tem teto de altura (40% da janela) e rola por dentro. Quem leu mais acima vê "N novas" quando chega algo; tocar leva ao fim e o foco vai para a história.
 - **Altura baixa (celular em paisagem, ou zoom alto; `max-height: 30rem`):** os avisos da barra ficam limitados (4rem), para ela não
   tomar a tela; com o menu fechado a barra é uma linha, e ao abrir o menu ele rola para dentro da janela.
 - **Tela larga (≥ 64rem):** situação, cena e grupo à esquerda e rolam com a página; só a barra de ações fica presa no

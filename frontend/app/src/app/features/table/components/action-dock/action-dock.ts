@@ -175,7 +175,7 @@ export class ActionDock {
       return;
     }
     const line = await this.sheet.open<string>(CheckSheet, {
-      label: 'Testar',
+      label: 'Testar habilidade',
       data: { rules },
     });
     if (line) {

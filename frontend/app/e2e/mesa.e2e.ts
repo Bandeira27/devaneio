@@ -83,16 +83,16 @@ test('o anfitrião pausa, retoma e encerra a partida, e o convidado acompanha', 
   await page.getByRole('button', { name: 'Iniciar campanha' }).click();
   await expect(page.getByRole('region', { name: 'A história' })).toBeVisible();
   await openActions(guest);
-  await expect(guest.getByRole('button', { name: 'Testar' })).toBeEnabled();
+  await expect(guest.getByRole('button', { name: 'Testar habilidade' })).toBeEnabled();
 
   await page.getByRole('button', { name: 'Anfitrião' }).click();
   await page.getByRole('button', { name: 'Pausar' }).click();
   await expect(guest.getByText('Partida pausada pelo anfitrião.')).toBeVisible();
-  await expect(guest.getByRole('button', { name: 'Testar' })).toBeDisabled();
+  await expect(guest.getByRole('button', { name: 'Testar habilidade' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Retomar' }).click();
   await expect(guest.getByText('Partida pausada pelo anfitrião.')).toBeHidden();
-  await expect(guest.getByRole('button', { name: 'Testar' })).toBeEnabled();
+  await expect(guest.getByRole('button', { name: 'Testar habilidade' })).toBeEnabled();
 
   await page.getByRole('button', { name: 'Encerrar a partida' }).click();
   await page
@@ -135,7 +135,7 @@ test('quem entra com a campanha já iniciada cai direto no jogo', async ({ page,
 
   await expect(late.getByRole('region', { name: 'A história' })).toBeVisible();
   await openActions(late);
-  await expect(late.getByRole('button', { name: 'Testar' })).toBeEnabled();
+  await expect(late.getByRole('button', { name: 'Testar habilidade' })).toBeEnabled();
   await context.close();
 });
 

@@ -52,7 +52,7 @@ abaixo da cena, o Tab passa pela história antes das ações, e o link "Pular pa
 
 ## Hierarquia de ações
 
-O que é do turno (Ir, Testar, Atacar, Falar) tem destaque (com mestre de IA o primário é Falar; sem ele, Testar); o que é de apoio (Ficha) é discreto. "Continuar" a
+O que é do turno (Ir, Testar habilidade, Atacar, Falar) tem destaque (com mestre de IA o primário é Falar; sem ele, Testar habilidade); o que é de apoio (Ficha) é discreto. "Continuar" a
 última mesa é o botão principal da home; criar mesa só é primário quando não há mesa guardada. O cartão da cena **não lista
 saídas** (2026-12-06): o botão Ir da barra é o único caminho, e o cartão fica mais leve.
 
@@ -76,7 +76,7 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 ## Botões
 
 - O rótulo é um verbo no imperativo e é **o mesmo** em todo lugar: o botão que abre uma folha dá o título dela
-  (Ir, Testar, Atacar, Falar). "Entrar" só para convite.
+  (Ir, Testar habilidade, Atacar, Falar). "Entrar" só para convite.
 - **Em envio:** `dvLoading`, rótulo mantido, clique engolido (na hora). O ponto pulsando só aparece depois de 300 ms e, uma vez à vista, fica ao menos 600 ms: uma ação rápida não pisca. O resultado vem por toast. Nunca trocar o texto por "Criando…".
 - **Bloqueado por um motivo:** `dvBlocked` + `aria-describedby` apontando para o motivo visível. `disabled` nativo só
   quando o motivo é óbvio e o foco não precisa ficar.

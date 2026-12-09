@@ -133,9 +133,9 @@ describe('Ações da mesa', () => {
     expect(app.sheet()).toBeNull();
   });
 
-  it('Testar mostra a fórmula e manda a linha montada', async () => {
+  it('Testar habilidade mostra a fórmula e manda a linha montada', async () => {
     const app = await open();
-    await app.press('Testar');
+    await app.press('Testar habilidade');
     expect(app.sheet()?.textContent).toContain('Rola 2d6 + Força');
     (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
       new Event('submit', { cancelable: true }),
@@ -311,7 +311,7 @@ describe('Ações da mesa', () => {
     const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
     const button = (label: string) =>
       Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
-    for (const label of ['Ir', 'Testar', 'Atacar']) {
+    for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       expect(button(label)?.getAttribute('aria-disabled'), label).toBe('true');
       expect(button(label)?.disabled, label).toBe(false); // continua no foco: o motivo se lê
       expect(button(label)?.getAttribute('aria-describedby'), label).toBe('dock-reason');
@@ -421,7 +421,7 @@ describe('Ações da mesa', () => {
       Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
     expect(dock.textContent).not.toContain('O altar range.'); // o POST acabou, o texto ainda espera a vez
     expect(dock.textContent).toContain('A história está sendo contada');
-    for (const label of ['Ir', 'Testar', 'Atacar']) {
+    for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       expect(button(label)?.getAttribute('aria-disabled'), label).toBe('true');
       expect(button(label)?.getAttribute('aria-describedby'), label).toBe('dock-wait');
     }
@@ -429,7 +429,7 @@ describe('Ações da mesa', () => {
     await app.reveal();
     expect(dock.textContent).toContain('O altar range.');
     expect(dock.textContent).not.toContain('A história está sendo contada');
-    for (const label of ['Ir', 'Testar', 'Atacar']) {
+    for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       expect(button(label)?.getAttribute('aria-disabled'), label).toBeNull();
     }
   });
