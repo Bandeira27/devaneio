@@ -320,6 +320,40 @@ describe('Ações da mesa', () => {
     expect(dock.querySelector('#dock-reason')?.textContent?.trim()).not.toBe('');
   });
 
+  it('sem ninguém de pé na cena, Atacar e Conversar ficam bloqueados cada um com o seu motivo', async () => {
+    const view = table();
+    (view.state as { npcs: Record<string, unknown> }).npcs = {
+      ferreiro: { id: 'ferreiro', name: 'ferreiro', hp: 0, max_hp: 5, alive: false },
+    };
+    const app = await open(view);
+    const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
+    const button = (label: string) =>
+      Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+    const blocked: [string, string][] = [
+      ['Atacar', 'Não há ninguém aqui para atacar.'],
+      ['Conversar', 'Não há ninguém aqui para conversar.'],
+    ];
+    for (const [label, reason] of blocked) {
+      expect(button(label)?.getAttribute('aria-disabled'), label).toBe('true');
+      const text = dock.querySelector('#' + button(label)?.getAttribute('aria-describedby'));
+      expect(text?.textContent?.trim(), label).toBe(reason);
+      expect(text?.closest('li'), label).toBe(button(label)?.closest('li')); // o motivo mora junto do botão
+    }
+    expect(button('Testar habilidade')?.getAttribute('aria-disabled')).toBeNull();
+    await app.press('Conversar');
+    expect(app.sheet()).toBeNull(); // bloqueado não abre a folha
+  });
+
+  it('com alguém de pé na cena, Atacar e Conversar ficam livres e sem motivo escrito', async () => {
+    const app = await open();
+    const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
+    const button = (label: string) =>
+      Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+    expect(button('Atacar')?.getAttribute('aria-disabled')).toBeNull();
+    expect(button('Conversar')?.getAttribute('aria-disabled')).toBeNull();
+    expect(dock.querySelector('.dock__item-reason')).toBeNull();
+  });
+
   it('um botão bloqueado não abre a folha', async () => {
     const app = await open(table({ acted: { bia: 0 } }));
     await app.press('Ir');

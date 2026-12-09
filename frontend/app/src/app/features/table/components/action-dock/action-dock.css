@@ -53,6 +53,11 @@
   justify-content: flex-start;
 }
 
+/* O motivo de um item bloqueado fica logo abaixo dele, não longe no alto da barra. */
+.dock__item-reason {
+  margin: var(--dv-space-1) 0 0;
+}
+
 /* Com três colunas a ficha já está no painel ao lado: o item sobra. */
 @container table (min-width: 88rem) {
   .dock__sheet {

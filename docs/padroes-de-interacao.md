@@ -80,6 +80,10 @@ Vitória ou derrota aparece como aviso com a saída "Voltar ao início"; a hist�
 - **Em envio:** `dvLoading`, rótulo mantido, clique engolido (na hora). O ponto pulsando só aparece depois de 300 ms e, uma vez à vista, fica ao menos 600 ms: uma ação rápida não pisca. O resultado vem por toast. Nunca trocar o texto por "Criando…".
 - **Bloqueado por um motivo:** `dvBlocked` + `aria-describedby` apontando para o motivo visível. `disabled` nativo só
   quando o motivo é óbvio e o foco não precisa ficar.
+- **Ação indisponível bloqueia, não some.** O botão que aparece e desaparece muda os outros de lugar e some sem explicação.
+  Fica no lugar, bloqueado, e o motivo é escrito **junto dele** (no menu do dock, logo abaixo do item) e ligado por
+  `aria-describedby`. É o caso de Atacar e Conversar sem ninguém de pé na cena, Ir sem saídas, e Descansar quando o motor
+  recusaria. Só some o que depende de um recurso que a mesa não tem (Falar sem mestre de IA).
 - Um primário por tela ou folha, à direita no rodapé.
 
 ## Formulários

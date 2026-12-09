@@ -74,8 +74,15 @@ export class ActionDock {
     return reasonId ?? (this.waiting() ? 'dock-wait' : null);
   }
 
-  /** Os NPCs da cena, com quem se pode puxar conversa (a folha lê o que cada um aceita). */
-  protected readonly talkNpcs = computed(() => this.store.scene()?.npcs ?? []);
+  /** Os NPCs da cena que ainda estão de pé, com quem se pode puxar conversa (a folha lê o que cada um aceita). */
+  protected readonly talkNpcs = computed(() => {
+    const standing = new Set(this.store.targets().map((target) => target.id));
+    return (this.store.scene()?.npcs ?? []).filter((npc) => standing.has(npc.id));
+  });
+  /** Por que Conversar não serve agora (ninguém de pé para conversar), ou `''`. */
+  protected readonly talkReason = computed(() =>
+    this.talkNpcs().length === 0 ? 'Não há ninguém aqui para conversar.' : '',
+  );
 
   /** Por que Ir não serve agora (a cena já é conhecida e não tem saída), ou `''`. */
   protected readonly goReason = computed(() =>
@@ -91,10 +98,6 @@ export class ActionDock {
     }
     return this.store.weapons().length === 0 ? 'Você não tem nenhuma arma.' : '';
   });
-  /** Os motivos de Ir e Atacar, numa frase só, para ligar aos botões (só vale quando não há bloqueio geral). */
-  protected readonly actReason = computed(() =>
-    [this.goReason(), this.attackReason()].filter(Boolean).join(' '),
-  );
 
   /**
    * Leva o foco ao primeiro botão que ainda age, das ações do turno antes das de apoio, e que esteja à vista (o botão

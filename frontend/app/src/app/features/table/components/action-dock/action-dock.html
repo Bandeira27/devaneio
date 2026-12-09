@@ -25,8 +25,8 @@
       {{ store.blockedReason() }}
     </p>
   }
-  @if (actReason() && !store.blockedReason()) {
-    <p id="dock-act-reason" class="dock__reason dv-note">{{ actReason() }}</p>
+  @if (goReason() && !store.blockedReason()) {
+    <p id="dock-go-reason" class="dock__reason dv-note">{{ goReason() }}</p>
   }
   @if (store.actionBusy()) {
     <p class="dock__reason" role="status" animate.enter="dv-enter" animate.leave="dv-leave">
@@ -68,7 +68,7 @@
       type="button"
       [dvBlocked]="!!store.blockedReason() || !!goReason() || store.actionLocked()"
       [attr.aria-describedby]="
-        describedBy(store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-act-reason' : null)
+        describedBy(store.blockedReason() ? 'dock-reason' : goReason() ? 'dock-go-reason' : null)
       "
       (click)="pick('go')"
     >
@@ -105,27 +105,35 @@
         [dvBlocked]="!!store.blockedReason() || !!attackReason() || store.actionLocked()"
         [attr.aria-describedby]="
           describedBy(
-            store.blockedReason() ? 'dock-reason' : attackReason() ? 'dock-act-reason' : null
+            store.blockedReason() ? 'dock-reason' : attackReason() ? 'dock-attack-reason' : null
           )
         "
         (click)="pick('attack')"
       >
         <dv-icon name="attack" size="sm" />Atacar
       </button>
+      @if (attackReason() && !store.blockedReason()) {
+        <p id="dock-attack-reason" class="dock__item-reason dv-note">{{ attackReason() }}</p>
+      }
     </li>
-    @if (talkNpcs().length > 0) {
-      <li>
-        <button
-          dvButton
-          type="button"
-          [dvBlocked]="!!store.talkBlockedReason() || store.actionLocked()"
-          [attr.aria-describedby]="describedBy(store.talkBlockedReason() ? 'dock-reason' : null)"
-          (click)="pick('talk')"
-        >
-          <dv-icon name="talk" size="sm" />Conversar
-        </button>
-      </li>
-    }
+    <li>
+      <button
+        dvButton
+        type="button"
+        [dvBlocked]="!!store.talkBlockedReason() || !!talkReason() || store.actionLocked()"
+        [attr.aria-describedby]="
+          describedBy(
+            store.talkBlockedReason() ? 'dock-reason' : talkReason() ? 'dock-talk-reason' : null
+          )
+        "
+        (click)="pick('talk')"
+      >
+        <dv-icon name="talk" size="sm" />Conversar
+      </button>
+      @if (talkReason() && !store.talkBlockedReason()) {
+        <p id="dock-talk-reason" class="dock__item-reason dv-note">{{ talkReason() }}</p>
+      }
+    </li>
     <li class="dock__sheet">
       <button
         dvButton
