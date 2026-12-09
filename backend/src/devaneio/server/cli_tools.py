@@ -1,8 +1,8 @@
 """As ferramentas de linha de comando do servidor, que trabalham no banco com o servidor parado.
 
 ``devaneio importar`` (partidas JSON de antes do banco para dentro), ``devaneio exportar`` (uma mesa para fora, no
-formato do CLI) e ``devaneio backup`` (uma cópia consistente do banco). As três pegam o mesmo ``flock`` do servidor:
-um banco, um processo. Nenhuma toca na chave do LLM.
+formato do CLI), ``devaneio backup`` (uma cópia consistente do banco) e ``devaneio conta`` (redefinir a senha de uma
+conta). Todas pegam o mesmo ``flock`` do servidor: um banco, um processo. Nenhuma toca na chave do LLM.
 """
 
 from __future__ import annotations
@@ -11,12 +11,14 @@ import argparse
 import os
 import sqlite3
 import sys
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from devaneio.game import GameError, build_save
 
+from .accounts import AccountNotFound, AccountService
 from .catalog import Catalog, CatalogError
 from .database import DB_NAME, Database, acquire_instance_lock
 from .errors import ApiFailure, DatabaseError
@@ -205,6 +207,34 @@ def backup_main(argv: list[str]) -> int:
     return 0
 
 
+def account_main(argv: list[str]) -> int:
+    """``devaneio conta redefinir <usuário>``: tranca a senha e imprime um código de uso único; devolve o código de saída."""
+    parser = _parser(
+        "conta",
+        "Cuida das contas de usuário com o servidor parado. 'redefinir' tranca a senha da conta, encerra as sessões "
+        "e imprime um código de recuperação de uso único; quem o tem define a senha nova na tela de entrada.",
+    )
+    parser.add_argument("acao", choices=["redefinir"], help="o que fazer")
+    parser.add_argument("usuario", help="o nome de usuário da conta")
+    args = parser.parse_args(argv)
+    try:
+        _, data_dir, _ = resolve_folders(args, Path.cwd())
+        if not (data_dir / DB_NAME).is_file():
+            print(f"erro: não há banco em {data_dir}", file=sys.stderr)
+            return 1
+        with _opened(data_dir) as (db, _):
+            code = AccountService(db, clock=time.time).reset(args.usuario)
+    except AccountNotFound:
+        print(f"erro: não há conta com o nome de usuário '{args.usuario}'", file=sys.stderr)
+        return 1
+    except (ValueError, DatabaseError, OSError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    print(f"Conta '{args.usuario.strip().lower()}' trancada; as sessões foram encerradas.")
+    print(f"Código de recuperação (use uma vez, na tela de entrada): {code}")
+    return 0
+
+
 def _write_new(path: Path, text: str) -> None:
     """Grava um arquivo novo só do dono; ``FileExistsError`` se já existe (nunca sobrescreve)."""
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -213,6 +243,7 @@ def _write_new(path: Path, text: str) -> None:
 
 
 TOOLS: dict[str, Callable[[list[str]], int]] = {
+    "conta": account_main,
     "importar": import_main,
     "exportar": export_main,
     "backup": backup_main,
