@@ -5,7 +5,8 @@ export type StoredRole = 'host' | 'player';
 
 /** Uma mesa em que este navegador entrou, como fica guardada no armazenamento. */
 export interface StoredTable {
-  token: string;
+  /** O token de convidado; `null` é o assento de uma conta, que entra pelo cookie de sessão (nada a guardar aqui). */
+  token: string | null;
   playerId: string;
   role: StoredRole;
   /** Título da campanha, para a lista de mesas guardadas. */
@@ -31,9 +32,8 @@ export function isEntry(value: unknown): value is StoredTable {
   }
   const v = value as Record<string, unknown>;
   return (
-    typeof v['token'] === 'string' &&
-    v['token'].length > 0 &&
-    v['token'].length <= 200 &&
+    (v['token'] === null ||
+      (typeof v['token'] === 'string' && v['token'].length > 0 && v['token'].length <= 200)) &&
     typeof v['playerId'] === 'string' &&
     PLAYER_ID.test(v['playerId']) &&
     (v['role'] === 'host' || v['role'] === 'player') &&

@@ -21,6 +21,9 @@ export const loadEditorRoutes: RouteLoader = () =>
 export const loadCampaignRoutes: RouteLoader = () =>
   import('@features/campaign/campaign.routes').then((m) => m.CAMPAIGN_ROUTES);
 
+export const loadAccountRoutes: RouteLoader = () =>
+  import('@features/account/account.routes').then((m) => m.ACCOUNT_ROUTES);
+
 export const loadSettingsRoutes: RouteLoader = () =>
   import('@features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES);
 

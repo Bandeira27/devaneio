@@ -1,0 +1,313 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import type { SessionView } from '@contract/api_responses';
+import { AccountStore } from '@core/account/account-store';
+import { ApiClient } from '@core/api/api-client';
+import { ApiFailure, messageOf } from '@core/api/api-failure';
+import { SessionStore } from '@core/session/session-store';
+import { ConfirmSheet, type ConfirmSheetData } from '@shared/ui/confirm/confirm-sheet';
+import { Sheet } from '@shared/ui/sheet/sheet';
+import { Toasts } from '@shared/ui/toast/toasts';
+import { firstValueFrom } from 'rxjs';
+import { parseInviteLink } from './invite-link';
+
+/** O que a pessoa está fazendo na tela de quem não tem sessão. */
+export type Mode = 'login' | 'signup' | 'recover';
+
+const CLAIM_CONFIRM: ConfirmSheetData = {
+  title: 'Guardar na conta',
+  text: 'Este assento passa a abrir pela sua conta, de qualquer navegador. O acesso de convidado dele deixa de valer: outros navegadores onde você tinha entrado como convidado perdem o acesso até você entrar com a conta.',
+  action: 'Guardar na conta',
+};
+
+const HANDLE = /^[a-z0-9_-]{3,24}$/;
+const MIN_PASSWORD = 8;
+
+/** Uma mesa guardada neste navegador como convidado: pode passar para a conta. */
+export interface GuestSeat {
+  tableId: string;
+  title: string;
+  role: 'host' | 'player';
+}
+
+/**
+ * O estado da tela da conta: os campos do formulário de quem não tem sessão (entrar, criar, recuperar) e as operações de
+ * quem tem (aparelhos, senha, código, guardar assentos). Valida o óbvio antes de gastar o servidor (que repete a
+ * validação). A senha só vive nos campos e é apagada depois de enviada.
+ */
+@Injectable()
+export class AccountPageStore {
+  readonly account = inject(AccountStore);
+  private readonly api = inject(ApiClient);
+  private readonly session = inject(SessionStore);
+  private readonly toasts = inject(Toasts);
+  private readonly sheet = inject(Sheet);
+
+  readonly mode = signal<Mode>('login');
+  readonly handle = signal('');
+  readonly displayName = signal('');
+  readonly password = signal('');
+  readonly recoveryInput = signal('');
+  readonly inviteLink = signal('');
+  /** O servidor pediu um convite (cadastro de fora do computador dele): o campo aparece. */
+  readonly needsInvite = signal(false);
+  readonly handleError = signal('');
+  readonly nameError = signal('');
+  readonly passwordError = signal('');
+  readonly codeError = signal('');
+  readonly inviteError = signal('');
+  readonly error = signal('');
+  readonly busy = signal(false);
+
+  readonly sessions = signal<SessionView[] | null>(null);
+  readonly sessionsError = signal('');
+  readonly currentPassword = signal('');
+  readonly newPassword = signal('');
+  readonly currentPasswordError = signal('');
+  readonly passwordChangeError = signal('');
+  /** Há uma operação da conta em andamento? Enquanto sim, os botões esperam, para um envio não atropelar o outro. */
+  readonly acting = signal(false);
+  readonly confirmForOthers = signal('');
+  readonly othersError = signal('');
+  readonly confirmForCode = signal('');
+  readonly codeIssueError = signal('');
+  readonly claiming = signal<string | null>(null);
+  readonly claimError = signal('');
+  /** Os assentos de convidado deste navegador, para guardar na conta. */
+  readonly guestSeats = computed<GuestSeat[]>(() =>
+    this.session
+      .list()
+      .filter((entry) => entry.token !== null)
+      .map((entry) => ({ tableId: entry.tableId, title: entry.title, role: entry.role })),
+  );
+
+  setMode(mode: Mode): void {
+    this.mode.set(mode);
+    this.clearErrors();
+  }
+
+  /** Envia o formulário do modo atual. Devolve `false` se a validação do app barrou, para a tela levar o foco ao erro. */
+  async submit(): Promise<boolean> {
+    this.clearErrors();
+    if (!this.validate()) {
+      return false;
+    }
+    this.busy.set(true);
+    try {
+      const handle = this.handle().trim().toLowerCase();
+      const password = this.password();
+      switch (this.mode()) {
+        case 'login':
+          await this.account.login(handle, password);
+          break;
+        case 'recover':
+          await this.account.recover(handle, this.recoveryInput().trim(), password);
+          break;
+        case 'signup':
+          await this.account.signup({
+            handle,
+            display_name: this.displayName().trim(),
+            password,
+            ...this.inviteOf(),
+          });
+          break;
+      }
+      this.password.set('');
+      this.recoveryInput.set('');
+      await this.loadSessions();
+      return true;
+    } catch (error) {
+      if (error instanceof ApiFailure && error.code === 'invite_required') {
+        this.needsInvite.set(true);
+      }
+      this.error.set(messageOf(error));
+      return true;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Roda uma operação com o botão em estado de envio, para não enviar duas vezes. */
+  private async run<T>(work: () => Promise<T>): Promise<T> {
+    this.acting.set(true);
+    try {
+      return await work();
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async loadSessions(): Promise<void> {
+    this.sessionsError.set('');
+    try {
+      this.sessions.set(await this.account.sessions());
+    } catch (error) {
+      this.sessionsError.set(messageOf(error));
+    }
+  }
+
+  async revoke(session: SessionView): Promise<void> {
+    this.sessionsError.set('');
+    await this.run(async () => {
+      try {
+        await this.account.revoke(session);
+        if (!session.current) {
+          await this.loadSessions();
+          this.toasts.show({ message: 'Aparelho desconectado.' });
+        }
+      } catch (error) {
+        this.sessionsError.set(messageOf(error));
+      }
+    });
+  }
+
+  async logout(): Promise<void> {
+    await this.run(async () => {
+      try {
+        await this.account.logout();
+        this.sessions.set(null);
+      } catch (error) {
+        this.sessionsError.set(messageOf(error));
+      }
+    });
+  }
+
+  async logoutOthers(): Promise<boolean> {
+    this.othersError.set('');
+    if (this.confirmForOthers() === '') {
+      this.othersError.set('Escreva a sua senha para confirmar.');
+      return false;
+    }
+    return this.run(async () => {
+      try {
+        await this.account.logoutOthers(this.confirmForOthers());
+        this.confirmForOthers.set('');
+        await this.loadSessions();
+        this.toasts.show({ message: 'Os outros aparelhos foram desconectados.' });
+        return true;
+      } catch (error) {
+        this.othersError.set(messageOf(error));
+        return false;
+      }
+    });
+  }
+
+  async changePassword(): Promise<boolean> {
+    this.passwordChangeError.set('');
+    this.currentPasswordError.set('');
+    if (this.currentPassword() === '') {
+      this.currentPasswordError.set('Escreva a sua senha atual.');
+    }
+    if (this.newPassword().length < MIN_PASSWORD) {
+      this.passwordChangeError.set('A senha nova precisa ter ao menos 8 caracteres.');
+    }
+    if (this.currentPasswordError() !== '' || this.passwordChangeError() !== '') {
+      return false;
+    }
+    return this.run(async () => {
+      try {
+        await this.account.changePassword(this.currentPassword(), this.newPassword());
+        this.currentPassword.set('');
+        this.newPassword.set('');
+        await this.loadSessions();
+        this.toasts.show({ message: 'Senha trocada. Os outros aparelhos foram desconectados.' });
+        return true;
+      } catch (error) {
+        // Senha atual errada é do campo da senha atual; o resto (senha nova fraca, limite) é da senha nova.
+        const wrongCurrent = error instanceof ApiFailure && error.code === 'invalid_credentials';
+        (wrongCurrent ? this.currentPasswordError : this.passwordChangeError).set(messageOf(error));
+        return false;
+      }
+    });
+  }
+
+  async renewCode(): Promise<boolean> {
+    this.codeIssueError.set('');
+    if (this.confirmForCode() === '') {
+      this.codeIssueError.set('Escreva a sua senha para confirmar.');
+      return false;
+    }
+    return this.run(async () => {
+      try {
+        await this.account.renewRecoveryCode(this.confirmForCode());
+        this.confirmForCode.set('');
+        return true;
+      } catch (error) {
+        this.codeIssueError.set(messageOf(error));
+        return false;
+      }
+    });
+  }
+
+  /** Passa o assento de convidado desta mesa para a conta; neste navegador a mesa passa a abrir pelo cookie, sem token. */
+  async claim(seat: GuestSeat): Promise<void> {
+    this.claimError.set('');
+    // Não se desfaz sozinho: o link de convidado deste assento morre, e outros navegadores perdem o acesso.
+    const confirmed = await this.sheet.open<boolean>(ConfirmSheet, {
+      label: CLAIM_CONFIRM.title,
+      data: { ...CLAIM_CONFIRM, title: `Guardar “${seat.title}” na conta` },
+    });
+    if (confirmed !== true) {
+      return;
+    }
+    this.claiming.set(seat.tableId);
+    try {
+      await firstValueFrom(this.api.claimSeat(seat.tableId));
+      const entry = this.session.get(seat.tableId);
+      if (entry !== null) {
+        this.session.save(seat.tableId, { ...entry, token: null });
+      }
+      this.toasts.show({ message: `“${seat.title}” agora está na sua conta.` });
+    } catch (error) {
+      this.session.forgetIfLost(seat.tableId, error);
+      this.claimError.set(messageOf(error));
+    } finally {
+      this.claiming.set(null);
+    }
+  }
+
+  private inviteOf(): { table_id?: string; invite_code?: string } {
+    const ref = parseInviteLink(this.inviteLink());
+    return ref === null ? {} : { table_id: ref.tableId, invite_code: ref.inviteCode };
+  }
+
+  private validate(): boolean {
+    const mode = this.mode();
+    if (!HANDLE.test(this.handle().trim().toLowerCase())) {
+      this.handleError.set('Use de 3 a 24 letras minúsculas, números, hífen ou sublinhado.');
+    }
+    if (mode === 'signup' && this.displayName().trim() === '') {
+      this.nameError.set('Escreva o nome que os outros vão ver.');
+    }
+    if (mode === 'recover' && this.recoveryInput().trim() === '') {
+      this.codeError.set('Cole o código de recuperação.');
+    }
+    if (this.password().length < (mode === 'login' ? 1 : MIN_PASSWORD)) {
+      this.passwordError.set(
+        mode === 'login' ? 'Escreva a sua senha.' : 'A senha precisa ter ao menos 8 caracteres.',
+      );
+    }
+    if (mode === 'signup' && this.needsInvite() && parseInviteLink(this.inviteLink()) === null) {
+      this.inviteError.set('Cole o link de convite inteiro, o mesmo que abre a mesa.');
+    }
+    return (
+      this.handleError() === '' &&
+      this.nameError() === '' &&
+      this.codeError() === '' &&
+      this.passwordError() === '' &&
+      this.inviteError() === ''
+    );
+  }
+
+  private clearErrors(): void {
+    for (const field of [
+      this.handleError,
+      this.nameError,
+      this.passwordError,
+      this.codeError,
+      this.inviteError,
+      this.error,
+    ]) {
+      field.set('');
+    }
+  }
+}

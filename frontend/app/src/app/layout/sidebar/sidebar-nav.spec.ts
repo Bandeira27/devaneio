@@ -30,7 +30,7 @@ describe('a barra lateral: o início', () => {
   });
 
   it('oferece continuar a mesa mais recente, só se houver', () => {
-    expect(labels(build().start.items)).toEqual(['Campanhas']);
+    expect(labels(build().start.items)).toEqual(['Campanhas', 'Conta']);
     const model = build({ latestTable: { tableId: TABLE, title: 'Noite no Vale' } });
     expect(model.start.items[1]).toMatchObject({
       label: 'Continuar: Noite no Vale',
@@ -44,10 +44,12 @@ describe('a barra lateral: continuar dentro da mesa', () => {
     const latestTable = { tableId: TABLE, title: 'Noite no Vale' };
     expect(labels(build({ url: `/mesa/${TABLE}`, latestTable }).start.items)).toEqual([
       'Campanhas',
+      'Conta',
     ]);
     expect(labels(build({ url: `/mesa/${OTHER}`, latestTable }).start.items)).toEqual([
       'Campanhas',
       'Continuar: Noite no Vale',
+      'Conta',
     ]);
   });
 });

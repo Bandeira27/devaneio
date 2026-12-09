@@ -18,6 +18,7 @@ export const FEATURES = [
   'table',
   'editor',
   'settings',
+  'account',
 ];
 
 const MESSAGE = {

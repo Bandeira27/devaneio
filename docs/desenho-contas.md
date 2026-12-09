@@ -1,6 +1,6 @@
 # Contas de usuário
 
-**Status: decidido em 2026-12-09; nada implementado ainda.** O dono autorizou as contas (regra 9 do
+**Status: decidido em 2026-12-09; a fatia 1 está implementada (servidor e tela `/conta`).** O dono autorizou as contas (regra 9 do
 [AGENTS.md](../AGENTS.md)), a construir em fatias. Este texto fixa o desenho da primeira; as outras ficam em
 "Fatias". O que vale hoje para entrar na mesa está em [`desenho-ui.md`](desenho-ui.md) e [`api-http.md`](api-http.md).
 
@@ -225,6 +225,12 @@ hashes de senha: o arquivo já é `0600` e o desenho o diz.
 
 O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.md). A construir na fatia 1:
 
+- **Padrão escolhido (rule 13): rota própria `/conta`, item "Conta" no grupo Início da barra lateral.** É uma tarefa à parte da
+  mesa e repetida (entrar, ver aparelhos, trocar senha), com formulários longos: não cabe numa folha. Alternativas
+  descartadas: folha (formulários demais para uma decisão única) e barra lateral (a pessoa não precisa da conta enquanto joga).
+  A lista de aparelhos e a de assentos usam `dv-record`; "Guardar na conta" confirma numa folha, porque mata o acesso de
+  convidado do assento (não se desfaz sozinho). **Adiado:** oferecer "guardar este personagem na sua conta" na própria tela de
+  convite; hoje a opção está em `/conta`, e quem entra já logado ganha o assento da conta direto.
 - **Entrar e criar conta:** uma tela, com os dois caminhos. Quem chega por um convite vê o convite primeiro e a conta como
   opção ("guardar este personagem na sua conta"), nunca como barreira.
 - **Conexão insegura:** `dv-notice` de tom `warn`, porque muda a decisão agora (a conta não funciona), com a saída para o

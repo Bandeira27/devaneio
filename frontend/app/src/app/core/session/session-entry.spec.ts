@@ -8,6 +8,11 @@ describe('isEntry', () => {
     expect(isEntry({ ...valid, role: 'host', invite: 'abc' })).toBe(true);
   });
 
+  it('aceita o assento de uma conta, que entra pelo cookie e não guarda token', () => {
+    expect(isEntry({ ...valid, token: null })).toBe(true);
+    expect(isEntry({ ...valid, token: undefined })).toBe(false);
+  });
+
   it('aceita a campanha da mesa, que as entradas antigas não têm', () => {
     expect(isEntry({ ...valid, campaignId: 'sombra-do-vale' })).toBe(true);
   });

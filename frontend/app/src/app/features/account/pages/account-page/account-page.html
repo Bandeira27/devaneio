@@ -1,0 +1,390 @@
+<div class="dv-page dv-stack" #page>
+  <header class="dv-stack">
+    <h1 class="dv-display" id="titulo-conta" tabindex="-1">Conta</h1>
+    <p class="dv-lede">
+      Com uma conta você entra nas suas mesas de qualquer navegador. Quem prefere continua jogando
+      como convidado, só com o link do convite.
+    </p>
+  </header>
+
+  @switch (account.state()) {
+    @case ('unknown') {
+      <dv-state kind="loading">Conferindo a sua conta…</dv-state>
+    }
+    @case ('insecure') {
+      <dv-notice kind="warn">
+        Este endereço não é seguro, e o servidor só aceita contas em HTTPS ou no próprio computador
+        dele: uma senha não pode viajar aberta pela rede. Peça a quem hospeda que ponha o servidor
+        atrás de HTTPS. Enquanto isso você joga como convidado, só com o link do convite.
+      </dv-notice>
+    }
+    @case ('unavailable') {
+      <dv-state kind="unavailable"
+        >Este servidor não tem contas. Você joga como convidado.</dv-state
+      >
+    }
+    @case ('failed') {
+      <dv-state kind="error">
+        O servidor não respondeu.
+        <button dvStateAction dvButton type="button" (click)="reload()">
+          <dv-icon name="retry" size="sm" />Tentar de novo
+        </button>
+      </dv-state>
+    }
+    @case ('anonymous') {
+      @if (store.mode() === 'recover') {
+        <form
+          class="dv-card dv-stack"
+          novalidate
+          (submit)="$event.preventDefault(); submit()"
+          aria-labelledby="titulo-form"
+        >
+          <h2 class="dv-section" id="titulo-form" tabindex="-1" #formTitle>Recuperar o acesso</h2>
+          <p class="dv-note">
+            Use o código de recuperação que você guardou ao criar a conta. Ele vale uma vez. Sem
+            ele, quem hospeda o servidor pode redefinir a sua senha pelo computador dele.
+          </p>
+          <dv-field label="Usuário" [error]="store.handleError()">
+            <input
+              dvInput
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              [value]="store.handle()"
+              (input)="store.handle.set(fieldValue($event))"
+            />
+          </dv-field>
+          <dv-field label="Código de recuperação" [error]="store.codeError()">
+            <input
+              dvInput
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [value]="store.recoveryInput()"
+              (input)="store.recoveryInput.set(fieldValue($event))"
+            />
+          </dv-field>
+          <dv-field
+            label="Senha nova"
+            hint="De 8 a 128 caracteres."
+            [error]="store.passwordError()"
+          >
+            <input
+              dvInput
+              type="password"
+              autocomplete="new-password"
+              [value]="store.password()"
+              (input)="store.password.set(fieldValue($event))"
+            />
+          </dv-field>
+          @if (store.error()) {
+            <dv-notice kind="error">{{ store.error() }}</dv-notice>
+          }
+          <div class="actions">
+            <button dvButton="primary" type="submit" [dvLoading]="store.busy()">
+              <dv-icon name="go" size="sm" />Definir senha e entrar
+            </button>
+            <button dvButton type="button" (click)="setMode('login')">
+              <dv-icon name="back" size="sm" />Voltar
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="modes" role="group" aria-label="O que você quer fazer">
+          @for (option of modes; track option.mode) {
+            <button
+              [dvButton]="store.mode() === option.mode ? 'primary' : 'ghost'"
+              type="button"
+              [attr.aria-pressed]="store.mode() === option.mode"
+              (click)="setMode(option.mode)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
+        <form
+          class="dv-card dv-stack"
+          novalidate
+          (submit)="$event.preventDefault(); submit()"
+          aria-labelledby="titulo-form"
+        >
+          <h2 class="dv-section" id="titulo-form" tabindex="-1" #formTitle>
+            {{ store.mode() === 'login' ? 'Entrar' : 'Criar conta' }}
+          </h2>
+          <dv-field
+            label="Usuário"
+            [hint]="
+              store.mode() === 'signup'
+                ? 'De 3 a 24 letras minúsculas, números, hífen ou sublinhado. É assim que você entra.'
+                : ''
+            "
+            [error]="store.handleError()"
+          >
+            <input
+              dvInput
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              [value]="store.handle()"
+              (input)="store.handle.set(fieldValue($event))"
+            />
+          </dv-field>
+          @if (store.mode() === 'signup') {
+            <dv-field
+              label="Nome para mostrar"
+              hint="O que os outros veem. Em cada mesa você ainda escolhe como ser chamado."
+              [error]="store.nameError()"
+            >
+              <input
+                dvInput
+                type="text"
+                autocomplete="nickname"
+                maxlength="40"
+                [value]="store.displayName()"
+                (input)="store.displayName.set(fieldValue($event))"
+              />
+            </dv-field>
+          }
+          <dv-field
+            label="Senha"
+            [hint]="store.mode() === 'signup' ? 'De 8 a 128 caracteres.' : ''"
+            [error]="store.passwordError()"
+          >
+            <input
+              dvInput
+              type="password"
+              [attr.autocomplete]="store.mode() === 'login' ? 'current-password' : 'new-password'"
+              [value]="store.password()"
+              (input)="store.password.set(fieldValue($event))"
+            />
+          </dv-field>
+          @if (store.mode() === 'signup' && store.needsInvite()) {
+            <dv-field
+              label="Link de convite de uma mesa"
+              hint="Fora do computador do servidor, criar conta pede o link de convite de uma mesa dele. O convite não é gasto."
+              [error]="store.inviteError()"
+            >
+              <input
+                dvInput
+                id="convite-link"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="store.inviteLink()"
+                (input)="store.inviteLink.set(fieldValue($event))"
+              />
+            </dv-field>
+          }
+          @if (store.error()) {
+            <dv-notice kind="error">{{ store.error() }}</dv-notice>
+          }
+          <div class="actions">
+            <button dvButton="primary" type="submit" [dvLoading]="store.busy()">
+              <dv-icon name="go" size="sm" />{{
+                store.mode() === 'login' ? 'Entrar' : 'Criar conta'
+              }}
+            </button>
+            @if (store.mode() === 'login') {
+              <button dvButton type="button" (click)="setMode('recover')">Esqueci a senha</button>
+            }
+          </div>
+        </form>
+      }
+    }
+    @case ('signed') {
+      @if (account.recoveryCode(); as code) {
+        <section class="dv-card dv-stack" aria-labelledby="titulo-codigo">
+          <h2 class="dv-section" id="titulo-codigo" tabindex="-1">
+            Guarde o seu código de recuperação
+          </h2>
+          <dv-notice kind="warn">
+            Este código aparece só agora. Se você esquecer a senha, é ele que devolve o acesso à
+            conta; ele vale uma vez. Anote-o num lugar seguro.
+          </dv-notice>
+          <dv-copy-field label="Código de recuperação" [text]="code" />
+          <button dvButton="primary" type="button" (click)="dismissCode()">
+            <dv-icon name="check" size="sm" />Já guardei
+          </button>
+        </section>
+      }
+
+      <section class="dv-card dv-stack" aria-labelledby="titulo-perfil">
+        <h2 class="dv-section" id="titulo-perfil" tabindex="-1">
+          {{ account.account()?.display_name }}
+        </h2>
+        <p class="dv-note">
+          <dv-badge tone="ok" icon="check">Conectado</dv-badge>
+          Usuário <strong>{{ account.account()?.handle }}</strong>
+        </p>
+        <div class="actions">
+          <button dvButton type="button" [dvLoading]="store.acting()" (click)="signOut()">
+            Sair deste aparelho
+          </button>
+        </div>
+      </section>
+
+      @if (store.guestSeats().length > 0) {
+        <section class="dv-card dv-stack" aria-labelledby="titulo-assentos">
+          <h2 class="dv-section" id="titulo-assentos">Guardar suas mesas na conta</h2>
+          <p class="dv-note">
+            Estas mesas abrem neste navegador por um link de convidado. Guardadas na conta, abrem de
+            qualquer navegador onde você entrar. O acesso de convidado deste assento deixa de valer:
+            outros navegadores em que você tinha entrado como convidado perdem o acesso até você
+            entrar com a conta.
+          </p>
+          @if (store.claimError()) {
+            <dv-notice kind="error">{{ store.claimError() }}</dv-notice>
+          }
+          <ul class="dv-records" role="list">
+            @for (seat of store.guestSeats(); track seat.tableId) {
+              <dv-record [name]="seat.title">
+                <dv-badge dvRecordMeta [tone]="seat.role === 'host' ? 'info' : 'neutral'">{{
+                  seat.role === 'host' ? 'anfitrião' : 'jogador'
+                }}</dv-badge>
+                <button
+                  dvRecordActions
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  [attr.aria-label]="'Guardar ' + seat.title + ' na conta'"
+                  [dvLoading]="store.claiming() === seat.tableId"
+                  [dvBlocked]="store.claiming() !== null"
+                  (click)="claim(seat)"
+                >
+                  <dv-icon name="save" size="sm" />Guardar na conta
+                </button>
+              </dv-record>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="dv-card dv-stack" aria-labelledby="titulo-aparelhos">
+        <h2 class="dv-section" id="titulo-aparelhos">Aparelhos conectados</h2>
+        @if (store.sessionsError()) {
+          <dv-notice kind="error">{{ store.sessionsError() }}</dv-notice>
+        }
+        @if (store.sessions(); as sessions) {
+          <ul class="dv-records" role="list">
+            @for (session of sessions; track session.id) {
+              <dv-record [name]="session.label || 'Aparelho sem nome'">
+                @if (session.current) {
+                  <dv-badge dvRecordMeta tone="info">este aparelho</dv-badge>
+                }
+                <span dvRecordMeta class="dv-note"
+                  >visto {{ whenOf(session.last_seen_at * 1000, now()) }}</span
+                >
+                <button
+                  dvRecordActions
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  [attr.aria-label]="
+                    (session.current ? 'Sair do aparelho ' : 'Desconectar o aparelho ') +
+                    (session.label || 'sem nome')
+                  "
+                  [dvBlocked]="store.acting()"
+                  (click)="revoke(session)"
+                >
+                  {{ session.current ? 'Sair deste aparelho' : 'Desconectar' }}
+                </button>
+              </dv-record>
+            }
+          </ul>
+        } @else if (!store.sessionsError()) {
+          <dv-state kind="loading">Lendo os aparelhos…</dv-state>
+        } @else {
+          <button dvButton type="button" (click)="store.loadSessions()">
+            <dv-icon name="retry" size="sm" />Tentar de novo
+          </button>
+        }
+        <form class="dv-stack" novalidate (submit)="$event.preventDefault(); logoutOthers()">
+          <dv-field
+            label="Sua senha"
+            hint="Para desconectar todos os outros aparelhos de uma vez."
+            [error]="store.othersError()"
+          >
+            <input
+              dvInput
+              type="password"
+              autocomplete="current-password"
+              [value]="store.confirmForOthers()"
+              (input)="store.confirmForOthers.set(fieldValue($event))"
+            />
+          </dv-field>
+          <div class="actions">
+            <button dvButton type="submit" [dvLoading]="store.acting()">
+              Desconectar os outros aparelhos
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <form
+        class="dv-card dv-stack"
+        novalidate
+        aria-labelledby="titulo-senha"
+        (submit)="$event.preventDefault(); changePassword()"
+      >
+        <h2 class="dv-section" id="titulo-senha">Trocar a senha</h2>
+        <dv-field label="Senha atual" [error]="store.currentPasswordError()">
+          <input
+            dvInput
+            type="password"
+            autocomplete="current-password"
+            [value]="store.currentPassword()"
+            (input)="store.currentPassword.set(fieldValue($event))"
+          />
+        </dv-field>
+        <dv-field
+          label="Senha nova"
+          hint="De 8 a 128 caracteres. Os outros aparelhos serão desconectados."
+          [error]="store.passwordChangeError()"
+        >
+          <input
+            dvInput
+            type="password"
+            autocomplete="new-password"
+            [value]="store.newPassword()"
+            (input)="store.newPassword.set(fieldValue($event))"
+          />
+        </dv-field>
+        <div class="actions">
+          <button dvButton type="submit" [dvLoading]="store.acting()">Trocar a senha</button>
+        </div>
+      </form>
+
+      <form
+        class="dv-card dv-stack"
+        novalidate
+        aria-labelledby="titulo-novo-codigo"
+        (submit)="$event.preventDefault(); renewCode()"
+      >
+        <h2 class="dv-section" id="titulo-novo-codigo">Gerar outro código de recuperação</h2>
+        <p class="dv-note">
+          O código anterior deixa de valer. O novo aparece uma vez, no alto da página.
+        </p>
+        <dv-field label="Sua senha" [error]="store.codeIssueError()">
+          <input
+            dvInput
+            type="password"
+            autocomplete="current-password"
+            [value]="store.confirmForCode()"
+            (input)="store.confirmForCode.set(fieldValue($event))"
+          />
+        </dv-field>
+        <div class="actions">
+          <button dvButton type="submit" [dvLoading]="store.acting()">Gerar código novo</button>
+        </div>
+      </form>
+    }
+  }
+
+  <dv-ornament />
+
+  <a dvButton routerLink="/"><dv-icon name="back" size="sm" />Voltar ao início</a>
+</div>

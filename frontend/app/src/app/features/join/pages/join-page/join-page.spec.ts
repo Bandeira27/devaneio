@@ -123,6 +123,18 @@ describe('Entrar na mesa', () => {
     http.match(() => true); // a página seguinte pede a mesa
   });
 
+  it('quem entra já logado ganha o assento da conta: a sessão é guardada sem token', async () => {
+    const { http, session, router, type, submit, settle } = await setup(url);
+    await type('input', 'Bia');
+    await submit();
+    http.expectOne(`/tables/${TABLE_ID}/players`).flush({ ...tableJoined(), token: null });
+    await settle();
+    expect(session.get(TABLE_ID)).toMatchObject({ token: null, playerId: 'p2', role: 'player' });
+    expect(session.tokenOf(TABLE_ID)).toBeNull();
+    await vi.waitFor(() => expect(router.url).toBe(`/mesa/${TABLE_ID}/personagem`));
+    http.match(() => true);
+  });
+
   it('convite recusado mostra a mensagem do servidor e continua na página', async () => {
     const { root, http, router, type, submit, settle } = await setup(url);
     await type('input', 'Bia');

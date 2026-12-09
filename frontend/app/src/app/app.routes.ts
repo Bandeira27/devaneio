@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { CampaignShell } from '@layout/campaign-shell/campaign-shell';
 import { Shell } from '@layout/shell/shell';
 import {
+  loadAccountRoutes,
   loadCampaignRoutes,
   loadCharacterRoutes,
   loadEditorRoutes,
@@ -47,6 +48,11 @@ export const routes: Routes = [
             loadChildren: loadCampaignRoutes,
           },
         ],
+      },
+      {
+        path: 'conta',
+        title: 'Conta',
+        loadChildren: loadAccountRoutes,
       },
       // A configuração do LLM é da máquina do servidor (como o roteiro): só abre neste computador.
       {

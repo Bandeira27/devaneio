@@ -122,6 +122,13 @@ function startGroup(input: SidebarInput, openTableId: string | null): SidebarGro
       exact: false,
     });
   }
+  items.push({
+    id: 'start:account',
+    label: 'Conta',
+    icon: 'person',
+    link: ['/conta'],
+    exact: false,
+  });
   return { title: 'Início', items };
 }
 

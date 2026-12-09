@@ -85,10 +85,6 @@ export class JoinStore {
       const joined = await firstValueFrom(
         this.api.joinTable(tableId, { invite_code: this.code().trim(), name }),
       );
-      // Sem token é um assento ligado a uma conta (a tela de entrar da conta ainda não existe): nada a guardar aqui.
-      if (joined.token === null) {
-        throw new Error('Este convite foi aceito por uma conta, que este app ainda não abre.');
-      }
       this.session.save(tableId, {
         token: joined.token,
         playerId: joined.player_id,

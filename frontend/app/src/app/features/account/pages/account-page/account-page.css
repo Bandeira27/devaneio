@@ -1,0 +1,7 @@
+/* A conta: o formulário de quem não tem sessão, ou os blocos de quem tem, um abaixo do outro. */
+.modes,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-3);
+}

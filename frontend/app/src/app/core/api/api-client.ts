@@ -2,6 +2,8 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type {
+  AccountStarted,
+  AccountView,
   ArchivedLog,
   ArchivedTable,
   Campaign,
@@ -17,12 +19,15 @@ import type {
   EditorTable,
   EditorTableClosed,
   EventsView,
+  Done,
   HostAccess,
   InvitePreview,
   LlmSettingsView,
   LlmTestResult,
+  RecoveryCode,
   RulesView,
   PreviewView,
+  SessionView,
   SayResult,
   SystemInfo,
   TableCreated,
@@ -33,6 +38,11 @@ import type {
 } from '@contract/api_responses';
 import type {
   CharacterPreviewRequest,
+  LoginRequest,
+  PasswordChange,
+  PasswordConfirm,
+  RecoverRequest,
+  SignupRequest,
   ChatRequest,
   CommandRequest,
   CopilotRequest,
@@ -69,6 +79,54 @@ export class ApiClient {
 
   joinTable(tableId: string, request: JoinRequest): Observable<TableJoined> {
     return this.http.post<TableJoined>(`${this.base(tableId)}/players`, request);
+  }
+
+  // --- a conta (cookie `HttpOnly`: o app nunca vê o token; ver `AccountStore`) ---
+
+  signup(request: SignupRequest): Observable<AccountStarted> {
+    return this.http.post<AccountStarted>('/accounts', request);
+  }
+
+  login(request: LoginRequest): Observable<AccountStarted> {
+    return this.http.post<AccountStarted>('/accounts/login', request);
+  }
+
+  recover(request: RecoverRequest): Observable<AccountStarted> {
+    return this.http.post<AccountStarted>('/accounts/recover', request);
+  }
+
+  logout(): Observable<Done> {
+    return this.http.post<Done>('/accounts/logout', null);
+  }
+
+  /** A conta de quem está logado; `401` sem sessão, `403 https_required` em conexão insegura, `404` sem contas no servidor. */
+  me(): Observable<AccountView> {
+    return this.http.get<AccountView>('/accounts/me');
+  }
+
+  mySessions(): Observable<SessionView[]> {
+    return this.http.get<SessionView[]>('/accounts/me/sessions');
+  }
+
+  revokeSession(sessionId: string): Observable<Done> {
+    return this.http.delete<Done>(`/accounts/me/sessions/${sessionId}`);
+  }
+
+  logoutOthers(request: PasswordConfirm): Observable<Done> {
+    return this.http.post<Done>('/accounts/me/logout-others', request);
+  }
+
+  changePassword(request: PasswordChange): Observable<Done> {
+    return this.http.post<Done>('/accounts/me/password', request);
+  }
+
+  newRecoveryCode(request: PasswordConfirm): Observable<RecoveryCode> {
+    return this.http.post<RecoveryCode>('/accounts/me/recovery', request);
+  }
+
+  /** Passa o assento de convidado desta mesa para a conta logada (o token de convidado morre no servidor). */
+  claimSeat(tableId: string): Observable<TableView> {
+    return this.http.post<TableView>(`${this.base(tableId)}/claim`, null, this.as(tableId));
   }
 
   table(tableId: string): Observable<TableView> {

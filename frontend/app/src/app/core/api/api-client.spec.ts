@@ -157,4 +157,23 @@ describe('ApiClient', () => {
     http.expectOne(`/tables/${TABLE}`).error(new ProgressEvent('error'));
     expect(await result.catch((e: unknown) => e)).toMatchObject({ status: 0, code: 'network' });
   });
+
+  it('põe X-Devaneio em tudo que muda algo, e só nisso (a prova de CSRF do cookie da conta)', () => {
+    void firstValueFrom(api.campaigns());
+    expect(http.expectOne('/campaigns').request.headers.has('X-Devaneio')).toBe(false);
+    void firstValueFrom(api.login({ handle: 'ana', password: 'uma senha longa' }));
+    expect(http.expectOne('/accounts/login').request.headers.get('X-Devaneio')).toBe('1');
+    void firstValueFrom(api.command(TABLE, { line: 'olhar', revision: 0 }));
+    const command = http.expectOne(`/tables/${TABLE}/commands`).request;
+    expect(command.headers.get('X-Devaneio')).toBe('1');
+    expect(command.headers.get('Authorization')).toBe('Bearer segredo-do-jogador');
+  });
+
+  it('reivindicar o assento manda o token de convidado no Authorization e nada no corpo', () => {
+    void firstValueFrom(api.claimSeat(TABLE));
+    const claim = http.expectOne(`/tables/${TABLE}/claim`).request;
+    expect(claim.method).toBe('POST');
+    expect(claim.headers.get('Authorization')).toBe('Bearer segredo-do-jogador');
+    expect(claim.body).toBeNull();
+  });
 });

@@ -1,0 +1,354 @@
+import { setup } from '../../testing/setup';
+
+const ANA = { id: 'u1', handle: 'ana', display_name: 'Ana' };
+const TABLE = 'a1b2c3d4e5f60718';
+const SESSIONS = [
+  {
+    id: 's1',
+    label: 'Firefox no Linux',
+    created_at: 1,
+    last_seen_at: Date.now() / 1000,
+    current: true,
+  },
+  { id: 's2', label: 'Chrome no Android', created_at: 1, last_seen_at: 1, current: false },
+];
+
+type App = Awaited<ReturnType<typeof setup>>;
+
+function failure(code: string, status: number) {
+  return [{ error: { code, message: 'm' } }, { status, statusText: 'erro' }] as const;
+}
+
+/** Abre `/conta` e responde a `GET /accounts/me`. */
+async function open(
+  me: 'signed' | 'anonymous' | 'insecure' | 'unavailable' | 'failed',
+): Promise<App> {
+  const app = await setup('/conta');
+  const request = app.http.expectOne('/accounts/me');
+  if (me === 'signed') {
+    request.flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+  } else if (me === 'anonymous') {
+    request.flush(...failure('unauthorized', 401));
+  } else if (me === 'insecure') {
+    request.flush(...failure('https_required', 403));
+  } else if (me === 'failed') {
+    request.flush(...failure('internal', 500));
+  } else {
+    request.flush(...failure('not_found', 404));
+  }
+  await app.settle();
+  return app;
+}
+
+function field(app: App, label: string): HTMLInputElement {
+  const found = Array.from(app.root().querySelectorAll('dv-field')).find((f) =>
+    f.textContent?.includes(label),
+  );
+  const input = found?.querySelector('input');
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error(`campo não achado: ${label}`);
+  }
+  return input;
+}
+
+function type(app: App, label: string, value: string): void {
+  const input = field(app, label);
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
+function button(app: App, text: string): HTMLButtonElement {
+  const found = Array.from(app.root().querySelectorAll('button')).find((b) =>
+    b.textContent?.includes(text),
+  );
+  if (found === undefined) {
+    throw new Error(`botão não achado: ${text}`);
+  }
+  return found;
+}
+
+/** Confirma a folha de confirmação aberta, pelo texto do botão. */
+async function confirmSheet(app: App, label: string): Promise<void> {
+  await app.settle();
+  const found = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
+  ).find((b) => b.textContent?.includes(label));
+  if (found === undefined) {
+    throw new Error(`botão da folha não achado: ${label}`);
+  }
+  found.click();
+  await app.settle();
+}
+
+function submitFormWith(app: App, heading: string): void {
+  const form = Array.from(app.root().querySelectorAll('form')).find((f) =>
+    f.textContent?.includes(heading),
+  );
+  form?.dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
+describe('Conta: estados', () => {
+  it('em conexão insegura avisa e não oferece formulário', async () => {
+    const app = await open('insecure');
+    expect(app.root().textContent).toContain('não é seguro');
+    expect(app.root().querySelector('form')).toBeNull();
+  });
+
+  it('num servidor sem contas diz isso e deixa tentar de novo', async () => {
+    const app = await open('unavailable');
+    expect(app.root().textContent).toContain('não tem contas');
+    expect(app.root().querySelector('form')).toBeNull();
+    expect(app.root().querySelector('dv-state button')).toBeNull(); // tentar de novo não adianta
+  });
+
+  it('quando o servidor não responde, deixa tentar de novo', async () => {
+    const app = await open('failed');
+    button(app, 'Tentar de novo').click();
+    await app.settle();
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Conectado');
+  });
+
+  it('sem sessão mostra entrar, com criar conta e recuperar como outros caminhos', async () => {
+    const app = await open('anonymous');
+    expect(app.root().querySelector('h1')?.textContent).toContain('Conta');
+    expect(app.root().querySelector('#titulo-form')?.textContent).toContain('Entrar');
+    expect(button(app, 'Criar conta').getAttribute('aria-pressed')).toBe('false');
+    expect(button(app, 'Esqueci a senha')).toBeTruthy();
+  });
+});
+
+describe('Conta: entrar e criar', () => {
+  it('valida antes de enviar e leva o erro ao campo', async () => {
+    const app = await open('anonymous');
+    submitFormWith(app, 'Entrar');
+    await app.settle();
+    expect(app.root().textContent).toContain('letras minúsculas');
+    app.http.expectNone('/accounts/login');
+  });
+
+  it('entra com usuário e senha e mostra os aparelhos', async () => {
+    const app = await open('anonymous');
+    type(app, 'Usuário', ' Ana ');
+    type(app, 'Senha', 'uma senha longa');
+    submitFormWith(app, 'Entrar');
+    await app.settle();
+    const login = app.http.expectOne('/accounts/login');
+    expect(login.request.body).toEqual({ handle: 'ana', password: 'uma senha longa' });
+    login.flush({ account: ANA, recovery_code: null });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Conectado');
+    expect(app.root().textContent).toContain('Firefox no Linux');
+    expect(app.root().textContent).toContain('este aparelho');
+    expect(field(app, 'Senha atual').value).toBe('');
+  });
+
+  it('senha errada mostra a frase humana e fica na tela', async () => {
+    const app = await open('anonymous');
+    type(app, 'Usuário', 'ana');
+    type(app, 'Senha', 'errada errada');
+    submitFormWith(app, 'Entrar');
+    await app.settle();
+    app.http.expectOne('/accounts/login').flush(...failure('invalid_credentials', 401));
+    await app.settle();
+    expect(app.root().textContent).toContain('Usuário ou senha incorretos');
+  });
+
+  it('criar conta de fora do computador pede o link de convite e o manda com a mesa', async () => {
+    const app = await open('anonymous');
+    button(app, 'Criar conta').click();
+    await app.settle();
+    type(app, 'Usuário', 'ana');
+    type(app, 'Nome para mostrar', 'Ana');
+    type(app, 'Senha', 'uma senha longa');
+    submitFormWith(app, 'Criar conta');
+    await app.settle();
+    app.http.expectOne('/accounts').flush(...failure('invite_required', 403));
+    await app.settle();
+    expect(app.root().textContent).toContain('cole o link de convite');
+    type(app, 'Link de convite', `https://x.example/entrar/${TABLE}/CODIGO`);
+    submitFormWith(app, 'Criar conta');
+    await app.settle();
+    const signup = app.http.expectOne('/accounts');
+    expect(signup.request.body).toEqual({
+      handle: 'ana',
+      display_name: 'Ana',
+      password: 'uma senha longa',
+      table_id: TABLE,
+      invite_code: 'CODIGO',
+    });
+    signup.flush({ account: ANA, recovery_code: 'AAAA-BBBB-CCCC-DDDD' });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Guarde o seu código de recuperação');
+    const copy = app.root().querySelector('dv-copy-field input') as HTMLInputElement;
+    expect(copy.value).toBe('AAAA-BBBB-CCCC-DDDD');
+    button(app, 'Já guardei').click();
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Guarde o seu código');
+  });
+
+  it('recuperar manda usuário, código e senha nova', async () => {
+    const app = await open('anonymous');
+    button(app, 'Esqueci a senha').click();
+    await app.settle();
+    type(app, 'Usuário', 'ana');
+    type(app, 'Código de recuperação', 'AAAA-BBBB-CCCC-DDDD');
+    type(app, 'Senha nova', 'nova senha longa');
+    submitFormWith(app, 'Recuperar o acesso');
+    await app.settle();
+    const recover = app.http.expectOne('/accounts/recover');
+    expect(recover.request.body).toEqual({
+      handle: 'ana',
+      code: 'AAAA-BBBB-CCCC-DDDD',
+      password: 'nova senha longa',
+    });
+    recover.flush({ account: ANA, recovery_code: 'NOVO-NOVO-NOVO-NOVO' });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Guarde o seu código de recuperação');
+  });
+});
+
+describe('Conta: quem está logado', () => {
+  it('desconecta o aparelho de outro e recarrega a lista', async () => {
+    const app = await open('signed');
+    button(app, 'Desconectar').click();
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions/s2').flush({ ok: true });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush([SESSIONS[0]]);
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Chrome no Android');
+  });
+
+  it('desconectar os outros pede a senha e a manda', async () => {
+    const app = await open('signed');
+    submitFormWith(app, 'Desconectar os outros');
+    await app.settle();
+    expect(app.root().textContent).toContain('Escreva a sua senha para confirmar');
+    app.http.expectNone('/accounts/me/logout-others');
+    type(app, 'Para desconectar todos', 'uma senha longa');
+    submitFormWith(app, 'Desconectar os outros');
+    await app.settle();
+    const request = app.http.expectOne('/accounts/me/logout-others');
+    expect(request.request.body).toEqual({ password: 'uma senha longa' });
+    request.flush({ ok: true });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+  });
+
+  it('troca a senha com a atual e a nova', async () => {
+    const app = await open('signed');
+    type(app, 'Senha atual', 'uma senha longa');
+    type(app, 'Senha nova', 'nova senha longa');
+    submitFormWith(app, 'Trocar a senha');
+    await app.settle();
+    const request = app.http.expectOne('/accounts/me/password');
+    expect(request.request.body).toEqual({ current: 'uma senha longa', new: 'nova senha longa' });
+    request.flush({ ok: true });
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+  });
+
+  it('gera outro código com a senha e o mostra no alto', async () => {
+    const app = await open('signed');
+    const fields = Array.from(app.root().querySelectorAll('dv-field')).filter((f) =>
+      f.textContent?.includes('Sua senha'),
+    );
+    const input = fields.at(-1)?.querySelector('input') as HTMLInputElement;
+    input.value = 'uma senha longa';
+    input.dispatchEvent(new Event('input'));
+    submitFormWith(app, 'Gerar outro código');
+    await app.settle();
+    const request = app.http.expectOne('/accounts/me/recovery');
+    request.flush({ recovery_code: 'NOVO-NOVO-NOVO-NOVO' });
+    await app.settle();
+    expect(app.root().textContent).toContain('Guarde o seu código de recuperação');
+  });
+
+  it('sair volta ao formulário de entrar', async () => {
+    const app = await open('signed');
+    button(app, 'Sair deste aparelho').click();
+    await app.settle();
+    app.http.expectOne('/accounts/logout').flush({ ok: true });
+    await app.settle();
+    expect(app.root().querySelector('#titulo-form')?.textContent).toContain('Entrar');
+  });
+});
+
+describe('Conta: guardar assentos de convidado', () => {
+  const entry = {
+    token: 'segredo-do-convidado',
+    playerId: 'p2',
+    role: 'player' as const,
+    title: 'Noite no Vale',
+    savedAt: 1,
+  };
+
+  it('lista só as mesas com token de convidado e guarda na conta sem token local', async () => {
+    const app = await setup('/conta');
+    app.session.save(TABLE, entry);
+    app.session.save('b'.repeat(16), { ...entry, token: null, title: 'Já na conta' });
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Noite no Vale');
+    expect(app.root().textContent).not.toContain('Já na conta');
+
+    button(app, 'Guardar na conta').click();
+    await confirmSheet(app, 'Guardar na conta');
+    const claim = app.http.expectOne(`/tables/${TABLE}/claim`);
+    expect(claim.request.headers.get('Authorization')).toBe('Bearer segredo-do-convidado');
+    claim.flush({ table_id: TABLE });
+    await app.settle();
+    expect(app.session.get(TABLE)?.token).toBeNull();
+    expect(app.session.tokenOf(TABLE)).toBeNull();
+    expect(app.root().querySelector('#titulo-assentos')).toBeNull();
+  });
+
+  it('cancelar a folha não guarda nada nem chama o servidor', async () => {
+    const app = await setup('/conta');
+    app.session.save(TABLE, entry);
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    button(app, 'Guardar na conta').click();
+    await app.settle();
+    const cancel = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
+    ).find((b) => b.textContent?.includes('Cancelar'));
+    cancel?.click();
+    await app.settle();
+    app.http.expectNone(`/tables/${TABLE}/claim`);
+    expect(app.session.get(TABLE)?.token).toBe('segredo-do-convidado');
+  });
+
+  it('se o servidor recusa, o assento continua com o convidado e a tela explica', async () => {
+    const app = await setup('/conta');
+    app.session.save(TABLE, entry);
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    await app.settle();
+    button(app, 'Guardar na conta').click();
+    await confirmSheet(app, 'Guardar na conta');
+    app.http.expectOne(`/tables/${TABLE}/claim`).flush(...failure('account_already_seated', 409));
+    await app.settle();
+    expect(app.root().textContent).toContain('já tem outro assento');
+    expect(app.session.get(TABLE)?.token).toBe('segredo-do-convidado');
+  });
+});
