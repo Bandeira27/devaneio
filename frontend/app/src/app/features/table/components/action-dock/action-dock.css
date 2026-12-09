@@ -53,6 +53,20 @@
   justify-content: flex-start;
 }
 
+/*
+ * "Testar habilidade" é o rótulo mais longo: na coluna estreita de um celular quebrava em duas linhas e o botão ficava mais
+ * alto que os vizinhos. Em barra estreita o item ocupa a linha inteira.
+ */
+@container table (max-width: 30rem) {
+  .dock__wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.dock__menu .dv-button {
+  white-space: nowrap;
+}
+
 /* O motivo de um item bloqueado fica logo abaixo dele, não longe no alto da barra. */
 .dock__item-reason {
   margin: var(--dv-space-1) 0 0;
