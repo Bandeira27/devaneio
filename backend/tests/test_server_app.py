@@ -245,6 +245,14 @@ def test_players_see_a_fact_only_after_it_is_revealed(service, created):
     assert view.state.revealed_facts == {"ferreiro-segredo": 0}
 
 
+def test_only_the_host_view_says_why_the_group_cannot_rest(service, created):
+    joined = join(service, created)
+    host_view = service.get_table(created.table_id, bearer(created.host_token))
+    assert host_view.rest_block == "não há personagens para descansar"
+    player_view = service.get_table(created.table_id, joined.token)
+    assert player_view.rest_block == ""  # o descanso é ferramenta do anfitrião
+
+
 def test_the_host_gets_the_whole_campaign_and_players_only_what_olhar_shows(service, created):
     campaign = service.get_campaign(created.table_id, bearer(created.host_token))
     assert isinstance(campaign, Campaign)

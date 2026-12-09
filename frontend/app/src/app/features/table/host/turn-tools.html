@@ -4,7 +4,13 @@
     <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="endTurn()">
       Fim do turno
     </button>
-    <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="rest()">
+    <button
+      dvButton
+      type="button"
+      [dvBlocked]="store.actionLocked() || !!restReason()"
+      [attr.aria-describedby]="restReason() ? 'turn-rest-reason' : null"
+      (click)="rest()"
+    >
       Descansar
     </button>
     <button dvButton type="button" [dvBlocked]="store.actionLocked()" (click)="amount('ferir')">
@@ -23,6 +29,9 @@
       Ajustar recurso
     </button>
   </div>
+  @if (restReason()) {
+    <p id="turn-rest-reason" class="dv-note">{{ restReason() }}</p>
+  }
   @if (resources().length === 0) {
     <p id="turn-no-resources" class="dv-note">
       Este sistema de regras não declara recursos (ouro, mana...) para ajustar.

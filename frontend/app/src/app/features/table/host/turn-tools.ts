@@ -21,6 +21,11 @@ import { ResourceSheet } from './sheets/resource-sheet';
 export class TurnTools {
   protected readonly store = inject(TableStore);
   private readonly sheet = inject(Sheet);
+  /** Por que o grupo não pode descansar agora (a frase do motor, pronta para ler), ou `''` se pode. */
+  protected readonly restReason = computed(() => {
+    const reason = this.store.table()?.rest_block ?? '';
+    return reason === '' ? '' : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`;
+  });
   /** Os recursos que o sistema de regras declara; sem eles não há o que ajustar. */
   protected readonly resources = computed(() => this.store.rules()?.resources ?? []);
 

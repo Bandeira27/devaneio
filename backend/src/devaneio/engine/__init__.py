@@ -17,7 +17,7 @@ from .director import (
 )
 from .disposition import DispositionResult, change_disposition
 from .errors import EngineError
-from .heal import HealResult, RestResult, heal, rest
+from .heal import HealResult, RestResult, heal, rest, rest_block
 from .inventory import InventoryResult, give_item, take_item
 from .known import known_npc_ids, note_known
 from .lookup import npc_ids_at, npc_locations
@@ -90,6 +90,7 @@ __all__ = [
     "preview_max_hp",
     "resolve_check",
     "rest",
+    "rest_block",
     "reveal_fact",
     "reveal_facts",
     "set_resource",

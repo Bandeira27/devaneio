@@ -57,7 +57,9 @@ enquanto a partida roda. As regras de cada fase estão em [`api-http.md`](api-ht
   recusas `409 copilot_busy`, `429 copilot_rate_limited`, `422 context_too_large`, `502` (mensagens já em
   `core/api/api-failure.ts`). Aviso fixo de que ele vê a campanha inteira, segredos inclusive, e que a resposta só o
   anfitrião lê. Sem memória entre perguntas.
-- **Ferramentas do turno.** Fim do turno e Descansar (com confirmação: mexem com o grupo todo), Ferir e Curar (alvo,
+- **Ferramentas do turno.** Fim do turno e Descansar (com confirmação: mexem com o grupo todo; Descansar fica bloqueado, com o motivo escrito, quando
+  o motor recusaria: sem personagens, inimigo hostil por perto ou todos com a vida cheia, frase que o servidor manda em
+  `TableView.rest_block` só para o anfitrião), Ferir e Curar (alvo,
   quantidade e fonte opcional, em folha) e Ajustar recurso (alvo, recurso, somar, tirar ou definir e quanto; monta `mudar` ou
   `definir`, e o motor confere os limites). Ajustar recurso fica bloqueado, com o motivo escrito, quando o sistema de regras não
   declara recursos. O anfitrião pode ferir NPC escondido: isso não aparece para os jogadores.

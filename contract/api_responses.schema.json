@@ -4446,6 +4446,10 @@
         "llm": {
           "$ref": "#/$defs/LlmView"
         },
+        "rest_block": {
+          "default": "",
+          "type": "string"
+        },
         "you": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "type": "string"
@@ -4473,6 +4477,7 @@
         "phase",
         "elapsed_seconds",
         "llm",
+        "rest_block",
         "you",
         "state"
       ],

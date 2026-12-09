@@ -462,6 +462,25 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     expect(reason?.textContent).toContain('não declara recursos');
   });
 
+  it('Descansar bloqueado diz por que o grupo não pode descansar', async () => {
+    const { root } = await open(hostTable({ rest_block: 'todos já estão com o hp máximo' }));
+    const rest = Array.from(
+      root().querySelectorAll<HTMLButtonElement>('dv-turn-tools button'),
+    ).find((b) => b.textContent?.trim() === 'Descansar');
+    expect(rest?.getAttribute('aria-disabled')).toBe('true');
+    const reason = root().querySelector('#' + rest?.getAttribute('aria-describedby'));
+    expect(reason?.textContent?.trim()).toBe('Todos já estão com o hp máximo.');
+  });
+
+  it('Descansar livre quando o servidor não aponta bloqueio', async () => {
+    const { root } = await open(hostTable({ rest_block: '' }));
+    const rest = Array.from(
+      root().querySelectorAll<HTMLButtonElement>('dv-turn-tools button'),
+    ).find((b) => b.textContent?.trim() === 'Descansar');
+    expect(rest?.getAttribute('aria-disabled')).toBeNull();
+    expect(root().querySelector('#turn-rest-reason')).toBeNull();
+  });
+
   it('a pergunta ao copiloto em várias linhas vai como uma linha só (o servidor recusa quebra)', async () => {
     const llm = { enabled: true, description: 'x', notice: null, secrets: false };
     const { root, http, type, submit } = await open(hostTable({ llm }));

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import NamedTuple
 
-from devaneio.engine import EngineError, game_status, known_npc_ids, preview_max_hp
+from devaneio.engine import EngineError, game_status, known_npc_ids, preview_max_hp, rest_block
 from devaneio.game import (
     CommandError,
     GameOverError,
@@ -569,6 +569,7 @@ class TableService:
             phase=table.phase,
             elapsed_seconds=table.elapsed(self._clock()),
             llm=self._llm_view(),
+            rest_block=rest_block(state, session.campaign, session.rules) if role == "host" else "",
             you=you,
             state=state
             if role == "host"

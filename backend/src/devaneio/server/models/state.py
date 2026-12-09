@@ -162,5 +162,7 @@ class TableView(StrictModel):
     # Segundos que a partida já rodou (a pausa não conta); o cliente faz o relógio andar sozinho enquanto roda.
     elapsed_seconds: int = Field(ge=0)
     llm: LlmView
+    # Por que o grupo não pode descansar agora, só para o anfitrião (a ferramenta é dele); vazio se pode ou para jogador.
+    rest_block: str = ""
     you: Id  # o ``player_id`` de quem pediu: o cliente não tem como saber qual PlayerView é o dele
     state: GameState | PlayerStateView

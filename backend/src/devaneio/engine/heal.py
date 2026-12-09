@@ -77,6 +77,22 @@ def heal(
     return HealResult(new_state, target_kind, target_id, gained, before, after, text)
 
 
+def rest_block(state: GameState, campaign: Campaign, rules: RuleSystem) -> str:
+    """Por que o grupo não pode descansar agora, ou ``""`` se pode.
+
+    É a única definição dessa regra: ``rest`` recusa com este texto e a visão do anfitrião o mostra no botão,
+    para o botão não deixar clicar no que o motor vai recusar.
+    """
+    if not state.characters:
+        return "não há personagens para descansar"
+    hostile = _hostiles_present(state, campaign, rules)
+    if hostile:
+        return f"não dá para descansar: {', '.join(hostile)} hostil por perto"
+    if all(c.hp >= c.max_hp for c in state.characters.values()):
+        return "todos já estão com o hp máximo"
+    return ""
+
+
 def rest(state: GameState, campaign: Campaign, rules: RuleSystem) -> RestResult:
     """Descanso do grupo: cada personagem machucado rola a cura do sistema.
 
@@ -84,14 +100,10 @@ def rest(state: GameState, campaign: Campaign, rules: RuleSystem) -> RestResult:
     (teto max_hp). Recusado sem personagens, com hostil vivo no local ou se ninguém precisa de
     descanso. Não avança o turno: quem orquestra compõe com o diretor.
     """
-    if not state.characters:
-        raise EngineError("não há personagens para descansar")
-    hostile = _hostiles_present(state, campaign, rules)
-    if hostile:
-        raise EngineError(f"não dá para descansar: {', '.join(hostile)} hostil por perto")
+    blocked = rest_block(state, campaign, rules)
+    if blocked:
+        raise EngineError(blocked)
     hurt = [c for c in state.characters.values() if c.hp < c.max_hp]
-    if not hurt:
-        raise EngineError("todos já estão com o hp máximo")
 
     rng = Rng(state.rng_seed, state.rng_draws)
     formula = parse(rules.rest.heal)

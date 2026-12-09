@@ -27,6 +27,7 @@ export function tableView(over: Partial<TableView> = {}): TableView {
     phase: 'running',
     elapsed_seconds: 0,
     llm: { enabled: false, description: null, notice: null, secrets: false },
+    rest_block: '',
     you: 'p2',
     state: {
       state_version: 1,

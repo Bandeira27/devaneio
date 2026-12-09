@@ -85,6 +85,7 @@ export interface TableView {
   phase: "lobby" | "running" | "paused" | "ended";
   elapsed_seconds: number;
   llm: LlmView;
+  rest_block: string;
   you: string;
   state: GameState | PlayerStateView;
 }

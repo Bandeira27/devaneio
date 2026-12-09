@@ -8,6 +8,7 @@ from devaneio.engine import (
     initial_state,
     move,
     rest,
+    rest_block,
 )
 from devaneio.rng import Rng
 from devaneio.rules import RuleSystem
@@ -126,6 +127,27 @@ def test_rest_refused_cases(state, campaign, rules):
         rest(at_ruins, campaign, rules)
     cleared = hurt(at_ruins, campaign, "sacerdote", 99, kind="npc")
     assert rest(cleared, campaign, rules).state.characters["aria"].hp > 7
+
+
+def test_rest_block_says_why_the_group_cannot_rest_and_matches_rest(state, campaign, rules):
+    nobody = initial_state(campaign, rules, 1)
+    assert rest_block(nobody, campaign, rules) == "não há personagens para descansar"
+    assert rest_block(state, campaign, rules) == "todos já estão com o hp máximo"
+    hurt_state = hurt(state, campaign, "aria", 5)
+    assert rest_block(hurt_state, campaign, rules) == ""
+    at_ruins = move(
+        move(hurt_state, campaign, to_location_id="floresta").state,
+        campaign,
+        to_location_id="ruinas",
+    ).state
+    assert (
+        rest_block(at_ruins, campaign, rules)
+        == "não dá para descansar: Irmão Vael hostil por perto"
+    )
+    for blocked in (nobody, state, at_ruins):  # a mesma frase que `rest` recusa com
+        with pytest.raises(EngineError) as info:
+            rest(blocked, campaign, rules)
+        assert str(info.value) == rest_block(blocked, campaign, rules)
 
 
 def test_the_rest_formula_reads_each_characters_resources(campaign, rules_data):
