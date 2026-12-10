@@ -250,9 +250,8 @@ O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.m
    título, papel, nome na mesa e fase, só das mesas ativas. O perfil, por ora, é o nome para mostrar (`PUT /accounts/me`);
    o usuário não muda.
 3. **Amigos** e convite direto para a mesa, em duas partes: **3a** amigos com aceite e **3b** convite direto (ver "Amigos (fatia 3)").
-4. **Biblioteca de personagens.** Usar um personagem da biblioteca numa mesa **copia** os dados; editar um lado nunca muda o
-   outro. A ficha é definida por campanha (campos, atributos, sistema de regras), então como um personagem da biblioteca
-   cabe numa campanha diferente é pergunta da própria fatia.
+4. **Biblioteca de personagens**, em três partes (ver "Biblioteca de personagens (fatia 4)"): **4a** servidor, **4b** guardar e
+   listar, **4c** usar na criação.
 
 ## Amigos (fatia 3)
 
@@ -332,6 +331,76 @@ created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `O
 - **Alternativas descartadas:** convite que carrega o código da mesa (vazaria o código para a conta); convite com validade
   (mais estado e um relógio, sem ganho: o anfitrião cancela); aceite automático entre amigos (entrar numa mesa é decisão de
   quem entra); notificação fora da página (fica para depois, junto das de amizade).
+
+## Biblioteca de personagens (fatia 4)
+
+Uma pessoa joga com personagens parecidos em mesas diferentes e hoje refaz tudo a cada mesa. A biblioteca guarda personagens
+**na conta**, para usá-los de novo. O princípio já fixado vale aqui: usar um personagem da biblioteca **copia** os dados;
+editar um lado nunca muda o outro. A biblioteca é **privada da conta**: amigos não a veem (compartilhar é futuro).
+
+**O que se guarda (e o que não).** Um personagem da biblioteca é um instantâneo do que a pessoa escolheu: nome, atributos, o
+texto dos campos da ficha, o inventário e o id do sistema de regras em que ele foi feito (`system_id`), mais a origem
+informativa (título da campanha e data). **Não** se guardam vida, recursos nem o kit inicial: são derivados da campanha e do
+sistema na hora de criar, e guardá-los daria ao personagem um valor que a campanha nova não concederia. Também não se guarda
+o id do personagem de campanha (ele só vale naquela partida).
+
+**Compatibilidade: o servidor calcula o que cabe, a pessoa vê e confirma.** A ficha é definida por campanha (campos, kit) e
+por sistema (atributos), então um personagem nem sempre cabe inteiro. Em vez de um "sim ou não", o servidor devolve uma
+**proposta de encaixe** para a mesa onde se quer usar o personagem, e a pessoa a revisa no formulário de criação de sempre:
+
+| Parte           | Regra do encaixe                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nome            | Vai. Se já existe na mesa, a pessoa escolhe outro na própria tela (a criação já faz essa checagem).                                                                                                      |
+| Atributos       | Só vão se o sistema da mesa é o mesmo (`system_id` igual) **e** os valores passam nos limites do sistema; senão ficam os padrões e a proposta diz que ficaram de fora. Nunca se converte entre sistemas. |
+| Campos da ficha | Vão os de **mesmo id e mesmo tipo** na campanha da mesa; `choice` só se a opção existe. Os que não casam ficam de fora, listados.                                                                        |
+| Inventário      | Vai como texto limpo, até o teto de 30 itens. O item que case com uma arma do sistema da mesa fica de fora (a regra "o jogador não se dá arma" vale). O kit do autor é aplicado como sempre, à parte.    |
+| Vida e recursos | Calculados pela campanha, como na criação normal.                                                                                                                                                        |
+
+A proposta **não cria nada**: devolve `{name, attributes, sheet, inventory, left_out}` e o front preenche o formulário de
+`/mesa/:id/personagem`, onde a pessoa ajusta e confirma pelo caminho que já existe (`entrar`, depois o `PUT` da ficha).
+Assim não nasce um segundo caminho de criar personagem (o que duplicaria `check_join` e o `adopt`, como o desenho do
+personagem já descartou), e o front continua sem avaliar regra.
+
+**Modelo (migração 9).** `library_characters(id, account_id → accounts.id ON DELETE CASCADE, name, system_id, attributes JSON,
+sheet JSON, inventory JSON, origin_title, created_at, updated_at)`. Até **30 personagens por conta** (`library_full`). O texto
+passa pela mesma limpeza da fronteira (NFKC, sem controle nem invisíveis) de nome, campos e itens, e é lido de volta com a
+tolerância de sempre (campo que não existe mais é ignorado ao ler).
+
+**API (cookie, conexão segura, `X-Devaneio`):**
+
+- `GET /accounts/me/characters`: a lista (`id`, `name`, `system_id`, `origin_title`, `updated_at`, resumo de atributos).
+- `POST /accounts/me/characters` `{table_id, character_id}`: guarda na biblioteca um personagem **da conta nessa mesa** (o
+  assento da conta é o dono do personagem; `404` se não é; `409 library_full`). Copia o estado de agora.
+- `PUT /accounts/me/characters/{id}` `{name, sheet, inventory}`: edita a cópia da biblioteca (atributos não mudam, como na mesa).
+- `DELETE /accounts/me/characters/{id}`: apaga só a cópia; mesas onde o personagem já foi usado não mudam.
+- `GET /accounts/me/characters/{id}/fit?table_id=...`: a proposta de encaixe. Exige que a conta tenha assento na mesa e que a
+  mesa não tenha terminado; o que revela é só o que a `RulesView` já mostra a quem está na mesa.
+
+**Interface.**
+
+- _Guardar:_ na ficha da mesa (`/mesa/:id/ficha`), a ação "Guardar na biblioteca" (só com a conta; sem conta, uma nota com o
+  caminho). Guardar de novo cria **outra** entrada (não há "atualizar", para a cópia nunca virar vínculo); apagar a velha é
+  com a pessoa.
+- _Gerir:_ em `/conta`, a seção "Meus personagens" (padrão `dv-record`, com teto e "ver todos"): editar nome, textos e
+  inventário numa folha, e apagar com confirmação.
+- _Usar:_ na criação (`/mesa/:id/personagem`), "Usar um da biblioteca" ao lado do formulário, só para quem está com a conta.
+  Escolhido o personagem, o formulário é preenchido e uma nota lista o que ficou de fora ("os atributos não foram copiados:
+  o sistema da mesa é outro"). Nada é criado até a pessoa confirmar.
+
+**Em três fatias** (teste primeiro, `scripts/check` verde, revisão e commit em cada): **4a** servidor (tabela, regras do
+encaixe, rotas, contrato, docs da API); **4b** guardar e gerir (ficha da mesa e `/conta`); **4c** usar na criação.
+
+**Alternativas descartadas:** vínculo vivo entre biblioteca e mesa (editar um lado mudaria o outro, e o autor da campanha
+perderia o controle da ficha); guardar vida e recursos (a campanha nova não os concederia); recusar de vez quando o sistema
+é outro (o nome e os textos ainda servem, e a proposta já diz o que ficou de fora); uma rota que cria o personagem direto da
+biblioteca (segundo caminho de criação); biblioteca dividida por campanha (a pessoa quer ver todos os seus personagens num
+lugar).
+
+**Para o dono decidir antes da 4a** (cada uma tem a minha recomendação, e o desenho já a segue):
+
+1. **Sistema diferente:** usar só nome, textos e inventário, com a lista do que ficou de fora (recomendado), ou recusar?
+2. **Teto de 30 personagens por conta:** serve?
+3. **Privacidade:** a biblioteca é só da conta (recomendado); amigos poderem ver ou copiar um personagem fica para depois.
 
 ## Alternativas rejeitadas
 
