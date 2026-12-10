@@ -249,10 +249,50 @@ O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.m
    confere o resultado ao lê-lo. Se o limite subir a ponto de pesar, o índice entra então, sem mudar a API. A lista traz
    título, papel, nome na mesa e fase, só das mesas ativas. O perfil, por ora, é o nome para mostrar (`PUT /accounts/me`);
    o usuário não muda.
-3. **Amigos** e convite direto para a mesa.
+3. **Amigos** e convite direto para a mesa, em duas partes: **3a** amigos com aceite e **3b** convite direto (ver "Amigos (fatia 3)").
 4. **Biblioteca de personagens.** Usar um personagem da biblioteca numa mesa **copia** os dados; editar um lado nunca muda o
    outro. A ficha é definida por campanha (campos, atributos, sistema de regras), então como um personagem da biblioteca
    cabe numa campanha diferente é pergunta da própria fatia.
+
+## Amigos (fatia 3)
+
+**Decidido pelo dono em 2026-12-10: amizade com aceite.** Uma pessoa pede, a outra aceita ou recusa; só depois são amigas.
+Pedir sem aceite deixaria qualquer um entrar na lista de qualquer outro.
+
+**Fatia 3a: amigos.**
+
+- **Como se acha alguém:** pelo usuário exato (`handle`). Não há busca nem lista de contas do servidor: o usuário só é
+  conhecido por quem a pessoa disse. O pedido é limitado por origem, como o login (o servidor responde `404` a usuário que
+  não existe, o que o cadastro já revela com `handle_taken`).
+- **Modelo:** tabela `friendships` (`requester_id`, `addressee_id`, `status` = `pending` ou `accepted`, `created_at`), com a
+  chave do par sem ordem (um par tem no máximo uma linha). Se A pede a B e B já tinha pedido a A, vira amizade na hora.
+  Recusar, cancelar um pedido e remover um amigo **apagam a linha**: não há histórico nem "bloqueado" nesta fatia. Apagar a
+  conta (futuro) apaga as suas linhas.
+- **O que um amigo vê do outro:** só o usuário e o nome para mostrar. Nada de mesas, sessões nem personagens.
+- **Limites:** até 100 amigos e 20 pedidos enviados pendentes por conta; pedir a si mesmo, a quem já é amigo ou a quem já tem
+  pedido seu pendente é erro claro.
+- **API (cookie, conexão segura, `X-Devaneio`):** `GET /accounts/me/friends` (`friends`, `incoming`, `outgoing`),
+  `POST /accounts/me/friends` `{handle}` (pede; vira amizade se era o pedido de volta), `POST
+/accounts/me/friends/{account_id}/accept`, `DELETE /accounts/me/friends/{account_id}` (recusa, cancela ou remove, conforme
+  o estado). O `account_id` do amigo é o identificador local do banco, que a lista já devolve.
+- **Interface:** uma seção "Amigos" em `/conta` (padrão de lista `dv-record`, como as mesas): pedidos recebidos com
+  Aceitar e Recusar no alto, os amigos com Remover (com confirmação, porque desfaz a amizade dos dois), os pedidos enviados
+  com Cancelar, e o campo "Pedir amizade pelo usuário". Remover e recusar não avisam a outra pessoa. Quando passar de
+  alguns itens a seção ganha um teto e "ver todos" (rule 13, conteúdo que cresce).
+- **Fora desta parte:** bloquear, denunciar, notificação fora da página (a pessoa vê os pedidos ao abrir a conta), busca por
+  nome e "amigos de amigos".
+
+**Fatia 3b: convite direto para a mesa.**
+
+- O anfitrião escolhe um amigo e o convida. O convidado vê o convite em `/conta` ("Convites para mesas") e aceita (entra
+  com o assento da conta e o nome para mostrar, sem código de convite nem link) ou recusa.
+- **Modelo:** tabela `table_invites` (`table_id`, `account_id`, `invited_by`, `created_at`), no máximo um por mesa e conta.
+  Some ao aceitar, recusar ou cancelar, quando a conta já tem assento na mesa, e quando a mesa é encerrada ou apagada.
+- **Regras:** só o anfitrião convida, só amigos dele, só mesa que não terminou e que ainda tem vaga (8 jogadores); aceitar
+  repete as conferências de entrar (vaga, nome único na mesa, fase). O convite por link continua igual e é o único caminho
+  para quem não é amigo. Convidar não consome nem revela o código do convite da mesa.
+- **Interface:** no painel do anfitrião, "Convidar um amigo" na tela de convite da mesa (a que mostra o link); em `/conta`, a
+  lista de convites recebidos. O detalhe (API e telas) vem num desenho curto antes da 3b, depois que a 3a estiver em uso.
 
 ## Alternativas rejeitadas
 
