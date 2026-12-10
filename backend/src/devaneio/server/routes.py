@@ -38,6 +38,8 @@ from .models import (
     EditorTable,
     EditorTableClosed,
     EventsView,
+    FriendRequest,
+    FriendsList,
     HostAccess,
     InventoryEdit,
     InvitePreview,
@@ -854,6 +856,73 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "Só as ativas, a mais recente primeiro. Traz o que a pessoa já sabe da própria mesa: nunca token, "
             "convite nem dado de outros jogadores."
         ),
+    ),
+    Endpoint(
+        "GET",
+        "/accounts/me/friends",
+        "_friends",
+        _ACCOUNT,
+        "Os amigos e os pedidos de amizade da conta",
+        "account",
+        FriendsList,
+        failures=(_SECURE, _NO_SESSION),
+        notes="Cada pessoa aparece só com o usuário e o nome para mostrar.",
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/friends",
+        "_ask_friend",
+        _ACCOUNT,
+        "Pede amizade pelo nome de usuário",
+        "account",
+        FriendsList,
+        request=FriendRequest,
+        failures=(
+            _BAD_BODY,
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`account_not_found`: não há conta com esse usuário"),
+            Failure(422, "`friend_self`: o pedido é para a própria conta"),
+            Failure(
+                409,
+                "`already_friends`, `request_pending`, `too_many_friends` ou `too_many_requests`",
+            ),
+            Failure(429, "`rate_limited`: erros de usuário demais em pouco tempo"),
+        ),
+        notes=(
+            "Se a outra pessoa já tinha pedido amizade a esta conta, os dois viram amigos na hora. Responde com a "
+            "lista atualizada."
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/friends/{account_id}/accept",
+        "_accept_friend",
+        _ACCOUNT,
+        "Aceita um pedido de amizade recebido",
+        "account",
+        FriendsList,
+        failures=(
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`friendship_not_found`: não há pedido desta pessoa para esta conta"),
+            Failure(409, "`too_many_friends`: uma das duas contas já tem o máximo de amigos"),
+        ),
+    ),
+    Endpoint(
+        "DELETE",
+        "/accounts/me/friends/{account_id}",
+        "_remove_friend",
+        _ACCOUNT,
+        "Recusa, cancela ou desfaz uma amizade",
+        "account",
+        FriendsList,
+        failures=(
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`friendship_not_found`: não há pedido nem amizade com esta pessoa"),
+        ),
+        notes="Apaga o que existir entre as duas contas (pedido recebido, pedido enviado ou amizade); não avisa a outra.",
     ),
     Endpoint(
         "GET",

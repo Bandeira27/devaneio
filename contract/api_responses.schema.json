@@ -1969,6 +1969,60 @@
       "title": "Faction",
       "type": "object"
     },
+    "FriendView": {
+      "additionalProperties": false,
+      "description": "Uma pessoa na lista de amigos: só o usuário e o nome para mostrar.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "handle",
+        "display_name"
+      ],
+      "title": "FriendView",
+      "type": "object"
+    },
+    "FriendsList": {
+      "additionalProperties": false,
+      "description": "Os amigos da conta e os pedidos: os que ela recebeu e os que enviou, cada lista por ordem de usuário.",
+      "properties": {
+        "friends": {
+          "items": {
+            "$ref": "#/$defs/FriendView"
+          },
+          "type": "array"
+        },
+        "incoming": {
+          "items": {
+            "$ref": "#/$defs/FriendView"
+          },
+          "type": "array"
+        },
+        "outgoing": {
+          "items": {
+            "$ref": "#/$defs/FriendView"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "friends",
+        "incoming",
+        "outgoing"
+      ],
+      "title": "FriendsList",
+      "type": "object"
+    },
     "GameState": {
       "additionalProperties": false,
       "description": "O estado inteiro de uma partida: tudo que muda, em JSON puro.",
@@ -5143,6 +5197,9 @@
       },
       "type": "array"
     },
+    "friends_list": {
+      "$ref": "#/$defs/FriendsList"
+    },
     "recovery_code": {
       "$ref": "#/$defs/RecoveryCode"
     },
@@ -5188,6 +5245,7 @@
     "account",
     "account_sessions",
     "my_tables",
+    "friends_list",
     "recovery_code",
     "done",
     "error"

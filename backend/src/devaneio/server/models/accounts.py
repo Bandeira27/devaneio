@@ -115,3 +115,25 @@ class RenameRequest(StrictModel):
     """Trocar o nome para mostrar da conta."""
 
     display_name: Text
+
+
+class FriendView(StrictModel):
+    """Uma pessoa na lista de amigos: só o usuário e o nome para mostrar."""
+
+    id: Id
+    handle: str
+    display_name: str
+
+
+class FriendsList(StrictModel):
+    """Os amigos da conta e os pedidos: os que ela recebeu e os que enviou, cada lista por ordem de usuário."""
+
+    friends: list[FriendView]
+    incoming: list[FriendView]
+    outgoing: list[FriendView]
+
+
+class FriendRequest(StrictModel):
+    """Pedir amizade pelo nome de usuário exato."""
+
+    handle: Text

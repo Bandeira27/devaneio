@@ -95,6 +95,19 @@ MIGRATIONS: tuple[tuple[str, ...], ...] = (
         "CREATE UNIQUE INDEX ix_account_sessions_token_hash ON account_sessions (token_hash)",
         "CREATE INDEX ix_account_sessions_account_id ON account_sessions (account_id)",
     ),
+    # 7: amigos com aceite (fatia 3 das contas)
+    (
+        """
+        CREATE TABLE friendships (
+            requester_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+            addressee_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+            status TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY (requester_id, addressee_id)
+        )
+        """,
+        "CREATE INDEX ix_friendships_addressee_id ON friendships (addressee_id)",
+    ),
 )
 LATEST = len(MIGRATIONS)
 

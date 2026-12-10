@@ -11,6 +11,8 @@ from .accounts import (
     AccountStarted,
     AccountView,
     Done,
+    FriendRequest,
+    FriendsList,
     LoginRequest,
     MyTable,
     PasswordChange,
@@ -106,6 +108,7 @@ class ApiRequests(StrictModel):
     password_change: PasswordChange
     password_confirm: PasswordConfirm
     rename: RenameRequest
+    friend_request: FriendRequest
 
 
 class ApiResponses(StrictModel):
@@ -145,6 +148,7 @@ class ApiResponses(StrictModel):
     account: AccountView
     account_sessions: list[SessionView]
     my_tables: list[MyTable]
+    friends_list: FriendsList
     recovery_code: RecoveryCode
     done: Done
     error: ErrorResponse

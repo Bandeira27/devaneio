@@ -5121,6 +5121,406 @@
         }
       }
     },
+    "/accounts/me/friends": {
+      "get": {
+        "operationId": "friends",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Os amigos e os pedidos de amizade da conta",
+        "description": "Cada pessoa aparece só com o usuário e o nome para mostrar. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "ask_friend",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Pede amizade pelo nome de usuário",
+        "description": "Se a outra pessoa já tinha pedido amizade a esta conta, os dois viram amigos na hora. Responde com a lista atualizada. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FriendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`account_not_found`: não há conta com esse usuário",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_friends`, `request_pending`, `too_many_friends` ou `too_many_requests`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`friend_self`: o pedido é para a própria conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: erros de usuário demais em pouco tempo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/friends/{account_id}/accept": {
+      "post": {
+        "operationId": "accept_friend",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Aceita um pedido de amizade recebido",
+        "description": "Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da conta da outra pessoa (como a lista de amigos o devolve).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`friendship_not_found`: não há pedido desta pessoa para esta conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`too_many_friends`: uma das duas contas já tem o máximo de amigos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/friends/{account_id}": {
+      "delete": {
+        "operationId": "remove_friend",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Recusa, cancela ou desfaz uma amizade",
+        "description": "Apaga o que existir entre as duas contas (pedido recebido, pedido enviado ou amizade); não avisa a outra. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "description": "Id da conta da outra pessoa (como a lista de amigos o devolve).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`friendship_not_found`: não há pedido nem amizade com esta pessoa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/me/sessions": {
       "get": {
         "operationId": "my_sessions",
@@ -7867,6 +8267,74 @@
           "private_notes"
         ],
         "title": "Faction",
+        "type": "object"
+      },
+      "FriendRequest": {
+        "additionalProperties": false,
+        "description": "Pedir amizade pelo nome de usuário exato.",
+        "properties": {
+          "handle": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "FriendRequest",
+        "type": "object"
+      },
+      "FriendView": {
+        "additionalProperties": false,
+        "description": "Uma pessoa na lista de amigos: só o usuário e o nome para mostrar.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "display_name"
+        ],
+        "title": "FriendView",
+        "type": "object"
+      },
+      "FriendsList": {
+        "additionalProperties": false,
+        "description": "Os amigos da conta e os pedidos: os que ela recebeu e os que enviou, cada lista por ordem de usuário.",
+        "properties": {
+          "friends": {
+            "items": {
+              "$ref": "#/components/schemas/FriendView"
+            },
+            "type": "array"
+          },
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/FriendView"
+            },
+            "type": "array"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/FriendView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "friends",
+          "incoming",
+          "outgoing"
+        ],
+        "title": "FriendsList",
         "type": "object"
       },
       "GameState": {

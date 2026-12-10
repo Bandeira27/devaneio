@@ -100,3 +100,22 @@ class AccountSession(Base):
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
     last_seen_at: Mapped[float] = mapped_column(Float, nullable=False)
     revoked_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class Friendship(Base):
+    """Um vínculo entre duas contas: ``pending`` (``requester_id`` pediu, ``addressee_id`` ainda não aceitou) ou ``accepted``.
+
+    Um par tem no máximo uma linha, em qualquer ordem: quem escreve confere isso na mesma transação. Recusar, cancelar e
+    remover apagam a linha.
+    """
+
+    __tablename__ = "friendships"
+
+    requester_id: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    addressee_id: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)

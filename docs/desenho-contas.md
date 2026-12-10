@@ -276,7 +276,7 @@ Pedir sem aceite deixaria qualquer um entrar na lista de qualquer outro.
 /accounts/me/friends/{account_id}/accept`, `DELETE /accounts/me/friends/{account_id}` (recusa, cancela ou remove, conforme
   o estado). O `account_id` do amigo é o identificador local do banco, que a lista já devolve.
 - **Interface:** uma seção "Amigos" em `/conta` (padrão de lista `dv-record`, como as mesas): pedidos recebidos com
-  Aceitar e Recusar no alto, os amigos com Remover (com confirmação, porque desfaz a amizade dos dois), os pedidos enviados
+  Aceitar e Recusar no alto, os amigos com Desfazer amizade (com confirmação, porque desfaz a amizade dos dois), os pedidos enviados
   com Cancelar, e o campo "Pedir amizade pelo usuário". Remover e recusar não avisam a outra pessoa. Quando passar de
   alguns itens a seção ganha um teto e "ver todos" (rule 13, conteúdo que cresce).
 - **Fora desta parte:** bloquear, denunciar, notificação fora da página (a pessoa vê os pedidos ao abrir a conta), busca por

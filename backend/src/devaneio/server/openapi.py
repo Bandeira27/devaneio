@@ -30,6 +30,7 @@ _PATH_PARAMS = {
     "campaign_id": "Id da campanha.",
     "system_id": "Id do sistema de regras.",
     "session_id": "Id da sessão (um aparelho conectado).",
+    "account_id": "Id da conta da outra pessoa (como a lista de amigos o devolve).",
 }
 _TAGS = {
     "Conta": "Conta de usuário: entrar de qualquer navegador, aparelhos, senha e recuperação. Só em conexão segura.",

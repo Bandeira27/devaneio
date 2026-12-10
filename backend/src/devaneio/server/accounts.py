@@ -19,6 +19,7 @@ from .account_store import AccountRow, AccountStore, SessionRow
 from .auth import hash_secret
 from .database import Database, StorageBusy
 from .errors import ApiFailure
+from .friends import Friends
 from .models.requests import MAX_NAME, clean_name
 from .passwords import LOCKED, Passwords
 from .rate_limit import AttemptLimiter
@@ -115,6 +116,7 @@ class AccountService:
         self._invite_check = invite_check
         self._max_accounts = max_accounts
         self._limiter = AttemptLimiter(clock)
+        self.friends = Friends(db, clock)
 
     # --- cadastro e entrada ------------------------------------------------------
 

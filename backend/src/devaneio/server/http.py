@@ -37,6 +37,7 @@ from .editor import (
     peer_is_local,
 )
 from .errors import ApiFailure
+from .friends import Person
 from .models import (
     AccountStarted,
     AccountView,
@@ -48,6 +49,9 @@ from .models import (
     CreateTableRequest,
     Done,
     ErrorResponse,
+    FriendRequest,
+    FriendsList,
+    FriendView,
     InventoryEdit,
     InvitePreviewRequest,
     JoinRequest,
@@ -614,6 +618,28 @@ class Handler(BaseHTTPRequestHandler):
         _, _, session, _ = self._account_session()
         return 200, self.server.service.my_tables(session.account_id)
 
+    def _friends(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        api, _, session, _ = self._account_session()
+        return 200, _friends_list(api, session.account_id)
+
+    def _ask_friend(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        api, _, session, _ = self._account_session()
+        request = self._read_json(FriendRequest)
+        api.accounts.friends.ask(session.account_id, request.handle)
+        return 200, _friends_list(api, session.account_id)
+
+    def _accept_friend(self, match: re.Match[str]) -> tuple[int, Payload]:
+        api, _, session, _ = self._account_session()
+        self._refuse_body()
+        api.accounts.friends.accept(session.account_id, match.group(1))
+        return 200, _friends_list(api, session.account_id)
+
+    def _remove_friend(self, match: re.Match[str]) -> tuple[int, Payload]:
+        api, _, session, _ = self._account_session()
+        self._refuse_body()
+        api.accounts.friends.remove(session.account_id, match.group(1))
+        return 200, _friends_list(api, session.account_id)
+
     def _my_sessions(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()
         return 200, [
@@ -822,6 +848,17 @@ def make_server(
     """Cria o servidor HTTP, sem iniciá-lo."""
     return ApiServer(
         (host, port), service, static, editor, accounts=accounts, trust_proxy=trust_proxy
+    )
+
+
+def _friends_list(api: AccountApi, account_id: str) -> FriendsList:
+    view = api.accounts.friends.of(account_id)
+
+    def shown(people: list[Person]) -> list[FriendView]:
+        return [FriendView(id=p.id, handle=p.handle, display_name=p.display_name) for p in people]
+
+    return FriendsList(
+        friends=shown(view.friends), incoming=shown(view.incoming), outgoing=shown(view.outgoing)
     )
 
 

@@ -32,6 +32,7 @@ export interface ApiRequests {
   password_change: PasswordChange;
   password_confirm: PasswordConfirm;
   rename: RenameRequest;
+  friend_request: FriendRequest;
 }
 /**
  * Criar uma mesa: a campanha, o nome do anfitrião e, opcionalmente, a semente.
@@ -200,4 +201,10 @@ export interface PasswordConfirm {
  */
 export interface RenameRequest {
   display_name: Text;
+}
+/**
+ * Pedir amizade pelo nome de usuário exato.
+ */
+export interface FriendRequest {
+  handle: Text;
 }

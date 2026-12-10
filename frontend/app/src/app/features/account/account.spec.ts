@@ -19,10 +19,15 @@ function failure(code: string, status: number) {
   return [{ error: { code, message: 'm' } }, { status, statusText: 'erro' }] as const;
 }
 
-/** Responde às duas leituras que a tela faz ao conhecer a conta: os aparelhos e as mesas. */
-function flushLists(app: App, tables: unknown[] = []): void {
+const NO_FRIENDS = { friends: [], incoming: [], outgoing: [] };
+const CAIO = { id: 'u2', handle: 'caio', display_name: 'Caio' };
+const DORA = { id: 'u3', handle: 'dora', display_name: 'Dora' };
+
+/** Responde às leituras que a tela faz ao conhecer a conta: aparelhos, mesas e amigos. */
+function flushLists(app: App, tables: unknown[] = [], friends: object = NO_FRIENDS): void {
   app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
   app.http.expectOne('/accounts/me/tables').flush(tables);
+  app.http.expectOne('/accounts/me/friends').flush(friends);
 }
 
 /** Abre `/conta` e responde a `GET /accounts/me`. */
@@ -338,6 +343,7 @@ describe('Conta: minhas mesas e perfil', () => {
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
     app.http.expectOne('/accounts/me/tables').flush(...failure('internal', 500));
     await app.settle();
     expect(app.root().textContent).toContain('O servidor falhou');
@@ -456,5 +462,158 @@ describe('Conta: guardar assentos de convidado', () => {
     await app.settle();
     expect(app.root().textContent).toContain('já tem outro assento');
     expect(app.session.get(TABLE)?.token).toBe('segredo-do-convidado');
+  });
+});
+
+describe('Conta: amigos', () => {
+  async function withFriends(friends: object): Promise<App> {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    flushLists(app, [], friends);
+    await app.settle();
+    return app;
+  }
+
+  it('sem amigos explica como chegar a eles e mostra o campo de pedido', async () => {
+    const app = await open('signed');
+    expect(app.root().querySelector('#titulo-amigos')?.textContent).toContain('(0)');
+    expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
+    expect(field(app, 'Pedir amizade pelo usuário').value).toBe('');
+  });
+
+  it('mostra pedidos recebidos, amigos e pedidos enviados, cada um com o nome da pessoa nas ações', async () => {
+    const app = await withFriends({
+      friends: [CAIO],
+      incoming: [DORA],
+      outgoing: [{ ...DORA, id: 'u4', handle: 'eva', display_name: 'Eva' }],
+    });
+    const text = app.root().textContent ?? '';
+    expect(text).toContain('Pedidos para você');
+    expect(text).toContain('Esperando resposta');
+    expect(app.root().querySelector('[aria-label="Aceitar o pedido de Dora"]')).not.toBeNull();
+    expect(app.root().querySelector('[aria-label="Desfazer a amizade com Caio"]')).not.toBeNull();
+    expect(app.root().querySelector('[aria-label="Cancelar o pedido a Eva"]')).not.toBeNull();
+  });
+
+  it('pede amizade pelo usuário em minúsculas e mostra a lista que o servidor devolve', async () => {
+    const app = await open('signed');
+    type(app, 'Pedir amizade pelo usuário', '  CAIO ');
+    submitFormWith(app, 'Pedir amizade');
+    await app.settle();
+    const ask = app.http.expectOne('/accounts/me/friends');
+    expect(ask.request.method).toBe('POST');
+    expect(ask.request.body).toEqual({ handle: 'caio' });
+    ask.flush({ friends: [], incoming: [], outgoing: [CAIO] });
+    await app.settle();
+    expect(app.root().textContent).toContain('Esperando resposta');
+    expect(field(app, 'Pedir amizade pelo usuário').value).toBe('');
+  });
+
+  it('usuário vazio não vai ao servidor e o erro do servidor aparece no campo', async () => {
+    const app = await open('signed');
+    submitFormWith(app, 'Pedir amizade');
+    await app.settle();
+    expect(app.root().textContent).toContain('Escreva o usuário da pessoa');
+    app.http.expectNone('/accounts/me/friends');
+    type(app, 'Pedir amizade pelo usuário', 'ninguem');
+    submitFormWith(app, 'Pedir amizade');
+    await app.settle();
+    app.http.expectOne('/accounts/me/friends').flush(...failure('account_not_found', 404));
+    await app.settle();
+    expect(app.root().textContent).toContain('Não encontrei');
+  });
+
+  it('aceita um pedido recebido', async () => {
+    const app = await withFriends({ friends: [], incoming: [CAIO], outgoing: [] });
+    button(app, 'Aceitar').click();
+    await app.settle();
+    const accept = app.http.expectOne('/accounts/me/friends/u2/accept');
+    expect(accept.request.method).toBe('POST');
+    accept.flush({ friends: [CAIO], incoming: [], outgoing: [] });
+    await app.settle();
+    expect(app.root().querySelector('#titulo-amigos')?.textContent).toContain('(1)');
+    expect(app.root().textContent).not.toContain('Pedidos para você');
+  });
+
+  it('recusar e cancelar apagam o vínculo sem confirmação', async () => {
+    const app = await withFriends({ friends: [], incoming: [CAIO], outgoing: [DORA] });
+    button(app, 'Recusar').click();
+    await app.settle();
+    app.http
+      .expectOne('/accounts/me/friends/u2')
+      .flush({ friends: [], incoming: [], outgoing: [DORA] });
+    await app.settle();
+    button(app, 'Cancelar pedido').click();
+    await app.settle();
+    const cancel = app.http.expectOne('/accounts/me/friends/u3');
+    expect(cancel.request.method).toBe('DELETE');
+    cancel.flush(NO_FRIENDS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
+  });
+
+  it('desfazer a amizade pede confirmação e cancelar a folha não chama o servidor', async () => {
+    const app = await withFriends({ friends: [CAIO], incoming: [], outgoing: [] });
+    button(app, 'Desfazer amizade').click();
+    await app.settle();
+    expect(document.querySelector('.dv-sheet__foot')).not.toBeNull();
+    const cancel = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
+    ).find((b) => b.textContent?.includes('Cancelar'));
+    cancel?.click();
+    await app.settle();
+    app.http.expectNone('/accounts/me/friends/u2');
+    button(app, 'Desfazer amizade').click();
+    await confirmSheet(app, 'Desfazer amizade');
+    app.http.expectOne('/accounts/me/friends/u2').flush(NO_FRIENDS);
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Caio');
+    expect(document.activeElement?.id).toBe('titulo-amigos');
+  });
+
+  it('falha ao responder mostra o erro e relê a lista', async () => {
+    const app = await withFriends({ friends: [], incoming: [CAIO], outgoing: [] });
+    button(app, 'Aceitar').click();
+    await app.settle();
+    app.http
+      .expectOne('/accounts/me/friends/u2/accept')
+      .flush(...failure('friendship_not_found', 404));
+    await app.settle();
+    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
+    expect(app.root().textContent).toContain('já não existe'); // o motivo da falha não some na releitura
+    expect(document.activeElement?.id).toBe('titulo-amigos');
+  });
+
+  it('a lista longa mostra um teto e libera o resto em "ver todos"', async () => {
+    const many = Array.from({ length: 10 }, (_, n) => ({
+      id: `p${n}`,
+      handle: `amigo${n}`,
+      display_name: `Amigo ${n}`,
+    }));
+    const app = await withFriends({ friends: many, incoming: [], outgoing: [] });
+    expect(app.root().querySelectorAll('#titulo-amigos ~ ul dv-record').length).toBe(8);
+    button(app, 'Ver todos os 10 amigos').click();
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Ver todos');
+    expect(document.activeElement?.id).toBe('titulo-amigos');
+    expect(app.root().querySelectorAll('#titulo-amigos ~ ul dv-record').length).toBe(10);
+  });
+
+  it('a leitura que falha deixa tentar de novo', async () => {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    app.http.expectOne('/accounts/me/tables').flush([]);
+    app.http.expectOne('/accounts/me/friends').flush(...failure('internal', 500));
+    await app.settle();
+    button(app, 'Tentar de novo').click();
+    await app.settle();
+    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
+    await app.settle();
+    expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
   });
 });

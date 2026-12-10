@@ -406,3 +406,56 @@ def test_renaming_needs_the_csrf_header(web):
     signup(web)
     status, body, _ = web.call("PUT", "/accounts/me", {"display_name": "X"}, csrf=False)
     assert (status, body["error"]["code"]) == (403, "csrf")
+
+
+def two_people(web):
+    """Ana e Caio, cada um com o próprio cookie; devolve o cliente de Caio e o id dele."""
+    signup(web)
+    caio = Web(web.base_url)
+    caio_id = signup(caio, "caio")[1]["account"]["id"]
+    return caio, caio_id
+
+
+def test_friends_ask_accept_and_remove_over_http(web):
+    caio, caio_id = two_people(web)
+    ana_id = web.call("GET", "/accounts/me")[1]["id"]
+    status, body, _ = web.call("POST", "/accounts/me/friends", {"handle": "caio"})
+    assert status == 200
+    assert [p["handle"] for p in body["outgoing"]] == ["caio"]
+    assert [p["handle"] for p in caio.call("GET", "/accounts/me/friends")[1]["incoming"]] == ["ana"]
+    status, body, _ = caio.call("POST", f"/accounts/me/friends/{ana_id}/accept")
+    assert (status, [p["handle"] for p in body["friends"]]) == (200, ["ana"])
+    assert body["friends"][0].keys() == {"id", "handle", "display_name"}
+    status, body, _ = web.call("DELETE", f"/accounts/me/friends/{caio_id}")
+    assert (status, body["friends"]) == (200, [])
+    assert caio.call("GET", "/accounts/me/friends")[1]["friends"] == []
+
+
+def test_friends_errors_have_stable_codes(web):
+    two_people(web)
+    code = lambda r: (r[0], r[1]["error"]["code"])  # noqa: E731 — só neste teste
+    assert code(web.call("POST", "/accounts/me/friends", {"handle": "ninguem"})) == (
+        404,
+        "account_not_found",
+    )
+    assert code(web.call("POST", "/accounts/me/friends", {"handle": "ana"})) == (422, "friend_self")
+    web.call("POST", "/accounts/me/friends", {"handle": "caio"})
+    assert code(web.call("POST", "/accounts/me/friends", {"handle": "caio"})) == (
+        409,
+        "request_pending",
+    )
+    assert code(web.call("POST", "/accounts/me/friends/outro/accept")) == (
+        404,
+        "friendship_not_found",
+    )
+
+
+def test_friends_need_a_session_the_secure_connection_and_the_csrf_header(web):
+    assert web.call("GET", "/accounts/me/friends")[1]["error"]["code"] == "unauthorized"
+    signup(web)
+    assert (
+        web.call("GET", "/accounts/me/friends", headers=HTTPS)[1]["error"]["code"]
+        == "https_required"
+    )
+    status, body, _ = web.call("POST", "/accounts/me/friends", {"handle": "x"}, csrf=False)
+    assert (status, body["error"]["code"]) == (403, "csrf")

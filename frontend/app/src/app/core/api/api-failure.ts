@@ -86,6 +86,13 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   invite_required: 'Para criar conta de fora deste computador, cole o link de convite de uma mesa.',
   account_already_seated: 'Sua conta já tem outro assento nesta mesa.',
   session_not_found: 'Esse aparelho já não está conectado.',
+  account_not_found: 'Não encontrei ninguém com esse usuário. Confira como ele se escreve.',
+  friend_self: 'Esse é o seu próprio usuário.',
+  already_friends: 'Vocês já são amigos.',
+  request_pending: 'Você já pediu amizade a essa pessoa. Ela precisa aceitar.',
+  too_many_friends: 'O limite de amigos foi atingido (100).',
+  too_many_requests: 'Você já tem pedidos demais esperando resposta (20). Cancele algum ou espere.',
+  friendship_not_found: 'Esse pedido ou essa amizade já não existe.',
   busy: 'O servidor está ocupado. Tente de novo em instantes.',
   internal: 'O servidor falhou. Tente de novo em instantes.',
 };

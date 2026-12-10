@@ -120,6 +120,20 @@
       "title": "CreateTableRequest",
       "type": "object"
     },
+    "FriendRequest": {
+      "additionalProperties": false,
+      "description": "Pedir amizade pelo nome de usuário exato.",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "handle"
+      ],
+      "title": "FriendRequest",
+      "type": "object"
+    },
     "InventoryEdit": {
       "additionalProperties": false,
       "description": "O inventário inteiro, na ordem que o jogador quer.",
@@ -556,6 +570,9 @@
     },
     "rename": {
       "$ref": "#/$defs/RenameRequest"
+    },
+    "friend_request": {
+      "$ref": "#/$defs/FriendRequest"
     }
   },
   "required": [
@@ -579,7 +596,8 @@
     "recover",
     "password_change",
     "password_confirm",
-    "rename"
+    "rename",
+    "friend_request"
   ],
   "title": "ApiRequests",
   "type": "object"

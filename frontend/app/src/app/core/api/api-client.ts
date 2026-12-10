@@ -23,6 +23,7 @@ import type {
   HostAccess,
   InvitePreview,
   LlmSettingsView,
+  FriendsList,
   LlmTestResult,
   MyTable,
   RecoveryCode,
@@ -41,6 +42,7 @@ import type {
   CharacterPreviewRequest,
   LoginRequest,
   PasswordChange,
+  FriendRequest,
   PasswordConfirm,
   RecoverRequest,
   RenameRequest,
@@ -114,6 +116,25 @@ export class ApiClient {
   /** As mesas ativas em que a conta tem assento, vindas do servidor (a mais recente primeiro). */
   myTables(): Observable<MyTable[]> {
     return this.http.get<MyTable[]>('/accounts/me/tables');
+  }
+
+  /** Os amigos e os pedidos de amizade da conta. */
+  friends(): Observable<FriendsList> {
+    return this.http.get<FriendsList>('/accounts/me/friends');
+  }
+
+  /** Pede amizade pelo usuário exato; responde com a lista atualizada. */
+  askFriend(request: FriendRequest): Observable<FriendsList> {
+    return this.http.post<FriendsList>('/accounts/me/friends', request);
+  }
+
+  acceptFriend(accountId: string): Observable<FriendsList> {
+    return this.http.post<FriendsList>(`/accounts/me/friends/${accountId}/accept`, null);
+  }
+
+  /** Recusa, cancela ou desfaz, conforme o que existe entre as duas contas. */
+  removeFriend(accountId: string): Observable<FriendsList> {
+    return this.http.delete<FriendsList>(`/accounts/me/friends/${accountId}`);
   }
 
   mySessions(): Observable<SessionView[]> {

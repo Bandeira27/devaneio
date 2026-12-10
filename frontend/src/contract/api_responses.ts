@@ -58,6 +58,7 @@ export interface ApiResponses {
   account: AccountView;
   account_sessions: SessionView[];
   my_tables: MyTable[];
+  friends_list: FriendsList;
   recovery_code: RecoveryCode;
   done: Done;
   error: ErrorResponse;
@@ -1531,6 +1532,22 @@ export interface MyTable {
   player_name: string;
   phase: "lobby" | "running" | "paused" | "ended";
   updated_at: number;
+}
+/**
+ * Os amigos da conta e os pedidos: os que ela recebeu e os que enviou, cada lista por ordem de usuário.
+ */
+export interface FriendsList {
+  friends: FriendView[];
+  incoming: FriendView[];
+  outgoing: FriendView[];
+}
+/**
+ * Uma pessoa na lista de amigos: só o usuário e o nome para mostrar.
+ */
+export interface FriendView {
+  id: string;
+  handle: string;
+  display_name: string;
 }
 /**
  * Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).
