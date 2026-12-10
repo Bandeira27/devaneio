@@ -12,7 +12,7 @@ from pydantic import Field
 from devaneio.game import Phase, Role
 from devaneio.schema import Id, StrictModel
 
-from .requests import InviteCode
+from .requests import InviteCode, PlayerName
 
 MAX_FIELD = 512  # teto só para o campo não crescer; o serviço aplica os limites de verdade
 
@@ -137,3 +137,34 @@ class FriendRequest(StrictModel):
     """Pedir amizade pelo nome de usuário exato."""
 
     handle: Text
+
+
+class InviteView(StrictModel):
+    """Um convite direto recebido: o que a pessoa vê antes de entrar (título, anfitrião e quantos já estão)."""
+
+    table_id: Id
+    title: str
+    host_name: str
+    players: int
+    created_at: float
+
+
+class TableInviteView(StrictModel):
+    """Um convite pendente, na visão do anfitrião: a conta convidada."""
+
+    account_id: Id
+    handle: str
+    display_name: str
+    created_at: float
+
+
+class InviteRequest(StrictModel):
+    """Convidar uma conta (amiga do anfitrião) para a mesa."""
+
+    account_id: Id
+
+
+class AcceptInviteRequest(StrictModel):
+    """Aceitar um convite: o nome na mesa, se a pessoa não quer o nome para mostrar da conta."""
+
+    name: PlayerName | None = None

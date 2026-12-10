@@ -2235,6 +2235,37 @@
       "title": "InvitePreview",
       "type": "object"
     },
+    "InviteView": {
+      "additionalProperties": false,
+      "description": "Um convite direto recebido: o que a pessoa vê antes de entrar (título, anfitrião e quantos já estão).",
+      "properties": {
+        "table_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "host_name": {
+          "type": "string"
+        },
+        "players": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "table_id",
+        "title",
+        "host_name",
+        "players",
+        "created_at"
+      ],
+      "title": "InviteView",
+      "type": "object"
+    },
     "ItemEffect": {
       "additionalProperties": false,
       "description": "Dá ou tira um item dos personagens alvo (NPC não tem inventário).",
@@ -4587,6 +4618,33 @@
       "title": "TableCreated",
       "type": "object"
     },
+    "TableInviteView": {
+      "additionalProperties": false,
+      "description": "Um convite pendente, na visão do anfitrião: a conta convidada.",
+      "properties": {
+        "account_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "account_id",
+        "handle",
+        "display_name",
+        "created_at"
+      ],
+      "title": "TableInviteView",
+      "type": "object"
+    },
     "TableJoined": {
       "additionalProperties": false,
       "description": "A entrada numa mesa: o jogador, o token de convidado dele (que só aparece aqui) e a mesa.\n\nQuem entra já logado não recebe token: o assento é da conta.",
@@ -5200,6 +5258,18 @@
     "friends_list": {
       "$ref": "#/$defs/FriendsList"
     },
+    "my_invites": {
+      "items": {
+        "$ref": "#/$defs/InviteView"
+      },
+      "type": "array"
+    },
+    "table_invites": {
+      "items": {
+        "$ref": "#/$defs/TableInviteView"
+      },
+      "type": "array"
+    },
     "recovery_code": {
       "$ref": "#/$defs/RecoveryCode"
     },
@@ -5246,6 +5316,8 @@
     "account_sessions",
     "my_tables",
     "friends_list",
+    "my_invites",
+    "table_invites",
     "recovery_code",
     "done",
     "error"

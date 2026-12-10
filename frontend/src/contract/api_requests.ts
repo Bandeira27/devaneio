@@ -33,6 +33,8 @@ export interface ApiRequests {
   password_confirm: PasswordConfirm;
   rename: RenameRequest;
   friend_request: FriendRequest;
+  invite_request: InviteRequest;
+  accept_invite_request: AcceptInviteRequest;
 }
 /**
  * Criar uma mesa: a campanha, o nome do anfitrião e, opcionalmente, a semente.
@@ -207,4 +209,16 @@ export interface RenameRequest {
  */
 export interface FriendRequest {
   handle: Text;
+}
+/**
+ * Convidar uma conta (amiga do anfitrião) para a mesa.
+ */
+export interface InviteRequest {
+  account_id: string;
+}
+/**
+ * Aceitar um convite: o nome na mesa, se a pessoa não quer o nome para mostrar da conta.
+ */
+export interface AcceptInviteRequest {
+  name?: string | null;
 }

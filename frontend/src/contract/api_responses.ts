@@ -59,6 +59,8 @@ export interface ApiResponses {
   account_sessions: SessionView[];
   my_tables: MyTable[];
   friends_list: FriendsList;
+  my_invites: InviteView[];
+  table_invites: TableInviteView[];
   recovery_code: RecoveryCode;
   done: Done;
   error: ErrorResponse;
@@ -1548,6 +1550,25 @@ export interface FriendView {
   id: string;
   handle: string;
   display_name: string;
+}
+/**
+ * Um convite direto recebido: o que a pessoa vê antes de entrar (título, anfitrião e quantos já estão).
+ */
+export interface InviteView {
+  table_id: string;
+  title: string;
+  host_name: string;
+  players: number;
+  created_at: number;
+}
+/**
+ * Um convite pendente, na visão do anfitrião: a conta convidada.
+ */
+export interface TableInviteView {
+  account_id: string;
+  handle: string;
+  display_name: string;
+  created_at: number;
 }
 /**
  * Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).

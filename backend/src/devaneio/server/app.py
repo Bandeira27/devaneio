@@ -256,27 +256,50 @@ class TableService:
         (``account_id``) ganha o assento ligado a ela e **não** recebe token de convidado; a mesma
         conta não ocupa dois assentos (409).
         """
+        return self._join(table_id, request.name, request.invite_code, account_id)
+
+    def join_by_invitation(
+        self, table_id: str, name: str, account_id: str, consume: Callable[[], bool]
+    ) -> TableJoined:
+        """Entrada de uma conta convidada pelo anfitrião: as mesmas conferências de ``join_table``, sem o código.
+
+        ``consume`` gasta o convite (``direct_invites.py``) e diz se ele ainda existia. Roda sob o lock da mesa, depois
+        de todas as conferências e antes de gravar o assento: um convite cancelado a tempo não deixa entrar, e uma
+        recusa por nome repetido ou mesa cheia não o gasta.
+        """
+        return self._join(table_id, name, None, account_id, consume)
+
+    def _join(
+        self,
+        table_id: str,
+        name: str,
+        invite_code: str | None,
+        account_id: str | None,
+        consume: Callable[[], bool] | None = None,
+    ) -> TableJoined:
         if not self.storage.exists(table_id):
             raise _invalid_invite()
         with self.storage.lock(table_id):
             session = self.load_session(table_id)
             table = session.table
-            if table is None or not _invite_matches(table, request.invite_code):
+            if table is None or (
+                invite_code is not None and not _invite_matches(table, invite_code)
+            ):
                 raise _invalid_invite()
             if table.phase == "ended":
                 raise ApiFailure(409, "table_ended", "a partida foi encerrada")
             if len(table.players) >= MAX_PLAYERS:
                 raise ApiFailure(409, "table_full", f"a mesa já tem {MAX_PLAYERS} jogadores")
-            if request.name.casefold() in {p.name.casefold() for p in table.players.values()}:
-                raise ApiFailure(
-                    409, "name_taken", f"já existe um jogador chamado '{request.name}'"
-                )
+            if name.casefold() in {p.name.casefold() for p in table.players.values()}:
+                raise ApiFailure(409, "name_taken", f"já existe um jogador chamado '{name}'")
             if account_id is not None and _seat_of(table, account_id) is not None:
                 raise _already_seated()
+            if consume is not None and not consume():
+                raise ApiFailure(404, "invite_not_found", "não há esse convite")
             token = None if account_id is not None else self._token_source()
             player_id = f"p{len(table.players) + 1}"
             player = Player(
-                name=request.name,
+                name=name,
                 role="player",
                 token_hash=None if token is None else hash_secret(token),
                 account_id=account_id,

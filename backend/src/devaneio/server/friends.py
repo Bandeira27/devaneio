@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from .database import Database
 from .errors import ApiFailure
-from .orm import Account, Friendship
+from .orm import Account, Friendship, TableInvite
 from .rate_limit import AttemptLimiter
 
 MAX_FRIENDS = 100
@@ -112,6 +112,17 @@ class Friends:
 
         return self._db.read(read)
 
+    def are_friends(self, a: str, b: str) -> bool:
+        """As duas contas são amigas (pedido ainda pendente não conta)?"""
+        return self._db.read(
+            lambda db: (
+                db.scalar(
+                    select(Friendship.status).where(_between(a, b), Friendship.status == _ACCEPTED)
+                )
+                is not None
+            )
+        )
+
     def ask(self, account_id: str, handle: str) -> None:
         """Pede amizade pelo usuário exato; se a outra pessoa já tinha pedido, os dois viram amigos."""
         key = ("friend-ask", account_id)
@@ -173,13 +184,29 @@ class Friends:
 
     def remove(self, account_id: str, other_id: str) -> None:
         """Recusa, cancela ou remove, conforme o que existe entre as duas contas."""
-        removed = self._db.write(
-            lambda db: db.execute(
+
+        def write(db: Session) -> list[object]:
+            # Sem amizade, os convites diretos entre as duas contas também caem (mesma transação).
+            db.execute(
+                delete(TableInvite).where(
+                    or_(
+                        and_(
+                            TableInvite.invited_by == account_id, TableInvite.account_id == other_id
+                        ),
+                        and_(
+                            TableInvite.invited_by == other_id, TableInvite.account_id == account_id
+                        ),
+                    )
+                )
+            )
+            gone = db.execute(
                 delete(Friendship)
                 .where(_between(account_id, other_id))
                 .returning(Friendship.status)
-            ).all()
-        )
+            )
+            return list(gone.all())
+
+        removed = self._db.write(write)
         if not removed:
             raise _not_found()
 

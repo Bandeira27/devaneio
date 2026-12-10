@@ -108,6 +108,19 @@ MIGRATIONS: tuple[tuple[str, ...], ...] = (
         """,
         "CREATE INDEX ix_friendships_addressee_id ON friendships (addressee_id)",
     ),
+    # 8: convite direto para a mesa (fatia 3b das contas)
+    (
+        """
+        CREATE TABLE table_invites (
+            table_id TEXT NOT NULL REFERENCES tables (id) ON DELETE CASCADE,
+            account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+            invited_by TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+            created_at REAL NOT NULL,
+            PRIMARY KEY (table_id, account_id)
+        )
+        """,
+        "CREATE INDEX ix_table_invites_account_id ON table_invites (account_id)",
+    ),
 )
 LATEST = len(MIGRATIONS)
 

@@ -8,11 +8,14 @@ from devaneio.schema import (
 )
 
 from .accounts import (
+    AcceptInviteRequest,
     AccountStarted,
     AccountView,
     Done,
     FriendRequest,
     FriendsList,
+    InviteRequest,
+    InviteView,
     LoginRequest,
     MyTable,
     PasswordChange,
@@ -22,6 +25,7 @@ from .accounts import (
     RenameRequest,
     SessionView,
     SignupRequest,
+    TableInviteView,
 )
 from .book import BookView
 from .campaign import CampaignSummary, CampaignView
@@ -109,6 +113,8 @@ class ApiRequests(StrictModel):
     password_confirm: PasswordConfirm
     rename: RenameRequest
     friend_request: FriendRequest
+    invite_request: InviteRequest
+    accept_invite_request: AcceptInviteRequest
 
 
 class ApiResponses(StrictModel):
@@ -149,6 +155,8 @@ class ApiResponses(StrictModel):
     account_sessions: list[SessionView]
     my_tables: list[MyTable]
     friends_list: FriendsList
+    my_invites: list[InviteView]
+    table_invites: list[TableInviteView]
     recovery_code: RecoveryCode
     done: Done
     error: ErrorResponse

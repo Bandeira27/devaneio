@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from devaneio.schema import Campaign
 
 from .models import (
+    AcceptInviteRequest,
     AccountStarted,
     AccountView,
     ArchivedLog,
@@ -44,6 +45,8 @@ from .models import (
     InventoryEdit,
     InvitePreview,
     InvitePreviewRequest,
+    InviteRequest,
+    InviteView,
     JoinRequest,
     LifecycleRequest,
     LlmSettingsUpdate,
@@ -66,6 +69,7 @@ from .models import (
     SignupRequest,
     SystemInfo,
     TableCreated,
+    TableInviteView,
     TableJoined,
     TableView,
     TalkRequest,
@@ -169,6 +173,14 @@ _CATALOG = "Catálogo"
 _TABLE = "Mesa"
 _PLAY = "Jogo"
 _HOST = "Anfitrião"
+_INVITE_HOST_FAILURES = (
+    _NO_TABLE,
+    Failure(401, "`unauthorized`: sem credencial de jogador da mesa"),
+    Failure(
+        403,
+        "`forbidden` (não é o anfitrião) ou `account_required` (o anfitrião não está com a conta)",
+    ),
+)
 _EDITOR_CAMPAIGNS = "Editor: campanhas"
 _EDITOR_TABLES = "Editor: mesas"
 _EDITOR_SYSTEMS = "Editor: sistemas de regras"
@@ -477,6 +489,53 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         query=(Query("since", "`seq` da última mensagem vista"),),
         failures=(Failure(400, "`bad_request`: parâmetro inválido"), _NO_TABLE),
         notes="Só as mensagens visíveis para quem lê: as públicas e os sussurros enviados ou recebidos.",
+    ),
+    Endpoint(
+        "GET",
+        "/tables/{table_id}/invites",
+        "_table_invites",
+        _HOST,
+        "Os convites diretos pendentes da mesa",
+        "host",
+        ListOf(TableInviteView),
+        failures=_INVITE_HOST_FAILURES,
+    ),
+    Endpoint(
+        "POST",
+        "/tables/{table_id}/invites",
+        "_invite_friend",
+        _HOST,
+        "Convida um amigo do anfitrião para a mesa",
+        "host",
+        ListOf(TableInviteView),
+        status=201,
+        request=InviteRequest,
+        failures=(
+            _BAD_BODY,
+            *_INVITE_HOST_FAILURES,
+            Failure(
+                409,
+                "`not_a_friend`, `already_seated`, `invite_pending`, `table_full`, `table_ended` ou `too_many_invites`",
+            ),
+        ),
+        notes=(
+            "O convite é da conta para a conta: não leva o código de convite da mesa. O anfitrião precisa estar com a "
+            "conta. Responde com os convites pendentes da mesa."
+        ),
+    ),
+    Endpoint(
+        "DELETE",
+        "/tables/{table_id}/invites/{account_id}",
+        "_cancel_invite",
+        _HOST,
+        "Cancela um convite direto pendente",
+        "host",
+        ListOf(TableInviteView),
+        failures=(
+            *_INVITE_HOST_FAILURES,
+            Failure(404, "`invite_not_found`: não há convite pendente para essa conta"),
+        ),
+        notes="Responde com os convites pendentes que sobraram.",
     ),
     Endpoint(
         "POST",
@@ -923,6 +982,58 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             Failure(404, "`friendship_not_found`: não há pedido nem amizade com esta pessoa"),
         ),
         notes="Apaga o que existir entre as duas contas (pedido recebido, pedido enviado ou amizade); não avisa a outra.",
+    ),
+    Endpoint(
+        "GET",
+        "/accounts/me/invites",
+        "_my_invites",
+        _ACCOUNT,
+        "Os convites diretos para mesas que a conta recebeu",
+        "account",
+        ListOf(InviteView),
+        failures=(_SECURE, _NO_SESSION),
+        notes=(
+            "Só de mesas ainda abertas em que a conta não está, o mais novo primeiro. Traz o título, o anfitrião e quantos "
+            "jogadores já estão, sem nomes e sem o código de convite."
+        ),
+    ),
+    Endpoint(
+        "POST",
+        "/accounts/me/invites/{table_id}/accept",
+        "_accept_invite",
+        _ACCOUNT,
+        "Aceita um convite direto e entra na mesa",
+        "account",
+        MyTable,
+        request=AcceptInviteRequest,
+        failures=(
+            _BAD_BODY,
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`invite_not_found`: não há convite desta mesa para esta conta"),
+            Failure(
+                409, "`name_taken`, `table_full` ou `table_ended`: como entrar por convite de link"
+            ),
+        ),
+        notes=(
+            "Sem `name`, entra com o nome para mostrar da conta. Em `name_taken` o convite continua valendo e a pessoa "
+            "pode tentar com outro nome."
+        ),
+    ),
+    Endpoint(
+        "DELETE",
+        "/accounts/me/invites/{table_id}",
+        "_decline_invite",
+        _ACCOUNT,
+        "Recusa um convite direto",
+        "account",
+        Done,
+        failures=(
+            _SECURE,
+            _NO_SESSION,
+            Failure(404, "`invite_not_found`: não há convite desta mesa para esta conta"),
+        ),
+        notes="Não avisa o anfitrião.",
     ),
     Endpoint(
         "GET",

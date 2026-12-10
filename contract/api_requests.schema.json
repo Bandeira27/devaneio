@@ -1,6 +1,27 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "AcceptInviteRequest": {
+      "additionalProperties": false,
+      "description": "Aceitar um convite: o nome na mesa, se a pessoa não quer o nome para mostrar da conta.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "AcceptInviteRequest",
+      "type": "object"
+    },
     "CharacterPreviewRequest": {
       "additionalProperties": false,
       "description": "Os atributos escolhidos na criação, para o servidor dizer a vida que eles dão.",
@@ -168,6 +189,21 @@
         "invite_code"
       ],
       "title": "InvitePreviewRequest",
+      "type": "object"
+    },
+    "InviteRequest": {
+      "additionalProperties": false,
+      "description": "Convidar uma conta (amiga do anfitrião) para a mesa.",
+      "properties": {
+        "account_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id"
+      ],
+      "title": "InviteRequest",
       "type": "object"
     },
     "JoinRequest": {
@@ -573,6 +609,12 @@
     },
     "friend_request": {
       "$ref": "#/$defs/FriendRequest"
+    },
+    "invite_request": {
+      "$ref": "#/$defs/InviteRequest"
+    },
+    "accept_invite_request": {
+      "$ref": "#/$defs/AcceptInviteRequest"
     }
   },
   "required": [
@@ -597,7 +639,9 @@
     "password_change",
     "password_confirm",
     "rename",
-    "friend_request"
+    "friend_request",
+    "invite_request",
+    "accept_invite_request"
   ],
   "title": "ApiRequests",
   "type": "object"

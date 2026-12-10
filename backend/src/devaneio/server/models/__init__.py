@@ -6,12 +6,15 @@ JSON Schema por modo (validation e serialization). Nenhum modelo de ``game/table
 """
 
 from .accounts import (
+    AcceptInviteRequest,
     AccountStarted,
     AccountView,
     Done,
     FriendRequest,
     FriendsList,
     FriendView,
+    InviteRequest,
+    InviteView,
     LoginRequest,
     MyTable,
     PasswordChange,
@@ -21,6 +24,7 @@ from .accounts import (
     RenameRequest,
     SessionView,
     SignupRequest,
+    TableInviteView,
 )
 from .book import BookLocation, BookNpc, BookView
 from .campaign import (
@@ -124,6 +128,7 @@ __all__ = [
     "MAX_SEED",
     "TURN_POLICY",
     "AboutItem",
+    "AcceptInviteRequest",
     "AccountStarted",
     "AccountView",
     "ApiError",
@@ -171,6 +176,8 @@ __all__ = [
     "InventoryEdit",
     "InvitePreview",
     "InvitePreviewRequest",
+    "InviteRequest",
+    "InviteView",
     "JoinRequest",
     "LifecycleRequest",
     "LlmSettingsUpdate",
@@ -206,6 +213,7 @@ __all__ = [
     "SkillInfo",
     "SystemInfo",
     "TableCreated",
+    "TableInviteView",
     "TableJoined",
     "TableView",
     "TalkRequest",

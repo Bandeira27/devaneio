@@ -459,3 +459,87 @@ def test_friends_need_a_session_the_secure_connection_and_the_csrf_header(web):
     )
     status, body, _ = web.call("POST", "/accounts/me/friends", {"handle": "x"}, csrf=False)
     assert (status, body["error"]["code"]) == (403, "csrf")
+
+
+def host_and_friend(web, table):
+    """Ana, anfitriã da mesa com a conta (cookie dela), e Caio, amigo dela; devolve o cliente de Caio e o id dele."""
+    signup(web)
+    assert web.call("POST", f"/tables/{table.table_id}/claim", auth=table.host_token)[0] == 200
+    caio = Web(web.base_url)
+    caio_id = signup(caio, "caio")[1]["account"]["id"]
+    web.call("POST", "/accounts/me/friends", {"handle": "caio"})
+    ana_id = web.call("GET", "/accounts/me")[1]["id"]
+    caio.call("POST", f"/accounts/me/friends/{ana_id}/accept")
+    return caio, caio_id
+
+
+def test_direct_invite_over_http_invite_accept_and_play(web, table):
+    caio, caio_id = host_and_friend(web, table)
+    path = f"/tables/{table.table_id}/invites"
+    status, body, _ = web.call("POST", path, {"account_id": caio_id})
+    assert status == 201
+    assert [(i["account_id"], i["handle"]) for i in body] == [(caio_id, "caio")]
+    assert web.call("GET", path)[1] == body
+    status, mine, _ = caio.call("GET", "/accounts/me/invites")
+    assert status == 200
+    assert [(i["table_id"], i["title"], i["host_name"], i["players"]) for i in mine] == [
+        (table.table_id, "A Sombra do Vale", "Dora", 1)
+    ]
+    assert "convite" not in json.dumps(mine)
+    status, seat, _ = caio.call("POST", f"/accounts/me/invites/{table.table_id}/accept", {})
+    assert (status, seat["role"], seat["player_name"]) == (
+        200,
+        "player",
+        "Ana",
+    )  # nome da conta (o auxiliar dá "Ana" a todas)
+    assert caio.call("GET", f"/tables/{table.table_id}")[0] == 200  # entra pelo cookie, sem token
+    assert caio.call("GET", "/accounts/me/invites")[1] == []
+    assert web.call("GET", path)[1] == []
+
+
+def test_declining_and_cancelling_over_http(web, table):
+    caio, caio_id = host_and_friend(web, table)
+    path = f"/tables/{table.table_id}/invites"
+    web.call("POST", path, {"account_id": caio_id})
+    status, body, _ = caio.call("DELETE", f"/accounts/me/invites/{table.table_id}")
+    assert (status, body) == (200, {"ok": True})
+    web.call("POST", path, {"account_id": caio_id})
+    status, body, _ = web.call("DELETE", f"{path}/{caio_id}")
+    assert (status, body) == (200, [])
+    gone = web.call("DELETE", f"{path}/{caio_id}")
+    assert (gone[0], gone[1]["error"]["code"]) == (404, "invite_not_found")
+
+
+def test_direct_invite_errors_and_who_may_ask(web, table):
+    caio, caio_id = host_and_friend(web, table)
+    path = f"/tables/{table.table_id}/invites"
+    # quem não é anfitrião, com o cookie de Caio (ainda sem assento): 401; com o token de convidado de um jogador: 403
+    assert caio.call("POST", path, {"account_id": caio_id})[0] == 401
+    guest = web.call(
+        "POST",
+        f"/tables/{table.table_id}/players",
+        {"name": "Eva", "invite_code": "convite"},
+        jar=False,
+    )[1]
+    forbidden = web.call("POST", path, {"account_id": caio_id}, auth=guest["token"], jar=False)
+    assert (forbidden[0], forbidden[1]["error"]["code"]) == (403, "forbidden")
+    # amizade desfeita: não é mais amigo
+    ana_id = web.call("GET", "/accounts/me")[1]["id"]
+    caio.call("DELETE", f"/accounts/me/friends/{ana_id}")
+    refused = web.call("POST", path, {"account_id": caio_id})
+    assert (refused[0], refused[1]["error"]["code"]) == (409, "not_a_friend")
+    assert (
+        caio.call("POST", f"/accounts/me/invites/{table.table_id}/accept", {})[1]["error"]["code"]
+        == "invite_not_found"
+    )
+
+
+def test_direct_invites_need_a_session_the_secure_connection_and_the_csrf_header(web, table):
+    assert web.call("GET", "/accounts/me/invites")[1]["error"]["code"] == "unauthorized"
+    signup(web)
+    assert (
+        web.call("GET", "/accounts/me/invites", headers=HTTPS)[1]["error"]["code"]
+        == "https_required"
+    )
+    status, body, _ = web.call("DELETE", f"/accounts/me/invites/{table.table_id}", csrf=False)
+    assert (status, body["error"]["code"]) == (403, "csrf")

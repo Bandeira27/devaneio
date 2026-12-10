@@ -297,9 +297,9 @@ Pedir sem aceite deixaria qualquer um entrar na lista de qualquer outro.
 created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `ON DELETE CASCADE`. Convite não tem
   validade: vale até alguém responder ou até uma das condições abaixo.
 - **Quando o convite some:** ao aceitar, recusar ou cancelar; quando a conta passa a ter assento na mesa (por qualquer caminho,
-  inclusive pelo link); quando a amizade entre as duas contas é desfeita; quando a mesa acaba (`ended`) ou é arquivada. A
-  limpeza dos três últimos é feita na própria operação que muda o estado, na mesma transação; a leitura ainda confere e
-  ignora o que ficou para trás.
+  inclusive pelo link); quando a amizade entre as duas contas é desfeita; quando a mesa acaba (`ended`) ou é arquivada. Só a amizade desfeita apaga as linhas
+  (na mesma transação); nos outros casos a linha fica e a leitura a ignora (limpeza preguiçosa: não há varredura, e o teto
+  de 20 conta só o que ainda vale).
 - **Regras ao convidar (`409` com código próprio):** só o anfitrião (`403`), só um amigo dele (`not_a_friend`), mesa que não
   acabou (`table_ended`), com vaga contando assentos e convites pendentes (`table_full`, 8 no total), conta ainda sem assento
   (`already_seated`) e sem convite pendente igual (`invite_pending`). Cada conta guarda até 20 convites recebidos

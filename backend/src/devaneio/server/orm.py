@@ -119,3 +119,24 @@ class Friendship(Base):
     )
     status: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class TableInvite(Base):
+    """Um convite direto: o anfitrião ``invited_by`` chamou a conta ``account_id`` para a mesa ``table_id``.
+
+    Um por mesa e conta. Não vence sozinho; some quando alguém responde ou quando a mesa ou a conta somem. O que fica velho
+    (mesa encerrada ou arquivada, conta que já tem assento) é ignorado na leitura (``direct_invites.py``).
+    """
+
+    __tablename__ = "table_invites"
+
+    table_id: Mapped[str] = mapped_column(
+        String, ForeignKey("tables.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    invited_by: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)

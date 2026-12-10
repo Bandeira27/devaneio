@@ -11,8 +11,17 @@ from pydantic import ValidationError
 from devaneio.game import TableMeta
 
 from .catalog import Catalog
-from .models import MyTable
+from .models import CampaignSummary, MyTable
 from .storage import Storage
+
+
+def titles_by_path(catalog: Catalog) -> dict[str, CampaignSummary]:
+    """As campanhas do catálogo pelo caminho com que as mesas as guardam."""
+    return {
+        catalog.relative(path): summary
+        for summary in catalog.summaries()
+        if (path := catalog.path(summary.id)) is not None
+    }
 
 
 class MyTables:
@@ -24,11 +33,7 @@ class MyTables:
 
     def of(self, account_id: str) -> list[MyTable]:
         """As mesas ativas em que a conta tem assento, a mais recente primeiro. Mesa ilegível fica de fora."""
-        by_path = {
-            self._catalog.relative(path): summary
-            for summary in self._catalog.summaries()
-            if (path := self._catalog.path(summary.id)) is not None
-        }
+        by_path = titles_by_path(self._catalog)
         found: list[MyTable] = []
         for record in self._storage.maybe_seated(account_id):
             try:

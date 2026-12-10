@@ -308,6 +308,21 @@ class Storage:
 
         return self._db.read(read)
 
+    def active_records(self, table_ids: list[str]) -> dict[str, AccountRecord]:
+        """As mesas ativas (não arquivadas) entre os ids dados, com o ``meta``; ids que não são de mesa ativa ficam de fora."""
+        if not table_ids:
+            return {}
+
+        def read(session: Session) -> dict[str, AccountRecord]:
+            rows = session.execute(
+                select(
+                    GameTable.id, GameTable.campaign_path, GameTable.meta, GameTable.updated_at
+                ).where(GameTable.id.in_(table_ids), _in("active"))
+            )
+            return {row[0]: AccountRecord(*row) for row in rows}
+
+        return self._db.read(read)
+
     def campaigns_in_use(self) -> set[str]:
         """Os caminhos de campanha (relativos à pasta de campanhas) que alguma mesa **ativa** usa.
 

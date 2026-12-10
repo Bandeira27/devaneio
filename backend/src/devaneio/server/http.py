@@ -27,6 +27,7 @@ from .accounts import AccountInfo, AccountService, Authenticated, Started
 from .app import TableService
 from .auth import AccountPass, Credential, bearer_token
 from .devices import device_label
+from .direct_invites import DirectInvites
 from .editor import (
     FORWARDING_HEADERS,
     MAX_EDITOR_BODY,
@@ -39,6 +40,7 @@ from .editor import (
 from .errors import ApiFailure
 from .friends import Person
 from .models import (
+    AcceptInviteRequest,
     AccountStarted,
     AccountView,
     ApiError,
@@ -54,6 +56,7 @@ from .models import (
     FriendView,
     InventoryEdit,
     InvitePreviewRequest,
+    InviteRequest,
     JoinRequest,
     LifecycleRequest,
     LlmSettingsUpdate,
@@ -123,6 +126,9 @@ class ApiServer(ThreadingHTTPServer):
             None
             if accounts is None
             else AccountApi(accounts, port=self.server_address[1], trust_proxy=trust_proxy)
+        )
+        self.direct_invites = (
+            None if accounts is None else DirectInvites(service, accounts, time.time)
         )
 
 
@@ -639,6 +645,48 @@ class Handler(BaseHTTPRequestHandler):
         self._refuse_body()
         api.accounts.friends.remove(session.account_id, match.group(1))
         return 200, _friends_list(api, session.account_id)
+
+    def _my_invites(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        return 200, self._invites().received(session.account_id)
+
+    def _accept_invite(self, match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        request = self._read_json(AcceptInviteRequest)
+        return 200, self._invites().accept(session.account_id, match.group(1), request.name)
+
+    def _decline_invite(self, match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        self._refuse_body()
+        self._invites().decline(session.account_id, match.group(1))
+        return 200, Done()
+
+    def _table_invites(self, match: re.Match[str]) -> tuple[int, Payload]:
+        return 200, self._invites().pending(match.group(1), self._host_credential())
+
+    def _invite_friend(self, match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(InviteRequest)
+        invites = self._invites()
+        invites.invite(match.group(1), self._host_credential(), request.account_id)
+        return 201, invites.pending(match.group(1), self._host_credential())
+
+    def _cancel_invite(self, match: re.Match[str]) -> tuple[int, Payload]:
+        self._refuse_body()
+        invites = self._invites()
+        invites.cancel(match.group(1), self._host_credential(), match.group(2))
+        return 200, invites.pending(match.group(1), self._host_credential())
+
+    def _invites(self) -> DirectInvites:
+        invites = self.server.direct_invites
+        if invites is None:
+            raise ApiFailure(404, "not_found", f"rota desconhecida: {self.path}")
+        return invites
+
+    def _host_credential(self) -> Credential:
+        credential = self._credential()
+        if credential is None:
+            raise ApiFailure(401, "unauthorized", "token ausente")
+        return credential
 
     def _my_sessions(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()
