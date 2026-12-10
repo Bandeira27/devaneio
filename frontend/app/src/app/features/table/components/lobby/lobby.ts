@@ -21,6 +21,7 @@ import { DvInput } from '@shared/ui/field/input';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvSteps } from '@shared/ui/steps/steps';
+import { InviteFriends } from '../invite-friends/invite-friends';
 import { TableStore } from '../../table.store';
 
 /** De quanto em quanto tempo (ms) a sala relê a mesa: entrar na mesa e criar personagem não geram evento. */
@@ -44,6 +45,7 @@ export const LOBBY_REFRESH_MS = 4000;
     DvInput,
     DvNotice,
     DvSteps,
+    InviteFriends,
   ],
   templateUrl: './lobby.html',
   styleUrl: './lobby.css',
@@ -93,6 +95,10 @@ export class Lobby {
     }));
   });
   protected readonly hasCharacters = computed(() => this.store.party().length > 0);
+  /** O anfitrião está na mesa com a conta: o assento abre pelo cookie e não guarda token neste navegador. */
+  protected readonly hostWithAccount = computed(
+    () => this.store.isHost() && this.session.get(this.tableId())?.token === null,
+  );
   /** Por que ainda não dá para iniciar, ou `''`. */
   protected readonly startBlock = computed(() =>
     this.hasCharacters() ? '' : 'Crie ao menos um personagem para iniciar.',

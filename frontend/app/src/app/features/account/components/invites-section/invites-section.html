@@ -1,0 +1,93 @@
+@if (store.list() === null && store.error()) {
+  <section class="dv-card dv-stack" aria-labelledby="titulo-convites">
+    <h2 class="dv-section" id="titulo-convites" tabindex="-1">Convites para mesas</h2>
+    <dv-notice kind="error">{{ store.error() }}</dv-notice>
+    <div>
+      <button dvButton type="button" (click)="store.load()">
+        <dv-icon name="retry" size="sm" />Tentar de novo
+      </button>
+    </div>
+  </section>
+} @else if (store.list(); as invites) {
+  @if (invites.length > 0 || store.error()) {
+    <section class="dv-card dv-stack" aria-labelledby="titulo-convites">
+      <h2 class="dv-section" id="titulo-convites" tabindex="-1">
+        Convites para mesas
+        @if (invites.length > 0) {
+          ({{ invites.length }})
+        }
+      </h2>
+      @if (store.error()) {
+        <dv-notice kind="error">{{ store.error() }}</dv-notice>
+      }
+      @if (invites.length > 0) {
+        <p class="dv-note">
+          Amigos seus que são anfitriões chamaram você. Entrar usa o seu nome para mostrar; recusar
+          não avisa ninguém.
+        </p>
+        <ul class="dv-records" role="list">
+          @for (invite of invites; track invite.table_id) {
+            <dv-record [name]="invite.title">
+              <span dvRecordMeta class="dv-note">anfitrião {{ invite.host_name }}</span>
+              <span dvRecordMeta class="dv-note">
+                {{ invite.players }} {{ invite.players === 1 ? 'jogador' : 'jogadores' }}
+              </span>
+              <button
+                dvRecordActions
+                dvButton="primary"
+                dvSize="sm"
+                type="button"
+                [attr.aria-label]="'Entrar na mesa ' + invite.title"
+                [dvLoading]="store.acting() === invite.table_id && store.naming() === null"
+                [dvBlocked]="store.acting() !== null"
+                (click)="enter(invite)"
+              >
+                <dv-icon name="go" size="sm" />Entrar
+              </button>
+              <button
+                dvRecordActions
+                dvButton
+                dvSize="sm"
+                type="button"
+                [attr.aria-label]="'Recusar o convite para ' + invite.title"
+                [dvBlocked]="store.acting() !== null"
+                (click)="decline(invite)"
+              >
+                Recusar
+              </button>
+            </dv-record>
+          }
+        </ul>
+        @for (invite of invites; track invite.table_id) {
+          @if (store.naming() === invite.table_id) {
+            <form
+              class="dv-stack"
+              novalidate
+              (submit)="$event.preventDefault(); enterNamed(invite)"
+            >
+              <dv-field [label]="'Seu nome na mesa ' + invite.title" [error]="store.nameError()">
+                <input
+                  dvInput
+                  type="text"
+                  autocomplete="nickname"
+                  maxlength="40"
+                  [value]="store.name()"
+                  (input)="store.name.set(fieldValue($event))"
+                />
+              </dv-field>
+              <div>
+                <button
+                  dvButton="primary"
+                  type="submit"
+                  [dvLoading]="store.acting() === invite.table_id"
+                >
+                  Entrar com este nome
+                </button>
+              </div>
+            </form>
+          }
+        }
+      }
+    </section>
+  }
+}

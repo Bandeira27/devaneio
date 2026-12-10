@@ -24,6 +24,7 @@ import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { DvRecord } from '@shared/ui/record/record';
 import { DvState } from '@shared/ui/state/state';
 import type { MyTable, SessionView } from '@contract/api_responses';
+import { InvitesSection } from '../../components/invites-section/invites-section';
 import { FriendsSection } from '../../components/friends-section/friends-section';
 import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.store';
 
@@ -52,6 +53,7 @@ import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.
     DvRecord,
     DvState,
     FriendsSection,
+    InvitesSection,
   ],
   providers: [AccountPageStore],
   templateUrl: './account-page.html',

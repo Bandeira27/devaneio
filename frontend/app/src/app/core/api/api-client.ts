@@ -24,6 +24,7 @@ import type {
   InvitePreview,
   LlmSettingsView,
   FriendsList,
+  InviteView,
   LlmTestResult,
   MyTable,
   RecoveryCode,
@@ -35,6 +36,7 @@ import type {
   TableCreated,
   TalkResult,
   TableJoined,
+  TableInviteView,
   TableView,
   ValidationReport,
 } from '@contract/api_responses';
@@ -42,7 +44,9 @@ import type {
   CharacterPreviewRequest,
   LoginRequest,
   PasswordChange,
+  AcceptInviteRequest,
   FriendRequest,
+  InviteRequest,
   PasswordConfirm,
   RecoverRequest,
   RenameRequest,
@@ -135,6 +139,41 @@ export class ApiClient {
   /** Recusa, cancela ou desfaz, conforme o que existe entre as duas contas. */
   removeFriend(accountId: string): Observable<FriendsList> {
     return this.http.delete<FriendsList>(`/accounts/me/friends/${accountId}`);
+  }
+
+  /** Os convites diretos para mesas que a conta recebeu (o mais novo primeiro). */
+  myInvites(): Observable<InviteView[]> {
+    return this.http.get<InviteView[]>('/accounts/me/invites');
+  }
+
+  /** Aceita um convite direto e entra na mesa; sem `name`, com o nome para mostrar da conta. */
+  acceptInvite(tableId: string, request: AcceptInviteRequest): Observable<MyTable> {
+    return this.http.post<MyTable>(`/accounts/me/invites/${tableId}/accept`, request);
+  }
+
+  declineInvite(tableId: string): Observable<Done> {
+    return this.http.delete<Done>(`/accounts/me/invites/${tableId}`);
+  }
+
+  /** Os convites diretos pendentes da mesa (só o anfitrião com conta). */
+  tableInvites(tableId: string): Observable<TableInviteView[]> {
+    return this.http.get<TableInviteView[]>(`${this.base(tableId)}/invites`, this.as(tableId));
+  }
+
+  /** O anfitrião convida um amigo; responde com os convites pendentes. */
+  inviteFriend(tableId: string, request: InviteRequest): Observable<TableInviteView[]> {
+    return this.http.post<TableInviteView[]>(
+      `${this.base(tableId)}/invites`,
+      request,
+      this.as(tableId),
+    );
+  }
+
+  cancelInvite(tableId: string, accountId: string): Observable<TableInviteView[]> {
+    return this.http.delete<TableInviteView[]>(
+      `${this.base(tableId)}/invites/${accountId}`,
+      this.as(tableId),
+    );
   }
 
   mySessions(): Observable<SessionView[]> {

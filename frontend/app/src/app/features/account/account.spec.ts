@@ -24,10 +24,16 @@ const CAIO = { id: 'u2', handle: 'caio', display_name: 'Caio' };
 const DORA = { id: 'u3', handle: 'dora', display_name: 'Dora' };
 
 /** Responde às leituras que a tela faz ao conhecer a conta: aparelhos, mesas e amigos. */
-function flushLists(app: App, tables: unknown[] = [], friends: object = NO_FRIENDS): void {
+function flushLists(
+  app: App,
+  tables: unknown[] = [],
+  friends: object = NO_FRIENDS,
+  invites: unknown[] = [],
+): void {
   app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
   app.http.expectOne('/accounts/me/tables').flush(tables);
   app.http.expectOne('/accounts/me/friends').flush(friends);
+  app.http.expectOne('/accounts/me/invites').flush(invites);
 }
 
 /** Abre `/conta` e responde a `GET /accounts/me`. */
@@ -344,6 +350,7 @@ describe('Conta: minhas mesas e perfil', () => {
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
+    app.http.expectOne('/accounts/me/invites').flush([]);
     app.http.expectOne('/accounts/me/tables').flush(...failure('internal', 500));
     await app.settle();
     expect(app.root().textContent).toContain('O servidor falhou');
@@ -608,6 +615,7 @@ describe('Conta: amigos', () => {
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/tables').flush([]);
+    app.http.expectOne('/accounts/me/invites').flush([]);
     app.http.expectOne('/accounts/me/friends').flush(...failure('internal', 500));
     await app.settle();
     button(app, 'Tentar de novo').click();
@@ -615,5 +623,113 @@ describe('Conta: amigos', () => {
     app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
     await app.settle();
     expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
+  });
+});
+
+describe('Conta: convites para mesas', () => {
+  const INVITE = {
+    table_id: TABLE,
+    title: 'A Sombra do Vale',
+    host_name: 'Dora',
+    players: 2,
+    created_at: 5,
+  };
+
+  async function withInvites(invites: unknown[]): Promise<App> {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    flushLists(app, [], NO_FRIENDS, invites);
+    await app.settle();
+    return app;
+  }
+
+  it('sem convites a seção nem aparece', async () => {
+    const app = await open('signed');
+    expect(app.root().querySelector('#titulo-convites')).toBeNull();
+  });
+
+  it('mostra o convite com título, anfitrião e quantos já estão', async () => {
+    const app = await withInvites([INVITE]);
+    expect(app.root().querySelector('#titulo-convites')?.textContent).toContain('(1)');
+    const text = app.root().textContent ?? '';
+    expect(text).toContain('A Sombra do Vale');
+    expect(text).toContain('anfitrião Dora');
+    expect(text).toContain('2 jogadores');
+    expect(
+      app.root().querySelector('[aria-label="Entrar na mesa A Sombra do Vale"]'),
+    ).not.toBeNull();
+  });
+
+  it('entrar guarda a mesa sem token e abre a mesa', async () => {
+    const app = await withInvites([INVITE]);
+    button(app, 'Entrar').click();
+    await app.settle();
+    const accept = app.http.expectOne(`/accounts/me/invites/${TABLE}/accept`);
+    expect(accept.request.body).toEqual({});
+    accept.flush({
+      table_id: TABLE,
+      campaign_id: 'sombra-do-vale',
+      title: 'A Sombra do Vale',
+      role: 'player',
+      player_id: 'p2',
+      player_name: 'Ana',
+      phase: 'lobby',
+      updated_at: 6,
+    });
+    await app.settle();
+    expect(app.session.get(TABLE)).toMatchObject({ token: null, playerId: 'p2', role: 'player' });
+    expect(app.router.url).toBe(`/mesa/${TABLE}`);
+    app.http.match(() => true);
+  });
+
+  it('nome repetido na mesa abre o campo de nome na linha e entra com outro nome', async () => {
+    const app = await withInvites([INVITE]);
+    button(app, 'Entrar').click();
+    await app.settle();
+    app.http.expectOne(`/accounts/me/invites/${TABLE}/accept`).flush(...failure('name_taken', 409));
+    await app.settle();
+    expect(app.root().textContent).toContain('O seu nome já existe nessa mesa');
+    expect(document.activeElement?.tagName).toBe('INPUT');
+    type(app, 'Seu nome na mesa A Sombra do Vale', ' Ana Dois ');
+    submitFormWith(app, 'Entrar com este nome');
+    await app.settle();
+    const again = app.http.expectOne(`/accounts/me/invites/${TABLE}/accept`);
+    expect(again.request.body).toEqual({ name: 'Ana Dois' });
+    again.flush(...failure('table_full', 409));
+    await app.settle();
+    expect(app.root().textContent).toContain('A mesa está cheia');
+    app.http.expectOne('/accounts/me/invites').flush([INVITE]); // relê a lista sem apagar o motivo
+    await app.settle();
+    expect(app.root().textContent).toContain('A mesa está cheia');
+    expect(document.activeElement?.id).toBe('titulo-convites'); // a linha mudou: o foco vai ao título
+  });
+
+  it('recusar tira a linha, relê a lista e devolve o foco', async () => {
+    const app = await withInvites([INVITE]);
+    button(app, 'Recusar').click();
+    await app.settle();
+    const del = app.http.expectOne(`/accounts/me/invites/${TABLE}`);
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ ok: true });
+    await app.settle();
+    app.http.expectOne('/accounts/me/invites').flush([]);
+    await app.settle();
+    expect(app.root().querySelector('#titulo-convites')).toBeNull();
+    // A seção sumiu com o último convite: o foco vai ao título da seção seguinte, não ao corpo da página.
+    expect(document.activeElement?.id).toBe('titulo-minhas-mesas');
+  });
+
+  it('convite que sumiu mostra o motivo e relê a lista', async () => {
+    const app = await withInvites([INVITE]);
+    button(app, 'Entrar').click();
+    await app.settle();
+    app.http
+      .expectOne(`/accounts/me/invites/${TABLE}/accept`)
+      .flush(...failure('invite_not_found', 404));
+    await app.settle();
+    app.http.expectOne('/accounts/me/invites').flush([]);
+    await app.settle();
+    expect(app.root().textContent).toContain('Esse convite já não existe');
   });
 });

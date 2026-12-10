@@ -193,14 +193,7 @@ export class AccountPageStore {
    * mesmo assento, já morreu no servidor).
    */
   remember(table: MyTable): void {
-    this.session.save(table.table_id, {
-      token: null,
-      playerId: table.player_id,
-      role: table.role,
-      title: table.title,
-      ...(table.campaign_id === null ? {} : { campaignId: table.campaign_id }),
-      savedAt: Date.now(),
-    });
+    this.session.saveAccountSeat(table);
   }
 
   async loadSessions(): Promise<void> {

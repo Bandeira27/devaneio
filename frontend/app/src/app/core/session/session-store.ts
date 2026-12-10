@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import type { MyTable } from '@contract/api_responses';
 import { ApiFailure } from '../api/api-failure';
 import { StoredTable, TABLE_ID } from './session-entry';
 import { SESSION_STORAGE, readTables, writeTables } from './session-storage';
@@ -42,6 +43,18 @@ export class SessionStore {
       .sort(([, a], [, b]) => b.savedAt - a.savedAt)
       .slice(0, MAX_TABLES);
     this.commit(Object.fromEntries(keep));
+  }
+
+  /** Guarda uma mesa da conta (sem token: ela abre pelo cookie) para o app poder abri-la neste navegador. */
+  saveAccountSeat(table: MyTable): void {
+    this.save(table.table_id, {
+      token: null,
+      playerId: table.player_id,
+      role: table.role,
+      title: table.title,
+      ...(table.campaign_id === null ? {} : { campaignId: table.campaign_id }),
+      savedAt: Date.now(),
+    });
   }
 
   /** Anota de que campanha é a mesa (as mesas guardadas antes disso não sabiam); não muda mais nada nem a ordem da lista. */

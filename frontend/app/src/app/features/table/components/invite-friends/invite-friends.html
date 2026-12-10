@@ -1,0 +1,78 @@
+<section class="dv-card dv-stack" aria-labelledby="sala-amigos">
+  <h3 class="dv-section" id="sala-amigos" tabindex="-1">Convidar um amigo</h3>
+  @if (store.error()) {
+    <dv-notice kind="error">{{ store.error() }}</dv-notice>
+  }
+  @if (store.friends() === null) {
+    @if (store.error()) {
+      <div>
+        <button dvButton type="button" (click)="store.load()">
+          <dv-icon name="retry" size="sm" />Tentar de novo
+        </button>
+      </div>
+    } @else {
+      <dv-state kind="loading">Lendo os seus amigos…</dv-state>
+    }
+  } @else {
+    @if (store.pending().length > 0) {
+      <h4 class="dv-section">Esperando resposta</h4>
+      <ul class="dv-records" role="list">
+        @for (invite of store.pending(); track invite.account_id) {
+          <dv-record [name]="invite.display_name">
+            <span dvRecordMeta class="dv-note">{{ invite.handle }}</span>
+            <button
+              dvRecordActions
+              dvButton
+              dvSize="sm"
+              type="button"
+              [attr.aria-label]="'Cancelar convite a ' + invite.display_name"
+              [dvLoading]="store.acting() === invite.account_id"
+              [dvBlocked]="store.acting() !== null"
+              (click)="cancel(invite)"
+            >
+              Cancelar convite
+            </button>
+          </dv-record>
+        }
+      </ul>
+    }
+
+    @if (store.friends()?.length === 0) {
+      <p class="dv-note">
+        Você ainda não tem amigos na conta.
+        <a [routerLink]="['/conta']">Peça amizade pelo usuário</a>
+        e, quando a pessoa aceitar, ela aparece aqui para você convidar. O link acima continua
+        valendo para quem não é amigo.
+      </p>
+    } @else if (store.invitable().length === 0) {
+      <p class="dv-note">Todos os seus amigos já estão na mesa ou foram convidados.</p>
+    } @else {
+      <ul class="dv-records" role="list">
+        @for (friend of store.shown(); track friend.id) {
+          <dv-record [name]="friend.display_name">
+            <span dvRecordMeta class="dv-note">{{ friend.handle }}</span>
+            <button
+              dvRecordActions
+              dvButton
+              dvSize="sm"
+              type="button"
+              [attr.aria-label]="'Convidar ' + friend.display_name + ' para a mesa'"
+              [dvLoading]="store.acting() === friend.id"
+              [dvBlocked]="store.acting() !== null"
+              (click)="invite(friend)"
+            >
+              <dv-icon name="add" size="sm" />Convidar
+            </button>
+          </dv-record>
+        }
+      </ul>
+      @if (store.invitable().length > store.shown().length) {
+        <div>
+          <button dvButton type="button" (click)="showAll()">
+            Ver todos os {{ store.invitable().length }} amigos
+          </button>
+        </div>
+      }
+    }
+  }
+</section>

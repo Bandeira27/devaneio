@@ -80,6 +80,19 @@
         </dv-disclosure>
       </section>
 
+      @if (hostWithAccount()) {
+        <dv-invite-friends [tableId]="tableId()" />
+      } @else {
+        <section class="dv-card dv-stack" aria-labelledby="sala-amigos-conta">
+          <h3 class="dv-section" id="sala-amigos-conta">Convidar um amigo</h3>
+          <p class="dv-note">
+            Para chamar amigos direto, sem link, entre na sua
+            <a [routerLink]="['/conta']">conta</a>
+            e guarde esta mesa nela.
+          </p>
+        </section>
+      }
+
       <div class="lobby__start dv-stack">
         @if (startBlock()) {
           <p id="iniciar-motivo" class="dv-note">{{ startBlock() }}</p>

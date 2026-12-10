@@ -327,7 +327,7 @@ created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `O
   - _Convidado:_ em `/conta`, uma seção "Convites para mesas" acima de "Minhas mesas", só quando há convites, com "Entrar" e
     "Recusar" por linha (padrão `dv-record`). Entrar leva à mesa; foco devolvido ao título da seção quando uma linha some.
   - Sem aviso fora da página: a pessoa vê o convite ao abrir a conta (mesma regra dos pedidos de amizade).
-- **Em duas fatias:** **3b-1** servidor (tabela, regras, rotas, testes, contrato, documentação da API) e **3b-2** telas
+- **Em duas fatias (as duas feitas):** **3b-1** servidor (tabela, regras, rotas, testes, contrato, documentação da API) e **3b-2** telas
   (convidar no painel do anfitrião; convites recebidos em `/conta`). Cada uma com `scripts/check` verde, revisão e commit.
 - **Alternativas descartadas:** convite que carrega o código da mesa (vazaria o código para a conta); convite com validade
   (mais estado e um relógio, sem ganho: o anfitrião cancela); aceite automático entre amigos (entrar numa mesa é decisão de
