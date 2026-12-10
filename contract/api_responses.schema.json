@@ -2314,6 +2314,99 @@
       "title": "ItemEffect",
       "type": "object"
     },
+    "LibraryCharacterView": {
+      "additionalProperties": false,
+      "description": "Um personagem da biblioteca (da própria conta; nada aqui é de outra pessoa).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "system_id": {
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "sheet": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "inventory": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "origin_title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "system_id",
+        "attributes",
+        "sheet",
+        "inventory",
+        "origin_title",
+        "updated_at"
+      ],
+      "title": "LibraryCharacterView",
+      "type": "object"
+    },
+    "LibraryFit": {
+      "additionalProperties": false,
+      "description": "A proposta para o formulário de criação de uma mesa; ``attributes`` vazio quer dizer \"fiquem os padrões\".",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "sheet": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "inventory": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "left_out": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "attributes",
+        "sheet",
+        "inventory",
+        "left_out"
+      ],
+      "title": "LibraryFit",
+      "type": "object"
+    },
     "LlmSettingsView": {
       "additionalProperties": false,
       "description": "A configuração do LLM como o editor a mostra. Nunca traz a chave.",
@@ -5270,6 +5363,15 @@
       },
       "type": "array"
     },
+    "my_characters": {
+      "items": {
+        "$ref": "#/$defs/LibraryCharacterView"
+      },
+      "type": "array"
+    },
+    "library_fit": {
+      "$ref": "#/$defs/LibraryFit"
+    },
     "recovery_code": {
       "$ref": "#/$defs/RecoveryCode"
     },
@@ -5318,6 +5420,8 @@
     "friends_list",
     "my_invites",
     "table_invites",
+    "my_characters",
+    "library_fit",
     "recovery_code",
     "done",
     "error"

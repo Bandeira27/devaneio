@@ -141,6 +141,20 @@
       "title": "CreateTableRequest",
       "type": "object"
     },
+    "FitRequest": {
+      "additionalProperties": false,
+      "description": "Em que mesa a pessoa quer usar o personagem da biblioteca.",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_id"
+      ],
+      "title": "FitRequest",
+      "type": "object"
+    },
     "FriendRequest": {
       "additionalProperties": false,
       "description": "Pedir amizade pelo nome de usuário exato.",
@@ -226,6 +240,43 @@
         "name"
       ],
       "title": "JoinRequest",
+      "type": "object"
+    },
+    "LibraryEdit": {
+      "additionalProperties": false,
+      "description": "O que se edita numa cópia: nome, texto dos campos da ficha e inventário (atributos não mudam).",
+      "properties": {
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sheet": {
+          "maxProperties": 12,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9_-]*$": {
+              "maxLength": 1000,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "inventory": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "sheet",
+        "inventory"
+      ],
+      "title": "LibraryEdit",
       "type": "object"
     },
     "LifecycleRequest": {
@@ -378,6 +429,25 @@
         "display_name"
       ],
       "title": "RenameRequest",
+      "type": "object"
+    },
+    "SaveCharacterRequest": {
+      "additionalProperties": false,
+      "description": "Guardar na biblioteca um personagem da conta numa mesa.",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "character_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_id",
+        "character_id"
+      ],
+      "title": "SaveCharacterRequest",
       "type": "object"
     },
     "SaveRequest": {
@@ -615,6 +685,15 @@
     },
     "accept_invite_request": {
       "$ref": "#/$defs/AcceptInviteRequest"
+    },
+    "save_character_request": {
+      "$ref": "#/$defs/SaveCharacterRequest"
+    },
+    "library_edit": {
+      "$ref": "#/$defs/LibraryEdit"
+    },
+    "fit_request": {
+      "$ref": "#/$defs/FitRequest"
     }
   },
   "required": [
@@ -641,7 +720,10 @@
     "rename",
     "friend_request",
     "invite_request",
-    "accept_invite_request"
+    "accept_invite_request",
+    "save_character_request",
+    "library_edit",
+    "fit_request"
   ],
   "title": "ApiRequests",
   "type": "object"

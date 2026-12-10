@@ -35,6 +35,9 @@ export interface ApiRequests {
   friend_request: FriendRequest;
   invite_request: InviteRequest;
   accept_invite_request: AcceptInviteRequest;
+  save_character_request: SaveCharacterRequest;
+  library_edit: LibraryEdit;
+  fit_request: FitRequest;
 }
 /**
  * Criar uma mesa: a campanha, o nome do anfitrião e, opcionalmente, a semente.
@@ -221,4 +224,34 @@ export interface InviteRequest {
  */
 export interface AcceptInviteRequest {
   name?: string | null;
+}
+/**
+ * Guardar na biblioteca um personagem da conta numa mesa.
+ */
+export interface SaveCharacterRequest {
+  table_id: string;
+  character_id: string;
+}
+/**
+ * O que se edita numa cópia: nome, texto dos campos da ficha e inventário (atributos não mudam).
+ */
+export interface LibraryEdit {
+  name: string;
+  sheet: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z0-9][a-z0-9_-]*$".
+     */
+    [k: string]: string;
+  };
+  /**
+   * @maxItems 30
+   */
+  inventory: string[];
+}
+/**
+ * Em que mesa a pessoa quer usar o personagem da biblioteca.
+ */
+export interface FitRequest {
+  table_id: string;
 }

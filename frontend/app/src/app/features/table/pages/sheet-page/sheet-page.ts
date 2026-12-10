@@ -10,6 +10,11 @@ import {
   type ElementRef,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ApiClient } from '@core/api/api-client';
+import { messageOf } from '@core/api/api-failure';
+import { SessionStore } from '@core/session/session-store';
+import { Toasts } from '@shared/ui/toast/toasts';
+import { firstValueFrom } from 'rxjs';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvButton } from '@shared/ui/button/button';
@@ -82,6 +87,15 @@ export class SheetPage {
       : '';
   });
   private readonly router = inject(Router);
+  private readonly api = inject(ApiClient);
+  private readonly sessions = inject(SessionStore);
+  private readonly toasts = inject(Toasts);
+  /** O assento é da conta (sem token de convidado): só assim a biblioteca da conta recebe o personagem. */
+  protected readonly withAccount = computed(
+    () => this.sessions.get(this.tableId())?.token === null,
+  );
+  protected readonly libraryBusy = signal(false);
+  protected readonly libraryError = signal('');
   private readonly sheet = inject(Sheet);
   private readonly addInput = viewChild<ElementRef<HTMLInputElement>>('addInput');
 
@@ -96,6 +110,26 @@ export class SheetPage {
   /** O nome que se lê de um item: a arma do sistema pelo nome, o resto como está escrito. */
   protected nameOf(item: string): string {
     return this.store.rules()?.weapons.find((w) => w.id === item)?.name ?? item;
+  }
+
+  /** Copia o personagem para a biblioteca da conta; cada clique guarda uma cópia nova. */
+  protected async saveToLibrary(): Promise<void> {
+    const mine = this.store.character();
+    if (!mine || this.libraryBusy()) {
+      return;
+    }
+    this.libraryBusy.set(true);
+    this.libraryError.set('');
+    try {
+      await firstValueFrom(
+        this.api.saveCharacter({ table_id: this.tableId(), character_id: mine.id }),
+      );
+      this.toasts.show({ message: `Guardado na sua biblioteca: ${mine.name}.` });
+    } catch (error) {
+      this.libraryError.set(messageOf(error));
+    } finally {
+      this.libraryBusy.set(false);
+    }
   }
 
   protected setField(change: SheetFieldChange): void {

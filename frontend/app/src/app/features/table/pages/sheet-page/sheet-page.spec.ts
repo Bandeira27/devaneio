@@ -1,6 +1,7 @@
 import type { EventsView, TableView } from '@contract/api_responses';
 import type { Character, RulesView } from '@contract/api_responses';
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
+import { found } from '../../../../testing/found';
 import { setup } from '../../../../testing/setup';
 
 const eventsView = (revision: number): EventsView => ({
@@ -34,10 +35,10 @@ function withCharacter(): TableView {
   return table;
 }
 
-async function open(table: TableView, rules: RulesView = rulesView()) {
+async function open(table: TableView, rules: RulesView = rulesView(), token: string | null = 'tk') {
   const app = await setup(`/mesa/${TABLE_ID}/ficha`);
   app.session.save(TABLE_ID, {
-    token: 'tk',
+    token,
     playerId: 'p2',
     role: 'player',
     title: 'x',
@@ -175,5 +176,52 @@ describe('Ficha do personagem', () => {
         [...root().querySelectorAll('button')].some((b) => b.textContent?.includes('Largar')),
       ).toBe(false);
     });
+  });
+
+  it('com a conta, guarda uma cópia do personagem na biblioteca', async () => {
+    const app = await open(withCharacter(), rulesView(), null);
+    const save = Array.from(app.root().querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Guardar na biblioteca'),
+    );
+    found(save).click();
+    await app.settle();
+    const post = app.http.expectOne('/accounts/me/characters');
+    expect(post.request.body).toEqual({ table_id: TABLE_ID, character_id: 'dara' });
+    post.flush({
+      id: 'lib1',
+      name: 'Dara',
+      system_id: 'default',
+      attributes: {},
+      sheet: {},
+      inventory: [],
+      origin_title: 'x',
+      updated_at: 1,
+    });
+    await app.settle();
+    expect(document.body.textContent).toContain('Guardado na sua biblioteca: Dara');
+  });
+
+  it('a biblioteca cheia mostra o motivo', async () => {
+    const app = await open(withCharacter(), rulesView(), null);
+    found(
+      Array.from(app.root().querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Guardar na biblioteca'),
+      ),
+    ).click();
+    await app.settle();
+    app.http
+      .expectOne('/accounts/me/characters')
+      .flush({ error: { code: 'library_full', message: 'm' } }, { status: 409, statusText: 'x' });
+    await app.settle();
+    expect(app.root().textContent).toContain('A biblioteca está cheia');
+  });
+
+  it('como convidado, só aponta o caminho para a conta', async () => {
+    const app = await open(withCharacter());
+    expect(app.root().textContent).toContain('Para guardar este personagem na biblioteca');
+    expect(app.root().textContent).not.toContain('Guardar na biblioteca');
+    expect(app.root().querySelector('#biblioteca-titulo ~ p a')?.getAttribute('href')).toBe(
+      '/conta',
+    );
   });
 });

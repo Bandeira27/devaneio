@@ -25,6 +25,7 @@ import type {
   LlmSettingsView,
   FriendsList,
   InviteView,
+  LibraryCharacterView,
   LlmTestResult,
   MyTable,
   RecoveryCode,
@@ -47,6 +48,8 @@ import type {
   AcceptInviteRequest,
   FriendRequest,
   InviteRequest,
+  LibraryEdit,
+  SaveCharacterRequest,
   PasswordConfirm,
   RecoverRequest,
   RenameRequest,
@@ -139,6 +142,25 @@ export class ApiClient {
   /** Recusa, cancela ou desfaz, conforme o que existe entre as duas contas. */
   removeFriend(accountId: string): Observable<FriendsList> {
     return this.http.delete<FriendsList>(`/accounts/me/friends/${accountId}`);
+  }
+
+  /** A biblioteca de personagens da conta (a cópia mais recente primeiro). */
+  myCharacters(): Observable<LibraryCharacterView[]> {
+    return this.http.get<LibraryCharacterView[]>('/accounts/me/characters');
+  }
+
+  /** Guarda na biblioteca uma cópia de um personagem seu numa mesa. */
+  saveCharacter(request: SaveCharacterRequest): Observable<LibraryCharacterView> {
+    return this.http.post<LibraryCharacterView>('/accounts/me/characters', request);
+  }
+
+  editLibraryCharacter(id: string, request: LibraryEdit): Observable<LibraryCharacterView> {
+    return this.http.put<LibraryCharacterView>(`/accounts/me/characters/${id}`, request);
+  }
+
+  /** Apaga só a cópia; as mesas em que o personagem foi usado não mudam. */
+  deleteLibraryCharacter(id: string): Observable<Done> {
+    return this.http.delete<Done>(`/accounts/me/characters/${id}`);
   }
 
   /** Os convites diretos para mesas que a conta recebeu (o mais novo primeiro). */

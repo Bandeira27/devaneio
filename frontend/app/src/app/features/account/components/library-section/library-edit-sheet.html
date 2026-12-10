@@ -1,0 +1,23 @@
+<dv-sheet-head [title]="'Editar ' + data.character.name" />
+<form class="dv-stack" novalidate (submit)="$event.preventDefault(); submit()">
+  @if (error()) {
+    <dv-notice kind="error">{{ error() }}</dv-notice>
+  }
+  <dv-field label="Nome do personagem">
+    <input
+      cdkFocusInitial
+      dvInput
+      type="text"
+      maxlength="40"
+      [value]="name()"
+      (input)="name.set(fieldValue($event))"
+    />
+  </dv-field>
+  <dv-field label="Inventário" hint="Um item por linha, até 30 itens de 40 caracteres.">
+    <textarea dvInput rows="6" [value]="items()" (input)="items.set(fieldValue($event))"></textarea>
+  </dv-field>
+  <dv-sheet-foot>
+    <button dvButton type="button" (click)="ref.close()">Voltar</button>
+    <button dvButton="primary" type="submit" [dvLoading]="saving()">Salvar</button>
+  </dv-sheet-foot>
+</form>

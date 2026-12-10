@@ -43,6 +43,7 @@ from .editor import (
     ValidateRequest,
     ValidationReport,
 )
+from .library import FitRequest, LibraryCharacterView, LibraryEdit, LibraryFit, SaveCharacterRequest
 from .requests import (
     CharacterPreviewRequest,
     ChatRequest,
@@ -115,6 +116,9 @@ class ApiRequests(StrictModel):
     friend_request: FriendRequest
     invite_request: InviteRequest
     accept_invite_request: AcceptInviteRequest
+    save_character_request: SaveCharacterRequest
+    library_edit: LibraryEdit
+    fit_request: FitRequest
 
 
 class ApiResponses(StrictModel):
@@ -157,6 +161,8 @@ class ApiResponses(StrictModel):
     friends_list: FriendsList
     my_invites: list[InviteView]
     table_invites: list[TableInviteView]
+    my_characters: list[LibraryCharacterView]
+    library_fit: LibraryFit
     recovery_code: RecoveryCode
     done: Done
     error: ErrorResponse

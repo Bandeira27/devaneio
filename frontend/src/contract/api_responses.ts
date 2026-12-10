@@ -61,6 +61,8 @@ export interface ApiResponses {
   friends_list: FriendsList;
   my_invites: InviteView[];
   table_invites: TableInviteView[];
+  my_characters: LibraryCharacterView[];
+  library_fit: LibraryFit;
   recovery_code: RecoveryCode;
   done: Done;
   error: ErrorResponse;
@@ -1569,6 +1571,37 @@ export interface TableInviteView {
   handle: string;
   display_name: string;
   created_at: number;
+}
+/**
+ * Um personagem da biblioteca (da própria conta; nada aqui é de outra pessoa).
+ */
+export interface LibraryCharacterView {
+  id: string;
+  name: string;
+  system_id: string;
+  attributes: {
+    [k: string]: number;
+  };
+  sheet: {
+    [k: string]: string;
+  };
+  inventory: string[];
+  origin_title: string;
+  updated_at: number;
+}
+/**
+ * A proposta para o formulário de criação de uma mesa; ``attributes`` vazio quer dizer "fiquem os padrões".
+ */
+export interface LibraryFit {
+  name: string;
+  attributes: {
+    [k: string]: number;
+  };
+  sheet: {
+    [k: string]: string;
+  };
+  inventory: string[];
+  left_out: string[];
 }
 /**
  * Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).

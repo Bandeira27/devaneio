@@ -388,7 +388,7 @@ tolerância de sempre (campo que não existe mais é ignorado ao ler).
   o sistema da mesa é outro"). Nada é criado até a pessoa confirmar.
 
 **Em três fatias** (teste primeiro, `scripts/check` verde, revisão e commit em cada): **4a** servidor (feita: tabela, regras do
-encaixe, rotas, contrato, docs da API); **4b** guardar e gerir (ficha da mesa e `/conta`); **4c** usar na criação.
+encaixe, rotas, contrato, docs da API); **4b** guardar e gerir (feita: ficha da mesa e `/conta`; a folha de edição muda nome e inventário, e os textos da ficha ficam como foram guardados, porque a cópia não conhece os campos da campanha); **4c** usar na criação.
 
 **Alternativas descartadas:** vínculo vivo entre biblioteca e mesa (editar um lado mudaria o outro, e o autor da campanha
 perderia o controle da ficha); guardar vida e recursos (a campanha nova não os concederia); recusar de vez quando o sistema

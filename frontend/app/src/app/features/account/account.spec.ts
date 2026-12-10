@@ -1,3 +1,4 @@
+import { found } from '../../testing/found';
 import { setup } from '../../testing/setup';
 
 const ANA = { id: 'u1', handle: 'ana', display_name: 'Ana' };
@@ -29,11 +30,13 @@ function flushLists(
   tables: unknown[] = [],
   friends: object = NO_FRIENDS,
   invites: unknown[] = [],
+  characters: unknown[] = [],
 ): void {
   app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
   app.http.expectOne('/accounts/me/tables').flush(tables);
   app.http.expectOne('/accounts/me/friends').flush(friends);
   app.http.expectOne('/accounts/me/invites').flush(invites);
+  app.http.expectOne('/accounts/me/characters').flush(characters);
 }
 
 /** Abre `/conta` e responde a `GET /accounts/me`. */
@@ -351,6 +354,7 @@ describe('Conta: minhas mesas e perfil', () => {
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
     app.http.expectOne('/accounts/me/invites').flush([]);
+    app.http.expectOne('/accounts/me/characters').flush([]);
     app.http.expectOne('/accounts/me/tables').flush(...failure('internal', 500));
     await app.settle();
     expect(app.root().textContent).toContain('O servidor falhou');
@@ -616,6 +620,7 @@ describe('Conta: amigos', () => {
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/tables').flush([]);
     app.http.expectOne('/accounts/me/invites').flush([]);
+    app.http.expectOne('/accounts/me/characters').flush([]);
     app.http.expectOne('/accounts/me/friends').flush(...failure('internal', 500));
     await app.settle();
     button(app, 'Tentar de novo').click();
@@ -731,5 +736,135 @@ describe('Conta: convites para mesas', () => {
     app.http.expectOne('/accounts/me/invites').flush([]);
     await app.settle();
     expect(app.root().textContent).toContain('Esse convite já não existe');
+  });
+});
+
+describe('Conta: meus personagens (biblioteca)', () => {
+  const BIA = {
+    id: 'lib1',
+    name: 'Bia',
+    system_id: 'default',
+    attributes: { FOR: 3 },
+    sheet: { classe: 'Ladino' },
+    inventory: ['corda', 'lanterna'],
+    origin_title: 'A Sombra do Vale',
+    updated_at: 5,
+  };
+
+  async function withLibrary(characters: unknown[]): Promise<App> {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    flushLists(app, [], NO_FRIENDS, [], characters);
+    await app.settle();
+    return app;
+  }
+
+  it('vazia, explica como guardar um personagem', async () => {
+    const app = await withLibrary([]);
+    expect(app.root().querySelector('#titulo-biblioteca')?.textContent).toContain('(0)');
+    expect(app.root().textContent).toContain('Guardar na biblioteca');
+  });
+
+  it('lista o personagem com a origem e o número de itens', async () => {
+    const app = await withLibrary([BIA]);
+    const text = app.root().textContent ?? '';
+    expect(text).toContain('de A Sombra do Vale');
+    expect(text).toContain('2 itens');
+    expect(app.root().querySelector('[aria-label="Editar Bia"]')).not.toBeNull();
+  });
+
+  it('editar grava nome e inventário, sem mexer nos textos da ficha, e fecha a folha', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Editar').click();
+    await app.settle();
+    const name = document.querySelector<HTMLInputElement>('.dv-sheet input');
+    const items = document.querySelector<HTMLTextAreaElement>('.dv-sheet textarea');
+    found(name).value = 'Bia, a Ladina';
+    found(name).dispatchEvent(new Event('input'));
+    found(items).value = 'mapa\n\n  corda  ';
+    found(items).dispatchEvent(new Event('input'));
+    await app.settle();
+    found(document.querySelector<HTMLButtonElement>('.dv-sheet button[type="submit"]')).click();
+    await app.settle();
+    const put = app.http.expectOne('/accounts/me/characters/lib1');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({
+      name: 'Bia, a Ladina',
+      sheet: { classe: 'Ladino' },
+      inventory: ['mapa', 'corda'],
+    });
+    put.flush({ ...BIA, name: 'Bia, a Ladina', inventory: ['mapa', 'corda'] });
+    await app.settle();
+    expect(app.root().textContent).toContain('Bia, a Ladina');
+    expect(document.querySelector('.dv-sheet')).toBeNull();
+  });
+
+  it('a recusa do servidor aparece na folha, que continua aberta', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Editar').click();
+    await app.settle();
+    found(document.querySelector<HTMLButtonElement>('.dv-sheet button[type="submit"]')).click();
+    await app.settle();
+    app.http.expectOne('/accounts/me/characters/lib1').flush(...failure('library_not_found', 404));
+    await app.settle();
+    expect(document.querySelector('.dv-sheet')?.textContent).toContain('já não está');
+  });
+
+  it('apagar pede confirmação, tira a linha e devolve o foco ao título', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Apagar').click();
+    await confirmSheet(app, 'Apagar');
+    const del = app.http.expectOne('/accounts/me/characters/lib1');
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ ok: true });
+    await app.settle();
+    expect(app.root().querySelector('#titulo-biblioteca')?.textContent).toContain('(0)');
+    expect(document.activeElement?.id).toBe('titulo-biblioteca');
+  });
+
+  it('cancelar a confirmação não chama o servidor', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Apagar').click();
+    await confirmSheet(app, 'Voltar');
+    app.http.expectNone('/accounts/me/characters/lib1');
+    expect(document.activeElement?.id).not.toBe('titulo-biblioteca');
+  });
+
+  it('a leitura que falha deixa tentar de novo', async () => {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    app.http.expectOne('/accounts/me/tables').flush([]);
+    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
+    app.http.expectOne('/accounts/me/invites').flush([]);
+    app.http.expectOne('/accounts/me/characters').flush(...failure('internal', 500));
+    await app.settle();
+    button(app, 'Tentar de novo').click();
+    await app.settle();
+    app.http.expectOne('/accounts/me/characters').flush([BIA]);
+    await app.settle();
+    expect(app.root().textContent).toContain('2 itens');
+  });
+
+  it('com mais de seis, mostra seis e o resto vem em "Ver todos"', async () => {
+    const many = Array.from({ length: 8 }, (_, n) => ({ ...BIA, id: `l${n}`, name: `Pers ${n}` }));
+    const app = await withLibrary(many);
+    expect(app.root().querySelectorAll('[aria-label^="Editar Pers"]').length).toBe(6);
+    button(app, 'Ver todos os 8').click();
+    await app.settle();
+    expect(app.root().querySelectorAll('[aria-label^="Editar Pers"]').length).toBe(8);
+  });
+
+  it('a falha ao apagar mostra o motivo e relê a lista', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Apagar').click();
+    await confirmSheet(app, 'Apagar');
+    app.http.expectOne('/accounts/me/characters/lib1').flush(...failure('library_not_found', 404));
+    await app.settle();
+    app.http.expectOne('/accounts/me/characters').flush([]);
+    await app.settle();
+    expect(app.root().textContent).toContain('já não está na sua biblioteca');
   });
 });

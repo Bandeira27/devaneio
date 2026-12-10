@@ -108,6 +108,41 @@
               >
             </section>
           }
+          <section class="dv-card dv-stack" aria-labelledby="biblioteca-titulo">
+            <h2 id="biblioteca-titulo" class="dv-section">Biblioteca</h2>
+            @if (withAccount()) {
+              <p class="dv-note">
+                Guarda uma cópia de {{ mine.name }} na sua conta, para usar em outras mesas. Editar
+                mudar a cópia não muda o personagem da mesa, e o contrário também.
+              </p>
+              @if (libraryError()) {
+                <dv-notice kind="error">{{ libraryError() }}</dv-notice>
+              }
+              <div>
+                <button
+                  dvButton
+                  type="button"
+                  [dvLoading]="libraryBusy()"
+                  [dvBlocked]="dirty()"
+                  [attr.aria-describedby]="dirty() ? 'library-reason' : null"
+                  (click)="saveToLibrary()"
+                >
+                  <dv-icon name="save" size="sm" />Guardar na biblioteca
+                </button>
+                @if (dirty()) {
+                  <p id="library-reason" class="dv-note">
+                    Salve a ficha antes: a cópia leva só o que está salvo.
+                  </p>
+                }
+              </div>
+            } @else {
+              <p class="dv-note">
+                Para guardar este personagem na biblioteca, entre com a sua conta e guarde esta mesa
+                nela.
+                <a routerLink="/conta">Abrir a conta</a>
+              </p>
+            }
+          </section>
         }
       }
     }
