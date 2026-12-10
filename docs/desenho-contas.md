@@ -291,8 +291,47 @@ Pedir sem aceite deixaria qualquer um entrar na lista de qualquer outro.
 - **Regras:** só o anfitrião convida, só amigos dele, só mesa que não terminou e que ainda tem vaga (8 jogadores); aceitar
   repete as conferências de entrar (vaga, nome único na mesa, fase). O convite por link continua igual e é o único caminho
   para quem não é amigo. Convidar não consome nem revela o código do convite da mesa.
-- **Interface:** no painel do anfitrião, "Convidar um amigo" na tela de convite da mesa (a que mostra o link); em `/conta`, a
-  lista de convites recebidos. O detalhe (API e telas) vem num desenho curto antes da 3b, depois que a 3a estiver em uso.
+- **Quem convida e como:** o anfitrião da mesa, logado na conta, que escolhe um amigo na lista. O convite é _da conta para a
+  conta_: o convidado não precisa do código nem do link da mesa, e nada do convite expõe o código.
+- **Modelo (migração 8):** `table_invites(table_id → tables.id, account_id → accounts.id, invited_by → accounts.id,
+created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `ON DELETE CASCADE`. Convite não tem
+  validade: vale até alguém responder ou até uma das condições abaixo.
+- **Quando o convite some:** ao aceitar, recusar ou cancelar; quando a conta passa a ter assento na mesa (por qualquer caminho,
+  inclusive pelo link); quando a amizade entre as duas contas é desfeita; quando a mesa acaba (`ended`) ou é arquivada. A
+  limpeza dos três últimos é feita na própria operação que muda o estado, na mesma transação; a leitura ainda confere e
+  ignora o que ficou para trás.
+- **Regras ao convidar (`409` com código próprio):** só o anfitrião (`403`), só um amigo dele (`not_a_friend`), mesa que não
+  acabou (`table_ended`), com vaga contando assentos e convites pendentes (`table_full`, 8 no total), conta ainda sem assento
+  (`already_seated`) e sem convite pendente igual (`invite_pending`). Cada conta guarda até 20 convites recebidos
+  (`too_many_invites`, mensagem genérica para o anfitrião); isso contém convite em massa de contas hostis sem criar
+  "bloquear".
+- **Aceitar:** entra com o assento da conta (mesmo caminho de `join_table(..., account_id=)`, que repete as conferências de
+  fase, vaga e nome único) usando o nome para mostrar da conta; se esse nome já existe na mesa, responde `409 name_taken` e a
+  tela deixa a pessoa escolher outro nome e tentar de novo (corpo opcional `{name}`). Recusar apaga o convite sem avisar o
+  anfitrião; o anfitrião vê o convite sumir e pode convidar de novo.
+- **O que o convidado vê antes de aceitar:** o título da campanha, o nome do anfitrião na mesa e quantos jogadores já estão
+  (número, sem nomes). Os nomes e o estado do jogo só aparecem depois de entrar.
+- **API (cookie, conexão segura, `X-Devaneio`):**
+  - `GET /accounts/me/invites` — convites recebidos (`table_id`, `title`, `host_name`, `players`, `created_at`).
+  - `POST /accounts/me/invites/{table_id}/accept` `{name?}` — entra; devolve o mesmo que `GET /accounts/me/tables` devolve
+    para a mesa (a tela guarda a mesa e abre).
+  - `DELETE /accounts/me/invites/{table_id}` — recusa.
+  - `GET /tables/{id}/invites` e `POST /tables/{id}/invites` `{account_id}` e `DELETE /tables/{id}/invites/{account_id}` —
+    o anfitrião lista, convida e cancela. Autenticação como a das rotas de anfitrião (token ou cookie de conta), mais a
+    conexão segura, porque falam de contas.
+- **Interface:**
+  - _Anfitrião:_ na tela do convite da mesa (a do link), uma seção "Convidar um amigo" abaixo do link, com a lista de amigos
+    que ainda não estão na mesa (botão "Convidar" por linha) e os convites pendentes (botão "Cancelar convite"). Quem não
+    tem conta ou não tem amigos vê uma frase que explica o caminho (criar conta, pedir amizade); o link continua em cima,
+    sempre.
+  - _Convidado:_ em `/conta`, uma seção "Convites para mesas" acima de "Minhas mesas", só quando há convites, com "Entrar" e
+    "Recusar" por linha (padrão `dv-record`). Entrar leva à mesa; foco devolvido ao título da seção quando uma linha some.
+  - Sem aviso fora da página: a pessoa vê o convite ao abrir a conta (mesma regra dos pedidos de amizade).
+- **Em duas fatias:** **3b-1** servidor (tabela, regras, rotas, testes, contrato, documentação da API) e **3b-2** telas
+  (convidar no painel do anfitrião; convites recebidos em `/conta`). Cada uma com `scripts/check` verde, revisão e commit.
+- **Alternativas descartadas:** convite que carrega o código da mesa (vazaria o código para a conta); convite com validade
+  (mais estado e um relógio, sem ganho: o anfitrião cancela); aceite automático entre amigos (entrar numa mesa é decisão de
+  quem entra); notificação fora da página (fica para depois, junto das de amizade).
 
 ## Alternativas rejeitadas
 
