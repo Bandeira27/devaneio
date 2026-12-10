@@ -14,7 +14,7 @@ Dependências só apontam para baixo. `game` reexporta o que `cli` e `server` pr
 `LlmError`, `ChatClient`): os dois só falam com `game`. `llm/` não conhece o motor: a proposta do modelo vira **linhas de comando**
 e passa por `execute()` (`game/commands/`), reaproveitando as validações. `export_schema.py` é ferramenta de
 build, no topo: importa `server.models` para exportar o contrato da API, e `server/__init__.py` não reexporta o
-adaptador HTTP (`server/http.py`), para a ferramenta de build não carregar `http.server`. O documento OpenAPI (`server/openapi.py`, gravado em `contract/openapi.json` pelo `export_schema` e servido em `/docs`) lê a tabela de rotas (`server/routes.py`, dados puros) e os modelos; o roteador lê a mesma tabela, então rota nova entra **só** ali.
+adaptador HTTP (`server/http.py`), para a ferramenta de build não carregar `http.server`. O documento OpenAPI (`server/openapi.py`, gravado em `contract/openapi.json` pelo `export_schema` e servido em `/docs`) lê a tabela de rotas (`server/routes.py` e `server/account_routes.py`, dados puros) e os modelos; o roteador lê a mesma tabela, então rota nova entra **só** ali.
 Se uma mudança parece exigir quebrar o contrato de camadas, o desenho está errado ou a decisão é do dono:
 pare e pergunte, não ajuste o contrato.
 

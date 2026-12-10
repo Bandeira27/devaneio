@@ -53,10 +53,10 @@ def test_the_router_serves_exactly_the_declared_endpoints():
 
 
 def route_methods():
-    """Os métodos de ``Handler`` que atendem rota: os que devolvem ``(status, corpo)``."""
+    """Os métodos de ``Handler`` (e da parte de conta que ele herda) que atendem rota: os que devolvem ``(status, corpo)``."""
     return {
         name
-        for name, method in vars(Handler).items()
+        for name, method in inspect.getmembers(Handler)
         if inspect.isfunction(method)
         and inspect.signature(method).return_annotation == "tuple[int, Payload]"
     }

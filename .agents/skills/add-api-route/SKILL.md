@@ -22,7 +22,7 @@ arquivo, rede, LLM ou `/editor/*`, a [rule 05](../../rules/05-seguranca-llm.md).
 4. **Método no `Handler`** (`http.py`): `def _nome(self, match: re.Match[str]) -> tuple[int, Payload]`. Corpo por
    `_read_json(Modelo)`, token por `_token()`, parâmetro de caminho por `match.group(1)`. Rota sem corpo chama
    `_refuse_body()`. Nada de regra de jogo aqui.
-5. **Entrada em `ENDPOINTS`** (`routes.py`): método, caminho com `{nome}`, `handler` (o nome do método acima), `tag`,
+5. **Entrada em `ENDPOINTS`** (`routes.py`; rotas de conta, amigos e convites vão em `account_routes.py`, com o handler em `account_handlers.py`): método, caminho com `{nome}`, `handler` (o nome do método acima), `tag`,
    resumo, `access`, resposta (`Modelo`, `ListOf(...)` ou `OneOf(...)`), `status` se não for 200, `request`, `query`,
    `failures` e `notes`. Parâmetro de caminho novo entra em `_PATH_PARAMS` e tag nova em `_TAGS`
    (`server/openapi.py`).

@@ -17,7 +17,8 @@ from pydantic.json_schema import JsonSchemaMode, models_json_schema
 from devaneio.schema.json_schema import NoFieldTitles
 
 from .models import ErrorResponse
-from .routes import ENDPOINTS, Endpoint, Failure, ListOf, OneOf
+from .route_types import Endpoint, Failure, ListOf, OneOf
+from .routes import ENDPOINTS
 
 # Sobe quando uma mudança na API quebrar quem a usa; não acompanha a versão do pacote.
 API_VERSION = "1"
