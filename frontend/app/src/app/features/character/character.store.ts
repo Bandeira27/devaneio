@@ -48,8 +48,8 @@ export class CharacterStore {
   readonly saving = signal(false);
   readonly error = signal('');
 
-  /** O assento é da conta (sem token de convidado): só então a biblioteca da conta está à mão. */
-  readonly withAccount = computed(() => this.session.get(this.tableId())?.token === null);
+  /** A mesa abre pela conta (sem token de convidado): só então a biblioteca da conta está à mão. */
+  readonly withAccount = computed(() => this.session.usesAccount(this.tableId()));
   /** A biblioteca da conta (`null` enquanto não leu ou se a leitura falhou: a criação normal segue valendo). */
   readonly library = signal<LibraryCharacterView[] | null>(null);
   readonly libraryError = signal('');

@@ -91,9 +91,7 @@ export class SheetPage {
   private readonly sessions = inject(SessionStore);
   private readonly toasts = inject(Toasts);
   /** O assento é da conta (sem token de convidado): só assim a biblioteca da conta recebe o personagem. */
-  protected readonly withAccount = computed(
-    () => this.sessions.get(this.tableId())?.token === null,
-  );
+  protected readonly withAccount = computed(() => this.sessions.usesAccount(this.tableId()));
   protected readonly libraryBusy = signal(false);
   protected readonly libraryError = signal('');
   private readonly sheet = inject(Sheet);

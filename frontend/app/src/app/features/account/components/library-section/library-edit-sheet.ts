@@ -48,6 +48,7 @@ export class LibraryEditSheet {
           title: 'Descartar as alterações?',
           text: 'O que você mudou nesta cópia ainda não foi salvo e será perdido.',
           action: 'Descartar',
+          cancel: 'Continuar editando',
         },
       });
       if (discard !== true) {

@@ -684,4 +684,15 @@ describe('Personagem: usar um da biblioteca', () => {
     expect(app.root().textContent).toContain('Você ainda pode criar do zero');
     expect(app.root().querySelector('input[type="text"]')).not.toBeNull();
   });
+
+  it('mesa aberta pelo endereço, sem assento guardado no navegador, também oferece a biblioteca', async () => {
+    const app = await setup(`/mesa/${TABLE_ID}/personagem`);
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(tableView());
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView(['ferreiro']));
+    await app.settle();
+    app.http.expectOne('/accounts/me/characters').flush([BIA]);
+    await app.settle();
+    expect(app.root().textContent).toContain('Usar um da biblioteca');
+  });
 });

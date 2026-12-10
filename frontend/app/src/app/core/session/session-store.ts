@@ -34,6 +34,14 @@ export class SessionStore {
     return this.get(tableId)?.token ?? null;
   }
 
+  /**
+   * A mesa se abre pela conta (cookie) e não por um token de convidado guardado aqui. Vale também quando o navegador não
+   * guardou a mesa (alguém abriu o endereço direto, já logado): sem token e sem cookie a mesa nem carrega.
+   */
+  usesAccount(tableId: string): boolean {
+    return this.tokenOf(tableId) === null;
+  }
+
   save(tableId: string, entry: StoredTable): void {
     if (!TABLE_ID.test(tableId)) {
       return;

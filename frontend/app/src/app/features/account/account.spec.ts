@@ -889,6 +889,10 @@ describe('Conta: meus personagens (biblioteca)', () => {
     found(back()).click();
     await app.settle();
     expect(document.body.textContent).toContain('Descartar as alterações?');
+    await confirmSheet(app, 'Continuar editando');
+    expect(document.querySelector('.dv-sheet input')).not.toBeNull(); // a edição segue aberta
+    found(back()).click();
+    await app.settle();
     await confirmSheet(app, 'Descartar');
     expect(document.querySelector('.dv-sheet')).toBeNull();
     app.http.expectNone('/accounts/me/characters/lib1');

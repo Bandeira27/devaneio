@@ -9,6 +9,8 @@ export interface ConfirmSheetData {
   title: string;
   text: string;
   action: string;
+  /** O texto do botão que desiste; sem ele, "Voltar". Muda quando a confirmação abre sobre outra folha. */
+  cancel?: string;
 }
 
 /**
@@ -25,4 +27,5 @@ export interface ConfirmSheetData {
 export class ConfirmSheet {
   protected readonly data = inject(SHEET_DATA) as ConfirmSheetData;
   protected readonly ref = inject<SheetRef<boolean>>(SheetRef);
+  protected readonly cancel = this.data.cancel ?? 'Voltar';
 }
