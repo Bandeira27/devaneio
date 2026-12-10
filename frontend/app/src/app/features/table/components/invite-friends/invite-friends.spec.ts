@@ -206,4 +206,28 @@ describe('Convidar um amigo na sala', () => {
     await app.settle();
     expect(app.root().textContent).toContain('Você ainda não tem amigos na conta');
   });
+
+  it('com muitos convites pendentes mostra seis e "Ver todos" revela o resto com o foco no sétimo', async () => {
+    const people = Array.from({ length: 8 }, (_, n) => ({
+      id: `u${n}`,
+      handle: `p${n}`,
+      display_name: `Pessoa ${n}`,
+    }));
+    const pending = people.map((p) => ({
+      account_id: p.id,
+      handle: p.handle,
+      display_name: p.display_name,
+      created_at: 1,
+    }));
+    const app = await lobby({
+      token: null,
+      friends: { friends: people, incoming: [], outgoing: [] },
+      pending,
+    });
+    expect(app.root().querySelectorAll('[aria-label^="Cancelar convite a"]').length).toBe(6);
+    button(app, 'Ver todos os 8 convites').click();
+    await app.settle();
+    expect(app.root().querySelectorAll('[aria-label^="Cancelar convite a"]').length).toBe(8);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Cancelar convite a Pessoa 6');
+  });
 });

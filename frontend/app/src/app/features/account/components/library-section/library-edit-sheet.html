@@ -17,7 +17,7 @@
     <textarea dvInput rows="6" [value]="items()" (input)="items.set(fieldValue($event))"></textarea>
   </dv-field>
   <dv-sheet-foot>
-    <button dvButton type="button" (click)="ref.close()">Voltar</button>
+    <button dvButton type="button" (click)="leave()">Voltar</button>
     <button dvButton="primary" type="submit" [dvLoading]="saving()">Salvar</button>
   </dv-sheet-foot>
 </form>

@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   effect,
   inject,
   input,
@@ -14,7 +16,7 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvRecord } from '@shared/ui/record/record';
 import { DvState } from '@shared/ui/state/state';
-import { InviteFriendsStore } from './invite-friends.store';
+import { InviteFriendsStore, VISIBLE_FRIENDS } from './invite-friends.store';
 
 /** De quanto em quanto tempo (ms) a lista relê os convites pendentes, para ver quem já aceitou. */
 export const PENDING_REFRESH_MS = 4000;
@@ -38,10 +40,15 @@ export class InviteFriends implements OnInit {
 
   protected readonly store = inject(InviteFriendsStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   constructor() {
     effect((onCleanup) => {
-      const timer = setInterval(() => void this.store.refreshPending(), PENDING_REFRESH_MS);
+      const timer = setInterval(() => {
+        if (!document.hidden) {
+          void this.store.refreshPending(); // aba escondida não precisa saber quem aceitou
+        }
+      }, PENDING_REFRESH_MS);
       onCleanup(() => clearInterval(timer));
     });
   }
@@ -63,7 +70,25 @@ export class InviteFriends implements OnInit {
 
   protected showAll(): void {
     this.store.showAll.set(true);
-    this.focusTitle();
+    this.focusFirstRevealed(false);
+  }
+
+  protected showAllPending(): void {
+    this.store.showAllPending.set(true);
+    this.focusFirstRevealed(true);
+  }
+
+  /** O foco vai ao primeiro item que "ver todos" revelou (o botão que o tinha sumiu), e não ao título. */
+  private focusFirstRevealed(pending: boolean): void {
+    afterNextRender(
+      () => {
+        const lists = this.host.nativeElement.querySelectorAll('ul.dv-records');
+        const list = pending || lists.length < 2 ? lists[0] : lists[lists.length - 1];
+        const rows = list?.querySelectorAll('dv-record');
+        rows?.[VISIBLE_FRIENDS]?.querySelector<HTMLElement>('button')?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusTitle(): void {

@@ -17,7 +17,7 @@
     @if (store.pending().length > 0) {
       <h4 class="dv-section">Esperando resposta</h4>
       <ul class="dv-records" role="list">
-        @for (invite of store.pending(); track invite.account_id) {
+        @for (invite of store.shownPending(); track invite.account_id) {
           <dv-record [name]="invite.display_name">
             <span dvRecordMeta class="dv-note">{{ invite.handle }}</span>
             <button
@@ -35,6 +35,13 @@
           </dv-record>
         }
       </ul>
+      @if (store.pending().length > store.shownPending().length) {
+        <div>
+          <button dvButton type="button" (click)="showAllPending()">
+            Ver todos os {{ store.pending().length }} convites
+          </button>
+        </div>
+      }
     }
 
     @if (store.friends()?.length === 0) {

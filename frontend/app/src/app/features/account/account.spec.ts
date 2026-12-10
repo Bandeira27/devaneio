@@ -867,4 +867,38 @@ describe('Conta: meus personagens (biblioteca)', () => {
     await app.settle();
     expect(app.root().textContent).toContain('já não está na sua biblioteca');
   });
+
+  it('voltar sem mudar nada fecha a folha; com mudança pede para confirmar o descarte', async () => {
+    const app = await withLibrary([BIA]);
+    button(app, 'Editar').click();
+    await app.settle();
+    const back = () =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-sheet button')).find(
+        (b) => b.textContent?.trim() === 'Voltar',
+      );
+    found(back()).click();
+    await app.settle();
+    expect(document.querySelector('.dv-sheet')).toBeNull();
+
+    button(app, 'Editar').click();
+    await app.settle();
+    const name = found(document.querySelector<HTMLInputElement>('.dv-sheet input'));
+    name.value = 'Outro nome';
+    name.dispatchEvent(new Event('input'));
+    await app.settle();
+    found(back()).click();
+    await app.settle();
+    expect(document.body.textContent).toContain('Descartar as alterações?');
+    await confirmSheet(app, 'Descartar');
+    expect(document.querySelector('.dv-sheet')).toBeNull();
+    app.http.expectNone('/accounts/me/characters/lib1');
+  });
+
+  it('"Ver todos" leva o foco ao primeiro personagem revelado', async () => {
+    const many = Array.from({ length: 8 }, (_, n) => ({ ...BIA, id: `l${n}`, name: `Pers ${n}` }));
+    const app = await withLibrary(many);
+    button(app, 'Ver todos os 8').click();
+    await app.settle();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Editar Pers 6');
+  });
 });

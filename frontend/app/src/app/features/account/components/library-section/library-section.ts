@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+} from '@angular/core';
 import type { LibraryCharacterView } from '@contract/api_responses';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
@@ -7,7 +15,7 @@ import { DvRecord } from '@shared/ui/record/record';
 import { DvState } from '@shared/ui/state/state';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { LibraryEditSheet, type LibraryEditData } from './library-edit-sheet';
-import { LibraryStore } from './library.store';
+import { LibraryStore, VISIBLE_CHARACTERS } from './library.store';
 
 /**
  * "Meus personagens" em `/conta`: as cópias guardadas, com editar (nome e inventário) e apagar. Guardar um personagem
@@ -25,6 +33,7 @@ export class LibrarySection implements OnInit {
   protected readonly store = inject(LibraryStore);
   private readonly sheet = inject(Sheet);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     void this.store.load();
@@ -45,9 +54,16 @@ export class LibrarySection implements OnInit {
     }
   }
 
+  /** O foco vai ao primeiro personagem revelado (o botão "ver todos" sumiu), e não ao título. */
   protected showAll(): void {
     this.store.showAll.set(true);
-    this.focusTitle();
+    afterNextRender(
+      () => {
+        const rows = this.host.nativeElement.querySelectorAll('dv-record');
+        rows[VISIBLE_CHARACTERS]?.querySelector<HTMLElement>('button')?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusTitle(): void {

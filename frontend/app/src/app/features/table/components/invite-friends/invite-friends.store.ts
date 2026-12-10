@@ -26,6 +26,7 @@ export class InviteFriendsStore {
   /** O id da conta que está sendo convidada ou cancelada agora. */
   readonly acting = signal<string | null>(null);
   readonly showAll = signal(false);
+  readonly showAllPending = signal(false);
   private readonly seated = signal<ReadonlySet<string>>(new Set());
 
   /** Os amigos que ainda dá para convidar: sem convite pendente e sem os que o servidor disse que já estão na mesa. */
@@ -35,6 +36,9 @@ export class InviteFriendsStore {
       (friend) => !pending.has(friend.id) && !this.seated().has(friend.id),
     );
   });
+  readonly shownPending = computed(() =>
+    this.showAllPending() ? this.pending() : this.pending().slice(0, VISIBLE_FRIENDS),
+  );
   readonly shown = computed(() =>
     this.showAll() ? this.invitable() : this.invitable().slice(0, VISIBLE_FRIENDS),
   );

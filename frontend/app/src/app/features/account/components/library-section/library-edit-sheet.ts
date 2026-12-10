@@ -5,7 +5,8 @@ import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvNotice } from '@shared/ui/notice/notice';
-import { SHEET_DATA, SheetRef } from '@shared/ui/sheet/sheet';
+import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
+import { SHEET_DATA, Sheet, SheetRef } from '@shared/ui/sheet/sheet';
 import { DvSheetFoot } from '@shared/ui/sheet/sheet-foot';
 import { DvSheetHead } from '@shared/ui/sheet/sheet-head';
 
@@ -33,6 +34,28 @@ export class LibraryEditSheet {
   protected readonly items = signal(this.data.character.inventory.join('\n'));
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  private readonly sheet = inject(Sheet);
+
+  /** "Voltar": se nome ou inventário mudaram, confirma antes de descartar o que foi digitado. */
+  protected async leave(): Promise<void> {
+    const changed =
+      this.name().trim() !== this.data.character.name ||
+      this.items().trim() !== this.data.character.inventory.join('\n');
+    if (changed) {
+      const discard = await this.sheet.open<boolean>(ConfirmSheet, {
+        label: 'Descartar alterações',
+        data: {
+          title: 'Descartar as alterações?',
+          text: 'O que você mudou nesta cópia ainda não foi salvo e será perdido.',
+          action: 'Descartar',
+        },
+      });
+      if (discard !== true) {
+        return;
+      }
+    }
+    this.ref.close();
+  }
 
   protected async submit(): Promise<void> {
     if (this.saving()) {
