@@ -87,12 +87,12 @@ def edit_inventory(
         for item in items
         if not 1 <= len(item) <= MAX_ITEM or _ITEM.fullmatch(item) is None
     ]
-    names = {_fold(w.id) for w in rules.weapons} | {_fold(w.name) for w in rules.weapons}
+    names = {fold_text(w.id) for w in rules.weapons} | {fold_text(w.name) for w in rules.weapons}
     added = Counter(items) - Counter(character.inventory)
     errors += [
         f"'{item}' é uma arma do sistema; ela vem do kit, do anfitrião ou de uma regra"
         for item in added
-        if _fold(item) in names
+        if fold_text(item) in names
     ]
     if errors:
         raise EngineError(f"{character.name}: " + "; ".join(errors))
@@ -124,7 +124,7 @@ def _with(state: GameState, character_id: str, text: str, changes: dict[str, obj
     return new_state
 
 
-def _fold(text: str) -> str:
+def fold_text(text: str) -> str:
     """O texto sem acento nem caixa e com os separadores iguais: `Arco Longo`, `arco_longo` e `ÁRCO-longo` se encontram."""
     plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
     return re.sub(r"[\s_-]+", "-", plain.casefold().strip())

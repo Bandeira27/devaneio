@@ -140,3 +140,26 @@ class TableInvite(Base):
         String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
     )
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class LibraryCharacter(Base):
+    """Um personagem da biblioteca de uma conta: uma cópia (instantâneo), nunca um vínculo com o personagem da mesa.
+
+    ``attributes``, ``sheet`` e ``inventory`` são JSON de texto, gravados só por ``library.py``; ao ler, linha ilegível é ignorada. Vida, recursos
+    e kit não ficam aqui: a campanha de destino os calcula. ``system_id`` diz em que sistema de regras os atributos valem.
+    """
+
+    __tablename__ = "library_characters"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    system_id: Mapped[str] = mapped_column(String, nullable=False)
+    attributes: Mapped[str] = mapped_column(Text, nullable=False)
+    sheet: Mapped[str] = mapped_column(Text, nullable=False)
+    inventory: Mapped[str] = mapped_column(Text, nullable=False)
+    origin_title: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    updated_at: Mapped[float] = mapped_column(Float, nullable=False)

@@ -19,21 +19,25 @@ from .devices import device_label
 from .direct_invites import DirectInvites
 from .errors import ApiFailure
 from .friends import Person
+from .library import Library
 from .models import (
     AcceptInviteRequest,
     AccountStarted,
     AccountView,
     Done,
+    FitRequest,
     FriendRequest,
     FriendsList,
     FriendView,
     InviteRequest,
+    LibraryEdit,
     LoginRequest,
     PasswordChange,
     PasswordConfirm,
     RecoverRequest,
     RecoveryCode,
     RenameRequest,
+    SaveCharacterRequest,
     SessionView,
     SignupRequest,
 )
@@ -240,6 +244,38 @@ class AccountHandlers(BaseHTTPRequestHandler):
         invites = self._invites()
         invites.cancel(match.group(1), self._host_credential(), match.group(2))
         return 200, invites.pending(match.group(1), self._host_credential())
+
+    def _my_characters(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        return 200, self._library().of(session.account_id)
+
+    def _save_character(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        request = self._read_json(SaveCharacterRequest)
+        saved = self._library().save(session.account_id, request.table_id, request.character_id)
+        return 201, saved
+
+    def _edit_character(self, match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        request = self._read_json(LibraryEdit)
+        return 200, self._library().edit(session.account_id, match.group(1), request)
+
+    def _delete_character(self, match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        self._refuse_body()
+        self._library().delete(session.account_id, match.group(1))
+        return 200, Done()
+
+    def _fit_character(self, match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        request = self._read_json(FitRequest)
+        return 200, self._library().fit(session.account_id, match.group(1), request.table_id)
+
+    def _library(self) -> Library:
+        library = self.server.library
+        if library is None:
+            raise ApiFailure(404, "not_found", f"rota desconhecida: {self.path}")
+        return library
 
     def _invites(self) -> DirectInvites:
         invites = self.server.direct_invites

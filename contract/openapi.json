@@ -6173,6 +6173,590 @@
         }
       }
     },
+    "/accounts/me/characters": {
+      "get": {
+        "operationId": "my_characters",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "A biblioteca de personagens da conta",
+        "description": "A cópia mais recente primeiro. É privada da conta: nenhuma outra pessoa a lê. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryCharacterView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "save_character",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Guarda na biblioteca um personagem seu numa mesa",
+        "description": "Copia o estado de agora: nome, atributos, o texto dos campos da ficha que a pessoa enxerga e o inventário. Cada chamada cria uma entrada nova; nada fica ligado ao personagem da mesa. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCharacterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCharacterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `unauthorized`: a conta não tem assento nessa mesa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente; `character_not_found`: o personagem não é da conta nessa mesa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`library_full`: a biblioteca está no teto de 30 personagens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/characters/{library_id}": {
+      "put": {
+        "operationId": "edit_character",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Edita a cópia na biblioteca",
+        "description": "Troca nome, texto da ficha e inventário. Os atributos não mudam, como na mesa. Não toca nas mesas. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "description": "Id do personagem na biblioteca da conta.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCharacterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`library_not_found`: não há esse personagem na biblioteca desta conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_character",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Apaga a cópia da biblioteca",
+        "description": "Só a cópia; mesas onde o personagem já foi usado não mudam. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "description": "Id do personagem na biblioteca da conta.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`library_not_found`: não há esse personagem na biblioteca desta conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/characters/{library_id}/fit": {
+      "post": {
+        "operationId": "fit_character",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Propõe como o personagem da biblioteca cabe numa mesa",
+        "description": "Não cria nada (é POST só para levar a mesa no corpo): devolve o que preenche o formulário de criação e, em `left_out`, o que ficou de fora e por quê. Atributos só vão se o sistema da mesa é o mesmo e os valores cabem. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "description": "Id do personagem na biblioteca da conta.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryFit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado); `unauthorized`: a conta não tem assento nessa mesa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`table_not_found`: mesa inexistente; `library_not_found`: não há esse personagem na biblioteca desta conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`table_ended`: a partida foi encerrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/me/sessions": {
       "get": {
         "operationId": "my_sessions",
@@ -8942,6 +9526,20 @@
         "title": "Faction",
         "type": "object"
       },
+      "FitRequest": {
+        "additionalProperties": false,
+        "description": "Em que mesa a pessoa quer usar o personagem da biblioteca.",
+        "properties": {
+          "table_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id"
+        ],
+        "title": "FitRequest",
+        "type": "object"
+      },
       "FriendRequest": {
         "additionalProperties": false,
         "description": "Pedir amizade pelo nome de usuário exato.",
@@ -9372,6 +9970,136 @@
           "name"
         ],
         "title": "JoinRequest",
+        "type": "object"
+      },
+      "LibraryCharacterView": {
+        "additionalProperties": false,
+        "description": "Um personagem da biblioteca (da própria conta; nada aqui é de outra pessoa).",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "system_id": {
+            "type": "string"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "sheet": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "inventory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "origin_title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "system_id",
+          "attributes",
+          "sheet",
+          "inventory",
+          "origin_title",
+          "updated_at"
+        ],
+        "title": "LibraryCharacterView",
+        "type": "object"
+      },
+      "LibraryEdit": {
+        "additionalProperties": false,
+        "description": "O que se edita numa cópia: nome, texto dos campos da ficha e inventário (atributos não mudam).",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sheet": {
+            "maxProperties": 12,
+            "patternProperties": {
+              "^[a-z0-9][a-z0-9_-]*$": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inventory": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sheet",
+          "inventory"
+        ],
+        "title": "LibraryEdit",
+        "type": "object"
+      },
+      "LibraryFit": {
+        "additionalProperties": false,
+        "description": "A proposta para o formulário de criação de uma mesa; ``attributes`` vazio quer dizer \"fiquem os padrões\".",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "sheet": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "inventory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "attributes",
+          "sheet",
+          "inventory",
+          "left_out"
+        ],
+        "title": "LibraryFit",
         "type": "object"
       },
       "LifecycleRequest": {
@@ -11506,6 +12234,25 @@
           "events_with_actor"
         ],
         "title": "RulesView",
+        "type": "object"
+      },
+      "SaveCharacterRequest": {
+        "additionalProperties": false,
+        "description": "Guardar na biblioteca um personagem da conta numa mesa.",
+        "properties": {
+          "table_id": {
+            "type": "string"
+          },
+          "character_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "character_id"
+        ],
+        "title": "SaveCharacterRequest",
         "type": "object"
       },
       "SaveRequest": {

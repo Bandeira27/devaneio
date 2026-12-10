@@ -63,6 +63,7 @@ from .editor import (
     ValidationIssue,
     ValidationReport,
 )
+from .library import FitRequest, LibraryCharacterView, LibraryEdit, LibraryFit, SaveCharacterRequest
 from .requests import (
     MAX_CHAT,
     MAX_LINE,
@@ -169,6 +170,7 @@ __all__ = [
     "EventsView",
     "ExitView",
     "FactInfo",
+    "FitRequest",
     "FriendRequest",
     "FriendView",
     "FriendsList",
@@ -179,6 +181,9 @@ __all__ = [
     "InviteRequest",
     "InviteView",
     "JoinRequest",
+    "LibraryCharacterView",
+    "LibraryEdit",
+    "LibraryFit",
     "LifecycleRequest",
     "LlmSettingsUpdate",
     "LlmSettingsView",
@@ -204,6 +209,7 @@ __all__ = [
     "RuleCycle",
     "RulePhrase",
     "RulesView",
+    "SaveCharacterRequest",
     "SaveRequest",
     "SayRequest",
     "SayResult",

@@ -373,7 +373,7 @@ tolerância de sempre (campo que não existe mais é ignorado ao ler).
   assento da conta é o dono do personagem; `404` se não é; `409 library_full`). Copia o estado de agora.
 - `PUT /accounts/me/characters/{id}` `{name, sheet, inventory}`: edita a cópia da biblioteca (atributos não mudam, como na mesa).
 - `DELETE /accounts/me/characters/{id}`: apaga só a cópia; mesas onde o personagem já foi usado não mudam.
-- `GET /accounts/me/characters/{id}/fit?table_id=...`: a proposta de encaixe. Exige que a conta tenha assento na mesa e que a
+- `POST /accounts/me/characters/{id}/fit` `{table_id}`: a proposta de encaixe (POST só para levar a mesa no corpo; não muda nada). Exige que a conta tenha assento na mesa e que a
   mesa não tenha terminado; o que revela é só o que a `RulesView` já mostra a quem está na mesa.
 
 **Interface.**
@@ -387,7 +387,7 @@ tolerância de sempre (campo que não existe mais é ignorado ao ler).
   Escolhido o personagem, o formulário é preenchido e uma nota lista o que ficou de fora ("os atributos não foram copiados:
   o sistema da mesa é outro"). Nada é criado até a pessoa confirmar.
 
-**Em três fatias** (teste primeiro, `scripts/check` verde, revisão e commit em cada): **4a** servidor (tabela, regras do
+**Em três fatias** (teste primeiro, `scripts/check` verde, revisão e commit em cada): **4a** servidor (feita: tabela, regras do
 encaixe, rotas, contrato, docs da API); **4b** guardar e gerir (ficha da mesa e `/conta`); **4c** usar na criação.
 
 **Alternativas descartadas:** vínculo vivo entre biblioteca e mesa (editar um lado mudaria o outro, e o autor da campanha

@@ -37,6 +37,7 @@ from .editor import (
     peer_is_local,
 )
 from .errors import ApiFailure
+from .library import Library
 from .models import (
     ApiError,
     CharacterPreviewRequest,
@@ -111,6 +112,7 @@ class ApiServer(ThreadingHTTPServer):
         self.direct_invites = (
             None if accounts is None else DirectInvites(service, accounts, time.time)
         )
+        self.library = None if accounts is None else Library(service, time.time)
 
 
 class Handler(AccountHandlers):

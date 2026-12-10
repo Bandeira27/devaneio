@@ -27,6 +27,7 @@ OPENAPI_FILE = "openapi.json"
 _PATH_PARAMS = {
     "table_id": "Id da mesa.",
     "character_id": "Id do personagem.",
+    "library_id": "Id do personagem na biblioteca da conta.",
     "npc_id": "Id do NPC.",
     "campaign_id": "Id da campanha.",
     "system_id": "Id do sistema de regras.",

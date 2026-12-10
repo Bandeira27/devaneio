@@ -20,6 +20,7 @@ from .errors import EngineError
 from .heal import HealResult, RestResult, heal, rest, rest_block
 from .inventory import InventoryResult, give_item, take_item
 from .known import known_npc_ids, note_known
+from .library_fit import Fit, SavedCharacter, fit_saved_character
 from .lookup import npc_ids_at, npc_locations
 from .movement import MoveResult, move
 from .resources import ResourceResult, change_resource, set_resource
@@ -46,6 +47,7 @@ __all__ = [
     "EditResult",
     "EngineError",
     "Exchange",
+    "Fit",
     "GameStatus",
     "HealResult",
     "InventoryResult",
@@ -55,6 +57,7 @@ __all__ = [
     "RevealResult",
     "RuleBudget",
     "RuleRun",
+    "SavedCharacter",
     "TalkResult",
     "TargetKind",
     "activate_beat",
@@ -73,6 +76,7 @@ __all__ = [
     "edit_sheet",
     "end_turn",
     "fail_beat",
+    "fit_saved_character",
     "game_status",
     "give_item",
     "heal",

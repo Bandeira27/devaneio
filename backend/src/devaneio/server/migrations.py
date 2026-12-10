@@ -121,6 +121,24 @@ MIGRATIONS: tuple[tuple[str, ...], ...] = (
         """,
         "CREATE INDEX ix_table_invites_account_id ON table_invites (account_id)",
     ),
+    # 9: biblioteca de personagens da conta (fatia 4 das contas)
+    (
+        """
+        CREATE TABLE library_characters (
+            id TEXT NOT NULL PRIMARY KEY,
+            account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            system_id TEXT NOT NULL,
+            attributes TEXT NOT NULL,
+            sheet TEXT NOT NULL,
+            inventory TEXT NOT NULL,
+            origin_title TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL
+        )
+        """,
+        "CREATE INDEX ix_library_characters_account_id ON library_characters (account_id)",
+    ),
 )
 LATEST = len(MIGRATIONS)
 

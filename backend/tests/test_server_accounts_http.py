@@ -543,3 +543,45 @@ def test_direct_invites_need_a_session_the_secure_connection_and_the_csrf_header
     )
     status, body, _ = web.call("DELETE", f"/accounts/me/invites/{table.table_id}", csrf=False)
     assert (status, body["error"]["code"]) == (403, "csrf")
+
+
+def test_the_character_library_over_http(web, table):
+    guest = web.call(
+        "POST",
+        f"/tables/{table.table_id}/players",
+        {"name": "Bia", "invite_code": "convite"},
+        jar=False,
+    )[1]
+    revision = web.call("GET", f"/tables/{table.table_id}", auth=guest["token"], jar=False)[1][
+        "revision"
+    ]
+    web.call(
+        "POST",
+        f"/tables/{table.table_id}/commands",
+        {"line": 'entrar bia "Bia"', "revision": revision},
+        auth=guest["token"],
+        jar=False,
+    )
+    signup(web)
+    web.call("POST", f"/tables/{table.table_id}/claim", auth=guest["token"])
+    status, saved, _ = web.call(
+        "POST", "/accounts/me/characters", {"table_id": table.table_id, "character_id": "bia"}
+    )
+    assert (status, saved["name"]) == (201, "Bia")
+    assert [c["id"] for c in web.call("GET", "/accounts/me/characters")[1]] == [saved["id"]]
+    status, edited, _ = web.call(
+        "PUT",
+        f"/accounts/me/characters/{saved['id']}",
+        {"name": "Bia Dois", "sheet": {}, "inventory": ["mapa"]},
+    )
+    assert (status, edited["name"]) == (200, "Bia Dois")
+    status, fit, _ = web.call(
+        "POST", f"/accounts/me/characters/{saved['id']}/fit", {"table_id": table.table_id}
+    )
+    assert (status, fit["inventory"]) == (200, ["mapa"])
+    assert web.call("DELETE", f"/accounts/me/characters/{saved['id']}")[0] == 200
+    assert web.call("GET", "/accounts/me/characters")[1] == []
+
+
+def test_the_library_needs_a_session(web):
+    assert web.call("GET", "/accounts/me/characters")[0] == 401
