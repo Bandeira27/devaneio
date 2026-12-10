@@ -19,6 +19,12 @@ function failure(code: string, status: number) {
   return [{ error: { code, message: 'm' } }, { status, statusText: 'erro' }] as const;
 }
 
+/** Responde às duas leituras que a tela faz ao conhecer a conta: os aparelhos e as mesas. */
+function flushLists(app: App, tables: unknown[] = []): void {
+  app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+  app.http.expectOne('/accounts/me/tables').flush(tables);
+}
+
 /** Abre `/conta` e responde a `GET /accounts/me`. */
 async function open(
   me: 'signed' | 'anonymous' | 'insecure' | 'unavailable' | 'failed',
@@ -28,7 +34,7 @@ async function open(
   if (me === 'signed') {
     request.flush(ANA);
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
   } else if (me === 'anonymous') {
     request.flush(...failure('unauthorized', 401));
   } else if (me === 'insecure') {
@@ -109,7 +115,7 @@ describe('Conta: estados', () => {
     await app.settle();
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     expect(app.root().textContent).toContain('Conectado');
   });
@@ -142,7 +148,7 @@ describe('Conta: entrar e criar', () => {
     expect(login.request.body).toEqual({ handle: 'ana', password: 'uma senha longa' });
     login.flush({ account: ANA, recovery_code: null });
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     expect(app.root().textContent).toContain('Conectado');
     expect(app.root().textContent).toContain('Firefox no Linux');
@@ -186,7 +192,7 @@ describe('Conta: entrar e criar', () => {
     });
     signup.flush({ account: ANA, recovery_code: 'AAAA-BBBB-CCCC-DDDD' });
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     expect(app.root().textContent).toContain('Guarde o seu código de recuperação');
     const copy = app.root().querySelector('dv-copy-field input') as HTMLInputElement;
@@ -288,6 +294,105 @@ describe('Conta: quem está logado', () => {
   });
 });
 
+describe('Conta: minhas mesas e perfil', () => {
+  const MINE = {
+    table_id: TABLE,
+    campaign_id: 'sombra-do-vale',
+    title: 'A Sombra do Vale',
+    role: 'player',
+    player_id: 'p2',
+    player_name: 'Bia',
+    phase: 'running',
+    updated_at: 5,
+  };
+
+  it('sem mesas na conta explica como elas chegam aqui', async () => {
+    const app = await open('signed');
+    expect(app.root().querySelector('#titulo-minhas-mesas')?.textContent).toContain('(0)');
+    expect(app.root().textContent).toContain('Nenhuma mesa na sua conta');
+  });
+
+  it('lista as mesas da conta e abrir guarda a mesa sem token e vai para ela', async () => {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    flushLists(app, [MINE]);
+    await app.settle();
+    expect(app.root().textContent).toContain('A Sombra do Vale');
+    expect(app.root().textContent).toContain('como Bia');
+    button(app, 'Abrir').click();
+    await app.settle();
+    expect(app.session.get(TABLE)).toMatchObject({
+      token: null,
+      playerId: 'p2',
+      role: 'player',
+      title: 'A Sombra do Vale',
+      campaignId: 'sombra-do-vale',
+    });
+    expect(app.router.url).toBe(`/mesa/${TABLE}`);
+    app.http.match(() => true); // a página da mesa faz as próprias leituras; aqui só importa a mesa ter aberto
+  });
+
+  it('a lista que falha mostra o erro e deixa tentar de novo', async () => {
+    const app = await setup('/conta');
+    app.http.expectOne('/accounts/me').flush(ANA);
+    await app.settle();
+    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    app.http.expectOne('/accounts/me/tables').flush(...failure('internal', 500));
+    await app.settle();
+    expect(app.root().textContent).toContain('O servidor falhou');
+    button(app, 'Tentar de novo').click();
+    await app.settle();
+    app.http.expectOne('/accounts/me/tables').flush([MINE]);
+    await app.settle();
+    expect(app.root().textContent).toContain('A Sombra do Vale');
+  });
+
+  it('troca o nome para mostrar e confere o campo com o nome de hoje', async () => {
+    const app = await open('signed');
+    expect(field(app, 'Nome para mostrar').value).toBe('Ana');
+    type(app, 'Nome para mostrar', '  Ana Maria ');
+    submitFormWith(app, 'Salvar o nome');
+    await app.settle();
+    const rename = app.http.expectOne('/accounts/me');
+    expect(rename.request.method).toBe('PUT');
+    expect(rename.request.body).toEqual({ display_name: 'Ana Maria' });
+    rename.flush({ ...ANA, display_name: 'Ana Maria' });
+    await app.settle();
+    expect(app.root().querySelector('#titulo-perfil')?.textContent).toContain('Ana Maria');
+  });
+
+  it('nome vazio não vai ao servidor', async () => {
+    const app = await open('signed');
+    type(app, 'Nome para mostrar', '   ');
+    submitFormWith(app, 'Salvar o nome');
+    await app.settle();
+    expect(app.root().textContent).toContain('Escreva o nome que os outros vão ver');
+    app.http.expectNone('/accounts/me');
+  });
+});
+
+describe('Conta: trocar de conta na mesma página', () => {
+  it('sair e entrar de novo não mostra as mesas da conta anterior enquanto carrega', async () => {
+    const app = await open('signed');
+    button(app, 'Sair deste aparelho').click();
+    await app.settle();
+    app.http.expectOne('/accounts/logout').flush({ ok: true });
+    await app.settle();
+    type(app, 'Usuário', 'bia');
+    type(app, 'Senha', 'outra senha longa');
+    submitFormWith(app, 'Entrar');
+    await app.settle();
+    app.http
+      .expectOne('/accounts/login')
+      .flush({ account: { ...ANA, handle: 'bia' }, recovery_code: null });
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Nenhuma mesa na sua conta'); // ainda carregando
+    expect(app.root().textContent).toContain('Lendo as suas mesas');
+    flushLists(app);
+  });
+});
+
 describe('Conta: guardar assentos de convidado', () => {
   const entry = {
     token: 'segredo-do-convidado',
@@ -303,7 +408,7 @@ describe('Conta: guardar assentos de convidado', () => {
     app.session.save('b'.repeat(16), { ...entry, token: null, title: 'Já na conta' });
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     expect(app.root().textContent).toContain('Noite no Vale');
     expect(app.root().textContent).not.toContain('Já na conta');
@@ -314,6 +419,7 @@ describe('Conta: guardar assentos de convidado', () => {
     expect(claim.request.headers.get('Authorization')).toBe('Bearer segredo-do-convidado');
     claim.flush({ table_id: TABLE });
     await app.settle();
+    app.http.expectOne('/accounts/me/tables').flush([]); // a lista da conta se atualiza
     expect(app.session.get(TABLE)?.token).toBeNull();
     expect(app.session.tokenOf(TABLE)).toBeNull();
     expect(app.root().querySelector('#titulo-assentos')).toBeNull();
@@ -324,7 +430,7 @@ describe('Conta: guardar assentos de convidado', () => {
     app.session.save(TABLE, entry);
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     button(app, 'Guardar na conta').click();
     await app.settle();
@@ -342,7 +448,7 @@ describe('Conta: guardar assentos de convidado', () => {
     app.session.save(TABLE, entry);
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
-    app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
+    flushLists(app);
     await app.settle();
     button(app, 'Guardar na conta').click();
     await confirmSheet(app, 'Guardar na conta');

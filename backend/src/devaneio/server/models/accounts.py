@@ -9,7 +9,8 @@ from typing import Annotated
 
 from pydantic import Field
 
-from devaneio.schema import StrictModel
+from devaneio.game import Phase, Role
+from devaneio.schema import Id, StrictModel
 
 from .requests import InviteCode
 
@@ -91,3 +92,26 @@ class Done(StrictModel):
     """Resposta de quem só faz algo e não devolve dado."""
 
     ok: bool = True
+
+
+class MyTable(StrictModel):
+    """Uma mesa em que a conta tem assento, como a lista "minhas mesas" a mostra.
+
+    Só o que a pessoa já sabe da própria mesa: nunca token, convite nem dado de outros jogadores. ``campaign_id`` vem
+    vazio se a campanha saiu do catálogo (a mesa continua existindo).
+    """
+
+    table_id: Id
+    campaign_id: str | None
+    title: str
+    role: Role
+    player_id: Id
+    player_name: str
+    phase: Phase
+    updated_at: float
+
+
+class RenameRequest(StrictModel):
+    """Trocar o nome para mostrar da conta."""
+
+    display_name: Text

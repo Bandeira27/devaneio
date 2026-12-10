@@ -9,7 +9,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AccountStore } from '@core/account/account-store';
 import { whenOf } from '@shared/game/when';
 import { DvBadge } from '@shared/ui/badge/badge';
@@ -23,7 +23,7 @@ import { DvNotice } from '@shared/ui/notice/notice';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { DvRecord } from '@shared/ui/record/record';
 import { DvState } from '@shared/ui/state/state';
-import type { SessionView } from '@contract/api_responses';
+import type { MyTable, SessionView } from '@contract/api_responses';
 import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.store';
 
 /**
@@ -59,6 +59,7 @@ import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.
 export class AccountPage implements OnInit {
   protected readonly store = inject(AccountPageStore);
   protected readonly account = inject(AccountStore);
+  private readonly router = inject(Router);
   protected readonly fieldValue = fieldValue;
   protected readonly whenOf = whenOf;
   protected now(): number {
@@ -97,7 +98,8 @@ export class AccountPage implements OnInit {
   protected async reload(): Promise<void> {
     await this.account.load();
     if (this.account.signedIn()) {
-      await this.store.loadSessions();
+      this.store.startRename();
+      await Promise.all([this.store.loadSessions(), this.store.loadTables()]);
     }
   }
 
@@ -105,6 +107,17 @@ export class AccountPage implements OnInit {
   protected dismissCode(): void {
     this.account.dismissRecoveryCode();
     this.focusOn('#titulo-perfil');
+  }
+
+  protected async open(table: MyTable): Promise<void> {
+    this.store.remember(table);
+    await this.router.navigate(['/mesa', table.table_id]);
+  }
+
+  protected async saveName(): Promise<void> {
+    if (!(await this.store.saveName())) {
+      this.focusInvalid();
+    }
   }
 
   protected async signOut(): Promise<void> {

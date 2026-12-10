@@ -60,6 +60,7 @@ from .models import (
     JoinRequest,
     LifecycleRequest,
     LlmView,
+    MyTable,
     PlayerStateView,
     PlayerView,
     RulesView,
@@ -73,6 +74,7 @@ from .models import (
     TalkResult,
     summarize,
 )
+from .my_tables import MyTables
 from .records import TableRecords
 from .say import SayDesk
 from .storage import Storage
@@ -158,6 +160,7 @@ class TableService:
         self._records = TableRecords(storage, catalog)
         self._editing = EditDesk(storage, self.load_session, self._records.save)
         self._lifecycle = LifecycleDesk(storage, self.load_session, self._records.save, clock)
+        self._mine = MyTables(catalog, storage)
         self._say = SayDesk(
             storage,
             self._llm_source,
@@ -230,6 +233,10 @@ class TableService:
         if table is None or not _invite_matches(table, request.invite_code):
             raise _invalid_invite()
         return InvitePreview(title=session.campaign.title)
+
+    def my_tables(self, account_id: str) -> list[MyTable]:
+        """As mesas ativas em que a conta tem assento (``account_id`` vem de uma sessão válida)."""
+        return self._mine.of(account_id)
 
     def invite_is_valid(self, table_id: str, invite_code: str) -> bool:
         """O convite confere com o da mesa? Sem exceção: serve a quem decide por ele (o cadastro de conta)."""

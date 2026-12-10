@@ -4922,6 +4922,203 @@
             }
           }
         }
+      },
+      "put": {
+        "operationId": "rename_me",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Troca o nome para mostrar da conta",
+        "description": "O usuário (o jeito de entrar) não muda. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`bad_display_name`: o nome precisa ter de 1 a 40 caracteres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/me/tables": {
+      "get": {
+        "operationId": "my_tables",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "As mesas em que a conta tem assento",
+        "description": "Só as ativas, a mais recente primeiro. Traz o que a pessoa já sabe da própria mesa: nunca token, convite nem dado de outros jogadores. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyTable"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: sem sessão (cookie ausente, vencido ou revogado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/accounts/me/sessions": {
@@ -8353,6 +8550,67 @@
         "title": "ModifierInfo",
         "type": "object"
       },
+      "MyTable": {
+        "additionalProperties": false,
+        "description": "Uma mesa em que a conta tem assento, como a lista \"minhas mesas\" a mostra.\n\nSó o que a pessoa já sabe da própria mesa: nunca token, convite nem dado de outros jogadores. ``campaign_id`` vem\nvazio se a campanha saiu do catálogo (a mesa continua existindo).",
+        "properties": {
+          "table_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "host",
+              "player"
+            ],
+            "type": "string"
+          },
+          "player_id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "player_name": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "lobby",
+              "running",
+              "paused",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "table_id",
+          "campaign_id",
+          "title",
+          "role",
+          "player_id",
+          "player_name",
+          "phase",
+          "updated_at"
+        ],
+        "title": "MyTable",
+        "type": "object"
+      },
       "Not": {
         "additionalProperties": false,
         "description": "Vale quando a condição não vale.",
@@ -9206,6 +9464,20 @@
           "recovery_code"
         ],
         "title": "RecoveryCode",
+        "type": "object"
+      },
+      "RenameRequest": {
+        "additionalProperties": false,
+        "description": "Trocar o nome para mostrar da conta.",
+        "properties": {
+          "display_name": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "RenameRequest",
         "type": "object"
       },
       "Resource": {

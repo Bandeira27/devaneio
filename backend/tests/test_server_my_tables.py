@@ -1,0 +1,141 @@
+"""As mesas de uma conta, vindas do servidor: o que a conta vê de cada uma e o que nunca vaza."""
+
+from itertools import count
+
+import pytest
+from sqlalchemy import text
+
+from conftest import CAMPAIGN_PATH, make_storage, open_for_play
+from devaneio.server import Catalog, TableService
+from devaneio.server.models import CreateTableRequest, JoinRequest, LifecycleRequest
+from devaneio.server.my_tables import MyTables
+
+TOKENS = count(1)
+INVITE = "convite-fixo"
+
+
+@pytest.fixture
+def storage(tmp_path):
+    return make_storage(tmp_path / "mesas", max_tables=10)
+
+
+@pytest.fixture
+def service(storage):
+    return TableService(
+        Catalog(CAMPAIGN_PATH.parent),
+        storage,
+        token_source=lambda: f"token-{next(TOKENS)}",
+        invite_source=lambda: INVITE,
+    )
+
+
+def new_table(service, host="Ana"):
+    return service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name=host, seed=7)
+    )
+
+
+def join(service, table, name, account_id=None):
+    return service.join_table(
+        table.table_id, JoinRequest(name=name, invite_code=INVITE), account_id=account_id
+    )
+
+
+def test_a_conta_without_seats_has_no_tables(service):
+    new_table(service)
+    assert service.my_tables("conta-ninguem") == []
+
+
+def test_the_seat_a_account_joined_shows_with_title_role_and_name(service):
+    table = new_table(service)
+    joined = join(service, table, "Bia", account_id="conta-bia")
+    (mine,) = service.my_tables("conta-bia")
+    assert mine.table_id == table.table_id
+    assert (mine.role, mine.player_id, mine.player_name) == ("player", joined.player_id, "Bia")
+    assert mine.campaign_id == "sombra-do-vale"
+    assert mine.title == "A Sombra do Vale"
+    assert mine.phase == "lobby"
+
+
+def test_a_claimed_guest_seat_shows_up_and_the_host_seat_is_the_host_role(service):
+    table = new_table(service)
+    guest = join(service, table, "Bia")
+    service.claim_seat(table.table_id, guest.token, "conta-bia")
+    service.claim_seat(table.table_id, table.host_token, "conta-ana")
+    assert [m.role for m in service.my_tables("conta-bia")] == ["player"]
+    assert [m.role for m in service.my_tables("conta-ana")] == ["host"]
+
+
+def test_other_accounts_and_guests_never_appear_in_the_list(service):
+    table = new_table(service)
+    join(service, table, "Bia", account_id="conta-bia")
+    join(service, table, "Caio")  # convidado
+    assert len(service.my_tables("conta-bia")) == 1
+    assert service.my_tables("conta-caio") == []
+
+
+def test_the_most_recently_changed_table_comes_first(service):
+    old = new_table(service)
+    join(service, old, "Bia", account_id="conta-bia")
+    fresh = new_table(service, "Dora")
+    join(service, fresh, "Bia", account_id="conta-bia")
+    assert [m.table_id for m in service.my_tables("conta-bia")] == [fresh.table_id, old.table_id]
+
+
+def test_the_phase_follows_the_table(service):
+    table = new_table(service)
+    open_for_play(service, table.table_id)
+    joined = join(service, table, "Bia", account_id="conta-bia")
+    assert joined.player_id
+    service.set_phase(
+        table.table_id,
+        table.host_token,
+        LifecycleRequest(
+            action="end", revision=service.get_table(table.table_id, table.host_token).revision
+        ),
+    )
+    assert service.my_tables("conta-bia")[0].phase == "ended"
+
+
+def test_archived_tables_are_hidden(service, storage):
+    table = new_table(service)
+    join(service, table, "Bia", account_id="conta-bia")
+    storage.archive(table.table_id)
+    assert service.my_tables("conta-bia") == []
+
+
+def test_an_id_with_like_wildcards_matches_nothing_else(service):
+    table = new_table(service)
+    join(service, table, "Bia", account_id="conta-bia")
+    assert service.my_tables("%") == []
+    assert service.my_tables("conta-b_a") == []
+
+
+def test_no_secret_is_in_the_listing(service):
+    table = new_table(service)
+    guest = join(service, table, "Bia")
+    service.claim_seat(table.table_id, guest.token, "conta-bia")
+    dumped = service.my_tables("conta-bia")[0].model_dump_json()
+    for secret in (INVITE, guest.token, table.host_token):
+        assert secret not in dumped
+
+
+def test_a_table_whose_campaign_left_the_catalog_still_shows_without_a_campaign_id(
+    service, tmp_path
+):
+    table = new_table(service)
+    join(service, table, "Bia", account_id="conta-bia")
+    empty = Catalog(tmp_path)  # um catálogo sem a campanha
+    (mine,) = MyTables(empty, service.storage).of("conta-bia")
+    assert (mine.campaign_id, mine.title) == (None, "Campanha removida")
+
+
+def test_the_order_ties_break_by_table_id(service):
+    first, second = new_table(service), new_table(service, "Dora")
+    for table in (first, second):
+        join(service, table, "Bia", account_id="conta-bia")
+    service.storage._db.write(  # as duas na mesma gravação: só o desempate decide
+        lambda db: db.execute(text("UPDATE tables SET updated_at = 5"))
+    )
+    ids = [m.table_id for m in service.my_tables("conta-bia")]
+    assert ids == sorted(ids)

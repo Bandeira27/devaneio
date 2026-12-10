@@ -2508,6 +2508,67 @@
       "title": "ModifierInfo",
       "type": "object"
     },
+    "MyTable": {
+      "additionalProperties": false,
+      "description": "Uma mesa em que a conta tem assento, como a lista \"minhas mesas\" a mostra.\n\nSó o que a pessoa já sabe da própria mesa: nunca token, convite nem dado de outros jogadores. ``campaign_id`` vem\nvazio se a campanha saiu do catálogo (a mesa continua existindo).",
+      "properties": {
+        "table_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "host",
+            "player"
+          ],
+          "type": "string"
+        },
+        "player_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "player_name": {
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "lobby",
+            "running",
+            "paused",
+            "ended"
+          ],
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "table_id",
+        "campaign_id",
+        "title",
+        "role",
+        "player_id",
+        "player_name",
+        "phase",
+        "updated_at"
+      ],
+      "title": "MyTable",
+      "type": "object"
+    },
     "Not": {
       "additionalProperties": false,
       "description": "Vale quando a condição não vale.",
@@ -5076,6 +5137,12 @@
       },
       "type": "array"
     },
+    "my_tables": {
+      "items": {
+        "$ref": "#/$defs/MyTable"
+      },
+      "type": "array"
+    },
     "recovery_code": {
       "$ref": "#/$defs/RecoveryCode"
     },
@@ -5120,6 +5187,7 @@
     "account_started",
     "account",
     "account_sessions",
+    "my_tables",
     "recovery_code",
     "done",
     "error"

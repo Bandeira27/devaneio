@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { SessionView } from '@contract/api_responses';
+import type { MyTable, SessionView } from '@contract/api_responses';
 import { AccountStore } from '@core/account/account-store';
 import { ApiClient } from '@core/api/api-client';
 import { ApiFailure, messageOf } from '@core/api/api-failure';
@@ -58,6 +58,12 @@ export class AccountPageStore {
   readonly error = signal('');
   readonly busy = signal(false);
 
+  /** As mesas em que a conta tem assento, vindas do servidor; `null` enquanto carrega. */
+  readonly tables = signal<MyTable[] | null>(null);
+  readonly tablesError = signal('');
+  readonly nameDraft = signal('');
+  readonly renameError = signal('');
+
   readonly sessions = signal<SessionView[] | null>(null);
   readonly sessionsError = signal('');
   readonly currentPassword = signal('');
@@ -113,7 +119,8 @@ export class AccountPageStore {
       }
       this.password.set('');
       this.recoveryInput.set('');
-      await this.loadSessions();
+      this.startRename();
+      await Promise.all([this.loadSessions(), this.loadTables()]);
       return true;
     } catch (error) {
       if (error instanceof ApiFailure && error.code === 'invite_required') {
@@ -136,6 +143,66 @@ export class AccountPageStore {
     }
   }
 
+  async loadTables(): Promise<void> {
+    this.tablesError.set('');
+    try {
+      this.tables.set(await this.account.tables());
+    } catch (error) {
+      this.tablesError.set(messageOf(error));
+    }
+  }
+
+  /** Começa a editar o nome para mostrar com o que a conta tem hoje. */
+  startRename(): void {
+    this.nameDraft.set(this.account.account()?.display_name ?? '');
+    this.renameError.set('');
+  }
+
+  async saveName(): Promise<boolean> {
+    const name = this.nameDraft().trim();
+    this.renameError.set('');
+    if (name === '') {
+      this.renameError.set('Escreva o nome que os outros vão ver.');
+      return false;
+    }
+    return this.run(async () => {
+      try {
+        await this.account.rename(name);
+        this.toasts.show({ message: 'Nome atualizado.' });
+        return true;
+      } catch (error) {
+        this.renameError.set(messageOf(error));
+        return false;
+      }
+    });
+  }
+
+  /** Esquece o que era da conta que saiu: a próxima a entrar nesta página não pode ver a lista da anterior. */
+  private forget(): void {
+    this.sessions.set(null);
+    this.tables.set(null);
+    this.tablesError.set('');
+    this.sessionsError.set('');
+    this.nameDraft.set('');
+    this.renameError.set('');
+  }
+
+  /**
+   * Guarda a mesa da conta neste navegador (sem token: ela abre pelo cookie) para o app poder abri-la. Este navegador
+   * guarda um assento por mesa, e o da conta vale mais que um token de convidado que sobrou ali (que, se era deste
+   * mesmo assento, já morreu no servidor).
+   */
+  remember(table: MyTable): void {
+    this.session.save(table.table_id, {
+      token: null,
+      playerId: table.player_id,
+      role: table.role,
+      title: table.title,
+      ...(table.campaign_id === null ? {} : { campaignId: table.campaign_id }),
+      savedAt: Date.now(),
+    });
+  }
+
   async loadSessions(): Promise<void> {
     this.sessionsError.set('');
     try {
@@ -150,7 +217,9 @@ export class AccountPageStore {
     await this.run(async () => {
       try {
         await this.account.revoke(session);
-        if (!session.current) {
+        if (session.current) {
+          this.forget();
+        } else {
           await this.loadSessions();
           this.toasts.show({ message: 'Aparelho desconectado.' });
         }
@@ -164,7 +233,7 @@ export class AccountPageStore {
     await this.run(async () => {
       try {
         await this.account.logout();
-        this.sessions.set(null);
+        this.forget();
       } catch (error) {
         this.sessionsError.set(messageOf(error));
       }
@@ -257,6 +326,7 @@ export class AccountPageStore {
         this.session.save(seat.tableId, { ...entry, token: null });
       }
       this.toasts.show({ message: `“${seat.title}” agora está na sua conta.` });
+      await this.loadTables();
     } catch (error) {
       this.session.forgetIfLost(seat.tableId, error);
       this.claimError.set(messageOf(error));

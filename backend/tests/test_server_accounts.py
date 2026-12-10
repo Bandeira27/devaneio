@@ -464,3 +464,17 @@ def test_the_limiter_keeps_a_blocked_key_when_the_table_is_full(monkeypatch):
     with pytest.raises(ApiFailure) as caught:
         limiter.check("culpado")
     assert caught.value.code == "rate_limited"
+
+
+def test_renaming_changes_the_display_name_with_the_same_cleaning_as_signup(accounts):
+    started = signup(accounts)
+    renamed = accounts.rename(started.account.id, "  Ana   Maria ")
+    assert renamed.display_name == "Ana Maria"
+    assert accounts.account(started.account.id).display_name == "Ana Maria"
+    assert accounts.account(started.account.id).handle == "ana"  # o usuário não muda
+
+
+def test_renaming_refuses_an_empty_name_and_an_unknown_account(accounts):
+    started = signup(accounts)
+    assert failure(accounts.rename, started.account.id, "   ").code == "bad_display_name"
+    assert failure(accounts.rename, "conta-que-nao-existe", "Ana").code == "unauthorized"

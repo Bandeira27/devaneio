@@ -31,6 +31,7 @@ export interface ApiRequests {
   recover: RecoverRequest;
   password_change: PasswordChange;
   password_confirm: PasswordConfirm;
+  rename: RenameRequest;
 }
 /**
  * Criar uma mesa: a campanha, o nome do anfitrião e, opcionalmente, a semente.
@@ -193,4 +194,10 @@ export interface PasswordChange {
  */
 export interface PasswordConfirm {
   password: Text;
+}
+/**
+ * Trocar o nome para mostrar da conta.
+ */
+export interface RenameRequest {
+  display_name: Text;
 }

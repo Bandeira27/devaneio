@@ -371,3 +371,38 @@ def test_a_field_over_the_limit_is_a_bad_request_before_reaching_the_service(web
 def test_a_foreign_host_name_pointing_at_the_loopback_gets_no_local_signup(web):
     status, body, _ = signup(web, headers={"Host": "evil.example"})
     assert (status, body["error"]["code"]) == (403, "origin_not_allowed")
+
+
+def test_my_tables_lists_the_seats_of_the_session_account(web, table):
+    signup(web)
+    joined = web.call(
+        "POST", f"/tables/{table.table_id}/players", {"name": "Bia", "invite_code": "convite"}
+    )[1]
+    status, mine, _ = web.call("GET", "/accounts/me/tables")
+    assert status == 200
+    assert [(m["table_id"], m["player_id"], m["role"]) for m in mine] == [
+        (table.table_id, joined["player_id"], "player")
+    ]
+    assert mine[0]["title"] == "A Sombra do Vale"
+    assert "convite" not in json.dumps(mine)
+
+
+def test_my_tables_needs_a_session_and_the_secure_connection(web):
+    assert web.call("GET", "/accounts/me/tables")[1]["error"]["code"] == "unauthorized"
+    status, body, _ = web.call("GET", "/accounts/me/tables", headers=HTTPS)
+    assert (status, body["error"]["code"]) == (403, "https_required")
+
+
+def test_renaming_the_account_over_http(web):
+    signup(web)
+    status, body, _ = web.call("PUT", "/accounts/me", {"display_name": "Ana Maria"})
+    assert (status, body["display_name"]) == (200, "Ana Maria")
+    assert web.call("GET", "/accounts/me")[1]["display_name"] == "Ana Maria"
+    bad = web.call("PUT", "/accounts/me", {"display_name": "  "})
+    assert (bad[0], bad[1]["error"]["code"]) == (422, "bad_display_name")
+
+
+def test_renaming_needs_the_csrf_header(web):
+    signup(web)
+    status, body, _ = web.call("PUT", "/accounts/me", {"display_name": "X"}, csrf=False)
+    assert (status, body["error"]["code"]) == (403, "csrf")

@@ -220,11 +220,73 @@
           <dv-badge tone="ok" icon="check">Conectado</dv-badge>
           Usuário <strong>{{ account.account()?.handle }}</strong>
         </p>
+        <form class="dv-stack" novalidate (submit)="$event.preventDefault(); saveName()">
+          <dv-field label="Nome para mostrar" [error]="store.renameError()">
+            <input
+              dvInput
+              type="text"
+              autocomplete="nickname"
+              maxlength="40"
+              [value]="store.nameDraft()"
+              (input)="store.nameDraft.set(fieldValue($event))"
+            />
+          </dv-field>
+          <div class="actions">
+            <button dvButton type="submit" [dvLoading]="store.acting()">
+              <dv-icon name="save" size="sm" />Salvar o nome
+            </button>
+          </div>
+        </form>
         <div class="actions">
           <button dvButton type="button" [dvLoading]="store.acting()" (click)="signOut()">
             Sair deste aparelho
           </button>
         </div>
+      </section>
+
+      <section class="dv-card dv-stack" aria-labelledby="titulo-minhas-mesas">
+        <h2 class="dv-section" id="titulo-minhas-mesas" tabindex="-1">
+          Minhas mesas
+          @if (store.tables(); as tables) {
+            ({{ tables.length }})
+          }
+        </h2>
+        @if (store.tablesError()) {
+          <dv-notice kind="error">{{ store.tablesError() }}</dv-notice>
+          <button dvButton type="button" (click)="store.loadTables()">
+            <dv-icon name="retry" size="sm" />Tentar de novo
+          </button>
+        } @else if (store.tables(); as tables) {
+          @if (tables.length === 0) {
+            <p class="dv-note">
+              Nenhuma mesa na sua conta ainda. Entre numa mesa já logado, ou guarde uma que você
+              abriu como convidado, e ela aparece aqui em qualquer navegador.
+            </p>
+          } @else {
+            <ul class="dv-records" role="list">
+              @for (table of tables; track table.table_id + table.player_id) {
+                <dv-record [name]="table.title">
+                  <dv-badge dvRecordMeta [tone]="table.role === 'host' ? 'info' : 'neutral'">{{
+                    table.role === 'host' ? 'anfitrião' : 'jogador'
+                  }}</dv-badge>
+                  <span dvRecordMeta class="dv-note">como {{ table.player_name }}</span>
+                  <button
+                    dvRecordActions
+                    dvButton="primary"
+                    dvSize="sm"
+                    type="button"
+                    [attr.aria-label]="'Abrir a mesa ' + table.title"
+                    (click)="open(table)"
+                  >
+                    <dv-icon name="go" size="sm" />Abrir
+                  </button>
+                </dv-record>
+              }
+            </ul>
+          }
+        } @else {
+          <dv-state kind="loading">Lendo as suas mesas…</dv-state>
+        }
       </section>
 
       @if (store.guestSeats().length > 0) {

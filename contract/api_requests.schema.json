@@ -316,6 +316,20 @@
       "title": "RecoverRequest",
       "type": "object"
     },
+    "RenameRequest": {
+      "additionalProperties": false,
+      "description": "Trocar o nome para mostrar da conta.",
+      "properties": {
+        "display_name": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "display_name"
+      ],
+      "title": "RenameRequest",
+      "type": "object"
+    },
     "SaveRequest": {
       "additionalProperties": false,
       "description": "A campanha a gravar: o servidor a valida de novo e só grava sem erro.",
@@ -539,6 +553,9 @@
     },
     "password_confirm": {
       "$ref": "#/$defs/PasswordConfirm"
+    },
+    "rename": {
+      "$ref": "#/$defs/RenameRequest"
     }
   },
   "required": [
@@ -561,7 +578,8 @@
     "login",
     "recover",
     "password_change",
-    "password_confirm"
+    "password_confirm",
+    "rename"
   ],
   "title": "ApiRequests",
   "type": "object"

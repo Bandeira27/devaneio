@@ -16,7 +16,7 @@ mudar o motor, a API nem o contrato: tudo sai do que a mesa já entrega.
   um epílogo escrito pelo autor ficaria para uma etapa à parte.
 - **Resumo:** turnos jogados, marcos concluídos de quantos existem (o jogador recebe o estado de cada marco em
   `PlayerStateView.beats`) e o tempo de jogo (`elapsed_seconds`, no mesmo formato do relógio da mesa).
-- **Próximos passos:** *Ver o Livro* e *Voltar às mesas* para todos; *Jogar de novo* só para o anfitrião, que leva ao mesmo
+- **Próximos passos:** _Ver o Livro_ e _Voltar às mesas_ para todos; _Jogar de novo_ só para o anfitrião, que leva ao mesmo
   caminho de criar uma mesa da campanha (`/c/<campanha>/nova-mesa`).
 - **A história continua à vista:** o cartão não esconde o feed, que segue só para leitura, como na partida encerrada.
 

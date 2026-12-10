@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AccountStarted, AccountView, SessionView } from '@contract/api_responses';
+import type { AccountStarted, AccountView, MyTable, SessionView } from '@contract/api_responses';
 import type { SignupRequest } from '@contract/api_requests';
 import { ApiClient } from '../api/api-client';
 import { ApiFailure } from '../api/api-failure';
@@ -47,6 +47,15 @@ export class AccountStore {
 
   async recover(handle: string, code: string, password: string): Promise<void> {
     this.start(await firstValueFrom(this.api.recover({ handle, code, password })));
+  }
+
+  /** Troca o nome para mostrar e atualiza a conta que o app mostra. */
+  async rename(displayName: string): Promise<void> {
+    this.account.set(await firstValueFrom(this.api.renameAccount({ display_name: displayName })));
+  }
+
+  tables(): Promise<MyTable[]> {
+    return firstValueFrom(this.api.myTables());
   }
 
   async logout(): Promise<void> {

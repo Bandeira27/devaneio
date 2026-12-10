@@ -41,6 +41,16 @@ class Record:
 
 
 @dataclass(frozen=True)
+class AccountRecord:
+    """Uma mesa ativa em que a conta pode ter assento: o id, onde está a campanha, a ``TableMeta`` em JSON e a última gravação."""
+
+    table_id: str
+    campaign_path: str
+    meta: str
+    updated_at: float
+
+
+@dataclass(frozen=True)
 class Summary:
     """Uma linha da lista de mesas: o id, a ``TableMeta`` em JSON, a última gravação e, se arquivada, quando."""
 
@@ -276,6 +286,25 @@ class Storage:
                 .order_by(GameTable.id)
             )
             return [Summary(*row) for row in rows]
+
+        return self._db.read(read)
+
+    def maybe_seated(self, account_id: str) -> list[AccountRecord]:
+        """As mesas ativas cujo ``meta`` cita a conta: um filtro barato, que quem chama confere ao ler o ``meta``.
+
+        O ``meta`` é JSON compacto do Pydantic, então ``"account_id":"<id>"`` só aparece no campo de um jogador. Não há
+        índice a manter: o servidor limita as mesas ativas (``max_tables``), e ler só o ``meta`` delas é barato.
+        O ``%`` e o ``_`` do id são texto, não curinga.
+        """
+        needle = f'"account_id":"{account_id}"'
+
+        def read(session: Session) -> list[AccountRecord]:
+            rows = session.execute(
+                select(GameTable.id, GameTable.campaign_path, GameTable.meta, GameTable.updated_at)
+                .where(GameTable.meta.contains(needle, autoescape=True), _in("active"))
+                .order_by(GameTable.id)
+            )
+            return [AccountRecord(*row) for row in rows]
 
         return self._db.read(read)
 

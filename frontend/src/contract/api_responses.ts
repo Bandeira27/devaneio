@@ -57,6 +57,7 @@ export interface ApiResponses {
   account_started: AccountStarted;
   account: AccountView;
   account_sessions: SessionView[];
+  my_tables: MyTable[];
   recovery_code: RecoveryCode;
   done: Done;
   error: ErrorResponse;
@@ -1514,6 +1515,22 @@ export interface SessionView {
   created_at: number;
   last_seen_at: number;
   current: boolean;
+}
+/**
+ * Uma mesa em que a conta tem assento, como a lista "minhas mesas" a mostra.
+ *
+ * Só o que a pessoa já sabe da própria mesa: nunca token, convite nem dado de outros jogadores. ``campaign_id`` vem
+ * vazio se a campanha saiu do catálogo (a mesa continua existindo).
+ */
+export interface MyTable {
+  table_id: string;
+  campaign_id: string | null;
+  title: string;
+  role: "host" | "player";
+  player_id: string;
+  player_name: string;
+  phase: "lobby" | "running" | "paused" | "ended";
+  updated_at: number;
 }
 /**
  * Um código de recuperação novo (só aparece aqui; o anterior deixou de valer).

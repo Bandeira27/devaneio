@@ -12,10 +12,12 @@ from .accounts import (
     AccountView,
     Done,
     LoginRequest,
+    MyTable,
     PasswordChange,
     PasswordConfirm,
     RecoverRequest,
     RecoveryCode,
+    RenameRequest,
     SessionView,
     SignupRequest,
 )
@@ -103,6 +105,7 @@ class ApiRequests(StrictModel):
     recover: RecoverRequest
     password_change: PasswordChange
     password_confirm: PasswordConfirm
+    rename: RenameRequest
 
 
 class ApiResponses(StrictModel):
@@ -141,6 +144,7 @@ class ApiResponses(StrictModel):
     account_started: AccountStarted
     account: AccountView
     account_sessions: list[SessionView]
+    my_tables: list[MyTable]
     recovery_code: RecoveryCode
     done: Done
     error: ErrorResponse

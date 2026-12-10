@@ -58,6 +58,7 @@ from .models import (
     PasswordConfirm,
     RecoverRequest,
     RecoveryCode,
+    RenameRequest,
     SaveRequest,
     SayRequest,
     SessionView,
@@ -603,6 +604,15 @@ class Handler(BaseHTTPRequestHandler):
     def _me(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()
         return 200, _account_view(api.accounts.account(session.account_id))
+
+    def _rename_me(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        api, _, session, _ = self._account_session()
+        request = self._read_json(RenameRequest)
+        return 200, _account_view(api.accounts.rename(session.account_id, request.display_name))
+
+    def _my_tables(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        _, _, session, _ = self._account_session()
+        return 200, self.server.service.my_tables(session.account_id)
 
     def _my_sessions(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()

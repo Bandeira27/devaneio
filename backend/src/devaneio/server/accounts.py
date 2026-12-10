@@ -219,6 +219,13 @@ class AccountService:
             raise ApiFailure(401, "unauthorized", "sessão inválida")
         return _info(row)
 
+    def rename(self, account_id: str, display_name: str) -> AccountInfo:
+        """Troca o nome para mostrar da conta (o usuário, que é o jeito de entrar, não muda)."""
+        shown = _display_name(display_name)
+        if not self._store.rename(account_id, shown):
+            raise ApiFailure(401, "unauthorized", "sessão inválida")
+        return self.account(account_id)
+
     def sessions(self, account_id: str, current: str | None) -> list[SessionInfo]:
         """Os aparelhos conectados da conta, com o atual marcado."""
         return [

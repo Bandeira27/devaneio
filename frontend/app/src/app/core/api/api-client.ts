@@ -24,6 +24,7 @@ import type {
   InvitePreview,
   LlmSettingsView,
   LlmTestResult,
+  MyTable,
   RecoveryCode,
   RulesView,
   PreviewView,
@@ -42,6 +43,7 @@ import type {
   PasswordChange,
   PasswordConfirm,
   RecoverRequest,
+  RenameRequest,
   SignupRequest,
   ChatRequest,
   CommandRequest,
@@ -102,6 +104,16 @@ export class ApiClient {
   /** A conta de quem está logado; `401` sem sessão, `403 https_required` em conexão insegura, `404` sem contas no servidor. */
   me(): Observable<AccountView> {
     return this.http.get<AccountView>('/accounts/me');
+  }
+
+  /** Troca o nome para mostrar da conta. */
+  renameAccount(request: RenameRequest): Observable<AccountView> {
+    return this.http.put<AccountView>('/accounts/me', request);
+  }
+
+  /** As mesas ativas em que a conta tem assento, vindas do servidor (a mais recente primeiro). */
+  myTables(): Observable<MyTable[]> {
+    return this.http.get<MyTable[]>('/accounts/me/tables');
   }
 
   mySessions(): Observable<SessionView[]> {

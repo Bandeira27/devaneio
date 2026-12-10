@@ -259,6 +259,20 @@ class AccountStore:
 
         return self._db.write(work)
 
+    def rename(self, account_id: str, display_name: str) -> bool:
+        """Troca o nome para mostrar; ``False`` se a conta não existe."""
+        return (
+            self._db.write(
+                lambda db: db.scalar(
+                    update(Account)
+                    .where(Account.id == account_id)
+                    .values(display_name=display_name)
+                    .returning(Account.id)
+                )
+            )
+            is not None
+        )
+
     def lock(self, account_id: str, recovery_hash: str, now: float) -> None:
         """Tranca a senha (``!``), troca o código e revoga todas as sessões: a redefinição feita pelo dono da máquina."""
 

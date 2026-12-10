@@ -180,7 +180,8 @@ num cookie `dv_session_<porta>` (`HttpOnly`, `SameSite=Strict`, `Secure` atrás 
   `Authorization`, não precisa.
 - **Rotas:** `POST /accounts` (cadastro; de fora da máquina pede `table_id` e `invite_code` de uma mesa, sem consumi-lo),
   `POST /accounts/login`, `POST /accounts/recover` (código de uso único), `POST /accounts/logout`, `GET /accounts/me`,
-  `GET /accounts/me/sessions`, `DELETE /accounts/me/sessions/{session_id}`, e, pedindo a senha, `POST
+  `PUT /accounts/me` (troca o nome para mostrar), `GET /accounts/me/tables` (as mesas ativas em que a conta tem assento, a
+  mais recente primeiro, sem token nem convite), `GET /accounts/me/sessions`, `DELETE /accounts/me/sessions/{session_id}`, e, pedindo a senha, `POST
 /accounts/me/password`, `/accounts/me/logout-others` e `/accounts/me/recovery`.
 - **Assento:** `POST /tables/{id}/claim` (cookie da conta + token de convidado no `Authorization`) passa o assento de
   convidado para a conta e **mata o token de convidado**. Entrar numa mesa (`POST /tables/{id}/players`) com o cookie cria o

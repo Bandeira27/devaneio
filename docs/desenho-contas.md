@@ -242,8 +242,13 @@ O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.m
 
 1. **Conta e sessão:** cadastro, entrada, aparelhos, troca de senha, código de recuperação, reivindicar assento, conexão
    segura, limite de tentativas, `devaneio conta redefinir`.
-2. **Perfil e "minhas mesas"** vindas do servidor. Isso pede um índice `table_members(table_id, account_id, player_id)`,
-   mantido na mesma transação do jogador: varrer o JSON de todas as mesas não escala.
+2. **Perfil e "minhas mesas"** vindas do servidor (implementada). **Decisão: sem o índice `table_members`.** O desenho
+   previa um índice mantido na transação do jogador; ele criaria uma segunda fonte da verdade (entrar, reivindicar,
+   arquivar e restaurar teriam de o manter) para uma consulta que já é barata: o servidor limita as mesas ativas
+   (`--max-mesas`, 100 por padrão), e a consulta filtra por `"account_id":"<id>"` no `meta` (só o `meta`, sem o estado) e
+   confere o resultado ao lê-lo. Se o limite subir a ponto de pesar, o índice entra então, sem mudar a API. A lista traz
+   título, papel, nome na mesa e fase, só das mesas ativas. O perfil, por ora, é o nome para mostrar (`PUT /accounts/me`);
+   o usuário não muda.
 3. **Amigos** e convite direto para a mesa.
 4. **Biblioteca de personagens.** Usar um personagem da biblioteca numa mesa **copia** os dados; editar um lado nunca muda o
    outro. A ficha é definida por campanha (campos, atributos, sistema de regras), então como um personagem da biblioteca
