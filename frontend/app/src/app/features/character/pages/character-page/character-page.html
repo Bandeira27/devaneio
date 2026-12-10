@@ -42,6 +42,53 @@
               mais por aqui.
             </p>
           } @else {
+            @if (store.library(); as library) {
+              @if (library.length > 0) {
+                <section class="dv-stack" aria-labelledby="biblioteca-titulo">
+                  <h2 id="biblioteca-titulo" class="dv-section">Usar um da biblioteca</h2>
+                  <dv-select
+                    label="Personagem da sua biblioteca"
+                    hint="Escolha um personagem e use: o formulário é preenchido, e nada é criado até você salvar."
+                    [options]="options()"
+                    [(value)]="chosen"
+                  />
+                  <div>
+                    <button
+                      dvButton
+                      type="button"
+                      [dvLoading]="store.fitting()"
+                      [dvBlocked]="chosen() === ''"
+                      [attr.aria-describedby]="chosen() === '' ? 'use-reason' : null"
+                      (click)="store.useFromLibrary(chosen())"
+                    >
+                      Usar este personagem
+                    </button>
+                  </div>
+                  <p class="dv-note" role="status">
+                    @if (store.usedFrom()) {
+                      Formulário preenchido com {{ store.usedFrom() }}. Confira e ajuste antes de
+                      salvar.
+                    }
+                  </p>
+                  <span id="use-reason" class="dv-visually-hidden"
+                    >Escolha um personagem primeiro.</span
+                  >
+                  @if (store.leftOut().length > 0) {
+                    <dv-notice kind="warn">
+                      Ficou de fora:
+                      <ul>
+                        @for (line of store.leftOut(); track line) {
+                          <li>{{ line }}</li>
+                        }
+                      </ul>
+                    </dv-notice>
+                  }
+                </section>
+              }
+            }
+            @if (store.libraryError()) {
+              <dv-notice kind="error">{{ store.libraryError() }}</dv-notice>
+            }
             <dv-field label="Nome do personagem" [error]="store.nameError()">
               <input
                 dvInput

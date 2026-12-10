@@ -251,7 +251,7 @@ O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.m
    o usuário não muda.
 3. **Amigos** e convite direto para a mesa, em duas partes: **3a** amigos com aceite e **3b** convite direto (ver "Amigos (fatia 3)").
 4. **Biblioteca de personagens**, em três partes (ver "Biblioteca de personagens (fatia 4)"): **4a** servidor, **4b** guardar e
-   listar, **4c** usar na criação.
+   listar, **4c** usar na criação (feita: o seletor aparece só com a conta e com a biblioteca não vazia; a proposta preenche o formulário, os itens entram depois do kit pela rota de edição do inventário, que recusa arma do sistema e confere o teto; se ela os recusa, a pessoa segue para a mesa com o aviso, e item repetido do kit não entra duas vezes. Atributos e ficha passam de novo pelo `entrar` e pela rota da ficha).
 
 ## Amigos (fatia 3)
 

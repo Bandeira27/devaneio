@@ -1,16 +1,20 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { RulesView, TableView } from '@contract/api_responses';
+import type { LibraryCharacterView, RulesView, TableView } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
 import { isRetryable, messageOf } from '@core/api/api-failure';
 import { withStaleRetry } from '@core/api/stale-retry';
 import { SessionStore } from '@core/session/session-store';
+import { Toasts } from '@shared/ui/toast/toasts';
 import { CommandError, join } from '@shared/game/commands';
 import { normalizeName, slugify, uniqueId, validateName } from '@shared/game/names';
 import { attributeDefaults, clampAttribute } from '@shared/game/rules';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
+
+/** O teto do inventário no servidor (`MAX_INVENTORY`): o que passa disso não é enviado. */
+const MAX_ITEMS = 30;
 
 /** Criar o personagem: nome e atributos do sistema viram uma linha `entrar` que o motor valida. */
 @Injectable()
@@ -18,6 +22,7 @@ export class CharacterStore {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly toasts = inject(Toasts);
 
   readonly tableId = signal('');
   readonly state = signal<LoadState>('loading');
@@ -42,6 +47,17 @@ export class CharacterStore {
   private previewTicket = 0;
   readonly saving = signal(false);
   readonly error = signal('');
+
+  /** O assento é da conta (sem token de convidado): só então a biblioteca da conta está à mão. */
+  readonly withAccount = computed(() => this.session.get(this.tableId())?.token === null);
+  /** A biblioteca da conta (`null` enquanto não leu ou se a leitura falhou: a criação normal segue valendo). */
+  readonly library = signal<LibraryCharacterView[] | null>(null);
+  readonly libraryError = signal('');
+  readonly fitting = signal(false);
+  /** Do personagem da biblioteca já escolhido: o nome dele, o que o servidor disse que ficou de fora e o inventário. */
+  readonly usedFrom = signal('');
+  readonly leftOut = signal<string[]>([]);
+  private readonly libraryItems = signal<string[]>([]);
 
   readonly isHost = computed(() => this.table()?.role === 'host');
   /** Para onde "voltar" leva: o anfitrião, às mesas da campanha; quem foi convidado, ao início (a mesa fica guardada em "Continuar"). */
@@ -84,11 +100,60 @@ export class CharacterStore {
       }
       this.state.set('ready');
       void this.refreshPreview();
+      void this.loadLibrary();
     } catch (error) {
       this.session.forgetIfLost(tableId, error);
       this.loadError.set(messageOf(error));
       this.loadRetryable.set(isRetryable(error));
       this.state.set('failed');
+    }
+  }
+
+  private async loadLibrary(): Promise<void> {
+    if (!this.withAccount() || this.library() !== null) {
+      return;
+    }
+    try {
+      this.library.set(await firstValueFrom(this.api.myCharacters()));
+    } catch (error) {
+      this.libraryError.set(
+        `Não consegui abrir a sua biblioteca: ${messageOf(error)} Você ainda pode criar do zero.`,
+      );
+    }
+  }
+
+  /**
+   * Pede ao servidor como o personagem da biblioteca cabe nesta mesa e preenche o formulário com a proposta (nome,
+   * atributos se couberem, textos da ficha e itens). Não cria nada: quem cria é o "Salvar", pelo caminho de sempre, e o
+   * servidor valida tudo de novo. O que ficou de fora vai para `leftOut`, para a tela dizer.
+   */
+  async useFromLibrary(id: string): Promise<void> {
+    const chosen = this.library()?.find((one) => one.id === id);
+    if (chosen === undefined || this.fitting()) {
+      return;
+    }
+    this.fitting.set(true);
+    this.libraryError.set('');
+    try {
+      const fit = await firstValueFrom(this.api.fitCharacter(id, { table_id: this.tableId() }));
+      this.name.set(fit.name);
+      this.nameError.set('');
+      this.error.set('');
+      const rules = this.rules();
+      if (rules !== null) {
+        this.values.set(
+          Object.keys(fit.attributes).length > 0 ? fit.attributes : attributeDefaults(rules),
+        );
+      }
+      this.sheet.set(fit.sheet);
+      this.libraryItems.set(fit.inventory);
+      this.leftOut.set(fit.left_out);
+      this.usedFrom.set(chosen.name);
+      void this.refreshPreview();
+    } catch (error) {
+      this.libraryError.set(messageOf(error));
+    } finally {
+      this.fitting.set(false);
     }
   }
 
@@ -201,6 +266,7 @@ export class CharacterStore {
         );
       }
       await this.saveSheet();
+      await this.keepLibraryItems();
       await this.router.navigate(['/mesa', this.tableId()], { replaceUrl: true });
     } catch (error) {
       this.retry.set(this.created() !== null);
@@ -227,6 +293,42 @@ export class CharacterStore {
     const line = join(id, name, this.values());
     await firstValueFrom(this.api.command(this.tableId(), { line, revision }));
     this.created.set(id);
+  }
+
+  /**
+   * Os itens que vieram da biblioteca entram depois do kit do autor, sem repetir o que já está no inventário. Pela mesma
+   * rota de edição do jogador: o servidor confere o teto e recusa arma do sistema. Repetir (depois de uma falha) não
+   * duplica nada.
+   */
+  /**
+   * Os itens da biblioteca são um extra: se o servidor os recusa (teto com o kit, arma que mudou), o personagem já existe
+   * e a pessoa segue para a mesa, com o aviso do que não entrou. Prender a criação num erro que se repete não ajudaria.
+   */
+  private async keepLibraryItems(): Promise<void> {
+    try {
+      await this.saveItems();
+    } catch (error) {
+      this.toasts.show({
+        message: `Os itens da biblioteca não foram guardados: ${messageOf(error)}`,
+      });
+    }
+  }
+
+  private async saveItems(): Promise<void> {
+    const id = this.created();
+    const extra = this.libraryItems();
+    if (id === null || extra.length === 0) {
+      return;
+    }
+    const table = await firstValueFrom(this.api.table(this.tableId()));
+    const current = table.state.characters[id]?.inventory ?? [];
+    const room = Math.max(0, MAX_ITEMS - current.length);
+    const missing = extra.filter((item) => !current.includes(item)).slice(0, room);
+    if (missing.length > 0) {
+      await firstValueFrom(
+        this.api.editInventory(this.tableId(), id, { items: [...current, ...missing] }),
+      );
+    }
   }
 
   private async saveSheet(): Promise<void> {

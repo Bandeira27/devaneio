@@ -453,3 +453,235 @@ describe('Personagem', () => {
     });
   });
 });
+
+describe('Personagem: usar um da biblioteca', () => {
+  const BIA = {
+    id: 'lib1',
+    name: 'Dara',
+    system_id: 'default',
+    attributes: { FOR: 4, AGI: 1 },
+    sheet: { alcunha: 'Gato' },
+    inventory: ['mapa', 'espada'],
+    origin_title: 'A Sombra do Vale',
+    updated_at: 1,
+  };
+  const FIT = {
+    name: 'Dara',
+    attributes: { FOR: 4, AGI: 1 },
+    sheet: { alcunha: 'Gato' },
+    inventory: ['mapa'],
+    left_out: ["'espada' é uma arma do sistema: ela vem do kit, do anfitrião ou de uma regra."],
+  };
+
+  async function open(account = true, library: unknown[] = [BIA]) {
+    const app = await setup(`/mesa/${TABLE_ID}/personagem`);
+    app.session.save(TABLE_ID, {
+      token: account ? null : 'tk',
+      playerId: 'p2',
+      role: 'player',
+      title: 'x',
+      savedAt: 1,
+    });
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(tableView());
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView(['ferreiro']));
+    await app.settle();
+    if (account) {
+      app.http.expectOne('/accounts/me/characters').flush(library);
+    } else {
+      app.http.expectNone('/accounts/me/characters');
+    }
+    await app.settle();
+    return app;
+  }
+
+  async function choose(app: Awaited<ReturnType<typeof open>>) {
+    const select = app.root().querySelector('select') as HTMLSelectElement;
+    select.value = 'lib1';
+    select.dispatchEvent(new Event('change'));
+    await app.settle();
+    (
+      Array.from(app.root().querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Usar este personagem'),
+      ) as HTMLButtonElement
+    ).click();
+    await app.settle();
+  }
+
+  it('quem joga como convidado não vê a biblioteca', async () => {
+    const app = await open(false);
+    expect(app.root().textContent).not.toContain('Usar um da biblioteca');
+  });
+
+  it('biblioteca vazia: nada a oferecer', async () => {
+    const app = await open(true, []);
+    expect(app.root().textContent).not.toContain('Usar um da biblioteca');
+  });
+
+  it('escolher pede o encaixe, preenche o formulário e diz o que ficou de fora, sem criar nada', async () => {
+    const app = await open();
+    await choose(app);
+    const fit = app.http.expectOne('/accounts/me/characters/lib1/fit');
+    expect(fit.request.body).toEqual({ table_id: TABLE_ID });
+    fit.flush(FIT);
+    await app.settle();
+    app.http
+      .match((r) => r.url.endsWith('/character-preview'))
+      .forEach((r) => r.flush({ max_hp: 8 }));
+    await app.settle();
+    const name = app.root().querySelector('input[type="text"]') as HTMLInputElement;
+    expect(name.value).toBe('Dara');
+    expect(app.root().querySelectorAll('output')[0]?.textContent).toBe('4');
+    expect(app.root().textContent).toContain('Ficou de fora');
+    expect(app.root().textContent).toContain('arma do sistema');
+    app.http.expectNone(`/tables/${TABLE_ID}/commands`);
+  });
+
+  it('salvar cria pelo entrar, grava a ficha e guarda os itens depois do kit', async () => {
+    const app = await open();
+    await choose(app);
+    app.http.expectOne('/accounts/me/characters/lib1/fit').flush(FIT);
+    await app.settle();
+    app.http
+      .match((r) => r.url.endsWith('/character-preview'))
+      .forEach((r) => r.flush({ max_hp: 8 }));
+    await app.settle();
+    await app.submit();
+    const enter = app.http.expectOne(`/tables/${TABLE_ID}/commands`);
+    expect(enter.request.body).toEqual({ line: 'entrar dara "Dara" FOR=4 AGI=1', revision: 3 });
+    enter.flush({ revision: 4, events: [], text: '', status: 'active', turn_ended: false });
+    await app.settle();
+    const done = { revision: 5, events: [], text: '', status: 'active', turn_ended: false };
+    const sheet = app.http.expectOne(`/tables/${TABLE_ID}/characters/dara/sheet`);
+    expect(sheet.request.body).toEqual({ values: { alcunha: 'Gato' } });
+    sheet.flush(done);
+    await app.settle();
+    const after = tableView();
+    after.state = {
+      ...after.state,
+      characters: {
+        dara: {
+          id: 'dara',
+          name: 'Dara',
+          attributes: {},
+          hp: 6,
+          max_hp: 8,
+          resources: {},
+          inventory: ['corda'],
+          sheet: {},
+        },
+      },
+    };
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(after);
+    await app.settle();
+    const bag = app.http.expectOne(`/tables/${TABLE_ID}/characters/dara/inventory`);
+    expect(bag.request.body).toEqual({ items: ['corda', 'mapa'] });
+    bag.flush(done);
+    await app.settle();
+    app.http.match(() => true);
+  });
+
+  it('a recusa do encaixe aparece e o formulário continua como estava', async () => {
+    const app = await open();
+    await choose(app);
+    app.http
+      .expectOne('/accounts/me/characters/lib1/fit')
+      .flush(
+        { error: { code: 'library_not_found', message: 'm' } },
+        { status: 404, statusText: 'x' },
+      );
+    await app.settle();
+    expect(app.root().textContent).toContain('já não está na sua biblioteca');
+    expect((app.root().querySelector('input[type="text"]') as HTMLInputElement).value).toBe('Bia');
+  });
+
+  async function createFromLibrary(app: Awaited<ReturnType<typeof open>>, inventory: string[]) {
+    await choose(app);
+    app.http.expectOne('/accounts/me/characters/lib1/fit').flush(FIT);
+    await app.settle();
+    app.http
+      .match((r) => r.url.endsWith('/character-preview'))
+      .forEach((r) => r.flush({ max_hp: 8 }));
+    await app.settle();
+    await app.submit();
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/commands`)
+      .flush({ revision: 4, events: [], text: '', status: 'active', turn_ended: false });
+    await app.settle();
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/characters/dara/sheet`)
+      .flush({ revision: 5, events: [], text: '', status: 'active', turn_ended: false });
+    await app.settle();
+    const after = tableView();
+    after.state = {
+      ...after.state,
+      characters: {
+        dara: {
+          id: 'dara',
+          name: 'Dara',
+          attributes: {},
+          hp: 6,
+          max_hp: 8,
+          resources: {},
+          inventory,
+          sheet: {},
+        },
+      },
+    };
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(after);
+    await app.settle();
+  }
+
+  it('itens que já estão no inventário não geram chamada', async () => {
+    const app = await open();
+    await createFromLibrary(app, ['corda', 'mapa']);
+    app.http.expectNone(`/tables/${TABLE_ID}/characters/dara/inventory`);
+    await vi.waitFor(() => expect(app.router.url).toBe(`/mesa/${TABLE_ID}`));
+    app.http.match(() => true);
+  });
+
+  it('só envia o que cabe no teto de 30 itens junto com o kit', async () => {
+    const app = await open();
+    const full = Array.from({ length: 29 }, (_, n) => `kit ${n}`);
+    await createFromLibrary(app, full);
+    const bag = app.http.expectOne(`/tables/${TABLE_ID}/characters/dara/inventory`);
+    expect((bag.request.body as { items: string[] }).items).toEqual([...full, 'mapa']);
+    app.http.match(() => true);
+  });
+
+  it('se o servidor recusa os itens, a pessoa segue para a mesa com o aviso', async () => {
+    const app = await open();
+    await createFromLibrary(app, ['corda']);
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/characters/dara/inventory`)
+      .flush(
+        { error: { code: 'command_refused', message: 'recusado' } },
+        { status: 422, statusText: 'x' },
+      );
+    await app.settle();
+    await vi.waitFor(() => expect(app.router.url).toBe(`/mesa/${TABLE_ID}`));
+    expect(document.body.textContent).toContain('Os itens da biblioteca não foram guardados');
+    app.http.match(() => true);
+  });
+
+  it('a biblioteca que não abre explica e deixa criar do zero', async () => {
+    const app = await setup(`/mesa/${TABLE_ID}/personagem`);
+    app.session.save(TABLE_ID, {
+      token: null,
+      playerId: 'p2',
+      role: 'player',
+      title: 'x',
+      savedAt: 1,
+    });
+    app.http.expectOne(`/tables/${TABLE_ID}`).flush(tableView());
+    app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
+    app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView(['ferreiro']));
+    await app.settle();
+    app.http
+      .expectOne('/accounts/me/characters')
+      .flush({ error: { code: 'internal', message: 'm' } }, { status: 500, statusText: 'x' });
+    await app.settle();
+    expect(app.root().textContent).toContain('Você ainda pode criar do zero');
+    expect(app.root().querySelector('input[type="text"]')).not.toBeNull();
+  });
+});

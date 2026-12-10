@@ -26,6 +26,7 @@ import type {
   FriendsList,
   InviteView,
   LibraryCharacterView,
+  LibraryFit,
   LlmTestResult,
   MyTable,
   RecoveryCode,
@@ -48,6 +49,7 @@ import type {
   AcceptInviteRequest,
   FriendRequest,
   InviteRequest,
+  FitRequest,
   LibraryEdit,
   SaveCharacterRequest,
   PasswordConfirm,
@@ -156,6 +158,11 @@ export class ApiClient {
 
   editLibraryCharacter(id: string, request: LibraryEdit): Observable<LibraryCharacterView> {
     return this.http.put<LibraryCharacterView>(`/accounts/me/characters/${id}`, request);
+  }
+
+  /** Como o personagem da biblioteca cabe numa mesa: a proposta para o formulário (não cria nada). */
+  fitCharacter(id: string, request: FitRequest): Observable<LibraryFit> {
+    return this.http.post<LibraryFit>(`/accounts/me/characters/${id}/fit`, request);
   }
 
   /** Apaga só a cópia; as mesas em que o personagem foi usado não mudam. */

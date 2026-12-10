@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ENTRY_STEP, GUEST_STEPS, HOST_STEPS } from '@shared/game/entry-steps';
 import { DvButton } from '@shared/ui/button/button';
@@ -8,6 +16,7 @@ import { DvInput } from '@shared/ui/field/input';
 import { DvKeyValue } from '@shared/ui/key-value/key-value';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
+import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { DvSheetFields } from '@shared/ui/sheet-fields/sheet-fields';
 import { DvSteps } from '@shared/ui/steps/steps';
 import { DvState } from '@shared/ui/state/state';
@@ -28,6 +37,7 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
     DvField,
     DvInput,
     DvKeyValue,
+    DvSelect,
     DvNotice,
     DvOrnament,
     DvSheetFields,
@@ -49,6 +59,14 @@ export class CharacterPage implements OnInit {
   readonly tableId = input.required<string>();
 
   protected readonly store = inject(CharacterStore);
+  protected readonly chosen = signal('');
+  protected readonly options = computed<SelectOption[]>(() => [
+    { value: '', label: '(escolha um personagem)' },
+    ...(this.store.library() ?? []).map((one) => ({
+      value: one.id,
+      label: `${one.name}, de ${one.origin_title}`,
+    })),
+  ]);
 
   ngOnInit(): void {
     this.store.tableId.set(this.tableId());
