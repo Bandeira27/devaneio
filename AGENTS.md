@@ -19,25 +19,26 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 
 ## Fluxo de trabalho
 
-Fluxo, status e histórico moram no **ClickUp**; no repositório fica só documentação técnica.
+Fluxo, status e histórico moram nas **Issues do GitHub deste repositório** (via `gh`); no repositório fica só
+documentação técnica. Tipos de issue: Épico, User story, Tarefa técnica e Bug.
 
-- **Onde:** workspace pessoal, espaço "Devaneio", lista "Roadmap" (id 1400820000001949). Tipos de card: Épico,
-  User story, Tarefa técnica e Bug; os templates estão no doc "Padrões" do espaço.
 - **Status, nesta ordem:** a fazer, em design, em desenvolvimento, concluído. Uma story só vai para "em
-  desenvolvimento" com a subtarefa de Design concluída (ou com "Design: não se aplica" no card).
-- **Subtarefas:** `[Área] - verbo + objeto`, com Área = Design, Frontend, Backend ou LLM e o campo
-  personalizado "Área" preenchido. Testes fazem parte do "pronto" de cada subtarefa, nunca viram subtarefa.
+  desenvolvimento" com o Design concluído (ou com "Design: não se aplica" na issue).
+- **Subtarefas:** `[Área] - verbo + objeto`, com Área = Design, Frontend, Backend ou LLM. Testes fazem parte do
+  "pronto" de cada subtarefa, nunca viram subtarefa.
 - **Figma:** arquivo "Devaneio" (file key `w7xp8s639lVCDjxJzGxiUf`), com o estado atual do app e uma seção por
   épico. O link do protótipo fica na seção "Design" da story.
+- Os nomes exatos de rótulos, templates e do Project são os que a issue e os templates do repositório definirem.
 
 Para a IA:
 
-1. **Leia o card do ClickUp antes de implementar.** Sem card, pergunte ao dono qual é, não invente escopo.
-2. **Consulte o ClickUp no começo e atualize no fim da tarefa**, sem chamadas a cada passo: a API tem limite
-   diário (100 chamadas), e estourá-lo trava a sessão seguinte. Agrupe leituras e escritas.
-3. **Mova o status do card quando a etapa mudar** (respeitando a trava de Design acima).
-4. **Abra o Figma pela seção ligada à story** (link na seção "Design" do card), não procurando no arquivo todo.
-5. **Conector do ClickUp ou do Figma ausente, sem acesso ou sem cota: avise o dono** em vez de seguir sem ele.
+1. **Leia a issue antes de implementar.** Sem issue, pergunte ao dono qual é, não invente escopo.
+2. **Consulte as issues no começo e atualize no fim da tarefa**, sem chamadas a cada passo. Não crie, feche nem
+   reestruture issues, rótulos ou Project por conta própria: só o que a tarefa pede.
+3. **Mova o status quando a etapa mudar** (respeitando a trava de Design acima).
+4. **Abra o Figma pela seção ligada à story** (link na seção "Design" da issue), não procurando no arquivo todo.
+5. **Sem acesso ao GitHub (`gh`) ou ao Figma: avise o dono** em vez de seguir sem eles.
+6. Comentários e descrições de issue seguem a regra 7: sem atribuição de IA.
 
 ## Regras duras (violar bloqueia)
 
