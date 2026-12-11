@@ -17,6 +17,28 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 
 `scripts/check` é a **única** definição dos portões; hooks e CI chamam o mesmo script. "Pronto" = verde.
 
+## Fluxo de trabalho
+
+Fluxo, status e histórico moram no **ClickUp**; no repositório fica só documentação técnica.
+
+- **Onde:** workspace pessoal, espaço "Devaneio", lista "Roadmap" (id 1400820000001949). Tipos de card: Épico,
+  User story, Tarefa técnica e Bug; os templates estão no doc "Padrões" do espaço.
+- **Status, nesta ordem:** a fazer, em design, em desenvolvimento, concluído. Uma story só vai para "em
+  desenvolvimento" com a subtarefa de Design concluída (ou com "Design: não se aplica" no card).
+- **Subtarefas:** `[Área] - verbo + objeto`, com Área = Design, Frontend, Backend ou LLM e o campo
+  personalizado "Área" preenchido. Testes fazem parte do "pronto" de cada subtarefa, nunca viram subtarefa.
+- **Figma:** arquivo "Devaneio" (file key `w7xp8s639lVCDjxJzGxiUf`), com o estado atual do app e uma seção por
+  épico. O link do protótipo fica na seção "Design" da story.
+
+Para a IA:
+
+1. **Leia o card do ClickUp antes de implementar.** Sem card, pergunte ao dono qual é, não invente escopo.
+2. **Consulte o ClickUp no começo e atualize no fim da tarefa**, sem chamadas a cada passo: a API tem limite
+   diário (100 chamadas), e estourá-lo trava a sessão seguinte. Agrupe leituras e escritas.
+3. **Mova o status do card quando a etapa mudar** (respeitando a trava de Design acima).
+4. **Abra o Figma pela seção ligada à story** (link na seção "Design" do card), não procurando no arquivo todo.
+5. **Conector do ClickUp ou do Figma ausente, sem acesso ou sem cota: avise o dono** em vez de seguir sem ele.
+
 ## Regras duras (violar bloqueia)
 
 1. **Arquitetura em camadas**, imposta por import-linter: `cli | server` > `game` > `engine | narration | llm` > `rules` > `schema | rng`.
