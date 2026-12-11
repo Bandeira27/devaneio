@@ -33,12 +33,18 @@ documentação técnica. Tipos de issue: Épico, User story, Tarefa técnica e B
 Para a IA:
 
 1. **Leia a issue antes de implementar.** Sem issue, pergunte ao dono qual é, não invente escopo.
-2. **Consulte as issues no começo e atualize no fim da tarefa**, sem chamadas a cada passo. Não crie, feche nem
-   reestruture issues, rótulos ou Project por conta própria: só o que a tarefa pede.
-3. **Mova o status quando a etapa mudar** (respeitando a trava de Design acima).
-4. **Abra o Figma pela seção ligada à story** (link na seção "Design" da issue), não procurando no arquivo todo.
-5. **Sem acesso ao GitHub (`gh`) ou ao Figma: avise o dono** em vez de seguir sem eles.
-6. Comentários e descrições de issue seguem a regra 7: sem atribuição de IA.
+2. **Consulte as issues no começo e atualize no fim da tarefa**, sem chamadas a cada passo. No fim, comente na
+   issue o que foi feito e o que **não** foi verificado.
+3. **Crie issues e sub-issues e feche-as quando a tarefa pedir**, inclusive abrir um Bug ao encontrar um. Feche
+   com `closes #N` na mensagem do commit (o dono faz push direto na `main`, sem PR; o push continua dele, regra 8).
+   **Não crie nem mude rótulos, templates ou o Project sem perguntar ao dono.**
+4. **Mova o status quando a etapa mudar** (respeitando a trava de Design acima).
+5. **Abra o Figma pela seção ligada à story** (link na seção "Design" da issue), não procurando no arquivo todo.
+6. **Subtarefa `[Design]`: crio e edito frames no Figma**, na seção da story, **reaproveitando os componentes e as
+   variáveis que já existem no arquivo**, em desktop (1440) e celular (390). Ponho o link do protótipo na issue e só
+   marco o Design como concluído **com a confirmação do dono**.
+7. **Sem acesso ao GitHub (`gh`) ou ao Figma: avise o dono** em vez de seguir sem eles.
+8. Comentários e descrições de issue seguem a regra 7: sem atribuição de IA.
 
 ## Regras duras (violar bloqueia)
 
