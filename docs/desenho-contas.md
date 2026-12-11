@@ -240,17 +240,17 @@ O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.m
 
 ## Fatias
 
-1. **Conta e sessão:** cadastro, entrada, aparelhos, troca de senha, código de recuperação, reivindicar assento, conexão
+1. **Conta e sessão (feita):** cadastro, entrada, aparelhos, troca de senha, código de recuperação, reivindicar assento, conexão
    segura, limite de tentativas, `devaneio conta redefinir`.
-2. **Perfil e "minhas mesas"** vindas do servidor (implementada). **Decisão: sem o índice `table_members`.** O desenho
+2. **Perfil e "minhas mesas"** vindas do servidor (feita). **Decisão: sem o índice `table_members`.** O desenho
    previa um índice mantido na transação do jogador; ele criaria uma segunda fonte da verdade (entrar, reivindicar,
    arquivar e restaurar teriam de o manter) para uma consulta que já é barata: o servidor limita as mesas ativas
    (`--max-mesas`, 100 por padrão), e a consulta filtra por `"account_id":"<id>"` no `meta` (só o `meta`, sem o estado) e
    confere o resultado ao lê-lo. Se o limite subir a ponto de pesar, o índice entra então, sem mudar a API. A lista traz
    título, papel, nome na mesa e fase, só das mesas ativas. O perfil, por ora, é o nome para mostrar (`PUT /accounts/me`);
    o usuário não muda.
-3. **Amigos** e convite direto para a mesa, em duas partes: **3a** amigos com aceite e **3b** convite direto (ver "Amigos (fatia 3)").
-4. **Biblioteca de personagens**, em três partes (ver "Biblioteca de personagens (fatia 4)"): **4a** servidor, **4b** guardar e
+3. **Amigos** e convite direto para a mesa (feita), em duas partes: **3a** amigos com aceite e **3b** convite direto (ver "Amigos (fatia 3)").
+4. **Biblioteca de personagens** (feita), em três partes (ver "Biblioteca de personagens (fatia 4)"): **4a** servidor, **4b** guardar e
    listar, **4c** usar na criação (feita: o seletor aparece só quando a mesa abre pela conta (sem token de convidado guardado, mesmo que o navegador não tenha guardado a mesa) e a biblioteca não é vazia; a proposta preenche o formulário, os itens entram depois do kit pela rota de edição do inventário, que recusa arma do sistema e confere o teto; se ela os recusa, a pessoa segue para a mesa com o aviso, e item repetido do kit não entra duas vezes. Atributos e ficha passam de novo pelo `entrar` e pela rota da ficha).
 
 ## Amigos (fatia 3)
@@ -420,5 +420,6 @@ lugar).
 - **Excluir e desativar contas.** Excluir pede decidir o que acontece com o `account_id` dos assentos (a hipótese é
   anonimizar o assento e manter o personagem), com os amigos e com a biblioteca. Desativar seria bloquear a entrada sem
   apagar nada. Nenhum dos dois é construído agora.
-- Quem enxerga o nome de usuário de quem (fatia 3).
+- Compartilhar personagens da biblioteca com amigos, e bloquear pessoas (hoje desfazer a amizade é a única defesa contra convites em excesso).
+- Avisos fora da página (convites e pedidos só aparecem ao abrir `/conta` ou a sala).
 - Identidade entre servidores, passkey e e-mail.
