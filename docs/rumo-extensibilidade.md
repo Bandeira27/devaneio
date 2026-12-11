@@ -1,8 +1,8 @@
 # Rumo: o Devaneio como plataforma de campanhas extensível
 
-**Status: direção definida em 2026-11-15; os passos 1 a 3 e o 5 (editor de campanhas, só de campanha) estão implementados; o 4 (ações declarativas) segue em aberto.** Este documento registra o que o dono
+Este documento registra o que o dono
 decidiu e o que ficou por detalhar. A regra 9 do [AGENTS.md](../AGENTS.md) liberou a UI da mesa (desenho em
-[`desenho-ui.md`](desenho-ui.md)); o editor de campanhas foi liberado e está implementado (ver o passo 5). Os princípios do produto continuam no [README](../README.md).
+[`desenho-ui.md`](desenho-ui.md)); o editor de campanhas foi liberado (desenho em [`desenho-editor.md`](desenho-editor.md)). Os princípios do produto continuam no [README](../README.md).
 
 ## A ideia
 
@@ -36,7 +36,7 @@ em parte; esta direção formaliza a fronteira e fecha as lacunas.
    usuário passa por verificação de coerência (como `validate_rules` já faz). Um sistema novo nasce como cópia
    ou `extends` do "Devaneio Básico", sobrescrevendo só o que mudou.
 3. **Sistemas e narrações do usuário carregam de arquivo.** Implementado: pastas `sistemas/` e `narracoes/` ao lado
-   da campanha, com `extends` de um nível e o comando `verificar` (ver o documento de desenho do passo 2).
+   da campanha, com `extends` de um nível e o comando `verificar` (ver [`desenho-sistemas-do-usuario.md`](desenho-sistemas-do-usuario.md)).
 4. **Conteúdo empacotado com id e versão.** Parcial: a partida guarda o hash do sistema e da narração e avisa
    quando mudam; versionar o conteúdo com migração segue em aberto.
 5. **A classificação de cada ação vira metadado**, não conjuntos fixos no servidor: se é leitura, ação
@@ -68,17 +68,6 @@ Um assistente separado, só do anfitrião, com o contexto **privado** completo. 
 - Como o anfitrião configurou o LLM, o envio do contexto privado é aceitável; a mesa continua avisada de que o
   LLM existe.
 - Custa chamadas extras: vaga e intervalo próprios, no mesmo espírito do `/say`.
-
-## Ordem sugerida
-
-1. Visibilidade (público e privado) e revelações decididas pelo motor.
-2. Carregar sistemas e narração do usuário de arquivo, com `extends` e um **validador de autoria em português**
-   (o aviso do marco por `npc_down` de NPC fora de vista seria uma regra dele).
-3. Copiloto do anfitrião (precisa do passo 1).
-4. Ações declarativas, com a classificação como metadado.
-5. Editor com formulários gerados do schema. Um mínimo, só de campanha, já depois do passo 2, para ter retorno
-   cedo. **Liberado pelo dono em 2026-11-17** (regra 9 do AGENTS.md): o editor está sempre ligado e só atende a própria máquina (localhost; desde 2026-11-19 sem flag),
-   desenho em [`desenho-editor.md`](desenho-editor.md).
 
 Antes de qualquer implementação, um documento de desenho detalhando o vocabulário acima.
 

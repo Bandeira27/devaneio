@@ -1,8 +1,7 @@
 # Auditoria dos padrões de interface
 
 Estado dos padrões de interface do app em **2026-12-01**: o que existe, o que falta e o que está em dúvida. Serve de
-base para a [rule 13](../.agents/rules/13-escolha-de-padrao.md) (escolher o padrão antes de construir) e para o
-backlog no fim.
+base para a [rule 13](../.agents/rules/13-escolha-de-padrao.md) (escolher o padrão antes de construir).
 
 ## Método
 
@@ -85,23 +84,3 @@ Sem decisões pendentes do dono nesta auditoria.
 
 Decidido em 2026-12-01: no aviso das mesas do Roteiro, o caminho principal é "Editar uma cópia" (botão `primary`; chamava-se "Salvar como cópia").
 Arquivar e abrir mesas ficam na página Mesas; o Roteiro só aponta para lá.
-
-## Backlog da fase 2
-
-Uma sessão por item. Cada uma registra a decisão de padrão (rule 13), confere no navegador ou no Storybook em 375, 768
-e 1280 px, e entrega spec e story por componente (rule 11).
-
-1. **Lista de registros com ação por linha, e o aviso das mesas no Roteiro.** **Feito (aviso do Roteiro e lista de registros); falta conferir o teclado e o movimento reduzido no navegador.**
-   - **Feito em 2026-12-01 (aviso do Roteiro):** o aviso virou a faixa de estado "Só leitura", de tamanho fixo, com
-     "Editar uma cópia" (`primary`) e "Ver as N mesas"; a lista de mesas saiu do Roteiro; o motivo do "Gravar" não repete
-     o fato; o selo "Sem erros" some quando a campanha está travada. Decisão em
-     [`desenho-editor.md`](desenho-editor.md). "Salvar como cópia" passou a "Editar uma cópia", porque o botão não grava.
-   - **Feito em 2026-12-01 (lista de registros):** `dv-record` + `.dv-records` (`shared/ui/record`) nas três listas de
-     `tables-page`, com ações sempre abaixo no estreito e à direita no largo, contagem no título, todas as linhas à
-     mostra e dia e hora exatos para nomes repetidos. Descrição em [`design-system.md`](design-system.md).
-   - **Verificado:** "Editar uma cópia" não cria nada na hora. A campanha vira nova na mesma tela e só "Criar campanha"
-     a grava; depois da gravação a URL troca para o id novo e a pessoa continua na mesma seção. O teto de 20 é do
-     navegador; a contagem do Roteiro vem do servidor, sem esse teto (o servidor limita 100 mesas ativas no total).
-2. **`dv-popover` e diretiva `dvTooltip`.** **Parcial.** Feito em 2026-12-01: `dvTooltip` (balão de apoio no hover e no foco por teclado, sem toque, `Esc`, `dvTooltipIfClipped`), usado em nomes e textos cortados e nos 8 botões só com ícone. Decisão: só o tooltip agora; o `dv-popover` espera dois usos reais (rule 11), e os 10 avisos `info` seguem na lista que só encolhe. Não conferido no navegador: toque, leitor de tela e movimento reduzido.
-3. **Toast com desfazer.** **Feito em 2026-12-01** (escopo estreito: confirmação passageira e desfazer). Decisão pela rule 13: migraram o "Desfazer" de esquecer mesa e as confirmações da página Mesas; o "Desfazer" do editor continua inline, porque vale até a próxima edição e fica junto da barra de gravar. Não conferido: leitor de tela, toque e movimento reduzido. Limite: o anúncio da região viva inclui os botões.
-4. **`dv-action-menu`** (menu de ações). **Adiado em 2026-12-01**, por decisão do dono: sem dois usos reais (rule 11) e nenhuma linha com 3 ou mais ações secundárias. Reabrir quando houver; então extrair o menu que já existe em `dv-blank` (CDK Menu em tela larga, folha em tela estreita) se fizer sentido, com a decisão de padrão registrada (rule 13).

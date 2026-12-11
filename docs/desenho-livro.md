@@ -79,7 +79,7 @@ Fatias pequenas, uma por commit, cada uma com os portões verdes:
 2. Livro no painel do anfitrião (só app): locais, NPCs (busca e filtro de caídos) e facções, no lugar da seção "Mundo".
 3. A partida lembra o que o grupo viu (`known_npcs` e `known_locations`, `note_known`).
 4. Livro do jogador: rota `GET /tables/{id}/book` e o painel.
-5. Crônica pública (feita): `Campaign.lore`, parte **Crônica** no Livro e contexto do copiloto.
-6. Seção Crônica no editor (feita): o autor escreve as páginas sem mexer no JSON.
+5. Crônica pública: `Campaign.lore`, parte **Crônica** no Livro e contexto do copiloto.
+6. Seção Crônica no editor: o autor escreve as páginas sem mexer no JSON.
 7. Depois, se fizer falta: crônica oculta com `reveal_when`.
 8. Depois: inimigos como molde, em desenho próprio.

@@ -83,7 +83,7 @@ de `reveal_when` conferidas pela mesma função usada nos marcos.
   persuadir qualquer um em outro lugar; com `location_id: vila` isso não acontece. O alvo do teste fica para
   quando houver ações declarativas.
 - `skill_id` de `check_passed` não é conferido contra o sistema de regras na carga: erro de digitação deixa o fato
-  sem revelar, sem aviso. Cabe ao validador de autoria do passo 2.
+  sem revelar, sem aviso. Cabe ao validador de autoria.
 - `about` é só rótulo e aparece a jogadores e ao LLM quando o fato é revelado. Apontar para um marco pendente ou
   para um NPC que o grupo não conhece entrega o título ou o nome. Combine a revelação com o que o grupo já viu.
 - Para o LLM, fato oculto com `about` de facção nunca é enviado (só sem `about`, do local, de marco ativo ou de

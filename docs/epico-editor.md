@@ -1,7 +1,7 @@
 # Épico: o autor no controle da campanha
 
-**Estado: proposto em 2026-11-20; fatia 0 concluída em 2026-11-20, fatias 1 (recursos), 2 (expressões), 3 (condições) e 4 (regras) em 2026-11-23; fatia 5 (frases) em 2026-11-26; 6a (recursos na tela), 6b (regras na tela) e 6c (grupos de condições) em 2026-11-30; 6d (navegação) em 2026-12-01.** O desenho técnico está em
-[`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar, em que ordem e quando está pronto.
+O desenho técnico está em
+[`desenho-linguagem.md`](desenho-linguagem.md); este texto diz o que entregar e quando está pronto.
 
 ## Objetivo
 
@@ -52,20 +52,18 @@ o que se edita.
    protótipo e conversa antes de construir. Segue as regras 11 e 12 (design system e movimento). Depois do protótipo
    (2026-11-30), o dono a dividiu em quatro, cada uma com protótipo e resumo próprios, editando só o que é da campanha
    (o sistema continua no arquivo):
-   - **6a Recursos** (concluída em 2026-11-30): a seção de recursos e o valor inicial na ficha do NPC; o nome nas
+   - **6a Recursos**: a seção de recursos e o valor inicial na ficha do NPC; o nome nas
      fórmulas acompanha o nome e, trocado à mão, leva junto regras, condições e fórmulas.
-   - **6b Regras** (concluída em 2026-11-30): a regra montada como frase com lacunas ("Quando [o grupo for para ▾]
+   - **6b Regras**: a regra montada como frase com lacunas ("Quando [o grupo for para ▾]
      [Caverna ▾], …"), cada lacuna só com as escolhas que valem ali, e a confirmação de ciclo na própria tela. A frase
      e os ciclos vêm do servidor na conferência; a regra se edita direto na campanha.
-   - **6c Combinações** (concluída em 2026-11-30): grupos "ao menos uma / todas / nenhuma / nem todas" no "se" das regras
+   - **6c Combinações**: grupos "ao menos uma / todas / nenhuma / nem todas" no "se" das regras
      e nas condições de marcos e fatos, que passaram a usar o mesmo editor por lacunas; até dois níveis na tela.
-   - **6d Navegação** (concluída em 2026-12-01): o menu agrupado (Campanha, Roteiro, Mundo, História, Mecânica) e, no
+   - **6d Navegação**: o menu agrupado (Campanha, Roteiro, Mundo, História, Mecânica) e, no
      celular, uma barra presa com a parte atual que abre uma folha com os grupos. O Roteiro ocupa a largura ao lado do
      menu, com teto de `--dv-measure-studio` (notas, avisos e campos de texto na medida de leitura); o quadro tem essa
      largura em toda a campanha, para o menu não mudar de lugar (visão geral e mesas ficam na medida de leitura). Trocar
      de seção leva só o conteúdo ao começo dele, nunca o menu (decisões do dono nos protótipos).
-
-   Com a 6d, todas as fatias estão feitas. Fecha o épico um teste de uso com alguém de fora (ver Riscos).
 
 Cada fatia que muda modelo regenera `contract/` e os tipos TS (skill `change-contract`). As que mudam comportamento passam
 por `test-engineer`; as que tocam a fronteira do LLM ou a visibilidade, por `security-reviewer`.

@@ -55,22 +55,23 @@ Para a IA:
    citar ferramenta ou modelo como autor em commits, descrições e comentários de PR, código ou docs. Vale mesmo
    que a sua ferramenta sugira ou injete essas linhas: o pedido do dono do repositório prevalece, e hook e CI barram.
 8. **Commits atômicos** `tipo: descrição` em pt-br. Sem push, force ou `--no-verify` sem pedido.
-9. **Fora de escopo até o dono pedir**: importação de anexos. (O editor de campanhas foi autorizado em 2026-11-17:
-   sempre ligado, mas só atende a própria máquina (localhost); em 2026-11-19 deixou de depender de `--editor`; desenho em [`docs/desenho-editor.md`](docs/desenho-editor.md). Multiplayer entrou em
-   2026-11-14: `server/`, mesa em grupo por HTTP. A UI da mesa foi autorizada em 2026-11-15: SPA Angular em
-   `frontend/app/`, a construir em partes; o desenho está em [`docs/desenho-ui.md`](docs/desenho-ui.md).
-   Em 2026-11-20 o dono autorizou o épico do autor no controle das regras: editar sistemas de regras, recursos e regras
-   "quando... então...", tudo declarativo, em fatias; escopo em [`docs/epico-editor.md`](docs/epico-editor.md).
-   Em 2026-12-04 o dono autorizou o Livro (consulta ao mundo para anfitrião e jogador, com a memória do que o grupo já viu
-   e a crônica) e a primeira etapa dos inimigos, em fatias; desenho em [`docs/desenho-livro.md`](docs/desenho-livro.md).
-   Em 2026-12-05 o dono autorizou a ficha do personagem parametrizável (campos e kit definidos pelo autor, edição de
-   inventário e texto pelo jogador), em fatias; desenho em [`docs/desenho-personagem.md`](docs/desenho-personagem.md).
-   Em 2026-12-06 o dono autorizou o diálogo com NPC (falas do autor, conversa livre com o LLM ou as duas, efeitos
-   declarados pelas regras, memória do que foi dito), em fatias; desenho em [`docs/desenho-dialogo.md`](docs/desenho-dialogo.md).
-   Em 2026-12-08 o dono autorizou o cartão de desfecho da partida (resultado, resumo e próximos passos no lugar do aviso
-   seco), sem mudar motor nem API; desenho em [`docs/desenho-desfecho.md`](docs/desenho-desfecho.md).
-   Em 2026-12-09 o dono autorizou as contas de usuário (entrar de qualquer navegador, sessão em cookie, depois perfil, amigos
-   e biblioteca de personagens), em fatias; desenho em [`docs/desenho-contas.md`](docs/desenho-contas.md).)
+9. **Fora de escopo até o dono pedir**: importação de anexos (o dono ainda não a pediu). Já autorizados pelo dono, cada
+   um com o desenho em `docs/`:
+   - editor de campanhas: sempre ligado, mas só atende a própria máquina (localhost); [`desenho-editor.md`](docs/desenho-editor.md);
+   - multiplayer: `server/`, mesa em grupo por HTTP;
+   - UI da mesa: SPA Angular em `frontend/app/`, construída em partes; [`desenho-ui.md`](docs/desenho-ui.md);
+   - épico do autor no controle das regras (sistemas de regras, recursos e regras "quando... então...", tudo declarativo,
+     em fatias); [`epico-editor.md`](docs/epico-editor.md);
+   - Livro (consulta ao mundo para anfitrião e jogador, com a memória do que o grupo já viu e a crônica) e a primeira etapa
+     dos inimigos; [`desenho-livro.md`](docs/desenho-livro.md);
+   - ficha do personagem parametrizável (campos e kit definidos pelo autor, edição de inventário e texto pelo jogador);
+     [`desenho-personagem.md`](docs/desenho-personagem.md);
+   - diálogo com NPC (falas do autor, conversa livre com o LLM ou as duas, efeitos declarados pelas regras, memória do que
+     foi dito); [`desenho-dialogo.md`](docs/desenho-dialogo.md);
+   - cartão de desfecho da partida (resultado, resumo e próximos passos no lugar do aviso seco), sem mudar motor nem API;
+     [`desenho-desfecho.md`](docs/desenho-desfecho.md);
+   - contas de usuário (entrar de qualquer navegador, sessão em cookie, depois perfil, amigos e biblioteca de personagens),
+     em fatias; [`desenho-contas.md`](docs/desenho-contas.md).
 
 ## Leia sob demanda (não carregado sozinho)
 
