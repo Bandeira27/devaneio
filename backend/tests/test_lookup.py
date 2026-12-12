@@ -34,7 +34,7 @@ def test_events_record_where_the_npcs_involved_were(tmp_path):
             by_kind.setdefault(event.kind, []).append(event.data["npc_locations"])
     assert by_kind["damage"] == [{"sacerdote": "ruinas"}, {}, {"ferreiro": "vila"}]
     assert by_kind["heal"] == [{"sacerdote": "ruinas"}]
-    assert by_kind["check"] == [{}]  # quem testou foi a Bia: nenhum NPC
+    assert by_kind["check"] == [{"ferreiro": "vila"}]  # o ataque da Bia guarda o alvo
 
 
 def test_an_npc_attacker_is_recorded_too(tmp_path):

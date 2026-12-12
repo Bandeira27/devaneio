@@ -359,6 +359,18 @@ def test_attack_hits_or_misses_according_to_the_check(tmp_path):
     assert seen == {"hit", "miss"}
 
 
+def test_attack_records_the_target_whether_it_hits_or_misses(tmp_path):
+    outcomes = set()
+    for seed in range(40):
+        session = new_game(CAMPAIGN_PATH, tmp_path / f"t{seed}.json", seed=seed)
+        session, _ = run(session, 'entrar aria "Aria" FOR=3 +espada', "ir floresta", "ir ruinas")
+        after, _ = run(session, "atacar espada sacerdote")
+        check = next(e for e in after.state.events if e.kind == "check")
+        assert (check.data["target_kind"], check.data["target_id"]) == ("npc", "sacerdote")
+        outcomes.add(check.data["outcome"] in ("success", "critical_success"))
+    assert outcomes == {True, False}
+
+
 def test_attack_uses_the_weapon_skill(session):
     session, text = run(session, 'entrar aria "Aria" +arco', "atacar arco ferreiro")
     assert "Aria testa Atirar (2d6 + AGI) contra Normal 9" in text

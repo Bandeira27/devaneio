@@ -68,13 +68,19 @@ def resolve_check(
     difficulty_id: str,
     modifier_id: str | None = None,
     attack: bool = False,
+    target_kind: str | None = None,
+    target_id: str | None = None,
 ) -> CheckResult:
     """Teste de um personagem.
 
     Não altera ``state``: devolve um novo estado com ``rng_draws`` avançado e um ``Event`` de
     tipo ``check`` no log. O turno não muda aqui. ``attack`` marca o teste como o ataque de uma
     arma (``data["attack"]``), para a apresentação dizer acerto e erro em vez de sucesso e falha.
+    ``target_kind`` e ``target_id`` (os dois ou nenhum) dizem contra quem é o teste e ficam no
+    evento, acertando ou errando: sem eles "Aria tentou golpear Bram" não existe no estado.
     """
+    if (target_kind is None) != (target_id is None):
+        raise EngineError("alvo do teste: informe o tipo e o id, ou nenhum dos dois")
     character = state.characters.get(character_id)
     if character is None:
         raise EngineError(f"personagem '{character_id}' não está no estado")
@@ -89,6 +95,7 @@ def resolve_check(
         difficulty_id=difficulty_id,
         modifier_id=modifier_id,
         attack=attack,
+        target=(target_kind, target_id) if target_kind and target_id else None,
     )
 
 
@@ -115,6 +122,7 @@ def npc_check(
         difficulty_id=difficulty_id,
         modifier_id=modifier_id,
         attack=False,
+        target=None,
     )
 
 
@@ -130,6 +138,7 @@ def _resolve(
     difficulty_id: str,
     modifier_id: str | None,
     attack: bool,
+    target: tuple[str, str] | None,
 ) -> CheckResult:
     skill = _find(rules.skills, skill_id, "habilidade")
     difficulty = _find(rules.difficulties, difficulty_id, "dificuldade")
@@ -153,6 +162,9 @@ def _resolve(
         f"{OUTCOME_LABELS[outcome]}"
     )
 
+    who = [(actor_kind, actor_id)] + ([target] if target else [])
+    target_data = {"target_kind": target[0], "target_id": target[1]} if target else {}
+
     new_state = state.model_copy(deep=True)
     new_state.rng_draws = rng.draws
     new_state.events.append(
@@ -163,7 +175,8 @@ def _resolve(
             data={
                 "actor_kind": actor_kind,
                 "actor_id": actor_id,
-                "npc_locations": npc_locations(state, (actor_kind, actor_id)),
+                **target_data,
+                "npc_locations": npc_locations(state, *who),
                 "skill_id": skill_id,
                 "difficulty_id": difficulty_id,
                 "modifier_id": modifier_id,

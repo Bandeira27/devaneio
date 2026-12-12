@@ -652,7 +652,8 @@ def test_the_llm_cannot_make_a_fallen_character_act(desk, script):
 
 def test_the_shared_narration_never_sees_what_only_the_host_sees(desk, script):
     """O anfitrião ataca, por texto livre, um NPC que os jogadores não veem: o parágrafo do LLM
-    vai a todos, então o narrador só recebe os eventos que os jogadores veem."""
+    vai a todos, então o narrador só recebe os eventos que os jogadores veem. O teste do ataque guarda
+    o alvo escondido e some da vista deles junto com o dano: não sobra evento para narrar."""
     desk.cmd(desk.host, 'entrar ana "Ana" FOR=5')
     bia = desk.player("Bia")
     script.proposals.append(proposal(HIDDEN_ATTACK))
@@ -662,8 +663,7 @@ def test_the_shared_narration_never_sees_what_only_the_host_sees(desk, script):
     narrator_calls = [
         r for r in script.requests if PROPOSER_MARK not in r["messages"][0]["content"]
     ]
-    assert len(narrator_calls) == 1
-    assert "Irmão Vael" not in narrator_calls[0]["messages"][1]["content"]
+    assert narrator_calls == []
     for_bia = desk.events(bia, since=result.events[0].index)
     assert "Irmão Vael" not in " ".join(e.text for e in for_bia)
     assert "Irmão Vael" not in " ".join(e.narration or "" for e in for_bia)
@@ -833,19 +833,19 @@ def test_the_prompt_never_carries_events_the_players_do_not_see(desk, script):
     assert "Irmão Vael" not in prompt
 
 
-def test_the_narration_sits_on_the_first_visible_event_not_on_the_hidden_damage(desk, script):
-    """O ataque ao NPC escondido gera um teste (visível) e o dano (escondido): a narração vai ao
-    teste e o dano do NPC nunca a recebe, nem para o anfitrião."""
+def test_an_attack_on_a_hidden_npc_gets_no_shared_narration(desk, script):
+    """O ataque ao NPC escondido gera um teste e um dano, ambos escondidos dos jogadores (o teste
+    guarda o alvo): a narração é a mesma para todos, então nenhum dos dois a recebe, nem para o
+    anfitrião, e a fala do mestre continua chegando."""
     desk.cmd(desk.host, 'entrar ana "Ana" FOR=5')
     bia = desk.player("Bia")
     script.proposals.append(proposal(HIDDEN_ATTACK, say="Cuidado, Ana."))
     result = desk.say(desk.host, "ataco o sacerdote")
     assert [e.kind for e in result.events] == ["check", "damage"]
     check, damage = result.events
-    assert check.narration == "O vento muda de direção."
+    assert check.narration is None
     assert damage.narration is None
-    seen_by_bia = desk.events(bia, since=check.index)
-    assert [e.kind for e in seen_by_bia] == ["check"]
+    assert desk.events(bia, since=check.index) == []
     assert [t.text for t in desk.view(bia).talk] == ["Cuidado, Ana."]
 
 

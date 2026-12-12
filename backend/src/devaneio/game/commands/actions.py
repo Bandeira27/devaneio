@@ -114,6 +114,8 @@ def cmd_attack(session: Session, actor: str | None, args: list[str]) -> tuple[Ga
         difficulty_id=session.rules.combat.attack_difficulty,
         modifier_id=args[2] if len(args) == 3 else None,
         attack=True,
+        target_kind=target_kind,
+        target_id=target_id,
     )
     if check.outcome not in HIT:
         return check.state, f"{check.text}\nO ataque não acerta."

@@ -174,6 +174,24 @@ def test_attack_flag_is_recorded_in_the_event_and_defaults_to_false(state, rules
     assert check(state, rules, attack=True).state.events[-1].data["attack"] is True
 
 
+def test_attack_target_is_recorded_with_its_location(state, rules):
+    result = check(state, rules, attack=True, target_kind="npc", target_id="ferreiro")
+    data = result.state.events[-1].data
+    assert (data["target_kind"], data["target_id"]) == ("npc", "ferreiro")
+    assert data["npc_locations"] == {"ferreiro": state.npcs["ferreiro"].location_id}
+
+
+def test_check_without_target_records_no_target(state, rules):
+    data = check(state, rules).state.events[-1].data
+    assert "target_kind" not in data
+    assert "target_id" not in data
+
+
+def test_target_needs_both_kind_and_id(state, rules):
+    with pytest.raises(EngineError, match="alvo"):
+        check(state, rules, target_id="ferreiro")
+
+
 def test_a_skill_formula_reads_the_actors_resources(campaign, rules_data):
     rules_data["resources"] = [{"id": "SORTE", "name": "Sorte", "max": 9, "default": 4}]
     rules_data["skills"][0]["formula"] = "SORTE + FOR"
