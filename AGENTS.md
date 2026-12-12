@@ -25,9 +25,10 @@ documentação técnica. A visão geral do produto e o histórico de etapas fica
 
 - **Tipo, por rótulo:** `tipo: épico`, `tipo: story`, `tipo: técnica`, `tipo: bug`. Story é sub-issue do épico; técnica e
   bug ficam soltos, com "Épico: #N" no corpo quando fizer sentido.
-- **Status, por rótulo, nesta ordem:** `status: a fazer`, `status: em design`, `status: em desenvolvimento`; concluído é a
-  issue fechada. Troque o rótulo (não acumule dois). Uma story só vai para "em desenvolvimento" com a sub-issue de Design
-  fechada (ou com "Design: não se aplica" na issue).
+- **Status, no Project [Devaneio](https://github.com/users/Bandeira27/projects/1)** (campo Status, nesta ordem: A fazer,
+  Em design, Em desenvolvimento, Concluído). Concluído é marcado sozinho ao fechar a issue; as demais mudanças são
+  manuais (`gh project item-edit`). Uma story só vai para "Em desenvolvimento" com a sub-issue de Design fechada (ou
+  com "Design: não se aplica" na issue).
 - **Subtarefas são sub-issues** da story, técnica ou bug, com título `[Área] - verbo + objeto` e o rótulo `área: design`,
   `área: frontend`, `área: backend` ou `área: llm`. Testes fazem parte do "pronto" de cada subtarefa, nunca viram subtarefa.
 - **Prioridade, por rótulo:** `prioridade: alta`, `prioridade: normal`, `prioridade: baixa`. A ordem vem dela; sem pontos
@@ -43,7 +44,7 @@ Para a IA:
 3. **Crie issues e sub-issues e feche-as quando a tarefa pedir**, inclusive abrir um Bug ao encontrar um. Feche
    com `closes #N` na mensagem do commit (o dono faz push direto na `main`, sem PR; o push continua dele, regra 8).
    **Não crie nem mude rótulos, templates ou o Project sem perguntar ao dono.**
-4. **Mova o status quando a etapa mudar** (respeitando a trava de Design acima).
+4. **Mova o Status no Project quando a etapa mudar** (respeitando a trava de Design acima).
 5. **Abra o Figma pela seção ligada à story** (link na seção "Design" da issue), não procurando no arquivo todo.
 6. **Subtarefa `[Design]`: crio e edito frames no Figma**, na seção da story, **reaproveitando os componentes e as
    variáveis que já existem no arquivo**, em desktop (1440) e celular (390). Ponho o link do protótipo na issue e só

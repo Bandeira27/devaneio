@@ -2,7 +2,7 @@
 name: Tarefa técnica
 about: Problema técnico, proposta e como validar.
 title: ''
-labels: ['tipo: técnica', 'status: a fazer']
+labels: ['tipo: técnica']
 ---
 
 ## Problema

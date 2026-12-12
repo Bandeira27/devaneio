@@ -2,7 +2,7 @@
 name: Épico
 about: Grande área do produto; as user stories são sub-issues dele.
 title: ''
-labels: ['tipo: épico', 'status: a fazer']
+labels: ['tipo: épico']
 ---
 
 ## Objetivo

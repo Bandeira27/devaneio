@@ -2,7 +2,7 @@
 name: User story
 about: O que o jogador, o mestre ou o anfitrião vive, com critérios de aceite. Vira sub-issue de um épico.
 title: ''
-labels: ['tipo: story', 'status: a fazer']
+labels: ['tipo: story']
 ---
 
 **Como** [jogador | mestre | anfitrião], **quero** [o quê], **para** [por quê].

@@ -2,7 +2,7 @@
 name: Bug
 about: Algo que não funciona como deveria.
 title: ''
-labels: ['tipo: bug', 'status: a fazer']
+labels: ['tipo: bug']
 ---
 
 ## Passos para reproduzir

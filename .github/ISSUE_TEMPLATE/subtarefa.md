@@ -2,7 +2,7 @@
 name: Subtarefa
 about: Parte de uma story, tarefa técnica ou bug, por área. Vira sub-issue dela.
 title: '[Área] - verbo + objeto'
-labels: ['status: a fazer']
+labels: []
 ---
 
 Sub-issue de #N.
