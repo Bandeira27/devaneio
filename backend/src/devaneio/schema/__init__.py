@@ -27,6 +27,7 @@ from .campaign_validation import CampaignIntegrityError, load_campaign, validate
 from .common import ID_REGEX, AttrId, Id, StrictModel
 from .conditions import ConditionList, Visit, condition_lists, walk_conditions
 from .game_state import BeatStatus, Character, Event, GameState, NpcState
+from .recap import Recap, RecapLine
 from .resources import Resource, Visibility, can_see
 from .rule import (
     EVENTS_WITH_ACTOR,
@@ -128,6 +129,8 @@ __all__ = [
     "OnReveal",
     "OnTalk",
     "OnTurnEnd",
+    "Recap",
+    "RecapLine",
     "Resource",
     "ResourceAtLeast",
     "ResourceAtMost",

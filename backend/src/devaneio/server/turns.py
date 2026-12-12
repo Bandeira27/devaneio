@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from devaneio.engine import (
     INCAPACITATED_SUFFIX,
     OUTCOME_LABELS,
+    PARTICIPANT_KEYS,
     GameStatus,
     game_status,
     npc_ids_at,
@@ -54,14 +55,6 @@ class Plan:
 def prefixed(actor: str, rest: str) -> str:
     """A linha com o prefixo do personagem que age."""
     return f"{actor}: {rest}"
-
-
-# Quem age ou sofre num evento: pares (tipo, id) nas chaves de ``Event.data``.
-PARTICIPANT_KEYS = (
-    ("actor_kind", "actor_id"),
-    ("attacker_kind", "attacker_id"),
-    ("target_kind", "target_id"),
-)
 
 
 # Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil), e

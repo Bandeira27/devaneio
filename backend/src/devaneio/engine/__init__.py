@@ -21,8 +21,9 @@ from .heal import HealResult, RestResult, heal, rest, rest_block
 from .inventory import InventoryResult, give_item, take_item
 from .known import known_npc_ids, note_known
 from .library_fit import Fit, SavedCharacter, fit_saved_character
-from .lookup import npc_ids_at, npc_locations
+from .lookup import PARTICIPANT_KEYS, event_npc_ids, npc_ids_at, npc_locations
 from .movement import MoveResult, move
+from .recap import recap
 from .resources import ResourceResult, change_resource, set_resource
 from .reveal import RevealResult, reveal_fact, reveal_facts
 from .rule_runner import MAX_EVENTS, MAX_STEPS, RuleBudget, RuleRun, apply_rules
@@ -38,6 +39,7 @@ __all__ = [
     "MAX_INVENTORY",
     "MAX_STEPS",
     "OUTCOME_LABELS",
+    "PARTICIPANT_KEYS",
     "AddCharacterResult",
     "BeatResult",
     "CheckResult",
@@ -75,6 +77,7 @@ __all__ = [
     "edit_inventory",
     "edit_sheet",
     "end_turn",
+    "event_npc_ids",
     "fail_beat",
     "fit_saved_character",
     "game_status",
@@ -92,6 +95,7 @@ __all__ = [
     "open_topics",
     "pass_turn",
     "preview_max_hp",
+    "recap",
     "resolve_check",
     "rest",
     "rest_block",

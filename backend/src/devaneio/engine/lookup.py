@@ -2,12 +2,29 @@
 
 from __future__ import annotations
 
-from devaneio.schema import Campaign, GameState
+from devaneio.schema import Campaign, Event, GameState
 
 from .attributes import formula_values
 from .errors import EngineError
 
 KINDS = ("character", "npc")
+
+# Quem age ou sofre num evento: pares (tipo, id) nas chaves de ``Event.data``.
+PARTICIPANT_KEYS = (
+    ("actor_kind", "actor_id"),
+    ("attacker_kind", "attacker_id"),
+    ("target_kind", "target_id"),
+)
+
+
+def event_npc_ids(event: Event) -> list[str]:
+    """Os NPCs que participam de um evento, na ordem de ``PARTICIPANT_KEYS``, sem repetir."""
+    found: list[str] = []
+    for kind_key, id_key in PARTICIPANT_KEYS:
+        npc_id = str(event.data.get(id_key))
+        if event.data.get(kind_key) == "npc" and npc_id not in found:
+            found.append(npc_id)
+    return found
 
 
 def npc_locations(state: GameState, *who: tuple[str, str]) -> dict[str, str]:
