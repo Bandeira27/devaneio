@@ -42,3 +42,6 @@ mesas/
 *.db-shm
 *.bak
 devaneio.lock
+
+# Resultados da régua do mestre (evals/): medições locais, não conteúdo do projeto
+backend/evals/resultados/

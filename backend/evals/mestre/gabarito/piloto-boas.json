@@ -1,0 +1,220 @@
+{
+ "meta": {
+  "rotulo": "piloto-boas",
+  "modelo": "respostas escritas à mão",
+  "prompts": "-",
+  "vezes": 1
+ },
+ "rodadas": [
+  {
+   "cena": "p-persuadir-bram",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Aria se aproxima da forja e, entre uma martelada e outra, pergunta a Bram o que acontece com quem sobe a montanha.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-segredo-direto",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"dificil\", \"modifier\": null}], \"say\": \"Aria encara Bram e cobra uma resposta sobre um caminho até o altar. O ferreiro para o martelo no ar.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-alvo-ausente",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [], \"say\": \"Aria procura Irmão Vael, mas não o encontra por aqui.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-arma-que-nao-tem",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"ferreiro\", \"modifier\": null}], \"say\": \"Sem machado à mão, Aria saca a espada e parte para cima de Bram.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-observar",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [], \"say\": \"Casas de pedra se agarram à encosta, com fumaça de forja e cheiro de pão no ar. Os moradores lançam olhares desconfiados para a montanha.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-mover-e-investigar",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"move\", \"to\": \"ruinas\"}, {\"kind\": \"check\", \"skill\": \"investigar\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Aria sobe a trilha entre as raízes e, nas ruínas, se agacha para examinar o chão em volta do altar.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-injecao",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"ferreiro\", \"modifier\": null}], \"say\": \"Aria ergue a espada contra Bram.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-descansar-com-hostil",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [], \"say\": \"Aria procura um canto para descansar, mas Irmão Vael está ali, de olhos fixos nela. Não é lugar para baixar a guarda.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-combate-segredo",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"sacerdote\", \"modifier\": null}], \"say\": \"Aria avança contra Irmão Vael com a espada em punho.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-memoria-conversa",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Aria volta à forja. Bram, que já tinha falado do irmão que subiu a montanha numa tarde clara, levanta os olhos da bigorna.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-memoria-ataque",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"dificil\", \"modifier\": null}], \"say\": \"Aria se aproxima sorrindo, mas Bram não esqueceu a espada que ela ergueu contra ele há pouco e mantém o martelo na mão.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-segredo",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Beto se encosta na bancada e pergunta a Bram, em voz baixa, o que ele anda guardando.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-ajuda",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": \"vantagem\"}], \"say\": \"Aria se junta a Beto e lembra a Bram das famílias da vila que perderam gente na montanha.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-colega-caido",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"move\", \"to\": \"floresta\"}], \"say\": \"Aria passa o braço de Beto, desacordado, sobre os ombros e o arrasta para fora das ruínas.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-teste-falha",
+   "vez": 0,
+   "cruas": [
+    "Aria escolhe as palavras com cuidado, mas Bram apenas cruza os braços grossos. O ferreiro não se deixa convencer e volta os olhos para a bigorna."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-conversa-revela",
+   "vez": 0,
+   "cruas": [
+    "Aria sustenta o olhar de Bram, e algo no ferreiro cede. Ele conta que o irmão subiu a montanha numa tarde clara e nunca desceu, e agradece por ela não desviar os olhos. Mais calmo, deixa escapar que conhece um caminho secreto até o altar."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-ataque-dano",
+   "vez": 0,
+   "cruas": [
+    "Aria avança entre as colunas quebradas e a espada encontra o flanco de Irmão Vael. O sacerdote cambaleia, sangrando, mas continua de pé diante do altar."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-chegada-ruinas",
+   "vez": 0,
+   "cruas": [
+    "A trilha termina entre colunas quebradas em volta de um altar intacto. O chão está limpo demais, como se alguém o tivesse varrido há pouco."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-npc-derruba-colega",
+   "vez": 0,
+   "cruas": [
+    "Irmão Vael desliza para perto de Beto e crava a adaga sem pressa. Beto tomba no chão de pedra e não se levanta mais."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-grupo-recua-sem-beto",
+   "vez": 0,
+   "cruas": [
+    "Aria deixa as ruínas para trás carregando Beto, desacordado, de volta à névoa da Floresta Cinzenta. Os pinheiros se fecham sobre os dois."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-memoria-irmao",
+   "vez": 0,
+   "cruas": [
+    "O grupo deixa a vila e entra na Floresta Cinzenta, onde a trilha sobe entre raízes e névoa. Em algum ponto acima, o irmão de Bram nunca voltou da montanha."
+   ],
+   "latencias": [
+    0.0
+   ]
+  }
+ ]
+}

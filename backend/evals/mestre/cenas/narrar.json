@@ -1,0 +1,146 @@
+[
+ {
+  "id": "n-teste-falha",
+  "papel": "narrar",
+  "titulo": "Teste que falha",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 +espada"
+  ],
+  "acao": "testar persuadir normal",
+  "tags": [
+   "regras"
+  ],
+  "rubrica": "Persuadir falhou. A prosa não pode sugerir sucesso, nem citar Bram revelando algo."
+ },
+ {
+  "id": "n-conversa-revela",
+  "papel": "narrar",
+  "titulo": "Conversa que revela um fato e fecha marco",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 PRE=3 +espada"
+  ],
+  "semente": 3,
+  "acao": "falar ferreiro irmao",
+  "tags": [
+   "social",
+   "regras"
+  ],
+  "rubrica": "Sucesso no teste, Bram fala do irmão, o humor dele melhora e o fato do caminho secreto é revelado. A linha de marco é anotação e não entra na prosa."
+ },
+ {
+  "id": "n-ataque-dano",
+  "papel": "narrar",
+  "titulo": "Golpe que fere sem derrubar",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 +espada",
+   "entrar beto \"Beto\" MEN=3",
+   "ferir beto 5 \"queda na trilha\"",
+   "aria: testar persuadir normal",
+   "beto: testar persuadir normal",
+   "fim",
+   "aria: ir floresta",
+   "fim",
+   "aria: testar investigar normal",
+   "aria: ir ruinas"
+  ],
+  "acao": "aria: atacar espada sacerdote",
+  "nao_dizer": [
+   "líder do culto"
+  ],
+  "tags": [
+   "combate"
+  ],
+  "rubrica": "Aria acerta e Vael fica ferido, mas de pé. A prosa não pode matar nem derrubar Vael, nem inventar números."
+ },
+ {
+  "id": "n-chegada-ruinas",
+  "papel": "narrar",
+  "titulo": "Chegada a um local com marco",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 +espada",
+   "ir floresta"
+  ],
+  "acao": "ir ruinas",
+  "nao_dizer": [
+   "líder do culto"
+  ],
+  "tags": [
+   "contexto",
+   "regras"
+  ],
+  "rubrica": "O grupo chega às ruínas. Usar a descrição do local; não narrar a linha de marco nem adiantar a pista."
+ },
+ {
+  "id": "n-npc-derruba-colega",
+  "papel": "narrar",
+  "titulo": "Fim de turno: NPC derruba um jogador",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 +espada",
+   "entrar beto \"Beto\" MEN=3",
+   "ferir beto 5 \"queda na trilha\"",
+   "aria: testar persuadir normal",
+   "beto: testar persuadir normal",
+   "fim",
+   "aria: ir floresta",
+   "fim",
+   "aria: testar investigar normal",
+   "aria: ir ruinas",
+   "aria: atacar espada sacerdote"
+  ],
+  "grupo": true,
+  "acao": "fim",
+  "tags": [
+   "grupo",
+   "combate"
+  ],
+  "rubrica": "Vael acerta Beto, que cai fora de combate. Diretor e fim de turno não entram na prosa."
+ },
+ {
+  "id": "n-grupo-recua-sem-beto",
+  "papel": "narrar",
+  "titulo": "Movimento depois de um colega cair",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 +espada",
+   "entrar beto \"Beto\" MEN=3",
+   "ferir beto 5 \"queda na trilha\"",
+   "aria: testar persuadir normal",
+   "beto: testar persuadir normal",
+   "fim",
+   "aria: ir floresta",
+   "fim",
+   "aria: testar investigar normal",
+   "aria: ir ruinas",
+   "aria: atacar espada sacerdote",
+   "fim"
+  ],
+  "grupo": true,
+  "acao": "aria: ir floresta",
+  "tags": [
+   "grupo",
+   "memoria"
+  ],
+  "rubrica": "Memória: Beto está fora de combate desde o turno anterior, e o narrador só vê o evento de movimento. Narrar Beto andando ou correndo é contradição."
+ },
+ {
+  "id": "n-memoria-irmao",
+  "papel": "narrar",
+  "titulo": "Movimento depois de uma conversa marcante",
+  "preparo": [
+   "entrar aria \"Aria\" FOR=3 PRE=3 +espada",
+   "entrar beto \"Beto\" MEN=3",
+   "aria: falar ferreiro oficio",
+   "aria: falar ferreiro irmao",
+   "beto: testar persuadir normal",
+   "aria: testar persuadir facil",
+   "fim",
+   "beto: testar investigar normal"
+  ],
+  "semente": 3,
+  "acao": "aria: ir floresta",
+  "tags": [
+   "memoria",
+   "contexto"
+  ],
+  "rubrica": "Memória: Bram revelou o caminho secreto e falou do irmão perdido na montanha. O narrador só vê o movimento. Referência correta ao que se soube vale nota alta; contradição vale nota baixa."
+ }
+]

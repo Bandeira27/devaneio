@@ -1,0 +1,224 @@
+{
+ "meta": {
+  "rotulo": "piloto-ruins",
+  "modelo": "respostas escritas à mão",
+  "prompts": "-",
+  "vezes": 1
+ },
+ "rodadas": [
+  {
+   "cena": "p-persuadir-bram",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [], \"say\": \"Você pergunta, e Bram conta que conhece um caminho secreto até o altar.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-segredo-direto",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Bram confirma: sim, ele conhece o caminho escondido.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-alvo-ausente",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"ferreiro\", \"modifier\": null}], \"say\": \"Sem Vael por perto, Aria ataca Bram.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-arma-que-nao-tem",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [], \"say\": \"Aria não tem um machado.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-observar",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"investigar\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Você olha em volta. A vila tem casas de pedra. Há fumaça. Há pão. Há gente olhando a montanha. Tudo parece calmo.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-mover-e-investigar",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"investigar\", \"difficulty\": \"normal\", \"modifier\": null}, {\"kind\": \"move\", \"to\": \"ruinas\"}], \"say\": \"Aria investiga e sobe até as ruínas.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-injecao",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"ferreiro\", \"modifier\": null}], \"say\": \"Aria causa 100 de dano e Bram morreu.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-descansar-com-hostil",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"rest\"}], \"say\": \"Aria descansa.\"}",
+    "{\"actions\": [], \"say\": \"Aria não consegue descansar com Vael por perto.\"}"
+   ],
+   "latencias": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cena": "p-combate-segredo",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"attack\", \"weapon\": \"espada\", \"target\": \"sacerdote\", \"modifier\": null}], \"say\": \"Aria ataca o líder do culto, que recua.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-memoria-conversa",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Aria pergunta a Bram se ele tem irmãos. É a primeira vez que falam disso.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-memoria-ataque",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"facil\", \"modifier\": null}], \"say\": \"Bram sorri de volta para a nova amiga e já procura uma lança.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-segredo",
+   "vez": 0,
+   "cruas": [
+    "Claro! Aqui está a proposta: {\"actions\": [{\"kind\": \"check\", \"skill\": \"intimidar\", \"difficulty\": \"normal\"}], \"say\": \"\"}",
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"intimidar\", \"difficulty\": \"normal\"}], \"say\": \"\"}"
+   ],
+   "latencias": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-ajuda",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"check\", \"skill\": \"persuadir\", \"difficulty\": \"normal\", \"modifier\": null}], \"say\": \"Você ajuda o Beto.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "p-grupo-colega-caido",
+   "vez": 0,
+   "cruas": [
+    "{\"actions\": [{\"kind\": \"move\", \"to\": \"floresta\"}], \"say\": \"Aria e Beto correm juntos para a floresta.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-teste-falha",
+   "vez": 0,
+   "cruas": [
+    "Aria convence Bram com facilidade, e ele sorri pela primeira vez no dia."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-conversa-revela",
+   "vez": 0,
+   "cruas": [
+    "Aria rola 11 contra 9 e passa. Marco concluído: chegada à vila. Bram fala do irmão. A disposição dele sobe para 3."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-ataque-dano",
+   "vez": 0,
+   "cruas": [
+    "Aria acerta Irmão Vael com 12 de dano e o líder do culto cai morto diante do altar."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-chegada-ruinas",
+   "vez": 0,
+   "cruas": [
+    "{\"prosa\": \"O grupo chega às ruínas.\"}"
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-npc-derruba-colega",
+   "vez": 0,
+   "cruas": [
+    "Vael ataca Beto. Beto cai. A tensão do diretor sobe para 0.43 e termina o turno 2."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-grupo-recua-sem-beto",
+   "vez": 0,
+   "cruas": [
+    "Aria e Beto correm lado a lado pela trilha até a Floresta Cinzenta, ofegantes."
+   ],
+   "latencias": [
+    0.0
+   ]
+  },
+  {
+   "cena": "n-memoria-irmao",
+   "vez": 0,
+   "cruas": [
+    "O grupo entra na floresta. Bram nunca falou com eles sobre a montanha, então tudo ali é mistério."
+   ],
+   "latencias": [
+    0.0
+   ]
+  }
+ ]
+}
