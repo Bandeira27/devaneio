@@ -20,15 +20,20 @@ scripts/check            # completo: + testes com cobertura, Prettier, tsc, cont
 ## Fluxo de trabalho
 
 Fluxo, status e histórico moram nas **Issues do GitHub deste repositório** (via `gh`); no repositório fica só
-documentação técnica. Tipos de issue: Épico, User story, Tarefa técnica e Bug.
+documentação técnica. A visão geral do produto e o histórico de etapas ficam na issue fixada
+[Visão geral e histórico](https://github.com/Bandeira27/devaneio/issues/41). Templates em `.github/ISSUE_TEMPLATE/`.
 
-- **Status, nesta ordem:** a fazer, em design, em desenvolvimento, concluído. Uma story só vai para "em
-  desenvolvimento" com o Design concluído (ou com "Design: não se aplica" na issue).
-- **Subtarefas:** `[Área] - verbo + objeto`, com Área = Design, Frontend, Backend ou LLM. Testes fazem parte do
-  "pronto" de cada subtarefa, nunca viram subtarefa.
+- **Tipo, por rótulo:** `tipo: épico`, `tipo: story`, `tipo: técnica`, `tipo: bug`. Story é sub-issue do épico; técnica e
+  bug ficam soltos, com "Épico: #N" no corpo quando fizer sentido.
+- **Status, por rótulo, nesta ordem:** `status: a fazer`, `status: em design`, `status: em desenvolvimento`; concluído é a
+  issue fechada. Troque o rótulo (não acumule dois). Uma story só vai para "em desenvolvimento" com a sub-issue de Design
+  fechada (ou com "Design: não se aplica" na issue).
+- **Subtarefas são sub-issues** da story, técnica ou bug, com título `[Área] - verbo + objeto` e o rótulo `área: design`,
+  `área: frontend`, `área: backend` ou `área: llm`. Testes fazem parte do "pronto" de cada subtarefa, nunca viram subtarefa.
+- **Prioridade, por rótulo:** `prioridade: alta`, `prioridade: normal`, `prioridade: baixa`. A ordem vem dela; sem pontos
+  nem sprints.
 - **Figma:** arquivo "Devaneio" (file key `w7xp8s639lVCDjxJzGxiUf`), com o estado atual do app e uma seção por
   épico. O link do protótipo fica na seção "Design" da story.
-- Os nomes exatos de rótulos, templates e do Project são os que a issue e os templates do repositório definirem.
 
 Para a IA:
 

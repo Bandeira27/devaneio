@@ -122,4 +122,4 @@ contribui, pessoa ou IA, estão em [`AGENTS.md`](AGENTS.md).
 | o mapa da documentação                          | [`docs/index.md`](docs/index.md)                         |
 | como criar um sistema de regras ou uma narração | [`docs/sistema-de-regras.md`](docs/sistema-de-regras.md) |
 | como o motor e o diretor funcionam              | [`docs/motor.md`](docs/motor.md)                         |
-| o que já foi construído                         | [`docs/historico.md`](docs/historico.md)                 |
+| o que já foi construído                         | [issue "Visão geral e histórico"](https://github.com/Bandeira27/devaneio/issues/41)|

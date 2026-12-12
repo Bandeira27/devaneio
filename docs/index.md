@@ -44,4 +44,4 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 
 ## O que já foi feito
 
-A linha do tempo das etapas está em [`historico.md`](historico.md).
+A linha do tempo das etapas está na issue [Visão geral e histórico](https://github.com/Bandeira27/devaneio/issues/41).
