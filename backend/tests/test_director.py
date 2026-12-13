@@ -145,6 +145,26 @@ def test_beats_follow_the_journey(state, campaign):
     assert set(s.beats.values()) == {BeatStatus.DONE}
 
 
+def test_a_beat_that_was_just_activated_is_concluded_only_in_the_next_pass(state, campaign):
+    # O Vael cai antes da investigação: quando a pista é concluída o confronto já "valeria", mas
+    # ativar e concluir no mesmo passo faria a vitória sair sem o confronto acontecer.
+    s, _ = advance_beats(state, campaign)
+    s = apply_damage(
+        s, campaign, target_kind="npc", target_id="sacerdote", amount=99, source="x"
+    ).state
+    s, _ = advance_beats(with_check(s, skill="persuadir"), campaign)
+    s, _ = advance_beats(at(s, campaign, "floresta", "ruinas"), campaign)
+    s, texts = advance_beats(with_check(s, skill="investigar"), campaign)
+    assert texts == (
+        "Marco concluído: A pista nas ruínas.",
+        "Marco ativado: Confronto com o culto.",
+    )
+    assert s.beats["confronto"] is BeatStatus.ACTIVE
+    s, texts = advance_beats(s, campaign)
+    assert texts == ("Marco concluído: Confronto com o culto.",)
+    assert set(s.beats.values()) == {BeatStatus.DONE}
+
+
 # --- reações hostis ------------------------------------------------------------
 
 

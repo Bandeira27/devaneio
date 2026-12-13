@@ -45,9 +45,12 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
 
     Conclui marcos ativos cujo ``complete_when`` (não vazio) vale e ativa pendentes com
     requisitos concluídos e ``activate_when`` valendo. Repete até estabilizar; termina porque
-    cada mudança só avança um status.
+    cada mudança só avança um status. Um marco ativado nesta chamada só pode concluir na seguinte:
+    ativar e concluir juntos deixariam a história acabar sem o marco acontecer (o chefe já caído
+    antes de o confronto ser liberado, por exemplo).
     """
     texts: list[str] = []
+    activated: set[str] = set()
     changed = True
     while changed:
         changed = False
@@ -55,6 +58,7 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
             status = state.beats.get(beat.id)
             if (
                 status is BeatStatus.ACTIVE
+                and beat.id not in activated
                 and beat.complete_when
                 and all(holds(c, state) for c in beat.complete_when)
             ):
@@ -65,6 +69,7 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
                 and all(holds(c, state) for c in beat.activate_when)
             ):
                 result = activate_beat(state, campaign, beat_id=beat.id)
+                activated.add(beat.id)
             else:
                 continue
             state, changed = result.state, True
