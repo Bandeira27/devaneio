@@ -4,9 +4,9 @@ import pytest
 
 from devaneio.engine import add_character, initial_state, move, reveal_fact
 from devaneio.llm import MAX_ACTIONS, build_context, build_messages, feedback_message, prompts
-from devaneio.llm.prompts import PROPOSER_SYSTEM, fit_rules
+from devaneio.llm.prompts import MAX_MEMORY_CHARS, PROPOSER_SYSTEM, fit_rules
 from devaneio.rules import RuleSystem
-from devaneio.schema import BeatStatus, Campaign, Event, FactDef
+from devaneio.schema import BeatStatus, Campaign, Event, FactDef, Recap, RecapLine
 
 
 @pytest.fixture
@@ -103,18 +103,64 @@ def test_a_target_that_is_not_listed_must_not_be_swapped_for_another():
     assert "sem afirmar se ele existe ou não" in PROPOSER_SYSTEM
 
 
-def test_hidden_events_stay_out_of_the_prompt_and_the_last_five_are_still_five(
-    campaign, rules, state
-):
-    events = [Event(turn=0, kind="x", text=f"evento {i}") for i in range(8)]
+def test_hidden_events_stay_out_of_the_prompt_and_the_last_six_are_shown(campaign, rules, state):
+    events = [Event(turn=0, kind="x", text=f"evento {i}") for i in range(9)]
     state = state.model_copy(update={"events": events})
     assert build_context(campaign, rules, state, "aria")["eventos_recentes"] == [
-        f"evento {i}" for i in range(3, 8)
+        f"evento {i}" for i in range(3, 9)
     ]
-    shown = build_context(campaign, rules, state, "aria", hide_events=frozenset({5, 7}))
-    assert shown["eventos_recentes"] == ["evento 1", "evento 2", "evento 3", "evento 4", "evento 6"]
+    shown = build_context(campaign, rules, state, "aria", hide_events=frozenset({5, 8}))
+    assert shown["eventos_recentes"] == [
+        "evento 1",
+        "evento 2",
+        "evento 3",
+        "evento 4",
+        "evento 6",
+        "evento 7",
+    ]
     messages = build_messages(campaign, rules, state, "aria", "oi", hide_events=frozenset({7}))
     assert "evento 7" not in messages[1]["content"]
+
+
+def test_the_directors_notes_and_turn_ends_do_not_use_up_the_recent_events(campaign, rules, state):
+    events = [
+        Event(turn=0, kind="talk", text="Aria fala com Bram"),
+        Event(turn=0, kind="director", text="Diretor: tensão 0.10; nada a fazer."),
+        Event(turn=0, kind="turn_end", text="Fim do turno 0."),
+    ]
+    state = state.model_copy(update={"events": events})
+    assert build_context(campaign, rules, state, "aria")["eventos_recentes"] == [
+        "Aria fala com Bram"
+    ]
+
+
+def test_the_memory_goes_to_the_prompt_in_parts(campaign, rules, state):
+    recap = Recap(
+        now=[RecapLine(turn=2, text="Local: Vila de Pedra Alta")],
+        here=[RecapLine(turn=1, text="Aria atacou Bram: falha")],
+    )
+    ctx = build_context(campaign, rules, state, "aria", recap=recap)
+    assert ctx["memoria"] == {
+        "agora": ["Local: Vila de Pedra Alta"],
+        "aqui": ["turno 1: Aria atacou Bram: falha"],
+    }
+
+
+def test_without_a_memory_the_prompt_has_no_memory_key(campaign, rules, state):
+    assert "memoria" not in build_context(campaign, rules, state, "aria")
+
+
+def test_the_memory_is_cut_to_the_limit_of_the_master(campaign, rules, state):
+    recap = Recap(here=[RecapLine(turn=i, text="x" * 100) for i in range(40)])
+    memory = build_context(campaign, rules, state, "aria", recap=recap)["memoria"]
+    used = sum(len(line) for lines in memory.values() for line in lines)
+    assert used <= MAX_MEMORY_CHARS
+    assert memory["aviso"][0].startswith("(mais ")
+
+
+def test_the_master_is_told_what_the_memory_is_for():
+    assert '"memoria"' in PROPOSER_SYSTEM
+    assert "só contexto" in PROPOSER_SYSTEM
 
 
 def test_secrets_can_be_left_out_of_the_prompt(campaign, rules, state):

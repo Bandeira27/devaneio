@@ -434,6 +434,26 @@ def test_a_join_during_the_llm_call_makes_the_say_stale_and_stores_no_narration(
     assert desk.service.storage.presentation(desk.id).narrations() == {}
 
 
+def narrator_prompt(script):
+    narrations = [r for r in script.requests if PROPOSER_MARK not in r["messages"][0]["content"]]
+    return narrations[-1]["messages"][1]["content"]
+
+
+def test_the_narrator_gets_the_memory_but_not_the_events_it_is_narrating(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal({"kind": "move", "to": "floresta"}))
+    desk.say(bia, "sigo para a floresta")
+    script.proposals.append(proposal(CHECK))
+    result = desk.say(desk.host, "tento lutar")
+    prompt = narrator_prompt(script)
+    memory, batch = prompt.split("Eventos:")
+    assert "Grupo agora:\n- Local: Floresta Cinzenta" in memory
+    assert "O grupo vai de Vila de Pedra Alta para Floresta Cinzenta." in memory
+    assert result.events[0].text in batch
+    assert result.events[0].text not in memory
+
+
 def test_a_stale_say_keeps_no_narration(desk, script):
     desk.cmd(desk.host, 'entrar ana "Ana"')
     bia = desk.player("Bia")

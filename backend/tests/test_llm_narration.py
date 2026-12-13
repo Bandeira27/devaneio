@@ -2,7 +2,14 @@ import pytest
 
 from devaneio.engine import add_character, initial_state
 from devaneio.llm import LlmError, narrate_with_llm
-from devaneio.llm.narration import MAX_CHARS, NARRATOR_SYSTEM, clean_narration
+from devaneio.llm.narration import (
+    MAX_CHARS,
+    MAX_NARRATION_MEMORY_CHARS,
+    NARRATOR_SYSTEM,
+    build_narration_messages,
+    clean_narration,
+)
+from devaneio.schema import Recap, RecapLine
 from fakes import ScriptedClient
 
 
@@ -73,3 +80,36 @@ def test_control_and_invisible_characters_are_removed_from_the_prose():
 
 def test_line_breaks_between_words_stay_word_breaks():
     assert clean_narration("um\ndois\ttrês\u2028quatro") == "um dois três quatro"
+
+
+def test_the_narrator_reads_the_group_now_and_what_came_before(campaign, state):
+    recap = Recap(
+        now=[RecapLine(turn=3, text="Grupo: Aria (hp 4/10)")],
+        here=[RecapLine(turn=1, text="Aria atacou Bram: falha")],
+        before=[RecapLine(turn=0, text="O grupo vai de Vila para Floresta.")],
+    )
+    user = build_narration_messages(campaign, state, ["Aria respira"], recap)[1]["content"]
+    assert "Grupo agora:\n- Grupo: Aria (hp 4/10)" in user
+    assert "Antes:\n- turno 1: Aria atacou Bram: falha\n- turno 0: O grupo vai de Vila" in user
+    assert user.index("Grupo agora") < user.index("Antes") < user.index("Eventos:")
+
+
+def test_without_a_memory_the_narration_prompt_is_as_before(campaign, state):
+    user = build_narration_messages(campaign, state, ["Aria respira"])[1]["content"]
+    assert "Grupo agora" not in user
+    assert "Antes:" not in user
+
+
+def test_the_memory_is_cut_to_the_limit_of_the_narrator(campaign, state):
+    recap = Recap(here=[RecapLine(turn=i, text="y" * 100) for i in range(20)])
+    user = build_narration_messages(campaign, state, ["Aria respira"], recap)[1]["content"]
+    block = user.split("Antes:\n")[1].split("\n\nEventos:")[0]
+    assert sum(len(line) - 2 for line in block.splitlines()) <= MAX_NARRATION_MEMORY_CHARS
+    assert "(mais " in block
+
+
+def test_narrate_with_llm_sends_the_memory(campaign, state):
+    client = ScriptedClient("Aria respira fundo.")
+    recap = Recap(here=[RecapLine(turn=1, text="Aria atacou Bram: falha")])
+    narrate_with_llm(client, campaign, state, ["Aria respira"], recap)
+    assert "Aria atacou Bram: falha" in client.calls[0]["messages"][1]["content"]

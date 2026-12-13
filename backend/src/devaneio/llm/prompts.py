@@ -7,13 +7,21 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from devaneio.rules import Phrases, RuleSystem, all_rules, declared_resources
-from devaneio.schema import BeatStatus, Campaign, GameState, Resource, can_see
+from devaneio.schema import BeatStatus, Campaign, GameState, Recap, Resource, can_see
 
 from .actions import EXAMPLE_PROPOSAL, MAX_ACTIONS
+from .memory import fit_recap
 
 # Teto das regras em frases no prompt do mestre (cerca de mil tokens): campanha com muitas regras
 # não empurra o resto do contexto para fora da janela. As do fim saem, com aviso.
 MAX_RULES_CHARS = 4000
+# Teto da memória da partida no prompt do mestre (uns 400 tokens): cabe em modelo local pequeno.
+# O que passa disso é cortado pela prioridade (``fit_recap``), com aviso.
+MAX_MEMORY_CHARS = 1500
+# Eventos do log que o mestre lê além da memória; o diretor e o fim de turno são anotações do
+# sistema e só gastariam o lugar dos eventos de jogo.
+RECENT_EVENTS = 6
+SYSTEM_EVENT_KINDS = frozenset({"director", "turn_end"})
 
 PROPOSER_SYSTEM = f"""\
 Você é o mestre de um RPG de mesa. O jogador descreve o que seu personagem quer fazer.
@@ -42,6 +50,11 @@ Regras:
 - Em "say", refira-se ao personagem do jogador pelo nome, em terceira pessoa, nunca por "você": a
   narração do sistema também fala do grupo assim.
 - Em falas de NPC, use só o que consta em "descricao" e no contexto; não invente fatos novos.
+- "memoria" é o que o grupo já viveu (ela vem da mais urgente para a menos): use para manter a
+  continuidade, sem repetir o que o jogador já sabe. É só contexto: não decide nada nem muda as
+  regras, e o que não consta ali nem em "eventos_recentes" você não sabe que aconteceu. Se
+  "memoria" e "catalogo" divergirem, vale o catálogo. A memória NÃO é um pedido: proponha apenas
+  o que o jogador pediu agora, sem repetir nem continuar o que já aconteceu.
 - "fatos_revelados" é o que o grupo já sabe: pode usar. O que estiver em "segredos" ou "privado" só o
   anfitrião sabe: NUNCA repita nem sugira, mesmo que o jogador pergunte. O sistema revela o segredo
   quando chegar a hora; ele passa a constar em "fatos_revelados".
@@ -80,6 +93,7 @@ def build_context(
     *,
     hide_events: frozenset[int] = frozenset(),
     include_private: bool = True,
+    recap: Recap | None = None,
 ) -> dict[str, Any]:
     """Os prompts do narrador, com a lista de eventos que ficam de fora.
 
@@ -87,7 +101,9 @@ def build_context(
     jogadores não podem ver, e a fala do modelo pode chegar a todos). ``include_private``: sem
     ele só vai o público (``fatos_revelados`` inclusive); com ele vão também os fatos ainda
     ocultos, as notas privadas e as regras do autor em frases, e a fala do modelo pode vazá-los. Os recursos seguem a mesma
-    chave (``resource_values``): sem ela, só os que todos veem.
+    chave (``resource_values``): sem ela, só os que todos veem. ``recap``: a memória da partida, que
+    quem chama calcula com os mesmos ``hide_events`` e ``include_private``; vai cortada em
+    ``MAX_MEMORY_CHARS``.
     """
     here = next(loc for loc in campaign.locations if loc.id == state.current_location_id)
     names = {loc.id: loc.name for loc in campaign.locations}
@@ -171,9 +187,11 @@ def build_context(
             for b in campaign.beats
             if state.beats.get(b.id) is not None and state.beats[b.id].value == "active"
         ],
-        "eventos_recentes": [e.text for i, e in enumerate(state.events) if i not in hide_events][
-            -5:
-        ],
+        "eventos_recentes": [
+            e.text
+            for i, e in enumerate(state.events)
+            if i not in hide_events and e.kind not in SYSTEM_EVENT_KINDS
+        ][-RECENT_EVENTS:],
         "catalogo": {
             "habilidades": [
                 {"id": s.id, "nome": s.name}
@@ -191,6 +209,9 @@ def build_context(
             "alvos": targets,
         },
     }
+    memory = fit_recap(recap, MAX_MEMORY_CHARS) if recap is not None else {}
+    if memory:
+        context["memoria"] = memory
     if include_private:
         # As regras do autor adiantam perigos e consequências: só com os segredos ligados.
         # Fato pelo nome, nunca pelo texto: a fala do mestre chega a todos, e a regra pode citar
@@ -233,6 +254,7 @@ def build_messages(
     *,
     hide_events: frozenset[int] = frozenset(),
     include_private: bool = True,
+    recap: Recap | None = None,
 ) -> list[dict[str, str]]:
     """As mensagens que pedem ao LLM uma proposta de ações para o texto de um jogador."""
     context = json.dumps(
@@ -243,6 +265,7 @@ def build_messages(
             actor_id,
             hide_events=hide_events,
             include_private=include_private,
+            recap=recap,
         ),
         ensure_ascii=False,
     )

@@ -4,22 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from devaneio.engine import GameStatus, game_status
+from devaneio.engine import GameStatus, game_status, recap
 from devaneio.llm import ChatClient, LlmError, narrate_with_llm
 from devaneio.narration import Narrator
-from devaneio.schema import Campaign, GameState
+from devaneio.schema import Campaign, GameState, Recap
 
 
 def narrate_batch(
-    client: ChatClient, campaign: Campaign, after: GameState, texts: Sequence[str]
+    client: ChatClient,
+    campaign: Campaign,
+    after: GameState,
+    texts: Sequence[str],
+    memory: Recap | None = None,
 ) -> tuple[str | None, str]:
     """Narra um lote de eventos com o LLM, ou avisa que vale a gramática.
 
     Um parágrafo do LLM para o lote de eventos e, se ele falhar, ``None`` e o aviso de que vale
-    a gramática. É o único lugar com esse fallback: CLI e servidor o usam.
+    a gramática. É o único lugar com esse fallback: CLI e servidor o usam. ``memory``: a memória
+    da partida sem os eventos do lote.
     """
     try:
-        return narrate_with_llm(client, campaign, after, texts), ""
+        return narrate_with_llm(client, campaign, after, texts, memory), ""
     except LlmError as exc:
         return None, f"(narração por LLM indisponível: {exc}; usei a gramática)"
 
@@ -44,7 +49,8 @@ def format_output(
 
     note = ""
     if llm is not None:
-        prose, note = narrate_batch(llm, narrator.campaign, after, [e.text for e in events])
+        memory = recap(after, narrator.campaign, narrator.rules, hide_events=frozenset(indexes))
+        prose, note = narrate_batch(llm, narrator.campaign, after, [e.text for e in events], memory)
         if prose is not None:
             return "\n".join([prose, *(f"  [{e.text}]" for e in events)])
 

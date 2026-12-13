@@ -218,6 +218,19 @@ def test_format_output_uses_llm_prose_with_mechanical_lines(base):
     assert len(client.calls) == 1  # um parágrafo por ação, não por evento
 
 
+def test_format_output_gives_the_narrator_the_memory_without_the_new_events(base):
+    middle, _ = execute(base, "ir floresta")
+    after, moved = execute(middle, "marco concluir chegada")
+    client = ScriptedClient("A trilha se abre.")
+    format_output(base.narrator, middle.state, after.state, moved, client)
+    user = client.calls[0]["messages"][1]["content"]
+    memory = user.split("Eventos:")[0]
+    assert "Grupo agora:\n- Local: Floresta Cinzenta" in memory
+    assert "O grupo vai de Vila de Pedra Alta para Floresta Cinzenta." in memory
+    assert "Marco concluído" not in memory  # o evento novo vai em "Eventos", não em "Antes"
+    assert "Marco concluído: Chegada à vila." in user.split("Eventos:")[1]
+
+
 def test_format_output_falls_back_to_the_grammar_with_a_note(base):
     after, moved = execute(base, "ir floresta")
     after, done = execute(after, "marco concluir chegada")
@@ -228,6 +241,31 @@ def test_format_output_falls_back_to_the_grammar_with_a_note(base):
     assert "(narração por LLM indisponível: fora do ar; usei a gramática)" in out
     assert "Floresta Cinzenta" in out.split("\n")[0]
     assert "  [Marco concluído: Chegada à vila.]" in out
+
+
+# --- memória da partida no prompt ---------------------------------------------------
+
+
+def prompt_context(client) -> dict:
+    content = client.calls[0]["messages"][1]["content"]
+    return json.loads(content.split("CONTEXTO\n")[1].split("\n\nJOGADOR")[0])
+
+
+def test_the_proposer_prompt_carries_the_memory_of_the_game(base):
+    session, _ = execute(base, "ir floresta")
+    session, client = with_llm(session, reply(say="ok"))
+    run_freeform(session, "olho em volta", actor="aria")
+    memory = prompt_context(client)["memoria"]
+    assert memory["agora"][0] == "Local: Floresta Cinzenta"
+    assert "turno 0: O grupo vai de Vila de Pedra Alta para Floresta Cinzenta." in memory["antes"]
+
+
+def test_the_memory_leaves_out_the_events_hidden_from_the_group(base):
+    session, _ = execute(base, "ir floresta")
+    moved = next(i for i, e in enumerate(session.state.events) if e.kind == "move")
+    session, client = with_llm(session, reply(say="ok"))
+    run_freeform(session, "olho em volta", actor="aria", hide_events=frozenset({moved}))
+    assert "antes" not in prompt_context(client)["memoria"]
 
 
 # --- ator fixo e allow --------------------------------------------------------------

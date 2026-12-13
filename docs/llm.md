@@ -17,6 +17,16 @@ O jogo funciona inteiro sem LLM. Quando configurado, ele faz três papéis, e **
    é só exibição e nunca volta ao estado; se o modelo falhar ou responder fora do formato, o
    CLI cai na gramática e avisa.
 
+**Memória da partida.** Além dos 6 últimos eventos de jogo (sem as anotações do diretor e de fim de turno), o mestre e o
+narrador recebem um resumo do que o grupo já viveu: onde o grupo está e como está, a história com quem está no local,
+os marcos concluídos ou falhados, os momentos marcantes de antes (viagens, revelações, quedas) e a história com NPCs de
+outros locais. É montada por código a partir dos eventos gravados (`engine/recap.py`), sem chamada extra ao modelo, e
+recalculada a cada pedido, então sobrevive a fechar a mesa. Só leva o que o grupo viu: os mesmos eventos escondidos do resto
+do contexto ficam de fora, e a disposição dos NPCs só vai com os segredos ligados. Cabe em 1500 caracteres no mestre e 600 no
+narrador; o que não cabe sai pela prioridade (primeiro os NPCs de outros locais e os momentos de antes, por último o grupo
+agora e quem está aqui; dentro de uma parte, as mais antigas), com o aviso "(mais N lembranças não couberam)". É só contexto:
+o motor continua decidindo. O que o servidor do LLM recebe fica mais longo por isso.
+
 3. **Fala pelos NPCs.** Num NPC com conversa livre (`talk.mode` `free` ou `both`), `POST /tables/{id}/talk` faz **duas
    chamadas**: a primeira vê só os rótulos dos tópicos abertos e devolve o id de um (ou nenhum); a segunda recebe a voz do
    NPC, a conversa até ali e **só o texto do tópico escolhido** (a base que ele adapta) e devolve a fala. O texto dos outros

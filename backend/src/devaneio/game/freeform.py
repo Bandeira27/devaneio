@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from devaneio.engine import GameStatus, game_status
+from devaneio.engine import GameStatus, game_status, recap
 from devaneio.llm import (
     LlmError,
     ProposalError,
@@ -84,6 +84,14 @@ def run_freeform(
         text,
         hide_events=hide_events,
         include_private=include_private,
+        # A memória segue a mesma visibilidade do resto do contexto.
+        recap=recap(
+            session.state,
+            session.campaign,
+            session.rules,
+            hide_events=hide_events,
+            include_private=include_private,
+        ),
     )
     problems: list[str] = []
     for _ in range(MAX_ATTEMPTS):

@@ -14,7 +14,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import replace
 
-from devaneio.engine import game_status
+from devaneio.engine import game_status, recap
 from devaneio.game import (
     ChatClient,
     CommandError,
@@ -162,8 +162,15 @@ class SayDesk:
         visible = [i for i in range(start, len(state.events)) if i not in hidden]
         if not visible:
             return {}
+        # A memória é a de todos, sem os eventos do lote (eles vão em "Eventos").
+        memory = recap(
+            state,
+            session.campaign,
+            session.rules,
+            hide_events=hidden | frozenset(range(start, len(state.events))),
+        )
         paragraph, note = narrate_batch(
-            client, session.campaign, state, [state.events[i].text for i in visible]
+            client, session.campaign, state, [state.events[i].text for i in visible], memory
         )
         if paragraph is None:
             print(f"llm: {note}", file=sys.stderr)
