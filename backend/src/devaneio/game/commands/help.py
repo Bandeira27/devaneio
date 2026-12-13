@@ -8,7 +8,7 @@ Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um)
   entrar <id> "<nome>" [FOR=3 ...] [+item ...]  novo personagem; omitidos usam o padrão;
                                          +espada põe a espada no inventário
   ir <local>                             mover o grupo para um local conectado
-  testar <habilidade> <dificuldade> [modificador]
+  testar <habilidade> <dificuldade> [modificador] [alvo]
   atacar <arma> <alvo> [modificador]     teste da habilidade da arma (precisa estar no inventário); acerto fere
   falar <npc> [<tópico>]                 conversa com um NPC daqui; sem tópico, lista os que ele aceita
   ferir <alvo> <quantia> ["fonte"]       dano fixo (armadilha, queda...)

@@ -449,18 +449,22 @@ def acting_character(player: Player, named: str | None) -> str:
 
 
 def check_target(state: GameState, player: Player, name: str, args: list[str]) -> None:
-    """Confere que o jogador comum só ataca e só fala com quem ele vê.
+    """Confere que o jogador comum só ataca, só testa contra e só fala com quem ele vê.
 
-    O ataque a NPC de outro local responde como alvo inexistente; a conversa responde "não está aqui"
+    O ataque ou o teste contra NPC de outro local responde como alvo inexistente; a conversa responde "não está aqui"
     tanto para o NPC de outro local quanto para quem não existe. Nenhum dos dois revela o que o
     ``olhar`` não mostra.
     """
     if player.role == "host":
         return
     here = npc_ids_at(state, state.current_location_id)
-    if name == "atacar" and len(args) >= 2:
-        if args[1] in state.npcs and args[1] not in here:
-            raise ApiFailure(422, "command_refused", f"alvo '{args[1]}' não está na partida")
+    # O alvo do ataque é a segunda palavra; o do teste, a última (depois do modificador, se houver).
+    aimed = args[1] if name == "atacar" and len(args) >= 2 else None
+    if name == "testar" and len(args) >= 3:
+        aimed = args[-1]
+    if aimed is not None:
+        if aimed in state.npcs and aimed not in here:
+            raise ApiFailure(422, "command_refused", f"alvo '{aimed}' não está na partida")
     elif name == "falar" and args and args[0] not in here:
         raise ApiFailure(422, "command_refused", f"npc '{args[0]}' não está aqui")
 

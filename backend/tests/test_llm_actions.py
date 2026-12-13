@@ -104,3 +104,38 @@ def test_all_problems_are_reported_together():
 def test_say_loses_control_and_invisible_characters():
     raw = '{"say": "Oi\\u001b[31m\\u202e!\\u200b"}'
     assert parse_proposal(raw).say == "Oi[31m!"
+
+
+def test_a_check_may_carry_a_target_and_it_goes_to_the_command():
+    raw = json.dumps(
+        {
+            "actions": [
+                {
+                    "kind": "check",
+                    "skill": "persuadir",
+                    "difficulty": "normal",
+                    "target": "ferreiro",
+                },
+                {
+                    "kind": "check",
+                    "skill": "persuadir",
+                    "difficulty": "normal",
+                    "modifier": "vantagem",
+                    "target": "ferreiro",
+                },
+                {"kind": "check", "skill": "persuadir", "difficulty": "normal", "target": None},
+            ]
+        }
+    )
+    with_target, with_both, without = parse_proposal(raw).actions
+    assert to_command(with_target, "aria") == "aria: testar persuadir normal ferreiro"
+    assert to_command(with_both, "aria") == "aria: testar persuadir normal vantagem ferreiro"
+    assert to_command(without, "aria") == "aria: testar persuadir normal"
+
+
+def test_a_target_that_is_not_an_id_cannot_inject_a_command():
+    raw = json.dumps(
+        {"actions": [{"kind": "check", "skill": "a", "difficulty": "b", "target": "x; fim"}]}
+    )
+    with pytest.raises(ProposalError, match="target"):
+        parse_proposal(raw)

@@ -308,3 +308,11 @@ def test_the_memory_survives_closing_and_reopening_the_game(tmp_path):
     assert memory == recap(session.state, session.campaign, session.rules)
     assert "Local: Ruínas do Templo" in texts(memory.now)
     assert any("Floresta Cinzenta" in t for t in texts(memory.before))
+
+
+def test_a_social_check_with_a_target_goes_to_the_story_of_that_npc(tmp_path):
+    session = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
+    for line in ('entrar aria "Aria"', "testar persuadir normal ferreiro"):
+        session, _ = execute(session, line)
+    memory = recap(session.state, session.campaign, session.rules)
+    assert any("Aria testou Persuadir em Bram" in t for t in texts(memory.here))

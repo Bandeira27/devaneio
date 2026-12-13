@@ -38,6 +38,8 @@ class CheckAction(_Loose):
     skill: Id
     difficulty: Id
     modifier: Id | None = None
+    # Contra quem é o teste (persuadir o ferreiro): fica gravado no evento para a memória da partida.
+    target: Id | None = None
 
 
 class AttackAction(_Loose):
@@ -87,7 +89,13 @@ class Proposal(_Loose):
 
 EXAMPLE_PROPOSAL = {
     "actions": [
-        {"kind": "check", "skill": "furtividade", "difficulty": "normal", "modifier": None},
+        {
+            "kind": "check",
+            "skill": "furtividade",
+            "difficulty": "normal",
+            "modifier": None,
+            "target": None,
+        },
         {"kind": "move", "to": "floresta"},
     ],
     "say": "Você some entre as sombras e segue pela trilha.",
@@ -132,7 +140,8 @@ def to_command(action: Action, actor_id: str) -> str:
     prefix = f"{actor_id}: "
     if isinstance(action, CheckAction):
         extra = f" {action.modifier}" if action.modifier else ""
-        return f"{prefix}testar {action.skill} {action.difficulty}{extra}"
+        aimed = f" {action.target}" if action.target else ""
+        return f"{prefix}testar {action.skill} {action.difficulty}{extra}{aimed}"
     if isinstance(action, AttackAction):
         extra = f" {action.modifier}" if action.modifier else ""
         return f"{prefix}atacar {action.weapon} {action.target}{extra}"

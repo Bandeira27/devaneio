@@ -209,6 +209,27 @@ def test_a_proposal_without_actions_changes_nothing(desk, script):
     assert len(script.requests) == 1  # e sem narração para o que não aconteceu
 
 
+def test_the_llm_cannot_aim_a_check_at_an_npc_the_player_does_not_see(desk, script):
+    bia = desk.player("Bia")
+    aimed = {**CHECK, "skill": "persuadir", "target": "sacerdote"}
+    script.proposals += [proposal(aimed), proposal(aimed)]
+    before = desk.raw()
+    error = desk.refused(bia, "tento convencer o sacerdote")
+    assert "alvo 'sacerdote' não está na partida" in error.message
+    assert desk.raw() == before
+
+
+def test_a_check_aimed_at_someone_in_sight_keeps_the_target(desk, script):
+    bia = desk.player("Bia")
+    script.proposals.append(
+        proposal(
+            {"kind": "check", "skill": "persuadir", "difficulty": "normal", "target": "ferreiro"}
+        )
+    )
+    result = desk.say(bia, "tento convencer o ferreiro")
+    assert result.commands == ["testar persuadir normal ferreiro"]
+
+
 def test_an_absent_target_gets_an_empty_proposal_that_spends_nothing(desk, script):
     bia = desk.player("Bia")
     script.proposals.append(proposal(say="O sacerdote não está à vista."))

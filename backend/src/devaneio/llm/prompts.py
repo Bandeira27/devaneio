@@ -38,6 +38,8 @@ Regras:
   jogo. Falar com um NPC para obter informação ou favor é um "check" (persuadir), não só conversa.
   Só devolva "actions" vazio, respondendo em "say" (até 3 frases), quando o jogador apenas
   observa o óbvio, comenta ou faz uma pergunta que não pede esforço.
+- Num teste contra alguém (persuadir, intimidar, enganar, investigar uma pessoa), informe em "target" o
+  id de quem é o alvo, sempre de "alvos"; num teste sem alvo, deixe "target" nulo.
 - "say" é dito ANTES de o sistema resolver as ações: escreva só intenção, fala ou ambiente. NUNCA
   diga se a ação acertou, falhou, quanto de dano causou ou como terminou; quem narra o resultado
   é o sistema, depois.
@@ -60,7 +62,7 @@ Regras:
   quando chegar a hora; ele passa a constar em "fatos_revelados".
 
 Ações permitidas:
-  {{"kind": "check", "skill": <id de habilidades>, "difficulty": <id de dificuldades>, "modifier": <id de modificadores ou null>}}
+  {{"kind": "check", "skill": <id de habilidades>, "difficulty": <id de dificuldades>, "modifier": <id de modificadores ou null>, "target": <id de alvos ou null>}}
   {{"kind": "attack", "weapon": <id de armas_do_personagem>, "target": <id de alvos>, "modifier": <id ou null>}}
   {{"kind": "move", "to": <id de saidas>}}
   {{"kind": "rest"}}

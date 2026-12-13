@@ -310,6 +310,61 @@ def test_check_with_single_character_needs_no_prefix(session):
     assert session.state.rng_draws == 2
 
 
+def test_a_check_may_name_its_target_and_the_event_keeps_it(session):
+    session, text = run(session, 'entrar aria "Aria"', "testar persuadir normal ferreiro")
+    assert text.startswith("Aria testa Persuadir")
+    event = session.state.events[-1]
+    assert event.kind == "check"
+    assert event.data["target_kind"] == "npc"
+    assert event.data["target_id"] == "ferreiro"
+    assert event.data["attack"] is False
+
+
+def last_check(session):
+    """O último teste do log (uma regra do jogo pode ter acrescentado eventos depois dele)."""
+    return next(e for e in reversed(session.state.events) if e.kind == "check")
+
+
+def test_a_check_may_name_a_modifier_and_a_target(session):
+    session, text = run(session, 'entrar aria "Aria"', "testar persuadir normal vantagem ferreiro")
+    assert "Vantagem" in text
+    assert last_check(session).data["target_id"] == "ferreiro"
+    assert session.state.rng_draws == 2
+
+
+def test_a_check_with_a_modifier_only_has_no_target(session):
+    session, _ = run(session, 'entrar aria "Aria"', "testar persuadir normal vantagem")
+    assert "target_id" not in last_check(session).data
+    assert last_check(session).data["modifier_id"] == "vantagem"
+
+
+def test_a_check_may_target_another_character(session):
+    session, _ = run(session, 'entrar aria "Aria"', 'entrar zed "Zed"')
+    session, _ = run(session, "aria: testar persuadir normal zed")
+    event = session.state.events[-1]
+    assert (event.data["target_kind"], event.data["target_id"]) == ("character", "zed")
+
+
+def test_a_check_cannot_target_the_one_who_tests(session):
+    session, _ = run(session, 'entrar aria "Aria"')
+    with pytest.raises(CommandError, match="o alvo do teste não pode ser o próprio personagem"):
+        execute(session, "testar persuadir normal aria")
+
+
+def test_a_check_with_an_unknown_target_is_refused_and_changes_nothing(session):
+    session, _ = run(session, 'entrar aria "Aria"')
+    before = session.state.model_copy(deep=True)
+    with pytest.raises(CommandError, match="alvo 'fantasma' não está na partida"):
+        execute(session, "testar persuadir normal vantagem fantasma")
+    assert session.state == before
+
+
+def test_a_check_takes_at_most_four_words(session):
+    session, _ = run(session, 'entrar aria "Aria"')
+    with pytest.raises(CommandError, match="uso: testar <habilidade> <dificuldade>"):
+        execute(session, "testar persuadir normal vantagem ferreiro sobra")
+
+
 def test_prefix_selects_the_actor_when_several(session):
     session, _ = run(session, 'entrar aria "Aria"', 'entrar zed "Zed" MEN=5')
     with pytest.raises(CommandError, match="há vários personagens \\(aria, zed\\)"):

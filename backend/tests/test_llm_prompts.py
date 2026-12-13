@@ -361,3 +361,8 @@ def test_rules_past_the_cap_are_cut_from_the_end_with_a_notice(monkeypatch):
         "(mais 2 regras não couberam aqui)",
     ]
     assert fit_rules(["abc", "def", "g"]) == ["abc", "def", "(mais 1 regra não coube aqui)"]
+
+
+def test_a_social_check_names_who_it_is_aimed_at():
+    assert '"target": <id de alvos ou null>' in PROPOSER_SYSTEM
+    assert "teste contra alguém" in PROPOSER_SYSTEM

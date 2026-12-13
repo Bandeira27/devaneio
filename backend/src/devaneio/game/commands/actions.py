@@ -65,10 +65,29 @@ def cmd_go(session: Session, actor: str | None, args: list[str]) -> tuple[GameSt
     return result.state, result.text
 
 
+def _check_extras(session: Session, extras: list[str]) -> tuple[str | None, str | None]:
+    """Separa o modificador e o alvo do que sobra depois da habilidade e da dificuldade.
+
+    Com duas palavras, são o modificador e o alvo, nessa ordem. Com uma, é o modificador se o
+    sistema tem um com esse id; senão, o alvo se for personagem ou NPC da partida; senão, um
+    modificador que o motor recusa com a mensagem dele.
+    """
+    if len(extras) == 2:
+        return extras[0], extras[1]
+    if not extras:
+        return None, None
+    word = extras[0]
+    if word in {m.id for m in session.rules.modifiers}:
+        return word, None
+    if word in session.state.characters or word in session.state.npcs:
+        return None, word
+    return word, None
+
+
 def cmd_check(session: Session, actor: str | None, args: list[str]) -> tuple[GameState, str]:
-    """`testar <habilidade> <dificuldade> [modificador]`: teste de habilidade."""
-    if len(args) not in (2, 3):
-        raise CommandError("uso: testar <habilidade> <dificuldade> [modificador]")
+    """`testar <habilidade> <dificuldade> [modificador] [alvo]`: teste de habilidade."""
+    if len(args) not in (2, 3, 4):
+        raise CommandError("uso: testar <habilidade> <dificuldade> [modificador] [alvo]")
     character = resolve_actor(session, actor)
     ensure_can_act(session, character)
     offered = session.campaign.test_skills
@@ -77,13 +96,21 @@ def cmd_check(session: Session, actor: str | None, args: list[str]) -> tuple[Gam
             f"'{args[0]}' não está entre as habilidades que esta campanha oferece para teste: "
             + ", ".join(offered)
         )
+    modifier_id, target_id = _check_extras(session, args[2:])
+    target_kind = None
+    if target_id is not None:
+        target_kind = kind_of_target(session.state, target_id)
+        if target_kind == "character" and target_id == character.id:
+            raise CommandError("o alvo do teste não pode ser o próprio personagem")
     result = resolve_check(
         session.state,
         session.rules,
         character_id=character.id,
         skill_id=args[0],
         difficulty_id=args[1],
-        modifier_id=args[2] if len(args) == 3 else None,
+        modifier_id=modifier_id,
+        target_kind=target_kind,
+        target_id=target_id,
     )
     return result.state, result.text
 
