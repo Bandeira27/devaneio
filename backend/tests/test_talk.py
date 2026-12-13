@@ -9,6 +9,7 @@ from devaneio.engine import (
     apply_damage,
     apply_rules,
     change_disposition,
+    end_turn,
     initial_state,
     open_topics,
     talk,
@@ -220,19 +221,26 @@ def test_once_closes_a_topic_for_the_whole_group_after_it_was_talked(world):
     assert twice.state.events[-1].data["topic_id"] == "fiado"  # once = false repete
 
 
-def test_a_failed_check_does_not_use_up_a_once_topic_but_a_pass_does(world):
-    campaign, rules, state = world()
-    lost = next(
+def lost_talk(world_, topic="desconto"):
+    """Uma conversa de ``topic`` em que o teste falhou (procura a semente que falha)."""
+    campaign, rules, state = world_
+    return next(
         r
         for s in range(40)
         if not (
-            r := speak((campaign, rules, state.model_copy(update={"rng_seed": s})), "desconto")
+            r := speak((campaign, rules, state.model_copy(update={"rng_seed": s})), topic)
         ).passed
     )
+
+
+def test_a_failed_check_does_not_use_up_a_once_topic_but_a_pass_does(world):
+    campaign, rules, state = world()
+    lost = lost_talk((campaign, rules, state))
+    next_turn = end_turn(lost.state)
     retry = talk(
-        lost.state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="desconto"
+        next_turn, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="desconto"
     )
-    assert retry.state.events[-1].kind == "talk"  # falhar não gasta o tópico
+    assert retry.state.events[-1].kind == "talk"  # falhar não gasta o tópico: tenta de novo depois
     won = next(
         r
         for s in range(40)
@@ -244,6 +252,37 @@ def test_a_failed_check_does_not_use_up_a_once_topic_but_a_pass_does(world):
         talk(
             won.state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="desconto"
         )
+
+
+def test_a_failed_check_closes_the_topic_for_the_rest_of_the_turn(world):
+    campaign, rules, state = world()
+    lost = lost_talk((campaign, rules, state))
+    with pytest.raises(EngineError, match=r"tópico 'desconto' falhou neste turno"):
+        talk(
+            lost.state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="desconto"
+        )
+    assert "desconto" not in [t.id for t in open_topics(lost.state, campaign, rules, "ferreiro")]
+
+
+def test_the_closed_topic_is_closed_for_the_whole_group_and_opens_next_turn(world):
+    campaign, rules, state = world()
+    state = add_character(state, campaign, rules, character_id="zed", name="Zed").state
+    lost = lost_talk((campaign, rules, state))
+    with pytest.raises(EngineError, match=r"falhou neste turno"):
+        talk(
+            lost.state, campaign, rules, character_id="zed", npc_id="ferreiro", topic_id="desconto"
+        )
+    reopened = end_turn(lost.state)
+    assert "desconto" in [t.id for t in open_topics(reopened, campaign, rules, "ferreiro")]
+
+
+def test_a_failed_topic_does_not_close_the_other_topics_of_the_npc(world):
+    campaign, rules, state = world()
+    lost = lost_talk((campaign, rules, state))
+    other = talk(
+        lost.state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="oficio"
+    )
+    assert other.state.events[-1].data["topic_id"] == "oficio"
 
 
 def test_open_topics_lists_what_can_be_talked_now(world):

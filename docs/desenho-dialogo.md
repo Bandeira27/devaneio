@@ -53,7 +53,8 @@ Duas regras do desenho:
 
 - **`once` vale para o efeito.** Usado o tópico, ele aparece como "já conversado" e relê-se do histórico, sem novo evento nem nova
   disparada. Isso impede ganhar disposição repetindo a mesma fala.
-- **Um teste que falha não gasta o tópico.** O grupo pode tentar de novo, e a regra do autor que quiser agir só no sucesso (ou só
+- **Um teste que falha não gasta o tópico, mas o fecha pelo resto do turno.** O grupo todo só tenta de novo no turno seguinte: sem
+  isso, repetir o comando até passar não custaria nada. A regra do autor que quiser agir só no sucesso (ou só
   na falha) filtra por `passed`. Sem o filtro, ela dispara a cada tentativa.
 - **O teste fica ligado ao NPC.** Se o tópico tem `check`, o `falar` rola o teste (compondo o `resolve_check`, como `atacar` compõe
   acerto e dano), registra o grau no evento e a regra pode filtrar por `passed`.
@@ -61,7 +62,7 @@ Duas regras do desenho:
 ## Motor e comando
 
 Ação pura `talk` em `engine/` (estado e regras entram, estado novo e `Event` saem, sem I/O). Recusas: NPC fora do local, morto,
-hostil sem tópico `parley`, tópico inexistente, condição `when` falsa, `once` já usado, texto livre em modo `lines`.
+hostil sem tópico `parley`, tópico inexistente, condição `when` falsa, `once` já usado, teste do tópico já falhado neste turno, texto livre em modo `lines`.
 
 Comando `falar <npc> [<tópico>] ["texto"]`. Sem texto livre, vale a fala do autor. Na política da mesa ganha um tipo próprio,
 `talk`: só na fase de jogo, por personagem de pé, sem gastar a ação principal e sem segurar o fim do turno.
@@ -114,7 +115,7 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **O evento `talk` guarda o NPC como alvo** (`target_kind`/`target_id`), então o filtro do log esconde a conversa de quem não o vê.
 - **`falar <npc>` sem tópico só lista, mas pede a revisão atual** como os outros comandos que mudam a partida.
 - **Quanto a conversa custa é do autor.** Por padrão é de graça; um tópico com `costs_action` gasta a ação principal do turno na mesa (inclusive
-  nas tentativas que falham), e `falar` sem tópico, que só lista, é sempre livre. Sem essa marca, repetir um teste que falhou custa só o log.
+  nas tentativas que falham), e `falar` sem tópico, que só lista, é sempre livre. Sem essa marca, repetir um teste que falhou custa o resto do turno: o tópico só reabre no seguinte.
 
 ## Escolhas da fatia 3
 

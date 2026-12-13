@@ -68,7 +68,8 @@ def test_a_talk_enters_the_history_and_closes_a_once_topic(service, created, pla
     assert view.exchanges[0].said == "Perguntar do ofício"
     assert view.exchanges[0].reply.startswith("Forjo")
     assert "oficio" in {t.id for t in view.open_topics}  # o ofício não é de uma vez só
-    assert view.exchanges[1].passed == ("irmao" not in {t.id for t in view.open_topics})
+    # passou: o `once` fecha; falhou: fecha pelo resto do turno. Nos dois casos não está aberto agora.
+    assert "irmao" not in {t.id for t in view.open_topics}
 
 
 def test_the_whole_group_and_the_host_read_the_same_history(service, created, player):

@@ -182,6 +182,8 @@ def _closed_reason(state: GameState, rules: RuleSystem, npc_id: str, topic: Topi
         return f"npc '{npc_id}' está hostil e não conversa sobre '{topic.id}'"
     if topic.once and _was_talked(state, npc_id, topic.id):
         return f"tópico '{topic.id}' já foi conversado"
+    if _failed_this_turn(state, npc_id, topic.id):
+        return f"tópico '{topic.id}' falhou neste turno; tente de novo no próximo"
     if not all(holds(condition, state) for condition in topic.when):
         # A mesma frase do tópico que não existe: o jogador não descobre os que ainda estão fechados.
         return f"npc '{npc_id}' não conversa sobre '{topic.id}' agora"
@@ -194,6 +196,21 @@ def _was_talked(state: GameState, npc_id: str, topic_id: str) -> bool:
         e.kind == "talk"
         and (e.data.get("npc_id"), e.data.get("topic_id")) == (npc_id, topic_id)
         and e.data.get("passed") is True
+        for e in state.events
+    )
+
+
+def _failed_this_turn(state: GameState, npc_id: str, topic_id: str) -> bool:
+    """Alguém do grupo já tentou o tópico neste turno e o teste falhou?
+
+    Sem isso, uma falha não custaria nada: bastaria repetir o comando até passar. O tópico fecha
+    para o grupo todo até o próximo turno; a tentativa que falhou continua sem gastar o ``once``.
+    """
+    return any(
+        e.kind == "talk"
+        and e.turn == state.turn
+        and (e.data.get("npc_id"), e.data.get("topic_id")) == (npc_id, topic_id)
+        and e.data.get("passed") is False
         for e in state.events
     )
 
