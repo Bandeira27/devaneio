@@ -27,7 +27,10 @@ mudar o motor, a API nem o contrato: tudo sai do que a mesa já entrega.
 - Epílogo escrito pelo autor, ranking, estatísticas por jogador.
 - Arquivar a partir do cartão: já existe na lista de mesas ("Voltar às mesas").
 
-## Pendência conhecida
+## A mesa encerra sozinha (2026-12-13)
 
-Com vitória ou derrota a fase da mesa continua "em andamento": o painel do anfitrião ainda oferece Pausar e Encerrar. O
-cartão não depende disso, mas convém decidir à parte se o fim da história deve encerrar a mesa sozinho.
+Com vitória ou derrota o servidor leva a fase da mesa a "encerrada" ao gravar a partida (`finish_if_over`, em
+`game/lifecycle.py`; o evento é `table_finished`, "A história chegou ao fim."): o relógio de jogo para, o convite e o convite
+direto deixam de valer (`table_ended`) e a mesa vira só leitura, como na encerrada pelo anfitrião. O cartão não muda: vitória e
+derrota continuam mandando sobre "encerrada". Quem tenta agir depois recebe `ended` ("A partida foi encerrada."), não mais `game_over`.
+O anfitrião não encerra à mão uma história que já acabou.

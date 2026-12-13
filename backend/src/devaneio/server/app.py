@@ -157,7 +157,7 @@ class TableService:
         self._token_source = token_source
         self._invite_source = invite_source
         self._clock = clock
-        self._records = TableRecords(storage, catalog)
+        self._records = TableRecords(storage, catalog, clock)
         self._editing = EditDesk(storage, self.load_session, self._records.save)
         self._lifecycle = LifecycleDesk(storage, self.load_session, self._records.save, clock)
         self._mine = MyTables(catalog, storage)

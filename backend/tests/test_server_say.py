@@ -378,7 +378,7 @@ def test_a_finished_game_refuses_before_the_llm(desk, script):
     desk.cmd(desk.host, "ferir ana 99")
     desk.cmd(desk.host, "ferir bia 99")
     error = desk.refused(bia, "tento")
-    assert (error.status, error.code) == (409, "game_over")
+    assert (error.status, error.code) == (409, "ended")
     assert script.requests == []
 
 

@@ -300,7 +300,7 @@ def test_a_finished_game_refuses_everything_but_reading(desk):
         (desk.host, "curar ana 3"),
     ):
         error = desk.refused(token, line)
-        assert (error.status, error.code) == (409, "game_over")
+        assert (error.status, error.code) == (409, "ended")
     assert "Turno" in desk.cmd(bia, "olhar").text
     assert desk.view(bia).status is GameStatus.LOST
 

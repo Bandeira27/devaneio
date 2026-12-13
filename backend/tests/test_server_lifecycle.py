@@ -197,6 +197,30 @@ def test_ending_is_final_and_leaves_only_reading(started):
     assert (info.value.status, info.value.code) == (409, "table_ended")
 
 
+def test_the_table_ends_by_itself_when_the_whole_group_falls(started):
+    started.clock.now += 40
+    started.cmd(started.host, "ferir ana 99")
+    started.cmd(started.host, "ferir bia 99")
+    view = started.view(started.host)
+    assert view.status == "lost"
+    assert view.phase == "ended"
+    assert view.elapsed_seconds == 40
+    started.clock.now += 30
+    assert started.view(started.host).elapsed_seconds == 40  # o relógio parou
+    assert started.view(started.host).state.events[-1].kind == "table_finished"
+
+
+def test_after_the_story_ends_the_invite_is_closed_and_only_reading_is_left(started):
+    started.cmd(started.host, "ferir ana 99")
+    started.cmd(started.host, "ferir bia 99")
+    with pytest.raises(ApiFailure) as info:
+        started.join("Caio")
+    assert (info.value.status, info.value.code) == (409, "table_ended")
+    error = started.refused(started.bia, "ir floresta")
+    assert (error.status, error.code) == (409, "ended")
+    started.cmd(started.bia, "olhar")
+
+
 def test_transitions_that_make_no_sense_are_refused(started):
     for action in ("start", "resume"):
         error = started.refused_phase(started.host, action)

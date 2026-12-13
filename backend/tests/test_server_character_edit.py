@@ -286,8 +286,8 @@ def test_nothing_is_edited_once_the_game_is_over(desk):
     desk.cmd(desk.host, "ferir bia 99")
     desk.cmd(desk.host, "ferir caio 99")
     assert desk.service.get_table(desk.id, desk.bia).status is GameStatus.LOST
-    refused(lambda: desk.sheet(desk.bia, classe="Ladino"), 409, "game_over")
-    refused(lambda: desk.bag(desk.bia, "tocha"), 409, "game_over")
+    refused(lambda: desk.sheet(desk.bia, classe="Ladino"), 409, "ended")
+    refused(lambda: desk.bag(desk.bia, "tocha"), 409, "ended")
     assert desk.mine(desk.bia).sheet == {}
 
 

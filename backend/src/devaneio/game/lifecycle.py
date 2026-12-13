@@ -12,14 +12,15 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Literal
 
-from devaneio.engine import advance_beats, reveal_facts
+from devaneio.engine import GameStatus, advance_beats, game_status, reveal_facts
 from devaneio.schema import Event
 
 from .errors import GameError
 from .session import Session
 from .table import Phase, TableMeta
 
-Action = Literal["start", "pause", "resume", "end"]
+# ``finish`` é do servidor, não do anfitrião: a história acabou (vitória ou derrota) e a mesa se encerra sozinha.
+Action = Literal["start", "pause", "resume", "end", "finish"]
 
 # (fase atual, ação) → fase nova. Qualquer outro par é uma transição inválida.
 TRANSITIONS: dict[tuple[Phase, Action], Phase] = {
@@ -29,6 +30,8 @@ TRANSITIONS: dict[tuple[Phase, Action], Phase] = {
     ("lobby", "end"): "ended",
     ("running", "end"): "ended",
     ("paused", "end"): "ended",
+    ("running", "finish"): "ended",
+    ("paused", "finish"): "ended",
 }
 
 # O que o log diz de cada transição (o texto é a "prosa": o narrador cai nele para tipos sem regra).
@@ -37,6 +40,7 @@ EVENT_TEXTS: dict[Action, tuple[str, str]] = {
     "pause": ("table_paused", "O anfitrião pausou a partida."),
     "resume": ("table_resumed", "O anfitrião retomou a partida."),
     "end": ("table_ended", "O anfitrião encerrou a partida."),
+    "finish": ("table_finished", "A história chegou ao fim."),
 }
 
 
@@ -56,6 +60,7 @@ def _refusal(phase: Phase, action: Action) -> LifecycleError:
         "pause": "só dá para pausar uma partida em andamento",
         "resume": "a partida não está pausada",
         "end": "a partida já foi encerrada",
+        "finish": "a partida já foi encerrada",
     }
     return LifecycleError("invalid_transition", messages[action])
 
@@ -95,3 +100,18 @@ def _clock(table: TableMeta, action: Action, now: float) -> TableMeta:
     if table.resumed_at is not None:
         played += max(0.0, now - table.resumed_at)
     return table.model_copy(update={"played_seconds": played, "resumed_at": None})
+
+
+def finish_if_over(session: Session, now: float) -> Session:
+    """Encerra a mesa quando a história acabou (vitória ou derrota) e ela ainda está aberta.
+
+    Sem isso a fase seguiria em andamento: o relógio correria e o convite aceitaria gente que
+    só receberia ``game_over`` ao criar o personagem. Sessão sem mesa, mesa que não está em
+    andamento ou pausada, e história em curso voltam como vieram.
+    """
+    table = session.table
+    if table is None or table.phase not in ("running", "paused"):
+        return session
+    if game_status(session.state) is GameStatus.ACTIVE:
+        return session
+    return change_phase(session, table, "finish", now)[0]

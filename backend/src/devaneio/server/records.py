@@ -7,6 +7,9 @@ pelos modelos do jogo; o ORM nunca vira modelo da API nem do motor.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
+
 from pydantic import ValidationError
 
 from devaneio.game import (
@@ -16,6 +19,7 @@ from devaneio.game import (
     Session,
     TableMeta,
     build_save,
+    finish_if_over,
     open_save,
 )
 from devaneio.schema import GameState
@@ -43,9 +47,12 @@ def record_from_save(data: SaveFile, reference: str) -> Record:
 class TableRecords:
     """Carrega e grava a ``Session`` de uma mesa: do banco para o jogo e de volta."""
 
-    def __init__(self, storage: Storage, catalog: Catalog) -> None:
+    def __init__(
+        self, storage: Storage, catalog: Catalog, clock: Callable[[], float] = time.time
+    ) -> None:
         self._storage = storage
         self._catalog = catalog
+        self._clock = clock
 
     def load(self, table_id: str, *, scope: Scope = "active") -> Session:
         """A partida de uma mesa. Registro ilegível é erro interno (``RuntimeError``, sem detalhe do dado).
@@ -80,7 +87,12 @@ class TableRecords:
         return record_from_save(build_save(session, reference), reference)
 
     def save(self, table_id: str, session: Session) -> None:
-        """Regrava a mesa (``404`` se ela foi apagada no meio do caminho). Chamar com o lock dela tomado."""
+        """Regrava a mesa (``404`` se ela foi apagada no meio do caminho). Chamar com o lock dela tomado.
+
+        Se a história acabou (vitória ou derrota), a mesa é gravada já encerrada: é aqui que passam todos os
+        caminhos que mudam a partida, então nenhum deles deixa a fase para trás.
+        """
+        session = finish_if_over(session, self._clock())
         self._storage.save(table_id, self.record_of(session))
 
     def create(self, table_id: str, session: Session) -> bool:

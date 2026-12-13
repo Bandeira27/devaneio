@@ -5,7 +5,15 @@ from dataclasses import replace
 import pytest
 
 from conftest import CAMPAIGN_PATH
-from devaneio.game import LifecycleError, Player, TableMeta, change_phase, execute, new_game
+from devaneio.game import (
+    LifecycleError,
+    Player,
+    TableMeta,
+    change_phase,
+    execute,
+    finish_if_over,
+    new_game,
+)
 from devaneio.schema import BeatStatus
 
 
@@ -119,3 +127,58 @@ def test_transitions_that_make_no_sense_are_refused(tmp_path, phase, action, cod
     with pytest.raises(LifecycleError) as info:
         change_phase(session, table, action, now=1.0)
     assert info.value.code == code
+
+
+def running_session(tmp_path):
+    session, table = lobby_session(tmp_path)
+    return change_phase(session, table, "start", now=100.0)
+
+
+def lose(session):
+    lost, _ = execute(session, "ferir ana 99")
+    return replace(lost, table=session.table)
+
+
+def test_the_table_ends_by_itself_when_the_story_is_lost(tmp_path):
+    session, _ = running_session(tmp_path)
+    ended = finish_if_over(lose(session), now=160.0)
+    assert ended.table is not None
+    assert ended.table.phase == "ended"
+    assert ended.table.resumed_at is None
+    assert ended.table.played_seconds == 60.0  # o relógio para no fim da história
+    last = ended.state.events[-1]
+    assert (last.kind, last.text) == ("table_finished", "A história chegou ao fim.")
+
+
+def test_a_table_still_in_play_is_left_as_it_is(tmp_path):
+    session, _ = running_session(tmp_path)
+    assert finish_if_over(session, now=160.0) is session
+
+
+def test_a_table_in_the_lobby_does_not_end_by_itself(tmp_path):
+    session, _ = lobby_session(tmp_path)
+    lost = lose(session)
+    assert finish_if_over(lost, now=1.0) is lost  # ainda não começou
+
+
+def test_an_ended_table_is_left_alone(tmp_path):
+    session, _ = running_session(tmp_path)
+    ended, _ = change_phase(session, session.table, "end", now=150.0)
+    lost = lose(ended)
+    assert finish_if_over(lost, now=200.0) is lost
+
+
+def test_a_paused_table_whose_story_is_over_also_ends(tmp_path):
+    session, _ = running_session(tmp_path)
+    paused, paused_table = change_phase(session, session.table, "pause", now=130.0)
+    ended = finish_if_over(lose(replace(paused, table=paused_table)), now=200.0)
+    assert ended.table is not None
+    assert ended.table.phase == "ended"
+    assert ended.table.played_seconds == 30.0  # a pausa não conta
+
+
+def test_a_game_without_a_table_is_left_alone(tmp_path):
+    solo = new_game(CAMPAIGN_PATH, tmp_path / "solo.json", seed=7)
+    solo, _ = execute(solo, 'entrar ana "Ana"')
+    solo, _ = execute(solo, "ferir ana 99")
+    assert finish_if_over(solo, now=1.0) is solo

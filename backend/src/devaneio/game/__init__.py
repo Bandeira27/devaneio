@@ -39,7 +39,7 @@ from .content import (
 )
 from .errors import GameError
 from .freeform import FreeformResult, LlmUnavailableError, run_freeform
-from .lifecycle import Action, LifecycleError, change_phase
+from .lifecycle import Action, LifecycleError, change_phase, finish_if_over
 from .output import format_output, narrate_batch, status_banner
 from .preview import PreviewContexts, preview_contexts
 from .session import (
@@ -94,6 +94,7 @@ __all__ = [
     "ensure_talk",
     "execute",
     "explain_validation_error",
+    "finish_if_over",
     "format_output",
     "is_command",
     "load_campaign_content",

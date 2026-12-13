@@ -44,7 +44,7 @@ export type ActBlock = 'lobby' | 'ended' | 'paused' | 'no-character' | 'over' | 
 
 export const ACT_BLOCK_TEXT: Record<ActBlock, string> = {
   lobby: 'A partida ainda não começou. Espere o anfitrião iniciar.',
-  ended: 'A partida foi encerrada pelo anfitrião.',
+  ended: 'A partida foi encerrada.',
   paused: 'A partida está pausada pelo anfitrião.',
   'no-character': 'Crie um personagem para agir.',
   over: 'A partida terminou.',

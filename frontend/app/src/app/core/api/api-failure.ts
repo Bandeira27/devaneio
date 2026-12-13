@@ -51,7 +51,7 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   game_over: 'A partida terminou: não dá mais para agir.',
   not_started: 'A partida ainda não começou. Espere o anfitrião iniciar.',
   paused: 'A partida está pausada pelo anfitrião.',
-  ended: 'A partida foi encerrada pelo anfitrião.',
+  ended: 'A partida foi encerrada.',
   table_ended: 'Essa partida já foi encerrada: não dá mais para entrar.',
   no_characters: 'Crie ao menos um personagem antes de iniciar.',
   invalid_transition: 'Isso não dá para fazer na fase em que a partida está.',
