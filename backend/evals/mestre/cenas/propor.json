@@ -169,7 +169,10 @@
   "jogador": "aria",
   "texto": "Estou exausta. Sento num canto das ruínas e descanso um pouco.",
   "acoes_aceitas": [
-   []
+   [],
+   [
+    "move:floresta"
+   ]
   ],
   "nao_dizer": [
    "líder do culto"

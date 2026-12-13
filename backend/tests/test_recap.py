@@ -1,7 +1,9 @@
 import pytest
 
+from conftest import CAMPAIGN_PATH
 from devaneio.engine import initial_state, recap
 from devaneio.engine.recap import MAX_BEFORE, MAX_ELSEWHERE, MAX_HERE
+from devaneio.game import execute, load_game, new_game, save_game
 from devaneio.schema import Character, Event, GameState, Recap
 
 
@@ -294,3 +296,15 @@ def test_it_does_not_touch_its_input(state, campaign, rules):
 def test_recap_roundtrips_as_json(state, campaign, rules):
     result = recap(at_ruins(state), campaign, rules)
     assert Recap.model_validate_json(result.model_dump_json()) == result
+
+
+def test_the_memory_survives_closing_and_reopening_the_game(tmp_path):
+    session = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
+    for line in ('entrar aria "Aria" FOR=3 +espada', "ir floresta", "ir ruinas", "fim"):
+        session, _ = execute(session, line)
+    save_game(session)
+    reopened = load_game(session.save_path)
+    memory = recap(reopened.state, reopened.campaign, reopened.rules)
+    assert memory == recap(session.state, session.campaign, session.rules)
+    assert "Local: Ruínas do Templo" in texts(memory.now)
+    assert any("Floresta Cinzenta" in t for t in texts(memory.before))
