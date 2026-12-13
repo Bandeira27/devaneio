@@ -420,7 +420,7 @@ def test_an_llm_outage_is_a_502_without_provider_details(desk, script, capsys):
     assert desk.raw() == before
 
 
-def test_a_command_during_the_llm_call_makes_the_say_stale_and_keeps_both_safe(desk, script):
+def test_a_command_during_the_llm_call_does_not_lose_the_say(desk, script):
     desk.cmd(desk.host, 'entrar ana "Ana"')
     bia = desk.player("Bia")
     script.proposals.append(proposal(CHECK))
@@ -429,14 +429,15 @@ def test_a_command_during_the_llm_call_makes_the_say_stale_and_keeps_both_safe(d
         desk.cmd(desk.host, "ferir bia 1")
 
     script.before_reply = host_acts_meanwhile
-    error = desk.refused(bia, "tento")
-    assert (error.status, error.code) == (409, "stale_revision")
+    result = desk.say(bia, "tento")
     kinds = [e.kind for e in desk.events(bia)]
-    assert kinds[-1] == "damage"  # o comando do anfitrião ficou; a tentativa se perdeu
-    assert "check" not in kinds
+    assert kinds[-2:] == ["damage", "check"]  # o comando do anfitrião ficou, e a ação veio depois
+    assert [e.kind for e in result.events] == ["check"]  # a resposta traz só o que a ação produziu
+    assert result.revision == desk.revision(bia)
+    assert result.commands == ["testar lutar normal"]
 
 
-def test_a_join_during_the_llm_call_makes_the_say_stale_and_stores_no_narration(desk, script):
+def test_a_join_during_the_llm_call_does_not_lose_the_say(desk, script):
     bia = desk.player("Bia")
     script.proposals.append(proposal(CHECK))
     joined = {}
@@ -448,11 +449,65 @@ def test_a_join_during_the_llm_call_makes_the_say_stale_and_stores_no_narration(
         )
 
     script.before_reply = caio_joins_meanwhile
-    error = desk.refused(bia, "tento")
-    assert (error.status, error.code) == (409, "stale_revision")
+    desk.say(bia, "tento")
+    assert "check" in [e.kind for e in desk.events(bia)]
     assert desk.service.get_table(desk.id, joined["caio"].token).revision >= 0  # a entrada ficou
+
+
+def test_the_speech_of_a_replayed_say_still_reaches_everyone(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK, say="O vento sopra."))
+    script.before_reply = lambda: desk.cmd(desk.host, "ferir bia 1")
+    desk.say(bia, "tento")
+    talk, _ = desk.service.get_events(desk.id, desk.host, 0).talk, None
+    assert [t.text for t in talk][-1] == "O vento sopra."
+
+
+def test_the_replay_refuses_with_the_reason_when_the_action_no_longer_holds(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    script.before_reply = lambda: desk.cmd(
+        desk.host, "ferir bia 99"
+    )  # Bia cai enquanto o mestre pensa
+    before = [e.kind for e in desk.events(bia)]
+    error = desk.refused(bia, "tento")
+    assert (error.status, error.code) == (409, "say_stale")
+    assert "a ação não vale mais" in error.message
+    assert [e.kind for e in desk.events(bia)] == [*before, "damage"]  # nada da proposta ficou
+
+
+def test_the_replay_refuses_if_the_same_character_acted_meanwhile(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    script.before_reply = lambda: desk.cmd(bia, "testar lutar normal")
+    error = desk.refused(bia, "tento")
+    assert (error.status, error.code) == (409, "already_acted")
+
+
+def test_the_replay_refuses_if_the_table_was_paused_meanwhile(desk, script):
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    script.before_reply = lambda: desk.service.set_phase(
+        desk.id, desk.host, LifecycleRequest(action="pause", revision=desk.revision(desk.host))
+    )
+    error = desk.refused(bia, "tento")
+    assert (error.status, error.code) == (409, "paused")
     assert "check" not in [e.kind for e in desk.events(bia)]
-    assert desk.service.storage.presentation(desk.id).narrations() == {}
+
+
+def test_a_replayed_say_that_is_the_last_action_closes_the_turn(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    script.before_reply = lambda: desk.cmd(
+        desk.host, "testar lutar normal"
+    )  # o último a agir é a Bia
+    result = desk.say(bia, "tento")
+    assert result.turn_ended is True
+    assert desk.events(bia)[-1].kind == "turn_end"
 
 
 def narrator_prompt(script):
@@ -475,13 +530,22 @@ def test_the_narrator_gets_the_memory_but_not_the_events_it_is_narrating(desk, s
     assert result.events[0].text not in memory
 
 
-def test_a_stale_say_keeps_no_narration(desk, script):
+def test_a_refused_replay_keeps_no_narration(desk, script):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    script.before_reply = lambda: desk.cmd(desk.host, "ferir bia 99")
+    desk.refused(bia, "tento")
+    assert desk.service.storage.presentation(desk.id).narrations() == {}
+    assert all(e.narration is None for e in desk.events(bia))
+
+
+def test_a_replayed_say_gets_the_grammar_prose_not_a_narration_of_old_events(desk, script):
     desk.cmd(desk.host, 'entrar ana "Ana"')
     bia = desk.player("Bia")
     script.proposals.append(proposal(CHECK))
     script.before_reply = lambda: desk.cmd(desk.host, "ferir bia 1")
-    desk.refused(bia, "tento")
-    assert desk.service.storage.presentation(desk.id).narrations() == {}
+    desk.say(bia, "tento")
     assert all(e.narration is None for e in desk.events(bia))
 
 
@@ -534,7 +598,7 @@ def test_two_simultaneous_says_apply_at_most_one(desk, script):
     for t in threads:
         t.join()
     assert outcomes.count("ok") <= 1
-    assert set(outcomes) <= {"ok", "say_busy", "stale_revision"}
+    assert set(outcomes) <= {"ok", "say_busy", "stale_revision", "say_stale", "already_acted"}
 
 
 # --- narração do LLM ---------------------------------------------------------------

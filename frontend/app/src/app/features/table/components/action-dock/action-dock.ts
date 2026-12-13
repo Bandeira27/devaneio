@@ -18,7 +18,7 @@ import { AttackSheet } from '../sheets/attack-sheet';
 import { CharacterSheet } from '../sheets/character-sheet';
 import { CheckSheet } from '../sheets/check-sheet';
 import { GoSheet } from '../sheets/go-sheet';
-import { SaySheet } from '../sheets/say-sheet';
+import { SaySheet, SaySheetData } from '../sheets/say-sheet';
 import { TalkSheet, type TalkChoice, type TalkSheetData } from '../sheets/talk-sheet';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
@@ -215,10 +215,16 @@ export class ActionDock {
     }
   }
 
+  /** Abre a folha de falar; se o envio é recusado, ela volta com o texto e o motivo, para reenviar sem escrever tudo de novo. */
   protected async say(): Promise<void> {
-    const text = await this.sheet.open<string>(SaySheet, { label: 'Falar' });
-    if (text) {
-      await this.store.say(text);
+    let data: SaySheetData | undefined;
+    for (;;) {
+      const text = await this.sheet.open<string>(SaySheet, { label: 'Falar', data });
+      if (!text || (await this.store.say(text))) {
+        return;
+      }
+      data = { text, notice: this.store.actionError() };
+      this.store.dismissFeedback();
     }
   }
 

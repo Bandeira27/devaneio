@@ -301,7 +301,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             NO_TABLE,
             STALE,
             NO_ACTION,
-            Failure(409, "`llm_disabled` (sem LLM) ou `say_busy` (já há uma chamada)"),
+            Failure(
+                409,
+                "`llm_disabled` (sem LLM), `say_busy` (já há uma chamada) ou `say_stale` (a mesa andou e a ação não vale mais)",
+            ),
             Failure(429, "`say_rate_limited`: intervalo mínimo entre textos"),
             Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
         ),

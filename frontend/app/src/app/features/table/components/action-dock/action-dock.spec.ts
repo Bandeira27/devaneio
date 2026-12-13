@@ -436,6 +436,28 @@ describe('Ações da mesa', () => {
     expect(app.root().querySelector('.dock__said')).toBeNull(); // o eco some quando o mestre responde
   });
 
+  it('se o texto livre é recusado, a folha volta com o texto e o motivo para reenviar', async () => {
+    const app = await open(
+      table({ llm: { enabled: true, description: 'm', notice: 'n', secrets: false } }),
+    );
+    await app.press('Falar');
+    await app.typeIn('textarea', 'Olho o altar.');
+    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
+    await app.settle();
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/say`)
+      .flush(
+        { error: { code: 'say_stale', message: 'a ação não vale mais com a mesa como ficou: x' } },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await app.settle();
+    const textarea = app.sheet()?.querySelector('textarea') as HTMLTextAreaElement;
+    expect(textarea.value).toBe('Olho o altar.'); // o que a pessoa digitou continua no campo
+    expect(app.sheet()?.textContent).toContain('A ação não vale mais com a mesa como ficou: x.');
+  });
+
   it('com o servidor já respondido mas o texto ainda aparecendo, as ações seguem bloqueadas', async () => {
     const app = await open(
       table({ llm: { enabled: true, description: 'm', notice: 'n', secrets: false } }),

@@ -154,3 +154,5 @@ dele ficam para a barra lateral do anfitrião.
   um endpoint novo, sem token, que descreva só o LLM da mesa.
 - As ações esperam a resposta do servidor e o texto terminar de aparecer (o LLM pode levar segundos): o dock mostra "O mestre está pensando…" (falar e conversar) ou "Enviando…", e depois "A história está sendo contada"
   e desabilita as ações. Em `stale_revision` o cliente relê e repete uma vez; qualquer outro erro vira texto na tela.
+  No texto livre, se o envio é recusado (por exemplo `say_stale`, a ação deixou de valer com a mesa andada), a folha de Falar
+  reabre com o texto que a pessoa digitou e o motivo no campo, para reenviar ou ajustar.

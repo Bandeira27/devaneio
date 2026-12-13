@@ -18,6 +18,7 @@ from devaneio.engine import game_status, recap
 from devaneio.game import (
     ChatClient,
     CommandError,
+    FreeformResult,
     GameOverError,
     LlmConfig,
     LlmUnavailableError,
@@ -25,6 +26,7 @@ from devaneio.game import (
     Session,
     TableMeta,
     connect_llm,
+    execute,
     narrate_batch,
     parse_line,
     run_freeform,
@@ -119,9 +121,11 @@ class SayDesk:
         with self._storage.lock(table_id):  # fase 3
             current = self._load(table_id)
             if len(current.state.events) != revision or current.table != table:
-                raise ApiFailure(
-                    409, "stale_revision", "a mesa mudou enquanto o mestre pensava: tente de novo"
-                )
+                # A mesa andou enquanto o mestre pensava: a proposta é revalidada no estado de agora.
+                new_session, new_table, turn_ended = self._replay(current, player, who, freeform)
+                revision = len(current.state.events)
+                fresh_events = new_session.state.events[revision:]
+                narrations = {}  # a narração foi escrita sobre o estado antigo: vale a prosa da gramática
             if fresh_events:
                 self._save(table_id, replace(new_session, table=new_table))
                 self._storage.presentation(table_id).store_narrations(narrations)
@@ -149,6 +153,40 @@ class SayDesk:
             say=freeform.say,
             commands=list(freeform.commands),
         )
+
+    @staticmethod
+    def _replay(
+        current: Session, player: Player, who: str, freeform: FreeformResult
+    ) -> tuple[Session, TableMeta, bool]:
+        """A revalidação: as ações propostas vão ao estado de agora, pela mesma política, ou a recusa diz o motivo.
+
+        Confere de novo fase, fim de partida e a ação principal de quem falou (``check_say`` com a revisão de
+        agora); depois executa cada ação como o jogador faria. Tudo ou nada, como na proposta original.
+        """
+        table = current.table
+        if table is None:
+            raise ApiFailure(404, "table_not_found", "mesa não encontrada")
+        refusal = policy.phase_refusal(table.phase, player.role, policy.SAY_KIND)
+        if refusal is not None:
+            raise ApiFailure(409, *refusal)
+        check_say(table, current.state, who, len(current.state.events))
+        working = current
+        try:
+            for command in freeform.commands:
+                line = f"{who}: {command}"
+                authorize_proposal(player, working, line)
+                working, _ = execute(working, line)
+        except GameOverError as exc:
+            raise ApiFailure(409, "game_over", str(exc)) from None
+        except CommandError as exc:
+            raise ApiFailure(
+                409, "say_stale", f"a ação não vale mais com a mesa como ficou: {exc}"
+            ) from None
+        turn_ended = False
+        if any(policy.classify(parse_line(c)[1]) == "action" for c in freeform.commands):
+            table = table.model_copy(update={"acted": {**table.acted, who: current.state.turn}})
+            working, _, turn_ended = close_turn_if_all_acted(working, table, "")
+        return working, table, turn_ended
 
     @staticmethod
     def _narration(client: ChatClient, session: Session, start: int) -> dict[int, str]:

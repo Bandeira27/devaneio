@@ -1631,7 +1631,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: a revisão do cliente ficou velha, leia de novo; `paused`, `ended` ou `not_started`: a fase da mesa não permite; `llm_disabled` (sem LLM) ou `say_busy` (já há uma chamada)",
+            "description": "`stale_revision`: a revisão do cliente ficou velha, leia de novo; `paused`, `ended` ou `not_started`: a fase da mesa não permite; `llm_disabled` (sem LLM), `say_busy` (já há uma chamada) ou `say_stale` (a mesa andou e a ação não vale mais)",
             "content": {
               "application/json": {
                 "schema": {
