@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { ConversationView } from '@contract/api_responses';
+import type { ConversationLine, ConversationView } from '@contract/api_responses';
 import { TableStore } from '../../table.store';
 import { NpcConversation } from './npc-conversation';
 
@@ -18,6 +18,7 @@ const view = (over: Partial<ConversationView> = {}): ConversationView => ({
       topic_id: 'oficio',
       said: 'Qual o seu ofício?',
       reply: 'Forjo.',
+      scene: '',
       passed: true,
     },
     {
@@ -27,6 +28,7 @@ const view = (over: Partial<ConversationView> = {}): ConversationView => ({
       topic_id: 'desconto',
       said: 'Faz mais barato?',
       reply: '',
+      scene: '',
       passed: false,
     },
   ],
@@ -62,6 +64,17 @@ function mount(reply: () => Promise<ConversationView>) {
 }
 
 describe('NpcConversation', () => {
+  it('a falha com texto do autor aparece como narração, sem o nome do NPC', async () => {
+    const [, lost] = view().exchanges as [ConversationLine, ConversationLine];
+    const scene = 'Bram vira o rosto para a bigorna e não diz mais nada.';
+    const { el, open } = mount(() => Promise.resolve(view({ exchanges: [{ ...lost, scene }] })));
+    await open();
+    const reply = el.querySelector('.talk__reply');
+    expect(reply?.textContent).toContain(scene);
+    expect(reply?.querySelector('strong')).toBeNull(); // ninguém "diz" isso
+    expect(reply?.textContent).not.toContain('não se deixou convencer');
+  });
+
   it('fechado não lê nada', () => {
     const { conversation } = mount(() => Promise.resolve(view()));
     expect(conversation).not.toHaveBeenCalled();

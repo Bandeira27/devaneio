@@ -114,12 +114,13 @@
     "rule_limit": ["As regras pararam aqui: a regra '#regra#' entrou numa cascata longa demais."],
     "rule_skipped": ["A regra '#regra#' veio cedo demais para o marco '#marco#' e o efeito foi pulado."],
     "talk.fala": [
-      "#ator# puxa conversa com #npc# sobre #assunto#. #npc# responde: #fala#",
-      "Sobre #assunto#, #npc# diz a #ator#: #fala#"
+      "#ator# puxa conversa com #npc# sobre o assunto #assunto#. #npc# responde: #fala#",
+      "Sobre o assunto #assunto#, #npc# diz a #ator#: #fala#"
     ],
+    "talk.cena": ["#ator# puxa conversa com #npc# sobre o assunto #assunto#. #cena#"],
     "talk.silencio": [
-      "#ator# insiste com #npc# sobre #assunto#, mas #npc# não se deixa convencer.",
-      "#npc# ouve #ator# falar de #assunto# e não dá o braço a torcer."
+      "#ator# insiste com #npc# sobre o assunto #assunto#, mas #npc# não se deixa convencer.",
+      "#npc# ouve #ator# falar do assunto #assunto# e não dá o braço a torcer."
     ],
     "reveal": [
       "Algo vem à tona: #fato#",

@@ -293,6 +293,16 @@ def test_a_talk_event_is_narrated_with_what_the_npc_said(campaign, rules, pack):
     assert "Bram" in prose
     assert "Forjo" not in prose
     assert "#" not in prose
+    scene = spoken.model_copy(
+        update={"data": {**spoken.data, "reply": "", "scene": "Bram vira o rosto para a bigorna."}}
+    )
+    assert narrator.rule_key(scene, state) == "talk.cena"
+    prose = narrator.narrate(scene, len(state.events) - 1, state)
+    assert "Bram vira o rosto para a bigorna." in prose
+    assert "responde" not in prose  # é cena, não fala
+    assert "diz" not in prose
+    assert "sobre o assunto O ofício" in prose
+    assert "#" not in prose
 
 
 # --- extends ----------------------------------------------------------------------------

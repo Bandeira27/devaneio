@@ -34,6 +34,7 @@ class ConversationLine(StrictModel):
     topic_id: str  # vazio na conversa sem tópico
     said: str
     reply: str
+    scene: str = ""  # narração da falha do tópico; vazia quando o NPC falou
     passed: bool
 
 
@@ -89,6 +90,7 @@ class ConversationView(StrictModel):
                     topic_id=x.topic_id,
                     said=x.said,
                     reply=x.reply,
+                    scene=x.scene,
                     passed=x.passed,
                 )
                 for x in conversation(state, npc_id, limit=MAX_EXCHANGES)

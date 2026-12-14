@@ -99,8 +99,8 @@
                 (valueChange)="setDifficulty(j, topic, $event)"
               />
               <dv-field
-                label="Se o teste falhar, ele diz"
-                hint="Vazio: ele não se deixa convencer."
+                label="Se o teste falhar, conte o que acontece"
+                hint="É narração, não fala. Ex.: Bram vira o rosto e não diz mais nada. Vazio: ele não se deixa convencer."
                 [announce]="false"
                 [error]="store.errorAt(path() + '.topics.' + j + '.text_fail')"
               >

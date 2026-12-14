@@ -13,6 +13,7 @@ class Exchange(StrictModel):
     topic_id: str
     said: str
     reply: str
+    scene: str = ""  # a falha do tópico, em narração do autor; vazia onde o NPC falou
     passed: bool
 
 
@@ -35,6 +36,7 @@ def conversation(
             topic_id=str(event.data.get("topic_id", "")),
             said=str(event.data.get("said", "")),
             reply=str(event.data.get("reply", "")),
+            scene=str(event.data.get("scene", "")),
             passed=event.data.get("passed") is True,
         )
         for event in state.events

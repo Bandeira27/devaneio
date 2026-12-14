@@ -21,6 +21,8 @@
             <p class="talk__reply">
               @if (x.reply) {
                 <strong>{{ v.npc_name }}:</strong> {{ x.reply }}
+              } @else if (x.scene) {
+                {{ x.scene }}
               } @else {
                 {{ v.npc_name }} não se deixou convencer.
               }

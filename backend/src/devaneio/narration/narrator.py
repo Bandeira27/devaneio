@@ -161,12 +161,13 @@ class Narrator:
                 "npc": self._name(state, "npc", d.get("target_id")),
             }
         if kind == "talk":
-            reply = str(d.get("reply", ""))
-            return "fala" if reply else "silencio", {
+            reply, scene = str(d.get("reply", "")), str(d.get("scene", ""))
+            return "fala" if reply else "cena" if scene else "silencio", {
                 "ator": self._name(state, "character", d.get("actor_id")),
                 "npc": self._name(state, "npc", d.get("npc_id")),
                 "assunto": str(d.get("said", "")),
                 "fala": reply,
+                "cena": scene,
             }
         if kind == "rule_limit":
             return "", {"regra": str(d.get("rule_id", ""))}

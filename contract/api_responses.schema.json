@@ -1311,6 +1311,10 @@
         "reply": {
           "type": "string"
         },
+        "scene": {
+          "default": "",
+          "type": "string"
+        },
         "passed": {
           "type": "boolean"
         }
@@ -1322,6 +1326,7 @@
         "topic_id",
         "said",
         "reply",
+        "scene",
         "passed"
       ],
       "title": "ConversationLine",

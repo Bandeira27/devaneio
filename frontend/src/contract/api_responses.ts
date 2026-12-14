@@ -1223,6 +1223,7 @@ export interface ConversationLine {
   topic_id: string;
   said: string;
   reply: string;
+  scene: string;
   passed: boolean;
 }
 /**

@@ -88,6 +88,7 @@ def test_a_talk_is_pure_and_logs_what_was_said_and_answered(world):
         "topic_id": "oficio",
         "said": "O ofício",
         "reply": "Forjo o que a vila precisa.",
+        "scene": "",
         "passed": True,
     }
     assert result.state.rng_draws == state.rng_draws  # sem teste, nada de dado
@@ -113,8 +114,12 @@ def test_a_topic_with_a_check_rolls_it_and_answers_by_the_result(world):
         assert result.state.events[-1].data["outcome"] == result.check.outcome.value
         assert result.check.skill_id == "persuadir"
     assert won.state.events[-1].data["reply"] == "Está bem, vá lá."
-    assert lost.state.events[-1].data["reply"] == "Nem pensar."
-    assert "Bram diz: «Nem pensar.»" in lost.text
+    # A falha é narração do autor, não fala do NPC: nada de "Bram diz: «»".
+    assert lost.state.events[-1].data["reply"] == ""
+    assert lost.state.events[-1].data["scene"] == "Nem pensar."
+    assert lost.text.endswith("sobre o assunto Pedir desconto. Nem pensar.")
+    assert "diz" not in lost.text
+    assert "«" not in lost.text
 
 
 def test_a_failed_check_without_a_failure_line_gets_a_plain_answer(campaign_data, rules_data):
@@ -139,6 +144,7 @@ def test_a_failed_check_without_a_failure_line_gets_a_plain_answer(campaign_data
         ).passed
     )
     assert lost.state.events[-1].data["reply"] == ""
+    assert lost.state.events[-1].data["scene"] == ""
     assert lost.text.endswith("Bram não se deixa convencer.")
 
 

@@ -39,7 +39,7 @@ No `Npc` da campanha, `talk` (opcional; campanha e partida antigas abrem sem mig
 - `voice`: como o NPC fala. Vai ao LLM só em `free` e `both`. É texto de autoria, com o mesmo cuidado do `description`.
 - `topics`: cada tópico tem `id`, `label` (o que o jogador vê, até 60 caracteres), `text` (a fala do autor; só pode faltar em
   `free`), `when` (condições, as mesmas dos marcos), `once` (padrão `true`), `parley` (padrão `false`: vale com NPC hostil),
-  `costs_action` (padrão `false`, de graça; `true` gasta a ação do turno), `check` (habilidade e dificuldade, opcional) e `text_fail` (a fala se o teste falha, opcional).
+  `costs_action` (padrão `false`, de graça; `true` gasta a ação do turno), `check` (habilidade e dificuldade, opcional) e `text_fail` (o que acontece se o teste falha, opcional: é **narração** do autor, não fala do NPC; o evento a guarda em `data.scene` e deixa `data.reply` vazia).
 
 Um tópico é também o que o LLM escolhe: em `free` e `both` o modelo não inventa efeito, só aponta um tópico que existe.
 

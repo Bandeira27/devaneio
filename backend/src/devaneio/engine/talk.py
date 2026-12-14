@@ -79,8 +79,10 @@ def talk(
         )
         working = check.state
     passed = check is None or check.outcome in HIT
-    reply = (generated if generated is not None else topic.text) if passed else topic.text_fail
-    text = _line(character.name, npc.name, topic, reply)
+    # Passou: é a fala do NPC. Falhou: ``text_fail`` é narração do autor, não fala (nada de "NPC diz: «»").
+    reply = (generated if generated is not None else topic.text) if passed else ""
+    scene = "" if passed else topic.text_fail
+    text = _line(character.name, npc.name, topic, reply, scene)
 
     data: dict[str, object] = {
         "actor_kind": "character",
@@ -93,6 +95,7 @@ def talk(
         "topic_id": topic_id,
         "said": topic.label if said is None else said,
         "reply": reply,
+        "scene": scene,
         "passed": passed,
     }
     if check is not None:
@@ -215,7 +218,9 @@ def _failed_this_turn(state: GameState, npc_id: str, topic_id: str) -> bool:
     )
 
 
-def _line(character: str, npc: str, topic: Topic, reply: str) -> str:
+def _line(character: str, npc: str, topic: Topic, reply: str, scene: str) -> str:
     # O rótulo é o nome do assunto, não uma fala: sem « », que a linha reserva ao que alguém diz.
     said = f"{character} falou com {npc} sobre o assunto {topic.label}."
-    return f"{said} {npc} diz: «{reply}»" if reply else f"{said} {npc} não se deixa convencer."
+    if reply:
+        return f"{said} {npc} diz: «{reply}»"
+    return f"{said} {scene}" if scene else f"{said} {npc} não se deixa convencer."
