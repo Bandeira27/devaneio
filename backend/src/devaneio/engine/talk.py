@@ -216,5 +216,6 @@ def _failed_this_turn(state: GameState, npc_id: str, topic_id: str) -> bool:
 
 
 def _line(character: str, npc: str, topic: Topic, reply: str) -> str:
-    said = f"{character} falou com {npc} sobre «{topic.label}»."
+    # O rótulo é o nome do assunto, não uma fala: sem « », que a linha reserva ao que alguém diz.
+    said = f"{character} falou com {npc} sobre o assunto {topic.label}."
     return f"{said} {npc} diz: «{reply}»" if reply else f"{said} {npc} não se deixa convencer."

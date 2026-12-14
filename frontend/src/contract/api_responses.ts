@@ -1203,11 +1203,14 @@ export interface ConversationView {
 }
 /**
  * Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.
+ *
+ * ``check_skill`` é o nome da perícia que o teste do assunto pede (``None`` se não há teste).
  */
 export interface ConversationTopic {
   id: string;
   label: string;
   check: boolean;
+  check_skill: string | null;
   costs_action: boolean;
 }
 /**

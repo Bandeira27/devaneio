@@ -74,7 +74,7 @@ def test_a_talk_is_pure_and_logs_what_was_said_and_answered(world):
     result = talk(state, campaign, rules, character_id="aria", npc_id="ferreiro", topic_id="oficio")
     assert state.model_dump() == before
     assert result.text == (
-        "Aria falou com Bram sobre «O ofício». Bram diz: «Forjo o que a vila precisa.»"
+        "Aria falou com Bram sobre o assunto O ofício. Bram diz: «Forjo o que a vila precisa.»"
     )
     event = result.state.events[-1]
     assert (event.kind, event.turn, event.text) == ("talk", state.turn, result.text)

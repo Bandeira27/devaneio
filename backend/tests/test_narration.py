@@ -209,6 +209,20 @@ def test_director_variant_by_tension(narrator, played):
     assert "Ruínas do Templo" in narrator.narrate(high, 0, played)
 
 
+def test_the_director_does_not_narrate_a_threat_when_no_hostile_is_left(narrator, played):
+    # Com o chefe caído, "mãos vão às armas" não tem de quê: a ameaça de NPC acabou.
+    quiet = Event(turn=0, kind="director", text="x", data={"tension": 0.9, "hostiles": 0})
+    armed = Event(turn=0, kind="director", text="x", data={"tension": 0.9, "hostiles": 1})
+    old = Event(
+        turn=0, kind="director", text="x", data={"tension": 0.9}
+    )  # antes de o campo existir
+    assert [narrator.rule_key(e, played) for e in (quiet, armed, old)] == [
+        "director.calmo",
+        "director.critico",
+        "director.critico",
+    ]
+
+
 def test_unknown_event_kind_falls_back_to_mechanical_text(narrator, played):
     event = Event(turn=0, kind="eclipse", text="O céu escurece.", data={})
     assert narrator.narrate(event, 0, played) == "O céu escurece."

@@ -13,11 +13,15 @@ MAX_EXCHANGES = 50
 
 
 class ConversationTopic(StrictModel):
-    """Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito."""
+    """Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.
+
+    ``check_skill`` é o nome da perícia que o teste do assunto pede (``None`` se não há teste).
+    """
 
     id: Id
     label: str
     check: bool
+    check_skill: str | None
     costs_action: bool
 
 
@@ -55,6 +59,7 @@ class ConversationView(StrictModel):
         """A conversa do NPC (que precisa existir na campanha) no estado atual."""
         npc = next(n for n in campaign.npcs if n.id == npc_id)
         topics = [t for t in open_topics(state, campaign, rules, npc_id) if t.text]
+        skill_names = {s.id: s.name for s in rules.skills}
         return cls(
             npc_id=npc.id,
             npc_name=npc.name,
@@ -62,7 +67,13 @@ class ConversationView(StrictModel):
             here=npc_id in npc_ids_at(state, state.current_location_id),
             open_topics=[
                 ConversationTopic(
-                    id=t.id, label=t.label, check=t.check is not None, costs_action=t.costs_action
+                    id=t.id,
+                    label=t.label,
+                    check=t.check is not None,
+                    check_skill=(
+                        None if t.check is None else skill_names.get(t.check.skill, t.check.skill)
+                    ),
+                    costs_action=t.costs_action,
                 )
                 for t in topics
             ],

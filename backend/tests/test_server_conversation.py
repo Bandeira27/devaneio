@@ -54,6 +54,11 @@ def test_before_anyone_talks_the_view_only_offers_the_open_topics(service, creat
     assert isinstance(view, ConversationView)
     assert (view.npc_id, view.npc_name, view.mode, view.here) == ("ferreiro", "Bram", "both", True)
     assert [t.id for t in view.open_topics] == ["oficio", "irmao"]
+    # O assunto com teste diz qual perícia pede (pelo nome); o sem teste, nenhuma.
+    assert [(t.id, t.check_skill) for t in view.open_topics] == [
+        ("oficio", None),
+        ("irmao", "Persuadir"),
+    ]
     assert view.exchanges == []
 
 

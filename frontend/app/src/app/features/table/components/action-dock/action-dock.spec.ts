@@ -369,7 +369,9 @@ describe('Ações da mesa', () => {
       npc_name: 'ferreiro',
       mode: 'lines',
       here: true,
-      open_topics: [{ id: 'oficio', label: 'O ofício', check: false, costs_action: false }],
+      open_topics: [
+        { id: 'oficio', label: 'O ofício', check: false, check_skill: null, costs_action: false },
+      ],
       exchanges: [],
     });
     await app.settle();

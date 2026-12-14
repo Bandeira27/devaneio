@@ -178,8 +178,18 @@ def test_no_hostiles_in_the_village(state, campaign, rules):
     assert event.data == {
         "tension": 0.0,
         "actions": list(result.actions),
+        "hostiles": 0,
     }
     assert state.events[-1].kind == "character_joined"  # pureza
+
+
+def test_the_director_event_counts_the_living_hostiles_in_sight(state, campaign, rules):
+    s = at(state, campaign, "floresta", "ruinas")
+    assert direct(s, campaign, rules).state.events[-1].data["hostiles"] == 1
+    fallen = apply_damage(
+        s, campaign, target_kind="npc", target_id="sacerdote", amount=99, source="x"
+    ).state
+    assert direct(fallen, campaign, rules).state.events[-1].data["hostiles"] == 0
 
 
 def test_hostile_priest_attacks_at_the_ruins(state, campaign, rules):

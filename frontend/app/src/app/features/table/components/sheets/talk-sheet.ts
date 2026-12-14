@@ -42,7 +42,7 @@ export type TalkChoice =
 /**
  * Folha de conversar com um NPC da cena, decisão única (rule 13: folha, não rota). Com mais de um NPC, escolhe-se com quem
  * (`dv-choice`); lê-se a conversa dele no servidor (carregando, erro com "Tentar de novo"). Mostra os assuntos que ele
- * aceita agora como uma escolha única (a linha de apoio diz "Pede um teste" e "Gasta a sua ação") e, se o NPC conversa
+ * aceita agora como uma escolha única (a linha de apoio diz "Pede um teste de <perícia>" e se "Gasta a sua ação" ou "Não gasta a ação") e, se o NPC conversa
  * livremente e o mestre de IA está ligado, o campo de texto, com o contador logo abaixo. **Escolher não age**: marca o
  * assunto, e quem confirma é o botão "Conversar" do rodapé, bloqueado (com o motivo dito) enquanto não há assunto nem
  * texto. Assunto e texto são um ou outro: escolher um apaga o texto, escrever tira a escolha. Devolve `TalkChoice`; quem
@@ -135,7 +135,10 @@ export class TalkSheet {
     (this.view()?.open_topics ?? []).map((t) => ({
       value: t.id,
       label: t.label,
-      detail: [t.check ? 'Pede um teste' : '', t.costs_action ? 'Gasta a sua ação' : '']
+      detail: [
+        t.check ? `Pede um teste de ${t.check_skill ?? 'perícia'}` : '',
+        t.costs_action ? 'Gasta a sua ação' : 'Não gasta a ação',
+      ]
         .filter(Boolean)
         .join(' · '),
     })),

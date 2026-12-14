@@ -138,13 +138,9 @@ def hostile_reactions(
     return state, tuple(texts)
 
 
-def tension(state: GameState, rules: RuleSystem) -> float:
-    """0 a 1: hp perdido pelo grupo, hostis presentes, personagens caídos, marcos falhos."""
-    chars = list(state.characters.values())
-    total_max = sum(c.max_hp for c in chars)
-    hp_lost = 1 - sum(c.hp for c in chars) / total_max if total_max else 0.0
-    down = sum(1 for c in chars if c.hp == 0) / len(chars) if chars else 0.0
-    hostiles = sum(
+def hostiles_in_sight(state: GameState, rules: RuleSystem) -> int:
+    """Quantos NPCs hostis e de pé há no local do grupo."""
+    return sum(
         1
         for n in state.npcs.values()
         if n.alive
@@ -152,6 +148,15 @@ def tension(state: GameState, rules: RuleSystem) -> float:
         and n.location_id == state.current_location_id
         and n.disposition < rules.dispositions.hostile_below
     )
+
+
+def tension(state: GameState, rules: RuleSystem) -> float:
+    """0 a 1: hp perdido pelo grupo, hostis presentes, personagens caídos, marcos falhos."""
+    chars = list(state.characters.values())
+    total_max = sum(c.max_hp for c in chars)
+    hp_lost = 1 - sum(c.hp for c in chars) / total_max if total_max else 0.0
+    down = sum(1 for c in chars if c.hp == 0) / len(chars) if chars else 0.0
+    hostiles = hostiles_in_sight(state, rules)
     failed = (
         sum(1 for s in state.beats.values() if s is BeatStatus.FAILED) / len(state.beats)
         if state.beats
@@ -193,7 +198,12 @@ def direct(state: GameState, campaign: Campaign, rules: RuleSystem) -> DirectorR
             turn=state.turn,
             kind="director",
             text=summary,
-            data={"tension": level, "actions": actions},
+            # ``hostiles`` deixa a narração calar a ameaça quando não sobrou NPC hostil à vista.
+            data={
+                "tension": level,
+                "actions": actions,
+                "hostiles": hostiles_in_sight(state, rules),
+            },
         )
     )
     return DirectorResult(state, level, tuple(actions), "\n".join([*actions, summary]))

@@ -126,6 +126,10 @@ class Narrator:
         if kind == "director":
             level = float(d.get("tension", 0.0))
             variant = "calmo" if level < 0.25 else "tenso" if level < 0.6 else "critico"
+            if (
+                d.get("hostiles") == 0
+            ):  # sem hostil à vista, o ar pesado não tem de quê (campo ausente: antigo)
+                variant = "calmo"
             return variant, {
                 "tensao": f"{level:.2f}",
                 "local": self._location(state.current_location_id).name,

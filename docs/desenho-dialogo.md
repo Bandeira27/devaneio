@@ -157,7 +157,7 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 - **O histórico tem teto**: as últimas 50 trocas (o servidor corta) numa lista de altura limitada que rola; se a releitura falha, o
   que já foi lido continua à vista, com o erro ao lado.
 - **Escolher não age; o botão "Conversar" do rodapé confirma** (2026-12-06). Os assuntos são uma escolha única (`dv-choice`, com
-  espaço entre os cartões e a linha de apoio "Pede um teste" / "Gasta a sua ação"); o botão fica bloqueado, com o motivo dito, até
+  espaço entre os cartões e a linha de apoio "Pede um teste de <perícia>" e "Gasta a sua ação" / "Não gasta a ação"); o botão fica bloqueado, com o motivo dito, até
   haver assunto ou texto. Assunto e texto são um ou outro. O contador de caracteres fica logo abaixo do campo, não no rodapé (vale
   também para a folha de Falar).
 - **Ao chegar a conversa, o foco vai ao primeiro assunto (ou ao campo)**; trocar de NPC apaga o texto que ia para o outro.

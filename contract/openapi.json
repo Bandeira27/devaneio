@@ -8836,7 +8836,7 @@
       },
       "ConversationTopic": {
         "additionalProperties": false,
-        "description": "Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.",
+        "description": "Um assunto que o NPC aceita agora. O texto da fala fica de fora: só aparece ao ser dito.\n\n``check_skill`` é o nome da perícia que o teste do assunto pede (``None`` se não há teste).",
         "properties": {
           "id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -8848,6 +8848,16 @@
           "check": {
             "type": "boolean"
           },
+          "check_skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "costs_action": {
             "type": "boolean"
           }
@@ -8856,6 +8866,7 @@
           "id",
           "label",
           "check",
+          "check_skill",
           "costs_action"
         ],
         "title": "ConversationTopic",

@@ -9,8 +9,20 @@ const view = (over: Partial<ConversationView> = {}): ConversationView => ({
   mode: 'lines',
   here: true,
   open_topics: [
-    { id: 'oficio', label: 'Perguntar do ofício', check: false, costs_action: false },
-    { id: 'irmao', label: 'Falar do irmão', check: true, costs_action: true },
+    {
+      id: 'oficio',
+      label: 'Perguntar do ofício',
+      check: false,
+      check_skill: null,
+      costs_action: false,
+    },
+    {
+      id: 'irmao',
+      label: 'Falar do irmão',
+      check: true,
+      check_skill: 'Persuadir',
+      costs_action: true,
+    },
   ],
   exchanges: [],
   ...over,
@@ -57,9 +69,10 @@ describe('TalkSheet', () => {
       'Perguntar do ofício',
       'Falar do irmão',
     ]);
-    expect(options[0]?.querySelector('.detail')).toBeNull();
+    // Os dois lados ficam ditos: o que gasta a ação e o que é de graça, e o teste diz a perícia.
+    expect(options[0]?.querySelector('.detail')?.textContent).toBe('Não gasta a ação');
     expect(options[1]?.querySelector('.detail')?.textContent).toBe(
-      'Pede um teste · Gasta a sua ação',
+      'Pede um teste de Persuadir · Gasta a sua ação',
     );
     expect(el.querySelector('textarea')).toBeNull();
   });
