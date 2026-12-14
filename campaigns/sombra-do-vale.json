@@ -4,6 +4,7 @@
   "title": "A Sombra do Vale",
   "premise": "Um culto esquecido desperta nas ruínas acima da vila de Pedra Alta. Alguém precisa subir a montanha antes que o deus adormecido abra os olhos.",
   "rules_id": "default",
+  "starting_kit": ["adaga"],
   "test_skills": ["persuadir", "investigar", "lutar"],
   "start_location_id": "vila",
   "locations": [
@@ -85,7 +86,6 @@
         "PRE": 4
       },
       "disposition": -3,
-      "weapon_id": "adaga",
       "talk": {
         "mode": "lines",
         "voice": "Fala baixo e devagar, como quem reza.",
@@ -224,6 +224,22 @@
           "target": "npc",
           "npc_id": "ferreiro",
           "by": "2"
+        }
+      ]
+    },
+    {
+      "id": "folego-no-altar",
+      "name": "Fôlego diante do altar",
+      "on": {
+        "event": "beat_done",
+        "beat_id": "pista"
+      },
+      "do": [
+        {
+          "effect": "heal",
+          "target": "each_character",
+          "amount": "1d4 + 2",
+          "source": "o altar"
         }
       ]
     }

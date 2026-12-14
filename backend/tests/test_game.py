@@ -204,7 +204,7 @@ def test_join_then_look_and_sheet(session):
     _, look = run(session, "olhar")
     assert "Grupo: Aria Ventania (aria) hp 12/12 | FOR 3 AGI 1 MEN 2 PRE 2" in look
     _, sheet = run(session, "ficha")
-    assert sheet == "Aria Ventania (aria)\nhp 12/12\nFOR 3, AGI 1, MEN 2, PRE 2\nInventário: vazio"
+    assert sheet == "Aria Ventania (aria)\nhp 12/12\nFOR 3, AGI 1, MEN 2, PRE 2\nInventário: adaga"
 
 
 @pytest.mark.parametrize(
@@ -490,9 +490,13 @@ def test_format_output_keeps_plain_text_when_nothing_happened(session):
 
 def test_join_with_items_and_sheet(session):
     session, _ = run(session, 'entrar aria "Aria" FOR=3 +espada +arco')
-    assert session.state.characters["aria"].inventory == ["espada", "arco"]
+    assert session.state.characters["aria"].inventory == [
+        "adaga",
+        "espada",
+        "arco",
+    ]  # o kit da campanha vem antes
     _, sheet = run(session, "ficha")
-    assert sheet.endswith("Inventário: espada, arco")
+    assert sheet.endswith("Inventário: adaga, espada, arco")
     with pytest.raises(CommandError, match="item vazio"):
         execute(session, 'entrar zed "Zed" +')
 

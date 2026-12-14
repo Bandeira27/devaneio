@@ -24,11 +24,12 @@ _CAMPAIGN_DATA = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
 def campaign_data() -> dict:
     """Cópia fresca do dict da campanha, para o teste poder mutar à vontade.
 
-    Sem as conversas e as regras de exemplo do arquivo: cada teste declara as suas.
+    Sem as conversas, as regras e o kit de exemplo do arquivo: cada teste declara os seus.
     """
     data = copy.deepcopy(_CAMPAIGN_DATA)
     data["rules"] = []
     data["test_skills"] = []  # os testes de motor usam qualquer habilidade do sistema
+    data["starting_kit"] = []  # o kit do exemplo é do jogo, não dos testes de motor
     for npc in data["npcs"]:
         npc.pop("talk", None)
     return data

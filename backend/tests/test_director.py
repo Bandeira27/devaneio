@@ -210,7 +210,7 @@ def test_hostile_priest_attacks_at_the_ruins(state, campaign, rules):
     assert result.actions[0] == predicted.text
     assert result.actions[0].startswith("Irmão Vael testa Lutar (2d6 + FOR) contra Normal 9:")
     if predicted.outcome in (CheckOutcome.SUCCESS, CheckOutcome.CRITICAL_SUCCESS):
-        assert result.actions[1].startswith("Irmão Vael ataca Aria com Adaga (1d4 + FOR):")
+        assert result.actions[1].startswith("Irmão Vael ataca Aria com Punhos (1 + FOR):")
         assert kinds == ["check", "damage", "director"]
         assert result.state.characters["aria"].hp < 12
     else:
