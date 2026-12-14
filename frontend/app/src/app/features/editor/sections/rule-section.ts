@@ -218,7 +218,7 @@ export class RuleSection {
     if (rule === null || choices === null) {
       return;
     }
-    const effect = newEffect(kind as EffectKind, choices, this.actor());
+    const effect = newEffect(kind as EffectKind, choices, this.actor(), rule.on);
     this.save({ do: [...rule.do, effect] as Rule['do'] });
     this.focusLater('effects', rule.do.length, 'button.blank, input');
   }

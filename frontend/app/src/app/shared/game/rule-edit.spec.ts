@@ -21,6 +21,7 @@ import {
   withSign,
   withTarget,
   type Choices,
+  type Trigger,
 } from './rule-edit';
 
 const choices: Choices = {
@@ -83,6 +84,24 @@ describe('regra montada por lacunas', () => {
     });
     const noNpcs = { ...choices, campaign: { ...choices.campaign, npcs: [] } };
     expect(newEffect('change_disposition', noNpcs, true)).toMatchObject({ target: 'npcs_here' });
+  });
+
+  it('o efeito novo usa o NPC, o marco ou o fato que o gatilho já nomeia, e o primeiro da lista sem isso', () => {
+    const talkVael: Trigger = { event: 'talk', npc_id: 'monge', topic_id: null, passed: null };
+    expect(newEffect('change_disposition', choices, true, talkVael)).toMatchObject({
+      target: 'npc',
+      npc_id: 'monge',
+    });
+    const anyone: Trigger = { event: 'talk', npc_id: null, topic_id: null, passed: null };
+    expect(newEffect('change_disposition', choices, true, anyone)).toMatchObject({
+      npc_id: 'ferreiro',
+    });
+    const beatDone: Trigger = { event: 'beat_done', beat_id: 'altar' };
+    expect(newEffect('beat', choices, false, beatDone)).toMatchObject({ beat_id: 'altar' });
+    expect(newEffect('beat', choices, false)).toMatchObject({ beat_id: 'chegada' });
+    const revealed: Trigger = { event: 'reveal', fact_id: 'poco' };
+    expect(newEffect('reveal_fact', choices, false, revealed)).toMatchObject({ fact_id: 'poco' });
+    expect(newEffect('reveal_fact', choices, false)).toMatchObject({ fact_id: 'culto' });
   });
 
   it('os alvos dizem por que não valem, como o servidor confere', () => {

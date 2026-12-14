@@ -249,11 +249,20 @@ export function effectKind(effect: Effect): EffectKind {
   }
 }
 
-/** O efeito padrão de um tipo: sobre "essa pessoa" se há, senão cada personagem (o humor, o primeiro NPC). */
-export function newEffect(kind: EffectKind, choices: Choices, actor: boolean): Effect {
+/**
+ * O efeito padrão de um tipo: sobre "essa pessoa" se há, senão cada personagem. O que precisa de um NPC, um marco ou
+ * um fato (o humor, o marco, a revelação) usa o que o gatilho já nomeia e, sem isso, o primeiro da lista.
+ */
+export function newEffect(
+  kind: EffectKind,
+  choices: Choices,
+  actor: boolean,
+  trigger?: Trigger,
+): Effect {
   const { campaign } = choices;
   const target: Target = actor ? 'actor' : 'each_character';
-  const firstNpc = campaign.npcs[0]?.id;
+  const named = trigger === undefined ? {} : namedBy(trigger);
+  const firstNpc = named.npc ?? campaign.npcs[0]?.id;
   const resource = campaign.resources[0]?.id ?? choices.publicResources[0] ?? '';
   switch (kind) {
     case 'change_resource':
@@ -270,9 +279,25 @@ export function newEffect(kind: EffectKind, choices: Choices, actor: boolean): E
     case 'item':
       return { effect: 'give_item', target, npc_id: null, item: choices.items[0] ?? '' };
     case 'reveal_fact':
-      return { effect: kind, fact_id: campaign.facts[0]?.id ?? '' };
+      return { effect: kind, fact_id: named.fact ?? campaign.facts[0]?.id ?? '' };
     case 'beat':
-      return { effect: 'complete_beat', beat_id: campaign.beats[0]?.id ?? '' };
+      return { effect: 'complete_beat', beat_id: named.beat ?? campaign.beats[0]?.id ?? '' };
+  }
+}
+
+/** O NPC, o marco e o fato que um gatilho nomeia (os que ele deixa em "qualquer um" não entram). */
+function namedBy(trigger: Trigger): { npc?: string; beat?: string; fact?: string } {
+  switch (trigger.event) {
+    case 'talk':
+      return trigger.npc_id ? { npc: trigger.npc_id } : {};
+    case 'beat_activated':
+    case 'beat_done':
+    case 'beat_failed':
+      return trigger.beat_id ? { beat: trigger.beat_id } : {};
+    case 'reveal':
+      return trigger.fact_id ? { fact: trigger.fact_id } : {};
+    default:
+      return {};
   }
 }
 
