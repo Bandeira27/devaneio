@@ -196,11 +196,12 @@ def test_a_player_enters_acts_and_reads_the_events_over_http(client):
     status, events, _ = client.call("GET", f"/tables/{table_id}/events?since=2", auth=bia)
     assert status == 200
     assert events["revision"] == result["revision"]
-    assert [e["index"] for e in events["events"]] == list(range(2, events["revision"]))
+    # O índice 3 é o resumo do diretor, que só o anfitrião lê: um buraco na lista do jogador.
+    assert [e["index"] for e in events["events"]] == [2, 4]
     assert events["events"][0]["kind"] == "check"
     assert events["events"][0]["prose"]
     status, everything, _ = client.call("GET", f"/tables/{table_id}/events", auth=host)
-    assert everything["events"][2:] == events["events"]
+    assert [e for e in everything["events"][2:] if e["kind"] != "director"] == events["events"]
 
 
 def test_command_errors_over_http(client):

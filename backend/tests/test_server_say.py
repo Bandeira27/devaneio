@@ -172,7 +172,8 @@ def test_the_llm_proposes_and_the_engine_applies(desk, script):
     assert result.commands == ["testar lutar normal"]
     assert result.events[0].kind == "check"
     assert "Bia" in result.events[0].text
-    assert result.revision == before + len(result.events)
+    # Mais o resumo do diretor, que fica só com o anfitrião.
+    assert result.revision == before + len(result.events) + 1
     assert result.turn_ended is True  # Bia é a única com personagem: a ação dela fecha o turno
     assert desk.service.get_table(desk.id, bia).acted == {"bia": 0}  # registrada no turno 0
 
@@ -193,7 +194,7 @@ def test_the_turn_closes_when_the_say_was_the_last_action(desk, script):
     script.proposals.append(proposal(CHECK))
     result = desk.say(bia, "tento")
     assert result.turn_ended is True
-    assert [e.kind for e in result.events][-2:] == ["director", "turn_end"]
+    assert [e.kind for e in result.events][-2:] == ["check", "turn_end"]  # sem o resumo do diretor
 
 
 def test_a_proposal_without_actions_changes_nothing(desk, script):

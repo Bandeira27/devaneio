@@ -57,9 +57,10 @@ def prefixed(actor: str, rest: str) -> str:
     return f"{actor}: {rest}"
 
 
-# Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil), e
-# ``rule_limit`` é aviso técnico de que uma regra da campanha entrou em laço.
-HOST_ONLY_KINDS = frozenset({"disposition_changed", "rule_limit"})
+# Eventos que só o anfitrião vê: a disposição é número dele (o jogador vê só se o NPC está hostil),
+# ``rule_limit`` é aviso técnico de que uma regra da campanha entrou em laço, e ``director`` é o resumo
+# interno do diretor (tensão e contagem); o grupo vê o que ele fez (ataques, marcos), em eventos próprios.
+HOST_ONLY_KINDS = frozenset({"disposition_changed", "rule_limit", "director"})
 
 
 def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:

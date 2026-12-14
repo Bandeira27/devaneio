@@ -75,8 +75,9 @@ def test_a_player_does_not_see_what_the_host_does_to_a_hidden_npc(desk):
     assert "Irmão Vael" in " ".join(e.text for e in host_view.events)
     assert "Irmão Vael" not in " ".join(e.text for e in bia_view.events)
     assert host_view.revision == bia_view.revision  # a revisão conta todos os eventos
-    hidden = len(host_view.events) - len(bia_view.events)
-    assert hidden == 1
+    seen = {e.index for e in bia_view.events}
+    missing = sorted(e.kind for e in host_view.events if e.index not in seen)
+    assert missing == ["damage", "director"]  # o ferimento escondido e o resumo do diretor
     assert 2 not in [e.index for e in bia_view.events]  # o escondido é o de índice 2
     indexes = [e.index for e in bia_view.events]
     assert indexes != list(range(len(indexes)))  # o índice original fica: há um buraco
@@ -262,7 +263,8 @@ def test_npc_heal_rest_and_director_events_with_a_visible_npc_reach_the_player(s
     state, _ = execute(state, "ir ruinas")
     state, _ = execute(state, "fim")  # o sacerdote hostil age: eventos de diretor
     seen = {e.kind for e in events_view(state, 0, role="player", own=frozenset())}
-    assert {"heal", "rest", "director"} <= seen
+    assert {"heal", "rest"} <= seen
+    assert "director" not in seen  # o resumo do diretor é do anfitrião
     assert hidden_events(state.state, state.campaign) == frozenset()
 
 
@@ -321,3 +323,21 @@ def test_the_rule_limit_warning_is_only_for_the_host(session):
     index = len(warned.events) - 1
     assert index not in hidden_for("host", moved, own=frozenset())
     assert index in hidden_for("player", moved, own=frozenset({"bia"}))
+
+
+def test_the_director_summary_is_only_for_the_host(session):
+    # "Diretor: tensão 0.40; nada a fazer." é o resumo interno dele: o grupo vê o que ele fez (ataques, avisos).
+    directed = session.state.model_copy(deep=True)
+    directed.events.append(
+        Event(
+            turn=0,
+            kind="director",
+            text="Diretor: tensão 0.40; nada a fazer.",
+            data={"tension": 0.4, "actions": []},
+        )
+    )
+    moved = replace(session, state=directed)
+    index = len(directed.events) - 1
+    assert index not in hidden_for("host", moved, own=frozenset())
+    assert index in hidden_for("player", moved, own=frozenset({"bia"}))
+    assert index in hidden_from_everyone(moved)

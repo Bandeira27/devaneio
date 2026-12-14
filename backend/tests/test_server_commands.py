@@ -447,13 +447,17 @@ def test_events_come_with_prose_and_without_data(desk):
     bia = desk.player("Bia")
     desk.cmd(bia, "testar lutar normal")
     everything = desk.service.get_events(desk.id, bia, 0)
-    assert everything.revision == len(everything.events)
-    assert [e.index for e in everything.events] == list(range(everything.revision))
+    shown = [e.index for e in everything.events]
+    assert shown == sorted(shown)
+    assert shown[-1] < everything.revision
+    # O resumo do diretor fica com o anfitrião: o índice dele é um buraco na lista do jogador.
+    assert "director" not in [e.kind for e in everything.events]
+    assert everything.revision == len(everything.events) + 1
     assert everything.events[0].kind == "beat_activated"
     assert all(e.prose for e in everything.events)
     assert "data" not in everything.events[0].model_dump()
     tail = desk.service.get_events(desk.id, bia, 2)
-    assert [e.index for e in tail.events] == list(range(2, everything.revision))
+    assert [e.index for e in tail.events] == [i for i in shown if i >= 2]
     assert desk.service.get_events(desk.id, bia, everything.revision).events == []
     assert desk.service.get_events(desk.id, bia, 999).events == []
 
@@ -463,7 +467,8 @@ def test_the_prose_of_an_event_is_the_same_for_every_reader(desk):
     desk.cmd(bia, "testar lutar normal")
     as_player = desk.service.get_events(desk.id, bia, 0)
     as_host = desk.service.get_events(desk.id, desk.host, 0)
-    assert as_player == as_host
+    # O anfitrião lê o resumo do diretor a mais; o resto é igual, prosa inclusive.
+    assert as_player.events == [e for e in as_host.events if e.kind != "director"]
 
 
 @pytest.mark.parametrize("token", [None, "token-errado"])
