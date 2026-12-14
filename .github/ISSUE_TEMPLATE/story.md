@@ -14,7 +14,7 @@ labels: ['tipo: story']
 - O que esta story não cobre.
 
 ## Design
-Link do protótipo no Figma, "a definir" ou "Design: não se aplica".
+Link da story no Storybook, "a definir" ou "Design: não se aplica".
 
 ## Contexto técnico
 Arquivos, limites e decisões que quem implementa precisa saber.

@@ -33,8 +33,9 @@ documentação técnica. A visão geral do produto e o histórico de etapas fica
   `área: frontend`, `área: backend` ou `área: llm`. Testes fazem parte do "pronto" de cada subtarefa, nunca viram subtarefa.
 - **Prioridade, por rótulo:** `prioridade: alta`, `prioridade: normal`, `prioridade: baixa`. A ordem vem dela; sem pontos
   nem sprints.
-- **Figma:** arquivo "Devaneio" (file key `w7xp8s639lVCDjxJzGxiUf`), com o estado atual do app e uma seção por
-  épico. O link do protótipo fica na seção "Design" da story.
+- **Protótipo de design:** o Storybook do `frontend/app`, publicado no GitHub Pages a cada push na `main`
+  (<https://bandeira27.github.io/devaneio/>). O link da story fica na seção "Design" da story do GitHub. O Figma foi
+  descontinuado: ninguém o usa nem o atualiza.
 
 Para a IA:
 
@@ -45,11 +46,12 @@ Para a IA:
    com `closes #N` na mensagem do commit (o dono faz push direto na `main`, sem PR; o push continua dele, regra 8).
    **Não crie nem mude rótulos, templates ou o Project sem perguntar ao dono.**
 4. **Mova o Status no Project quando a etapa mudar** (respeitando a trava de Design acima).
-5. **Abra o Figma pela seção ligada à story** (link na seção "Design" da issue), não procurando no arquivo todo.
-6. **Subtarefa `[Design]`: crio e edito frames no Figma**, na seção da story, **reaproveitando os componentes e as
-   variáveis que já existem no arquivo**, em desktop (1440) e celular (390). Ponho o link do protótipo na issue e só
-   marco o Design como concluído **com a confirmação do dono**.
-7. **Sem acesso ao GitHub (`gh`) ou ao Figma: avise o dono** em vez de seguir sem eles.
+5. **Abra o protótipo pelo link da seção "Design" da issue**, não procurando no Storybook inteiro.
+6. **Subtarefa `[Design]`: crio uma story no Storybook** (`*.stories.ts` ao lado do componente ou da tela), com os
+   estados da feature em desktop (1440) e celular (390), **reaproveitando os componentes e os tokens que já existem**.
+   O dono revisa pelo link do Pages, depois que o commit chega à `main`. Ponho o link na issue e só marco o Design como
+   concluído **com a confirmação do dono**.
+7. **Sem acesso ao GitHub (`gh`): avise o dono** em vez de seguir sem ele.
 8. Comentários e descrições de issue seguem a regra 7: sem atribuição de IA.
 
 ## Regras duras (violar bloqueia)
