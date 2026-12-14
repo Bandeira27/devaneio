@@ -1,0 +1,23 @@
+<div class="fall" [class.fall--down]="kind() === 'down'" [class.fall--dead]="kind() === 'dead'">
+  @for (figure of figures(); track $index) {
+    <figure class="fall__one" [style.--fall-order]="figure.order">
+      <div class="fall__drop">
+        <div class="fall__frame">
+          @if (kind() === 'down') {
+            <img class="fall__sheet fall__sheet--pawn" src="sprites/peao.png" alt="" />
+          } @else {
+            <img class="fall__sheet fall__sheet--skull" src="sprites/caveira.png" alt="" />
+          }
+        </div>
+      </div>
+      <figcaption class="fall__plaque">
+        @if (kind() === 'down') {
+          {{ figure.name }} {{ caption() }}
+        } @else {
+          <span class="fall__name">{{ figure.name }}</span>
+          {{ caption() }}
+        }
+      </figcaption>
+    </figure>
+  }
+</div>

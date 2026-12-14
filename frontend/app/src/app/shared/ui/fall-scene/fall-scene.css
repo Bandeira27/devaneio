@@ -1,0 +1,257 @@
+/*
+ * Escala: 1 pixel do sprite = --dv-pixel (2 px). O peão tem quadros de 32 (4 rem) e a caveira de 48 (6 rem). A camada
+ * cobre a coluna da história (o ancestral posicionado), sem véu e sem pegar toque. Só `transform` e `opacity` se animam.
+ *
+ * Tempo de cada figura: espera `--fall-delay` (a vez dela na fila da história) mais o escalonamento, cai ou tomba em
+ * `--fall-time` (de `--dv-duration-fall`), e só então a placa entra. Com `leaves`, a camada inteira sai depois de 3
+ * passos de leitura.
+ */
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fall {
+  --fall-from: -30cqh;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--dv-space-4);
+  padding: 30cqh var(--dv-space-3) 0;
+}
+
+.fall__one {
+  --fall-start: calc(var(--fall-delay) + var(--fall-order) * var(--dv-stagger));
+  display: grid;
+  justify-items: center;
+  gap: var(--dv-space-2);
+  margin: 0;
+}
+
+.fall__frame {
+  overflow: hidden;
+}
+
+.fall--down .fall__frame {
+  width: 4rem;
+  height: 4rem;
+}
+
+.fall--dead .fall__frame {
+  width: 6rem;
+  height: 6rem;
+}
+
+.fall__sheet {
+  display: block;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* Parado, o último quadro: o peão deitado (o 8º de 8) e a caveira caída e torta (o 7º de 7). */
+.fall__sheet--pawn {
+  transform: translateX(-87.5%);
+}
+
+.fall__sheet--skull {
+  transform: translateX(-85.7143%);
+}
+
+/*
+ * A caveira rola para um lado (`--fall-dir`, 1 ou -1: a espelhada rola para a esquerda) e para onde chegou. Todas rolam
+ * para o mesmo lado, o que mantém o espaço entre elas; no celular é para a esquerda, longe da placa.
+ */
+.fall--dead .fall__one {
+  --fall-dir: 1;
+  --fall-roll: calc(var(--fall-dir) * 1.5rem);
+}
+
+.fall--dead .fall__frame {
+  transform: scaleX(var(--fall-dir));
+}
+
+.fall--dead .fall__drop {
+  transform: translateX(var(--fall-roll));
+}
+
+/* O tombo do peão dura metade da queda da caveira (que quica e rola). */
+:host(.fall--is-down) {
+  --fall-time: calc(var(--dv-duration-fall) / 2);
+}
+
+:host(.fall--is-dead) {
+  --fall-time: var(--dv-duration-fall);
+}
+
+.fall__plaque {
+  max-width: 16rem;
+  padding: var(--dv-space-2) var(--dv-space-3);
+  border: var(--dv-border-width) solid var(--dv-danger);
+  background: var(--dv-surface-2);
+  box-shadow: var(--dv-shadow-float);
+  color: var(--dv-text);
+  font-family: var(--dv-font-pixel);
+  font-size: var(--dv-text-narration);
+  text-align: center;
+}
+
+.fall__name {
+  display: block;
+}
+
+/*
+ * Coluna estreita (o celular): as figuras não cabem lado a lado, então empilham uma por linha, o sprite ao lado da
+ * placa, e a caveira cai de pouco acima do lugar dela (cair do topo da camada atravessaria o texto e sairia da tela).
+ * Escala fracionada do sprite é proibida: o tamanho não muda.
+ */
+@container (max-width: 30rem) {
+  .fall {
+    --fall-from: -4rem;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--dv-space-2);
+    padding-top: var(--dv-space-4);
+  }
+
+  .fall__one {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--dv-space-3);
+  }
+
+  .fall--dead .fall__one {
+    --fall-dir: -1;
+  }
+
+  .fall__plaque {
+    max-width: 11rem;
+  }
+}
+
+:host(.fall--animated) .fall__sheet--pawn {
+  animation: fall-pawn var(--fall-time) var(--dv-ease-accelerate) var(--fall-start) both;
+}
+
+:host(.fall--animated) .fall__sheet--skull {
+  animation: fall-skull var(--fall-time) steps(1, end) var(--fall-start) both;
+}
+
+/* A caveira cai reta, quica e rola até onde fica caída; a entrada é por opacidade. */
+:host(.fall--animated) .fall--dead .fall__drop {
+  animation:
+    fall-drop var(--fall-time) var(--dv-ease-accelerate) var(--fall-start) both,
+    fall-in var(--dv-duration-fast) var(--dv-ease-decelerate) var(--fall-start) both;
+}
+
+:host(.fall--animated) .fall--down .fall__drop {
+  animation: fall-in var(--dv-duration-fast) var(--dv-ease-decelerate) var(--fall-start) both;
+}
+
+/* A placa entra depois do tombo ou da queda. */
+:host(.fall--animated) .fall__plaque {
+  animation: fall-plaque var(--dv-duration-base) var(--dv-ease-decelerate)
+    calc(var(--fall-start) + var(--fall-time)) both;
+}
+
+/* Saída sozinha: a camada inteira some depois de 3 passos de leitura (a última figura já pousada). */
+:host(.fall--leaves) {
+  animation: dv-leave var(--dv-duration-fast) var(--dv-ease-accelerate)
+    calc(var(--fall-delay) + 2 * var(--dv-stagger) + var(--fall-time) + 3 * var(--dv-reveal-step))
+    both;
+}
+
+@keyframes fall-pawn {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-87.5%);
+  }
+}
+
+/* Os quadros da caveira (cada um é 1/7 da folha): caindo, o impacto achatado, os quatro da rolada e a caída e torta. */
+@keyframes fall-skull {
+  0% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(-14.2857%);
+  }
+  40% {
+    transform: translateX(-28.5714%);
+  }
+  52% {
+    transform: translateX(-42.8571%);
+  }
+  60% {
+    transform: translateX(-57.1429%);
+  }
+  72% {
+    transform: translateX(-71.4286%);
+  }
+  86%,
+  100% {
+    transform: translateX(-85.7143%);
+  }
+}
+
+/*
+ * Cai reta até o chão (35 %), quica já tombando de lado, bate de novo (60 %), dá um saltinho e rola até onde fica.
+ * Sobe desacelerando e desce acelerando; só `transform`.
+ */
+@keyframes fall-drop {
+  0% {
+    transform: translate(0, var(--fall-from));
+    animation-timing-function: var(--dv-ease-accelerate);
+  }
+  35% {
+    transform: translate(0, 0);
+    animation-timing-function: var(--dv-ease-decelerate);
+  }
+  48% {
+    transform: translate(calc(var(--fall-roll) * 0.3), -1.25rem);
+    animation-timing-function: var(--dv-ease-accelerate);
+  }
+  60% {
+    transform: translate(calc(var(--fall-roll) * 0.6), 0);
+    animation-timing-function: var(--dv-ease-decelerate);
+  }
+  68% {
+    transform: translate(calc(var(--fall-roll) * 0.8), -0.375rem);
+    animation-timing-function: var(--dv-ease-accelerate);
+  }
+  76% {
+    transform: translate(calc(var(--fall-roll) * 0.9), 0);
+    animation-timing-function: var(--dv-ease-standard);
+  }
+  100% {
+    transform: translate(var(--fall-roll), 0);
+  }
+}
+
+@keyframes fall-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fall-plaque {
+  from {
+    opacity: 0;
+    transform: translateY(var(--dv-motion-distance));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
