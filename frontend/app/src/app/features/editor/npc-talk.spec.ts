@@ -82,6 +82,9 @@ describe('Editor de campanhas: conversa do NPC', () => {
     await pick(select('Teste ao falar'), 'lutar');
     expect(last()?.topics[0]?.check).toMatchObject({ skill: 'lutar' });
     expect(talkOf().textContent).toContain('Se o teste falhar');
+    // O motor, com a falha vazia, diz que o NPC não se deixa convencer: a dica não pode prometer a mesma fala.
+    expect(talkOf().textContent).toContain('Vazio: ele não se deixa convencer.');
+    expect(talkOf().textContent).not.toContain('mesma fala');
     await pick(select('Teste ao falar'), '');
     expect(last()?.topics[0]).toMatchObject({ check: null, text_fail: '' });
   });
