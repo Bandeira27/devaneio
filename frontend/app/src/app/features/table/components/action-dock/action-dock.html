@@ -85,6 +85,24 @@
         <dv-icon name="say" size="sm" />Falar
       </button>
     }
+    @if (chatInBar()) {
+      <button
+        dvButton
+        type="button"
+        class="dock__chat"
+        data-chat-toggle
+        [attr.aria-expanded]="chat.open()"
+        (click)="chat.toggle()"
+      >
+        <dv-icon name="say" size="sm" />Conversa
+        @if (chat.unread() > 0) {
+          <span class="dv-visually-hidden">, {{ chat.unread() }} novas</span>
+          <dv-badge [tone]="chat.unreadWhispers() > 0 ? 'warn' : 'info'" aria-hidden="true">{{
+            chat.unread()
+          }}</dv-badge>
+        }
+      </button>
+    }
   </div>
   <ul #menu id="dock-menu" class="dock__menu" aria-label="Ações do turno" [hidden]="!menuOpen()">
     <li>

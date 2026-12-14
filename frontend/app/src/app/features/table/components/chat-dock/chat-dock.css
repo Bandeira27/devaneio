@@ -148,6 +148,13 @@
   color: var(--dv-danger);
 }
 
+/* Abaixo de 64rem o botão da conversa mora na barra de ações (nada flutua sobre a ficha e o feed); só o cartão aberto flutua. */
+@media (max-width: 63.99rem) {
+  .chat__pill {
+    display: none;
+  }
+}
+
 /* Com a barra lateral fixa (56rem) o cartão começa depois dela, não por cima. */
 @media (min-width: 56rem) {
   :host {

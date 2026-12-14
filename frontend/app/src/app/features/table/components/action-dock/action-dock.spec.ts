@@ -106,6 +106,41 @@ describe('Ações da mesa', () => {
     });
   });
 
+  describe('conversa no celular (a pílula flutuante cobria a ficha e o feed)', () => {
+    beforeEach(() => {
+      // Abaixo de 64rem a conversa não flutua: o botão mora na barra de ações.
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('63.99rem'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('a barra tem o botão Conversa, que abre a conversa', async () => {
+      const app = await open();
+      const button = app
+        .root()
+        .querySelector('dv-action-dock .dock__row .dock__chat') as HTMLButtonElement;
+      expect(button.textContent).toContain('Conversa');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      button.focus(); // um toque de verdade leva o foco ao botão
+      button.click();
+      await app.settle();
+      expect(app.root().querySelector('dv-chat-dock .chat__card')).not.toBeNull();
+      // o foco vai ao campo da conversa, como ao abrir pela pílula
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Mensagem para o grupo');
+    });
+  });
+
+  it('na tela larga a conversa flutua: a barra não tem o botão Conversa', async () => {
+    const app = await open();
+    expect(app.root().querySelector('dv-action-dock .dock__chat')).toBeNull();
+  });
+
   it('Ir é um botão da própria barra, fora do menu Ações, e abre a folha com os destinos', async () => {
     const app = await open();
     const ir = Array.from(app.root().querySelectorAll('dv-action-dock .dock__row button')).find(

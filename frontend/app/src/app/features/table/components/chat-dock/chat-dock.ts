@@ -73,6 +73,10 @@ export class ChatDock {
           if (log) {
             log.scrollTop = log.scrollHeight;
           }
+          // Aberta pelo botão da barra de ações (fora deste componente), o foco vai ao campo, como na pílula.
+          if (document.activeElement?.matches('[data-chat-toggle]')) {
+            (this.field() ?? this.card())?.nativeElement.focus();
+          }
         },
         { injector: this.injector },
       );
@@ -115,7 +119,11 @@ export class ChatDock {
       () => {
         // Mesa encerrada não tem campo: o foco vai ao próprio cartão, para o Esc seguir valendo.
         const target = this.chat.open() ? (this.field() ?? this.card()) : this.pill();
-        target?.nativeElement.focus();
+        const bar = document.querySelector<HTMLElement>('[data-chat-toggle]'); // o botão da barra, onde a pílula some
+        (target?.nativeElement.offsetParent
+          ? target.nativeElement
+          : (bar ?? target?.nativeElement)
+        )?.focus();
       },
       { injector: this.injector },
     );

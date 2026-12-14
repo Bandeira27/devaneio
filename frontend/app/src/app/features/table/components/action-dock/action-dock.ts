@@ -21,6 +21,7 @@ import { GoSheet } from '../sheets/go-sheet';
 import { SaySheet, SaySheetData } from '../sheets/say-sheet';
 import { TalkSheet, type TalkChoice, type TalkSheetData } from '../sheets/talk-sheet';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
+import { mediaMatches } from '@shared/ui/media';
 
 /** As ações da mesa em botões. Cada uma abre uma folha, monta a linha de comando e o servidor decide. */
 @Component({
@@ -47,6 +48,9 @@ export class ActionDock {
    * outra). Escolher uma ação o fecha antes de a folha abrir.
    */
   protected readonly menuOpen = signal(false);
+  /** Abaixo de 64rem a conversa não flutua (a pílula cobria a ficha e o fim do feed): o botão mora aqui. */
+  protected readonly chatInBar = mediaMatches('(max-width: 63.99rem)');
+  protected readonly chat = this.store.chat;
 
   /**
    * O motivo do bloqueio já está dito, em destaque, num aviso no alto da mesa (conexão perdida, fim da partida): aqui
