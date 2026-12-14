@@ -1174,8 +1174,9 @@ export interface BookLocation {
 /**
  * Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.
  *
- * ``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás
- * é sempre falso, porque o grupo não sabe como a disposição dele está agora.
+ * ``hostile`` e ``fallen`` só valem para quem está aqui (é o que o ``olhar`` já mostra); de quem
+ * ficou para trás são sempre falsos, porque o grupo não sabe como ele está agora. Quem caiu
+ * (``fallen``) não é hostil, qualquer que seja a disposição dele.
  */
 export interface BookNpc {
   id: string;
@@ -1183,6 +1184,7 @@ export interface BookNpc {
   description: string;
   here: boolean;
   hostile: boolean;
+  fallen: boolean;
 }
 /**
  * A conversa de um NPC com o grupo.

@@ -21,8 +21,9 @@ class BookLocation(StrictModel):
 class BookNpc(StrictModel):
     """Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.
 
-    ``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás
-    é sempre falso, porque o grupo não sabe como a disposição dele está agora.
+    ``hostile`` e ``fallen`` só valem para quem está aqui (é o que o ``olhar`` já mostra); de quem
+    ficou para trás são sempre falsos, porque o grupo não sabe como ele está agora. Quem caiu
+    (``fallen``) não é hostil, qualquer que seja a disposição dele.
     """
 
     id: Id
@@ -30,6 +31,7 @@ class BookNpc(StrictModel):
     description: str
     here: bool
     hostile: bool
+    fallen: bool
 
 
 class BookView(StrictModel):
@@ -55,6 +57,11 @@ class BookView(StrictModel):
         present = npc_ids_at(state, here)
         people = known_npc_ids(state)
         hostile_below = rules.dispositions.hostile_below
+
+        def fallen(npc_id: str) -> bool:
+            held = state.npcs[npc_id]
+            return npc_id in present and (not held.alive or held.hp <= 0)
+
         return cls(
             locations=[
                 BookLocation(
@@ -69,7 +76,10 @@ class BookView(StrictModel):
                     name=npc.name,
                     description=npc.description,
                     here=npc.id in present,
-                    hostile=npc.id in present and state.npcs[npc.id].disposition < hostile_below,
+                    hostile=npc.id in present
+                    and not fallen(npc.id)
+                    and state.npcs[npc.id].disposition < hostile_below,
+                    fallen=fallen(npc.id),
                 )
                 for npc in campaign.npcs
                 if npc.id in people

@@ -5,7 +5,13 @@ from dataclasses import replace
 import pytest
 
 from conftest import open_for_play, save_session
-from devaneio.engine import change_disposition, initial_state, move, reveal_fact
+from devaneio.engine import (
+    apply_damage,
+    change_disposition,
+    initial_state,
+    move,
+    reveal_fact,
+)
 from devaneio.schema import Campaign
 from devaneio.server import ApiFailure
 from devaneio.server.models import BookView, CreateTableRequest, JoinRequest
@@ -93,6 +99,22 @@ def test_hostile_is_only_said_of_who_is_here(service, created):
     assert [(n.id, n.here, n.hostile) for n in away.npcs] == [("ferreiro", False, False)]
 
 
+def test_a_fallen_npc_is_not_hostile_and_the_book_says_so(service, created):
+    session = service.load_session(created.table_id)
+    state = change_disposition(session.state, session.campaign, npc_id="ferreiro", by=-5).state
+    state = apply_damage(
+        state, session.campaign, target_kind="npc", target_id="ferreiro", amount=99, source="x"
+    ).state
+    save_session(service, created.table_id, replace(session, state=state))
+    joined = join(service, created)
+    book = service.get_book(created.table_id, bearer(joined.token))
+    assert [(n.id, n.here, n.hostile, n.fallen) for n in book.npcs] == [
+        ("ferreiro", True, False, True)
+    ]
+    seen = service.get_table(created.table_id, joined.token).state.npcs["ferreiro"]
+    assert (seen.alive, seen.hostile) == (False, False)
+
+
 def test_beats_and_facts_follow_what_olhar_shows(service, created):
     session = service.load_session(created.table_id)
     revealed = reveal_fact(session.state, session.campaign, fact_id="ferreiro-segredo").state
@@ -131,7 +153,7 @@ def test_the_book_never_carries_what_belongs_to_the_host(campaign, rules):
     # Lista fechada: um campo novo no Livro exige decidir, aqui, que o jogador pode lê-lo.
     assert set(BookView.model_fields) == {"locations", "npcs", "beats", "facts", "lore"}
     assert set(BookLocation.model_fields) == {"id", "name", "description", "current"}
-    assert set(BookNpc.model_fields) == {"id", "name", "description", "here", "hostile"}
+    assert set(BookNpc.model_fields) == {"id", "name", "description", "here", "hostile", "fallen"}
 
 
 def test_the_chronicle_is_public_and_in_the_authors_order(campaign, rules):

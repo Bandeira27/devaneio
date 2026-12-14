@@ -8077,7 +8077,7 @@
       },
       "BookNpc": {
         "additionalProperties": false,
-        "description": "Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.\n\n``hostile`` só vale para quem está aqui (é o que o ``olhar`` já mostra); de quem ficou para trás\né sempre falso, porque o grupo não sabe como a disposição dele está agora.",
+        "description": "Um NPC que o grupo já viu: nome e descrição públicos, e se está aqui.\n\n``hostile`` e ``fallen`` só valem para quem está aqui (é o que o ``olhar`` já mostra); de quem\nficou para trás são sempre falsos, porque o grupo não sabe como ele está agora. Quem caiu\n(``fallen``) não é hostil, qualquer que seja a disposição dele.",
         "properties": {
           "id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -8094,6 +8094,9 @@
           },
           "hostile": {
             "type": "boolean"
+          },
+          "fallen": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -8101,7 +8104,8 @@
           "name",
           "description",
           "here",
-          "hostile"
+          "hostile",
+          "fallen"
         ],
         "title": "BookNpc",
         "type": "object"

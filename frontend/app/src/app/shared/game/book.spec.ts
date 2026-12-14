@@ -94,8 +94,16 @@ describe('Livro do grupo', () => {
       { id: 'floresta', name: 'Floresta', description: '', current: true },
     ],
     npcs: [
-      { id: 'ferreiro', name: 'Bram', description: 'Braços grossos.', here: false, hostile: false },
-      { id: 'lobo', name: 'Lobo', description: '', here: true, hostile: true },
+      {
+        id: 'ferreiro',
+        name: 'Bram',
+        description: 'Braços grossos.',
+        here: false,
+        hostile: false,
+        fallen: false,
+      },
+      { id: 'lobo', name: 'Lobo', description: '', here: true, hostile: true, fallen: false },
+      { id: 'rato', name: 'Rato', description: '', here: true, hostile: false, fallen: true },
     ],
     beats: [{ id: 'chegada', title: 'Chegada' }],
     facts: [{ id: 'culto', text: 'Bram é do culto.', about: 'ferreiro' }],
@@ -123,6 +131,13 @@ describe('Livro do grupo', () => {
       ['vila', false, []],
       ['floresta', true, []],
     ]);
+  });
+
+  it('quem caiu aqui aparece como caído, e quem está longe não diz nada', () => {
+    const [ferreiro, lobo, rato] = groupBookOf(view).npcs;
+    expect(ferreiro?.alive).toBeNull();
+    expect(lobo?.alive).toBe(true);
+    expect(rato?.alive).toBe(false);
   });
 
   it('hostil só vale para quem está aqui', () => {

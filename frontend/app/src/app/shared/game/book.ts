@@ -14,7 +14,7 @@ import { isFullCampaign, isFullState } from './host';
  * que só um dos papéis tem fica `null` ou vazio no outro. O desenho está em `docs/desenho-livro.md`.
  */
 
-/** Um NPC. `location`, `hp`, `alive`, `disposition` e `notes` só o anfitrião tem; `hostile` só o jogador (de quem está aqui). */
+/** Um NPC. `location`, `hp`, `disposition` e `notes` só o anfitrião tem; `hostile` só o jogador; `alive`, o anfitrião sempre e o jogador só de quem está aqui. */
 export interface BookNpc {
   id: string;
   name: string;
@@ -165,7 +165,7 @@ export function groupBookOf(view: BookView): Book {
       location: null,
       faction: null,
       hp: null,
-      alive: null,
+      alive: npc.here ? !npc.fallen : null, // só de quem está aqui: de quem ficou para trás o grupo não sabe
       disposition: null,
       notes: [],
     })),

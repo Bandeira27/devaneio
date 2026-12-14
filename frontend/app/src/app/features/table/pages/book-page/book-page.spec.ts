@@ -20,7 +20,14 @@ const eventsView = (revision: number): EventsView => ({
 const bookView = (over: Partial<BookView> = {}): BookView => ({
   locations: [{ id: 'vila', name: 'Vila', description: 'Casas de pedra.', current: true }],
   npcs: [
-    { id: 'ferreiro', name: 'Bram', description: 'Braços grossos.', here: true, hostile: false },
+    {
+      id: 'ferreiro',
+      name: 'Bram',
+      description: 'Braços grossos.',
+      here: true,
+      hostile: false,
+      fallen: false,
+    },
   ],
   beats: [],
   facts: [],

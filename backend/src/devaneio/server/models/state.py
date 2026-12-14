@@ -118,7 +118,7 @@ class PlayerStateView(StrictModel):
                     alive=v.alive,
                     hp=v.hp,
                     max_hp=v.max_hp,
-                    hostile=v.disposition < hostile_below,
+                    hostile=v.alive and v.hp > 0 and v.disposition < hostile_below,
                     resources=_visible(declared, v.resources, owner=False),
                 )
                 for k, v in state.npcs.items()
