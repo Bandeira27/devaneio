@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import hmac
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from typing import NamedTuple
 
 from devaneio.engine import EngineError, game_status, known_npc_ids, preview_max_hp, rest_block
@@ -82,6 +84,9 @@ from .talk import TalkDesk
 from .turns import apply, authenticate, events_view
 
 MAX_PLAYERS = 8
+MAX_TABLES_PER_ACCOUNT = (
+    5  # mesas não encerradas que uma conta hospeda; o teto do servidor é à parte (--max-mesas)
+)
 SAY_COOLDOWN = 5.0  # segundos entre dois textos livres do mesmo jogador
 HOST_ID = "p1"  # o anfitrião é sempre o primeiro jogador da mesa
 COPILOT_COOLDOWN = 5.0  # segundos entre duas consultas ao copiloto da mesa
@@ -146,7 +151,12 @@ class TableService:
         token_source: Callable[[], str] = new_token,
         invite_source: Callable[[], str] = new_invite,
         clock: Callable[[], float] = time.time,
+        max_tables_per_account: int = MAX_TABLES_PER_ACCOUNT,
     ) -> None:
+        self.max_tables_per_account = max_tables_per_account
+        self._hosting = (
+            threading.Lock()
+        )  # a contagem por conta e a gravação, juntas (ver create_table)
         self.catalog = catalog
         self.storage = storage
         # O LLM em uso é consultado a cada pedido (a tela de configuração o troca sem reiniciar). Uma
@@ -190,8 +200,15 @@ class TableService:
         """As campanhas do catálogo, só com título e premissa."""
         return self.catalog.summaries()
 
-    def create_table(self, request: CreateTableRequest) -> TableCreated:
-        """Cria uma mesa a partir de uma campanha do catálogo e devolve o token do anfitrião e o convite."""
+    def create_table(
+        self, request: CreateTableRequest, *, account_id: str | None = None
+    ) -> TableCreated:
+        """Cria uma mesa a partir de uma campanha do catálogo e devolve o token do anfitrião e o convite.
+
+        Com ``account_id`` (a sessão de quem chama) o assento do anfitrião fica ligado à conta, e a mesa aparece
+        nas dela; o token do anfitrião continua valendo neste navegador. Uma conta hospeda no máximo
+        ``max_tables_per_account`` mesas ainda não encerradas (``409``), para uma só não esgotar o servidor.
+        """
         campaign_path = self.catalog.path(request.campaign_id)
         if campaign_path is None:
             raise ApiFailure(
@@ -201,8 +218,29 @@ class TableService:
             self.storage.count() >= self.storage.max_tables
         ):  # barra cedo e de graça; a gravação confere de novo
             raise ApiFailure(409, "table_limit", "este servidor já tem o máximo de mesas")
+        if account_id is None:
+            return self._create(request, campaign_path, None)
+        with (
+            self._hosting
+        ):  # sem isso, pedidos simultâneos da mesma conta passariam todos pela contagem
+            if self._hosted_by(account_id) >= self.max_tables_per_account:
+                raise ApiFailure(
+                    409,
+                    "account_table_limit",
+                    f"esta conta já hospeda {self.max_tables_per_account} mesas; encerre ou arquive uma",
+                )
+            return self._create(request, campaign_path, account_id)
+
+    def _create(
+        self, request: CreateTableRequest, campaign_path: Path, account_id: str | None
+    ) -> TableCreated:
         token, invite = self._token_source(), self._invite_source()
-        host = Player(name=request.host_name, role="host", token_hash=hash_secret(token))
+        host = Player(
+            name=request.host_name,
+            role="host",
+            token_hash=hash_secret(token),
+            account_id=account_id,
+        )
         table = TableMeta(invite_hash=hash_secret(invite), players={HOST_ID: host}, phase="lobby")
         table_id = self.storage.new_table_id()
         with self.storage.lock(table_id):
@@ -216,6 +254,12 @@ class TableService:
             host_token=token,
             invite_code=invite,
             table=self._view(table_id, session, table, "host", HOST_ID),
+        )
+
+    def _hosted_by(self, account_id: str) -> int:
+        """Quantas mesas não encerradas a conta hospeda."""
+        return sum(
+            1 for mine in self._mine.of(account_id) if mine.role == "host" and mine.phase != "ended"
         )
 
     def preview_invite(self, table_id: str, request: InvitePreviewRequest) -> InvitePreview:

@@ -96,16 +96,26 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "_create_table",
         TABLE,
         "Cria uma mesa",
-        "public",
+        "account",
         TableCreated,
         status=201,
         request=CreateTableRequest,
         failures=(
             BAD_BODY,
+            Failure(
+                401, "`sign_in_required`: fora da própria máquina só quem entrou numa conta cria"
+            ),
             Failure(404, "`campaign_not_found`: campanha fora do catálogo"),
             Failure(409, "`table_limit`: o servidor já tem o máximo de mesas"),
+            Failure(
+                409, "`account_table_limit`: a conta já hospeda o máximo de mesas não encerradas"
+            ),
         ),
-        notes="O token do anfitrião só aparece nesta resposta.",
+        notes=(
+            "O token do anfitrião só aparece nesta resposta. Na própria máquina do servidor (loopback, sem "
+            "cabeçalho de proxy) não precisa de conta; com a sessão da conta, o assento do anfitrião fica "
+            "ligado a ela e a mesa aparece em `/accounts/me/tables`."
+        ),
     ),
     Endpoint(
         "GET",

@@ -22,7 +22,7 @@ from devaneio.game import LlmConfig, LlmError
 
 from .accesslog import use_color
 from .accounts import DEFAULT_MAX_ACCOUNTS, AccountService
-from .app import COPILOT_COOLDOWN, SAY_COOLDOWN, TableService
+from .app import COPILOT_COOLDOWN, MAX_TABLES_PER_ACCOUNT, SAY_COOLDOWN, TableService
 from .banner import banner
 from .catalog import Catalog, CatalogError
 from .cli_tools import TOOLS, warn_about_old_saves
@@ -87,6 +87,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--porta", type=int, default=8765)
     parser.add_argument(
         "--max-mesas", type=int, default=100, help="limite de mesas na pasta de dados"
+    )
+    parser.add_argument(
+        "--max-mesas-por-conta",
+        type=int,
+        default=MAX_TABLES_PER_ACCOUNT,
+        help="mesas não encerradas que uma conta pode hospedar",
     )
     parser.add_argument(
         "--intervalo-say",
@@ -173,6 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         say_cooldown=args.intervalo_say,
         copilot_cooldown=args.intervalo_copiloto,
         llm_secrets=args.segredos_no_llm,
+        max_tables_per_account=args.max_mesas_por_conta,
     )
     editor = None if args.sem_editor else EditorService(catalog, storage, settings)
     accounts = AccountService(

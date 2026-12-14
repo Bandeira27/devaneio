@@ -332,6 +332,23 @@ created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `O
   (mais estado e um relógio, sem ganho: o anfitrião cancela); aceite automático entre amigos (entrar numa mesa é decisão de
   quem entra); notificação fora da página (fica para depois, junto das de amizade).
 
+## Criar mesa exige conta (épico #75)
+
+Fora da própria máquina do servidor, `POST /tables` só atende quem entrou numa conta (`401 sign_in_required`).
+"Própria máquina" é a mesma checagem do editor: par TCP em loopback **e** nenhum cabeçalho de proxy ou túnel
+(`Forwarded`, `X-Forwarded-*`, `X-Real-IP`). A mesa criada com a sessão liga o assento do anfitrião à conta (aparece
+em "minhas mesas") e o token do anfitrião segue valendo neste navegador. Cada conta hospeda no máximo 5 mesas não
+encerradas (`--max-mesas-por-conta`, `409 account_table_limit`), contadas sob um lock junto com a gravação; o teto do
+servidor (`--max-mesas`) continua à parte. Entrar por convite não muda.
+
+- **Limite conhecido:** um proxy reverso no mesmo computador que **não** envie cabeçalho de encaminhamento faz o
+  tráfego de fora parecer local; a mesma premissa já vale para o editor e o `/docs`. Configure o proxy para enviar
+  `X-Forwarded-*`.
+- **Rede local em HTTP** (sem TLS) não tem conta (D1): ali só a máquina do servidor cria mesa. Decisão do dono: LAN
+  não é prioridade agora; um token de anfitrião para esse caso fica como história própria, se fizer falta.
+- Arquivar e restaurar só existem no editor (da própria máquina); se chegarem à conta remota, restaurar precisa
+  conferir o limite por conta.
+
 ## Biblioteca de personagens (fatia 4)
 
 Uma pessoa joga com personagens parecidos em mesas diferentes e hoje refaz tudo a cada mesa. A biblioteca guarda personagens

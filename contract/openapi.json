@@ -97,7 +97,7 @@
           "Mesa"
         ],
         "summary": "Cria uma mesa",
-        "description": "O token do anfitrião só aparece nesta resposta.",
+        "description": "O token do anfitrião só aparece nesta resposta. Na própria máquina do servidor (loopback, sem cabeçalho de proxy) não precisa de conta; com a sessão da conta, o assento do anfitrião fica ligado a ela e a mesa aparece em `/accounts/me/tables`. Precisa da sessão da conta (cookie `HttpOnly`) e, nos pedidos que mudam algo, do cabeçalho `X-Devaneio: 1`.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -130,6 +130,16 @@
               }
             }
           },
+          "401": {
+            "description": "`sign_in_required`: fora da própria máquina só quem entrou numa conta cria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`campaign_not_found`: campanha fora do catálogo",
             "content": {
@@ -151,7 +161,7 @@
             }
           },
           "409": {
-            "description": "`table_limit`: o servidor já tem o máximo de mesas",
+            "description": "`table_limit`: o servidor já tem o máximo de mesas; `account_table_limit`: a conta já hospeda o máximo de mesas não encerradas",
             "content": {
               "application/json": {
                 "schema": {

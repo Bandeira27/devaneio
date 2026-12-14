@@ -24,6 +24,9 @@
       @if (store.createError()) {
         <dv-notice kind="error">{{ store.createError() }}</dv-notice>
       }
+      @if (store.needsAccount()) {
+        <a dvButton routerLink="/conta"><dv-icon name="go" size="sm" />Entrar numa conta</a>
+      }
       <button dvButton="primary" type="submit" [dvLoading]="store.creating()">
         <dv-icon name="add" size="sm" />Criar mesa
       </button>

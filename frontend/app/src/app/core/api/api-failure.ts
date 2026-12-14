@@ -56,6 +56,9 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   no_characters: 'Crie ao menos um personagem antes de iniciar.',
   invalid_transition: 'Isso não dá para fazer na fase em que a partida está.',
   table_full: 'A mesa está cheia.',
+  sign_in_required: 'Para criar uma mesa neste servidor, entre numa conta.',
+  account_table_limit:
+    'Você já hospeda o máximo de mesas desta conta. Encerre ou arquive uma para criar outra.',
   table_limit:
     'O servidor já tem o máximo de mesas. Arquive ou apague outra mesa, ou tente mais tarde.',
   stale_revision: 'A mesa mudou enquanto você agia. Tente de novo.',

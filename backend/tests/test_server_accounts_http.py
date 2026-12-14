@@ -280,6 +280,62 @@ def test_without_accounts_the_routes_are_404(world):
         server.shutdown()
 
 
+# --- criar mesa: a conta, ou a própria máquina ---------------------------------------------
+
+CREATE = {"campaign_id": "sombra-do-vale", "host_name": "Ana", "seed": 7}
+REMOTE = {"X-Forwarded-For": "203.0.113.9"}  # passou por proxy ou túnel: não é "esta máquina"
+
+
+def test_creating_a_table_on_this_machine_needs_no_account(web):
+    status, body, _ = web.call("POST", "/tables", CREATE)
+    assert status == 201
+    assert body["host_token"]
+
+
+def test_creating_a_table_through_a_proxy_without_a_session_is_refused(web, proxied):
+    for client, headers in ((web, REMOTE), (proxied, HTTPS)):
+        status, body, _ = client.call("POST", "/tables", CREATE, headers=headers)
+        assert (status, body["error"]["code"]) == (401, "sign_in_required")
+
+
+def test_a_bearer_or_an_invalid_cookie_does_not_replace_the_account(web):
+    status, body, _ = web.call("POST", "/tables", CREATE, headers=REMOTE, auth="qualquer-token")
+    assert (status, body["error"]["code"]) == (401, "sign_in_required")
+    web.cookie = "dv_session_x=valor-que-nao-vale"
+    status, body, _ = web.call("POST", "/tables", CREATE, headers=REMOTE)
+    assert (status, body["error"]["code"]) == (401, "sign_in_required")
+
+
+def test_a_remote_account_creates_a_table_that_shows_in_its_account(world, proxied):
+    tables, _ = world
+    invite_table = tables.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Dora", seed=7)
+    )
+    invite = {"table_id": invite_table.table_id, "invite_code": "convite"}
+    assert signup(proxied, headers=HTTPS, body=invite)[0] == 201
+    status, body, _ = proxied.call("POST", "/tables", CREATE, headers=HTTPS)
+    assert status == 201
+    mine = proxied.call("GET", "/accounts/me/tables", headers=HTTPS)[1]
+    assert [(m["table_id"], m["role"]) for m in mine] == [(body["table_id"], "host")]
+
+
+def test_a_logged_in_host_on_this_machine_also_gets_the_table_in_the_account(web):
+    signup(web)
+    created = web.call("POST", "/tables", CREATE)[1]
+    mine = web.call("GET", "/accounts/me/tables")[1]
+    assert [(m["table_id"], m["role"]) for m in mine] == [(created["table_id"], "host")]
+
+
+def test_the_session_needs_the_csrf_header_to_create_a_table(proxied, world):
+    tables, _ = world
+    invite_table = tables.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Dora", seed=7)
+    )
+    invite = {"table_id": invite_table.table_id, "invite_code": "convite"}
+    signup(proxied, headers=HTTPS, body=invite)
+    assert proxied.call("POST", "/tables", CREATE, headers=HTTPS, csrf=False)[0] == 403
+
+
 # --- a mesa com a sessão da conta --------------------------------------------------------
 
 

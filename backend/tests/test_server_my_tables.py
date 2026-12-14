@@ -1,5 +1,6 @@
 """As mesas de uma conta, vindas do servidor: o que a conta vê de cada uma e o que nunca vaza."""
 
+import threading
 from itertools import count
 
 import pytest
@@ -7,6 +8,7 @@ from sqlalchemy import text
 
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
 from devaneio.server import Catalog, TableService
+from devaneio.server.errors import ApiFailure
 from devaneio.server.models import CreateTableRequest, JoinRequest, LifecycleRequest
 from devaneio.server.my_tables import MyTables
 
@@ -139,3 +141,87 @@ def test_the_order_ties_break_by_table_id(service):
     )
     ids = [m.table_id for m in service.my_tables("conta-bia")]
     assert ids == sorted(ids)
+
+
+# --- a mesa criada já logado e o limite por conta -------------------------------------------
+
+
+def test_a_table_created_logged_in_is_the_accounts_and_the_host_keeps_the_token(service):
+    created = service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+        account_id="conta-ana",
+    )
+    (mine,) = service.my_tables("conta-ana")
+    assert (mine.table_id, mine.role, mine.player_id) == (created.table_id, "host", "p1")
+    assert created.host_token  # o anfitrião segue entrando também pelo token deste navegador
+
+
+def test_a_table_created_without_an_account_is_nobodys(service):
+    new_table(service)
+    assert service.my_tables("conta-ana") == []
+
+
+def _limited(storage, limit):
+    return TableService(
+        Catalog(CAMPAIGN_PATH.parent),
+        storage,
+        token_source=lambda: f"token-{next(TOKENS)}",
+        invite_source=lambda: INVITE,
+        max_tables_per_account=limit,
+    )
+
+
+def test_an_account_cannot_host_more_active_tables_than_the_limit(storage):
+    service = _limited(storage, 2)
+    for _ in range(2):
+        service.create_table(
+            CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+            account_id="conta-ana",
+        )
+    with pytest.raises(ApiFailure) as refused:
+        service.create_table(
+            CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+            account_id="conta-ana",
+        )
+    assert (refused.value.status, refused.value.code) == (409, "account_table_limit")
+    # outra conta e a mesa local (sem conta) não entram nessa conta
+    service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Bia", seed=7),
+        account_id="conta-bia",
+    )
+    new_table(service)
+
+
+def test_a_table_where_the_account_only_plays_does_not_count_toward_the_limit(storage):
+    service = _limited(storage, 1)
+    other = service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Bia", seed=7),
+        account_id="conta-bia",
+    )
+    join(service, other, "Ana", account_id="conta-ana")
+    service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+        account_id="conta-ana",
+    )
+
+
+def test_simultaneous_creations_of_one_account_respect_the_limit(storage):
+    service = _limited(storage, 2)
+    results: list[str] = []
+
+    def create():
+        try:
+            service.create_table(
+                CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+                account_id="conta-ana",
+            )
+            results.append("ok")
+        except ApiFailure as refused:
+            results.append(refused.code)
+
+    threads = [threading.Thread(target=create) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(results) == ["account_table_limit"] * 4 + ["ok"] * 2

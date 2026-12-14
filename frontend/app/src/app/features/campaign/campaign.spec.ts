@@ -343,6 +343,23 @@ describe('Campanha: mesas', () => {
     expect(app.session.get(TABLE_ID)?.campaignId).toBe('sombra-do-vale');
   });
 
+  it('fora da máquina do servidor, criar mesa sem conta explica e leva a entrar', async () => {
+    const app = await setup('/c/sombra-do-vale/nova-mesa');
+    await app.type('input[type="text"]', 'Ana');
+    await app.submit();
+    app.http
+      .expectOne('/tables')
+      .flush(
+        { error: { code: 'sign_in_required', message: 'x' } },
+        { status: 401, statusText: 'x' },
+      );
+    await app.settle();
+    expect(app.root().textContent).toContain('entre numa conta');
+    const enter = app.root().querySelector('.dv-stage__task a[href="/conta"]');
+    expect(enter?.textContent).toContain('Entrar numa conta');
+    expect(app.router.url).toBe('/c/sombra-do-vale/nova-mesa'); // não segue para o personagem
+  });
+
   it('criar mesa é o passo Mesa no palco, à frente do contexto, com a saída para a lista abaixo do formulário', async () => {
     const app = await setup('/c/sombra-do-vale/nova-mesa'); // fora do quadro da campanha: nada a perguntar além de criar
     const context = app.root().querySelector('.dv-stage__context');

@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient } from '@core/api/api-client';
-import { messageOf } from '@core/api/api-failure';
+import { ApiFailure, messageOf } from '@core/api/api-failure';
 import { SessionStore } from '@core/session/session-store';
 import { normalizeName, validateName } from '@shared/game/names';
 
@@ -21,6 +21,8 @@ export class CreateTableStore {
   readonly nameError = signal('');
   readonly creating = signal(false);
   readonly createError = signal('');
+  /** O servidor recusou por falta de conta (`401 sign_in_required`): a tela oferece o caminho para entrar. */
+  readonly needsAccount = signal(false);
 
   setHostName(value: string): void {
     this.hostName.set(value);
@@ -32,6 +34,7 @@ export class CreateTableStore {
     const problem = validateName(name, 'Escreva o seu nome.');
     this.nameError.set(problem ?? '');
     this.createError.set('');
+    this.needsAccount.set(false);
     if (problem !== null || this.campaignId() === '') {
       return;
     }
@@ -52,6 +55,7 @@ export class CreateTableStore {
       // O caminho de entrada segue: depois da mesa vem o personagem, e só então a sala de espera.
       await this.router.navigate(['/mesa', created.table_id, 'personagem']);
     } catch (error) {
+      this.needsAccount.set(error instanceof ApiFailure && error.code === 'sign_in_required');
       this.createError.set(messageOf(error));
     } finally {
       this.creating.set(false);

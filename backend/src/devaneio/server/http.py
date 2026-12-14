@@ -132,8 +132,18 @@ class Handler(AccountHandlers):
         return 200, self.server.service.list_campaigns()
 
     def _create_table(self, _match: re.Match[str]) -> tuple[int, Payload]:
-        request = self._read_json(CreateTableRequest)
-        return 201, self.server.service.create_table(request)
+        session = self._cookie_session()
+        if session is None and not self._from_this_machine():
+            # Servidor exposto: só conta cria mesa (o token de convidado ou de mesa não vale aqui). A própria
+            # máquina, que o editor também atende, joga sem conta; o proxy e o túnel não contam como ela.
+            raise ApiFailure(
+                401, "sign_in_required", "criar uma mesa fora desta máquina exige entrar numa conta"
+            )
+        request = self._read_json(
+            CreateTableRequest
+        )  # depois da conta: anônimo de fora não chega a ler o corpo
+        account_id = None if session is None else session.account_id
+        return 201, self.server.service.create_table(request, account_id=account_id)
 
     def _get_table(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self.server.service.get_table(match.group(1), self._credential())

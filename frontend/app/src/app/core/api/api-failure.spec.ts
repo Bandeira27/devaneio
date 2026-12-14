@@ -56,13 +56,17 @@ describe('ApiFailure', () => {
 });
 
 describe('messageOf', () => {
-  it.each(['copilot_rate_limited', 'llm_unavailable', 'context_too_large', 'campaign_not_found'])(
-    'o código %s tem mensagem humana própria',
-    (code) => {
-      const text = messageOf(new ApiFailure(502, code, 'texto técnico do servidor'));
-      expect(text).not.toContain('técnico');
-    },
-  );
+  it.each([
+    'copilot_rate_limited',
+    'llm_unavailable',
+    'context_too_large',
+    'campaign_not_found',
+    'sign_in_required',
+    'account_table_limit',
+  ])('o código %s tem mensagem humana própria', (code) => {
+    const text = messageOf(new ApiFailure(502, code, 'texto técnico do servidor'));
+    expect(text).not.toContain('técnico');
+  });
 
   it('traduz o código conhecido para uma frase humana, sem ids nem jargão', () => {
     const text = messageOf(
