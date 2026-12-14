@@ -7,6 +7,7 @@ import type {
   ArchivedLog,
   ArchivedTable,
   Campaign,
+  CampaignDraft,
   CampaignSummary,
   BookView,
   CampaignView,
@@ -64,6 +65,7 @@ import type {
   InvitePreviewRequest,
   JoinRequest,
   LifecycleRequest,
+  GenerateRequest,
   LlmSettingsUpdate,
   SayRequest,
   SheetEdit,
@@ -358,7 +360,16 @@ export class ApiClient {
     return this.http.post<ValidationReport>('/editor/validate', { campaign });
   }
 
-  /** Grava uma campanha nova. */
+  /**
+   * Pede ao mestre de IA um rascunho de campanha a partir de uma ideia; nunca grava. Pode levar um minuto ou mais, e
+   * desinscrever cancela o pedido deste lado (o servidor termina a geração sozinho).
+   */
+  editorGenerate(idea: string): Observable<CampaignDraft> {
+    const body: GenerateRequest = { idea };
+    return this.http.post<CampaignDraft>('/editor/generate', body);
+  }
+
+  /** Grava uma campanha nova; o servidor a valida de novo e só grava sem erro. */
   editorCreate(campaign: Campaign): Observable<EditorCampaign> {
     return this.http.post<EditorCampaign>('/editor/campaigns', { campaign });
   }

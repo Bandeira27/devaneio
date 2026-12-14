@@ -156,6 +156,29 @@ se quiser. O texto vai para o servidor do LLM configurado: a tela avisa antes.
   (`timeout`); modelos lentos pedem 90 a 120 s.
 - Fora da própria máquina é `404`, como o resto de `/editor/*`.
 
+### Na tela (app)
+
+Só numa campanha **nova em branco** (nem cópia, nem campanha gravada), o roteiro abre com o cartão "Começar de um texto" (o
+app pergunta `GET /editor/settings/llm`; se não souber, o cartão não aparece). Sem mestre de IA o cartão explica o motivo
+e leva à Configuração, em vez de sumir. O estado vive em `features/editor/editor-draft.ts`, vizinho do `EditorStore`.
+
+1. **Gerar com a IA** (`dv-draft-text`): o aviso diz para onde o texto vai (o endereço do LLM configurado) e que segredos
+   escritos ali também vão; contador de 4.000 caracteres (o limite do servidor). Gerar trava o texto, mantém-no à vista e
+   oferece **Cancelar**, que desinscreve o pedido: o servidor termina a geração sozinho, e outra tentativa antes disso
+   recebe `draft_busy`.
+2. **Falha**: o erro vem em português e o texto continua. `draft_invalid` lista os problemas que o servidor devolveu.
+   O erro lista no máximo cinco problemas (o resto vira "E mais N problemas"). Sair da tela no meio da geração solta o
+   pedido.
+3. **Rascunho aberto no roteiro**: é uma campanha nova ainda não gravada (sair pede confirmação, como qualquer edição); o
+   aviso diz o que veio (locais, conexões, NPCs...) e que os segredos foram para as notas privadas e para fatos ocultos.
+   **Voltar ao texto** pede confirmação, descarta o rascunho e devolve o texto escrito.
+
+**Padrão escolhido (rule 13):** tela própria no lugar do roteiro, não folha (sheet): a espera pode passar de um minuto, o
+texto é longo e precisa ficar à vista, e a folha esconderia o roteiro que o rascunho vai preencher. **Foco:** ao entrar,
+no campo do texto; ao gerar, em "Cancelar"; ao cancelar ou falhar, de volta no campo; ao voltar ao roteiro, no botão
+"Gerar com a IA"; ao abrir o rascunho, no título do roteiro. A contagem de caracteres vai na dica do campo, e o aviso de
+resumo diz que a contagem é a de quando o rascunho chegou (o autor edita depois).
+
 ## As mesas, vistas pelo servidor (`server/editor_tables.py`)
 
 O servidor é a fonte da verdade de quais mesas existem; o navegador só guarda o token de quem entrou

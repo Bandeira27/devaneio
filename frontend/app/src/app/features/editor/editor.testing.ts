@@ -4,6 +4,7 @@ import type {
   AuthoringFinding,
   Campaign,
   EditorTable,
+  LlmSettingsView,
   RulesView,
   ValidationIssue,
   ValidationReport,
@@ -32,6 +33,26 @@ export function finding(
   return { level, text, about };
 }
 
+/** O LLM como a tela de configuração o recebe: sem nada configurado, ou apontando para um servidor local. */
+export const LLM_OFF: LlmSettingsView = {
+  source: 'none',
+  disabled: false,
+  base_url: null,
+  model: null,
+  timeout: null,
+  key_set: false,
+  description: null,
+};
+export const LLM_ON: LlmSettingsView = {
+  source: 'screen',
+  disabled: false,
+  base_url: 'http://localhost:11434/v1',
+  model: 'modelo-local',
+  timeout: 90,
+  key_set: false,
+  description: 'modelo-local em http://localhost:11434/v1',
+};
+
 export const OK: ValidationReport = { rules: [], cycles: [], ok: true, errors: [], findings: [] };
 export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];
 export const LIST = [
@@ -52,6 +73,8 @@ export async function open(
     tables?: EditorTable[];
     /** O sistema que o servidor devolve (o padrão é `rulesView()`). */
     rules?: RulesView;
+    /** A configuração do LLM que o servidor devolve (só pedida numa campanha nova em branco); o padrão é sem LLM. */
+    llm?: LlmSettingsView | 'fail';
   } = {},
 ) {
   TestBed.overrideProvider(VALIDATE_DELAY, { useValue: 0 });
@@ -70,6 +93,18 @@ export async function open(
     await settle();
   }
   http.expectOne((r) => r.url.startsWith('/editor/systems/')).flush(options.rules ?? rulesView());
+  await settle();
+  // Uma campanha nova em branco pergunta se há mestre de IA para oferecer "Começar de um texto".
+  for (const request of http.match('/editor/settings/llm')) {
+    if (options.llm === 'fail') {
+      request.flush(
+        { error: { code: 'internal', message: 'erro interno' } },
+        { status: 500, statusText: 'x' },
+      );
+    } else {
+      request.flush(options.llm ?? LLM_OFF);
+    }
+  }
   await settle();
   // Campanha travada por mesa: o roteiro pergunta ao servidor quais mesas a travam.
   for (const request of http.match((r) => r.url.endsWith('/tables'))) {

@@ -1,0 +1,72 @@
+<div class="dv-stack">
+  <header>
+    <h1 class="dv-title">Gerar com a IA</h1>
+    <p class="dv-note">Nova campanha</p>
+  </header>
+
+  <section class="dv-card dv-stack" aria-labelledby="draft-titulo">
+    <h2 id="draft-titulo" class="dv-section">Sua história</h2>
+
+    @if (draft.error()) {
+      <dv-notice kind="error">
+        {{ draft.error() }}
+        @if (draft.problems().length > 0) {
+          <ul class="draft__problems">
+            @for (problem of draft.problems(); track $index) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        }
+      </dv-notice>
+    }
+
+    <p class="dv-note">
+      O texto vai para o mestre de IA configurado{{
+        draft.address() ? ' (' + draft.address() + ')' : ''
+      }}. Segredos que você escrever aqui também vão.
+    </p>
+
+    <dv-field label="Sua história ou ideia" [announce]="false" [hint]="draft.hint()">
+      <textarea
+        dvInput
+        rows="6"
+        [attr.maxlength]="max"
+        [readOnly]="draft.generating()"
+        [value]="draft.idea()"
+        (input)="draft.idea.set(fieldValue($event))"
+      ></textarea>
+    </dv-field>
+
+    @if (draft.generating()) {
+      <div class="draft__waiting">
+        <dv-state kind="loading">
+          A IA está montando a campanha. Com um modelo no seu computador, isso pode levar um minuto
+          ou mais.
+        </dv-state>
+      </div>
+      <div class="draft__actions">
+        <button dvButton="primary" type="button" dvBlocked [dvLoading]="true">Gerando…</button>
+        <button dvButton type="button" data-draft-cancel (click)="draft.cancel()">
+          <dv-icon name="close" size="sm" />Cancelar
+        </button>
+      </div>
+    } @else {
+      <div class="draft__actions">
+        <button
+          dvButton="primary"
+          type="button"
+          [dvBlocked]="!draft.canGenerate()"
+          (click)="draft.generate()"
+        >
+          <dv-icon name="say" size="sm" />{{ draft.error() ? 'Tentar de novo' : 'Gerar rascunho' }}
+        </button>
+        <button dvButton type="button" (click)="draft.closeText()">
+          <dv-icon name="back" size="sm" />Voltar ao roteiro
+        </button>
+      </div>
+      <p class="dv-note">
+        Nada é gravado agora: o rascunho abre no roteiro para você revisar e gravar.
+      </p>
+    }
+  </section>
+</div>

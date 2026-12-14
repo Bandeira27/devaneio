@@ -3,6 +3,8 @@ import {
   Component,
   computed,
   ElementRef,
+  Injector,
+  afterNextRender,
   DestroyRef,
   OnInit,
   effect,
@@ -16,8 +18,11 @@ import { DvButton } from '@shared/ui/button/button';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvState } from '@shared/ui/state/state';
 import { focusElement } from '@shared/ui/focus';
+import { DraftText } from '../../components/draft-text/draft-text';
+import { EditorDraft } from '../../editor-draft';
 import { EditorSave } from '../../editor-save';
 import { EditorStore } from '../../editor.store';
+import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import { EditorTables } from '../../editor-tables';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
 
@@ -32,8 +37,8 @@ const SLOW_CHECK_MS = 300;
  */
 @Component({
   selector: 'dv-editor-page',
-  imports: [DvIcon, RouterLink, RouterOutlet, DvBadge, DvButton, DvNotice, DvState],
-  providers: [EditorStore, EditorTables, EditorSave],
+  imports: [DvIcon, RouterLink, RouterOutlet, DraftText, DvBadge, DvButton, DvNotice, DvState],
+  providers: [EditorStore, EditorTables, EditorSave, EditorDraft],
   templateUrl: './edit-page.html',
   styleUrl: './edit-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +52,10 @@ export class EditorPage implements OnInit {
 
   protected readonly store = inject(EditorStore);
   protected readonly tables = inject(EditorTables);
+  protected readonly draft = inject(EditorDraft);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private lastMode: 'form' | 'text' = 'form';
   /**
    * A conferência está demorando (passou de `SLOW_CHECK_MS`): só então aparece "Conferindo…". Uma conferência rápida não
    * troca o selo de "Sem erros" por outro e de volta a cada pausa na digitação; o último resultado fica à vista.
@@ -65,11 +73,36 @@ export class EditorPage implements OnInit {
         this.checkingSlowly.set(false);
       }
     });
+    // Voltar da tela do texto ao roteiro: o foco vai ao cartão "Começar de um texto" (o botão que se usou), ou ao título
+    // se um rascunho acabou de abrir.
+    effect(() => {
+      const mode = this.draft.mode();
+      const opened = this.draft.fromDraft();
+      const before = this.lastMode;
+      this.lastMode = mode;
+      if (before === 'text' && mode === 'form') {
+        afterNextRender(
+          () => {
+            const root = this.host.nativeElement;
+            const target = opened
+              ? root.querySelector<HTMLElement>('h1')
+              : root.querySelector<HTMLElement>('[data-draft-start]');
+            if (target) {
+              focusElement(target);
+            }
+          },
+          { injector: this.injector },
+        );
+      }
+    });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.slowTimer));
   }
 
   ngOnInit(): void {
     void this.store.load(this.campaignId(), this.copia());
+    if (this.campaignId() === NEW_CAMPAIGN && !this.copia()) {
+      void this.draft.load(); // só numa campanha nova em branco se oferece "Começar de um texto"
+    }
   }
 
   /** A frase da faixa "Só leitura": quantas mesas usam a campanha (ou só o fato, se a lista não veio). */

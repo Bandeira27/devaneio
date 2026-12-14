@@ -70,6 +70,7 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   llm_unavailable: 'O mestre de IA não respondeu. Tente de novo.',
   context_too_large: 'A campanha é grande demais para o copiloto responder.',
   campaign_not_found: 'Essa campanha não está mais no servidor. Escolha outra.',
+  draft_busy: 'Já tem uma campanha sendo gerada. Espere terminar e tente de novo.',
   llm_disabled: 'Esta mesa não tem mestre de IA ligado.',
   forbidden: 'Isso é só do anfitrião da mesa.',
   name_taken: 'Já existe alguém com esse nome na mesa. Escolha outro.',

@@ -210,11 +210,28 @@ export class EditorStore {
     }
   }
 
+  /** Abre um rascunho gerado pela IA como campanha nova ainda não gravada: o roteiro o confere e o autor revisa. */
+  adoptDraft(campaign: Campaign): void {
+    this.start(campaign, null, true);
+    this.savedText.set(''); // nada foi gravado: sair pede confirmação, como qualquer campanha nova com edições
+    this.scheduleValidation(0);
+  }
+
+  /** Volta ao formulário em branco de uma campanha nova (descarta o rascunho gerado). */
+  discardDraft(): void {
+    this.resetBlank();
+    this.scheduleValidation(0);
+  }
+
+  private resetBlank(): void {
+    this.start(emptyCampaign('nova-campanha', 'Nova campanha'), null, true);
+    this.autoCampaignId.set(true);
+    this.pristine.set(true);
+  }
+
   private async openNew(copyOf: string, list: EditorCampaign[]): Promise<void> {
     if (copyOf === '') {
-      this.start(emptyCampaign('nova-campanha', 'Nova campanha'), null, true);
-      this.autoCampaignId.set(true);
-      this.pristine.set(true);
+      this.resetBlank();
       return;
     }
     const source = await firstValueFrom(this.api.editorCampaign(copyOf));

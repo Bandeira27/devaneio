@@ -23,7 +23,9 @@
     </div>
   }
   @case ('ready') {
-    @if (store.campaign(); as c) {
+    @if (draft.mode() === 'text') {
+      <div class="editor dv-wide-page"><dv-draft-text /></div>
+    } @else if (store.campaign(); as c) {
       <div class="editor dv-wide-page">
         <header class="editor__bar">
           <h1 class="dv-title">{{ store.isNew() ? 'Nova campanha' : 'Roteiro' }}</h1>
@@ -31,8 +33,48 @@
             <p class="dv-note">{{ c.title }}</p>
           } @else if (store.copying()) {
             <p class="dv-note">Esta é uma cópia: escolha o título e grave.</p>
+          } @else if (draft.fromDraft()) {
+            <p class="dv-note">Rascunho gerado pela IA</p>
           }
         </header>
+
+        @if (store.isNew() && draft.fromDraft()) {
+          <p class="dv-note">
+            Rascunho gerado pela IA a partir do seu texto, que veio com {{ draft.summary() }}. Os
+            segredos foram para as notas privadas e para fatos ocultos. Revise as seções e grave
+            quando estiver pronto: nada foi gravado ainda.
+          </p>
+          <div>
+            <button dvButton dvSize="sm" type="button" (click)="draft.backToText()">
+              <dv-icon name="back" size="sm" />Voltar ao texto
+            </button>
+          </div>
+        } @else if (store.isNew() && !store.copying() && store.pristine() && draft.known()) {
+          <section class="dv-card dv-stack" aria-labelledby="comecar-titulo">
+            <h2 id="comecar-titulo" class="dv-section">Começar de um texto</h2>
+            @if (draft.available()) {
+              <p class="dv-note">
+                Cole a sua história ou uma ideia curta. A IA monta um rascunho com locais, conexões,
+                NPCs, facções, marcos e fatos, e você revisa tudo aqui antes de gravar.
+              </p>
+              <div>
+                <button dvButton="primary" type="button" data-draft-start (click)="draft.open()">
+                  <dv-icon name="say" size="sm" />Gerar com a IA
+                </button>
+              </div>
+            } @else {
+              <p class="dv-note">
+                Para gerar a campanha a partir de uma história ou ideia, configure antes o mestre de
+                IA. Sem ele, você monta o roteiro à mão, como hoje.
+              </p>
+              <div>
+                <a dvButton routerLink="/configuracao">
+                  <dv-icon name="say" size="sm" />Configurar o mestre de IA
+                </a>
+              </div>
+            }
+          </section>
+        }
 
         @if (!store.isNew() && !store.writable()) {
           <div class="editor__locked">

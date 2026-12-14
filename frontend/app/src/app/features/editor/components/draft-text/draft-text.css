@@ -1,0 +1,16 @@
+.draft__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2);
+}
+
+.draft__problems {
+  margin: var(--dv-space-2) 0 0;
+  padding-left: var(--dv-space-4);
+}
+
+.draft__waiting {
+  display: grid;
+  gap: var(--dv-space-2);
+  justify-items: start;
+}
