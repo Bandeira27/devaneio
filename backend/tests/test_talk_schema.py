@@ -67,13 +67,13 @@ def test_a_topic_has_safe_defaults(campaign_data):
 @pytest.mark.parametrize("mode", ["lines", "both"])
 def test_modes_with_authored_text_need_text_in_every_topic(campaign_data, mode):
     broken = with_talk(campaign_data, mode=mode, topics=[topic(text="")])
-    with pytest.raises(ValidationError, match="texto"):
+    with pytest.raises(ValidationError, match="precisa da fala do NPC"):
         Campaign.model_validate(broken)
 
 
 @pytest.mark.parametrize("mode", ["lines", "both"])
 def test_modes_with_authored_text_need_at_least_one_topic(campaign_data, mode):
-    with pytest.raises(ValidationError, match="ao menos um tópico"):
+    with pytest.raises(ValidationError, match="ao menos um assunto"):
         Campaign.model_validate(with_talk(campaign_data, mode=mode, topics=[]))
 
 
@@ -230,7 +230,7 @@ def test_a_talk_rule_must_cite_an_npc_and_a_topic_that_exist(campaign_data, rule
     other = rule(id="s", on={"event": "talk", "npc_id": "ferreiro", "topic_id": "nada"})
     assert rule_errors(campaign_data, rules_data, ghost, other) == [
         "regra 'r' (campanha): npc 'fantasma' não existe",
-        "regra 's' (campanha): tópico 'nada' não existe no npc 'ferreiro'",
+        "regra 's' (campanha): o assunto 'nada' não existe em Bram",
     ]
 
 
@@ -238,7 +238,7 @@ def test_a_topic_filter_without_an_npc_is_refused(campaign_data, rules_data):
     with_talk(campaign_data)
     loose = rule(on={"event": "talk", "topic_id": "oficio"})
     assert rule_errors(campaign_data, rules_data, loose) == [
-        "regra 'r' (campanha): o filtro de tópico pede o npc (npc_id)"
+        "regra 'r' (campanha): para filtrar por assunto, escolha antes o NPC"
     ]
 
 
@@ -247,8 +247,10 @@ def test_passed_only_makes_sense_for_a_topic_with_a_check(campaign_data, rules_d
     plain = rule(on={"event": "talk", "npc_id": "ferreiro", "topic_id": "oficio", "passed": True})
     no_topic = rule(id="s", on={"event": "talk", "npc_id": "ferreiro", "passed": True})
     assert rule_errors(campaign_data, rules_data, plain, no_topic) == [
-        "regra 'r' (campanha): o tópico 'oficio' não tem teste; 'passed' não vale",
-        "regra 's' (campanha): 'passed' pede o tópico (topic_id), que tenha teste",
+        "regra 'r' (campanha): o assunto “Perguntar do ofício” de Bram não tem teste; "
+        "o resultado (passou ou falhou) não vale",
+        "regra 's' (campanha): o resultado do teste (passou ou falhou) só vale com um assunto "
+        "escolhido, e que tenha teste",
     ]
 
 

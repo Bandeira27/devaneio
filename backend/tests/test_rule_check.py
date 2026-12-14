@@ -95,7 +95,8 @@ def test_actor_only_where_the_event_has_one(campaign_data, rules_data, event):
         do=[{"effect": "damage", "target": "actor", "amount": "1"}],
     )
     assert campaign_errors(campaign_data, rules_data, uses_actor) == [
-        f"regra 'r' (campanha): o gatilho '{event}' não tem quem o evento afeta (actor)"
+        "regra 'r' (campanha): este gatilho não tem 'essa pessoa' (quem o evento afeta); "
+        "escolha outro alvo ou outra condição"
     ]
 
 
@@ -217,15 +218,15 @@ def test_an_extension_adds_and_replaces_rules():
     [
         (
             {"effect": "change_disposition", "target": "each_character", "by": "1"},
-            "personagem não tem disposição; o alvo de change_disposition é NPC",
+            "personagem não tem humor; o alvo de “Mudar o humor de um NPC” precisa ser um NPC",
         ),
         (
             {"effect": "give_item", "target": "npcs_here", "item": "x"},
-            "NPC não tem inventário; o alvo de give_item é personagem",
+            "NPC não tem inventário; o alvo de “Dar ou tirar um item” precisa ser um personagem",
         ),
         (
             {"effect": "take_item", "target": "npc", "npc_id": "ferreiro", "item": "x"},
-            "NPC não tem inventário; o alvo de take_item é personagem",
+            "NPC não tem inventário; o alvo de “Dar ou tirar um item” precisa ser um personagem",
         ),
     ],
 )

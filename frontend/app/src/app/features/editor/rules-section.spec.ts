@@ -92,7 +92,7 @@ describe('Editor de campanhas: regras', () => {
   });
 
   it('um erro com o caminho da regra a marca na lista, mesmo sem citar o id dela', async () => {
-    const message = 'o gatilho não tem quem o evento afeta';
+    const message = "este gatilho não tem 'essa pessoa' (quem o evento afeta)";
     const { section } = await openRules({
       report: report({ ok: false, errors: [issue('rules.0', message)] }),
     });
@@ -408,7 +408,7 @@ describe('Editor de campanhas: regras', () => {
   ] as const) {
     it(name, async () => {
       const message =
-        "regra 'estafa' (campanha): o gatilho 'turn_end' não tem quem o evento afeta (actor)";
+        "regra 'estafa' (campanha): este gatilho não tem 'essa pessoa' (quem o evento afeta)";
       const { section } = await openRules({
         rule: true,
         campaign: {
@@ -418,7 +418,7 @@ describe('Editor de campanhas: regras', () => {
         report: report({ ok: false, errors: [issue('rules.0', message)] }),
       });
       const above = section().querySelector('dv-item-problems')?.textContent ?? '';
-      expect(above.includes('não tem quem o evento afeta')).toBe(shownAbove);
+      expect(above.includes("não tem 'essa pessoa'")).toBe(shownAbove);
     });
   }
 
@@ -465,5 +465,49 @@ describe('Editor de campanhas: regras', () => {
     expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
     await choose('NPC', 'Vael');
     expect(last().rules[0]?.on).toMatchObject({ npc_id: 'monge', topic_id: null });
+  });
+
+  it('o resultado do teste só aparece depois de escolher um assunto que tenha teste', async () => {
+    const tested: Campaign = {
+      ...campaign,
+      npcs: hostCampaign.npcs.map((n) =>
+        n.id === 'ferreiro'
+          ? {
+              ...n,
+              talk: {
+                mode: 'lines',
+                voice: '',
+                topics: [
+                  {
+                    id: 'oficio',
+                    label: 'O ofício',
+                    text: 'Forjo.',
+                    text_fail: 'Não.',
+                    when: [],
+                    once: true,
+                    parley: false,
+                    costs_action: false,
+                    check: { skill: 'persuadir', difficulty: 'normal' },
+                  },
+                ],
+              },
+            }
+          : n,
+      ),
+    } as Campaign;
+    const { choose, labels, last } = await openRules({ rule: true, campaign: tested });
+    await choose('Quando', 'Alguém falar com um NPC');
+    // Qualquer NPC ou qualquer assunto: o resultado não tem de quê, e a conferência só reclamaria depois.
+    expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
+    await choose('NPC', 'Bram');
+    expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
+    await choose('Assunto', '«O ofício»');
+    expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(true);
+    await choose('Resultado', 'passando no teste');
+    expect(last().rules[0]?.on).toMatchObject({ topic_id: 'oficio', passed: true });
+    // Voltar a "qualquer assunto" esquece o resultado: ele não valeria sem o assunto.
+    await choose('Assunto', 'sobre qualquer assunto');
+    expect(last().rules[0]?.on).toMatchObject({ topic_id: null, passed: null });
+    expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
   });
 });

@@ -42,7 +42,7 @@ import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 /** As frases do servidor que a tela já mostra no lugar dela: o quanto de um efeito e a confirmação de ciclo. */
 const SHOWN_IN_PLACE = /, efeito \d+:|cycle_ack confirma/;
 /** O "essa pessoa" que sobrou: só se mostra no lugar quando a tela mostra todas as condições em linhas. */
-const ACTOR_LEFT = /não tem quem o evento afeta/;
+const ACTOR_LEFT = /não tem 'essa pessoa'/;
 
 /** Uma regra sem nome, como as telas a chamam (o id não é para o autor). */
 export const UNNAMED = '(sem nome)';

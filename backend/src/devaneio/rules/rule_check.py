@@ -8,7 +8,7 @@ fórmulas; aqui ficam as referências, o ``actor`` e o sigilo. Os ciclos entre r
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from devaneio.schema import (
@@ -40,6 +40,10 @@ from devaneio.schema import (
     walk_conditions,
 )
 
+# Na língua da tela do editor ("essa pessoa" é o alvo que ela oferece).
+_NO_ACTOR = (
+    "este gatilho não tem 'essa pessoa' (quem o evento afeta); escolha outro alvo ou outra condição"
+)
 _TARGETED = (ChangeResource, SetResource, DamageEffect, HealEffect, ChangeDisposition, ItemEffect)
 
 
@@ -62,6 +66,13 @@ class World:
     facts: frozenset[str]
     # Por NPC, os tópicos de conversa (id -> tem teste); NPC que não conversa não aparece.
     topics: Mapping[str, Mapping[str, bool]]
+    # Os nomes que o autor deu (NPCs e assuntos), para os avisos falarem a língua do editor;
+    # falta o nome, vale o id. Assuntos: "npc/assunto".
+    names: Mapping[str, str] = field(default_factory=dict)
+
+    def name_of(self, key: str) -> str:
+        """O nome que o autor deu a ``key`` (id do NPC ou "npc/assunto"), ou o próprio id."""
+        return self.names.get(key, key.rpartition("/")[2])
 
 
 class RuleIssue(NamedTuple):
@@ -130,9 +141,7 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
             cite.public_resource(cond.resource, "na condição")
             cite.npc(cond.npc_id)
             if cond.who == "actor" and not has_actor:
-                errors.append(
-                    f"{where}: o gatilho '{rule.on.event}' não tem quem o evento afeta (actor)"
-                )
+                errors.append(f"{where}: {_NO_ACTOR}")
 
     for number, effect in enumerate(rule.do):
         first = len(errors)
@@ -145,16 +154,16 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
         if isinstance(effect, _TARGETED):
             cite.npc(effect.npc_id)
             if effect.target == "actor" and not has_actor:
-                errors.append(
-                    f"{where}: o gatilho '{rule.on.event}' não tem quem o evento afeta (actor)"
-                )
+                errors.append(f"{where}: {_NO_ACTOR}")
         if isinstance(effect, ChangeDisposition) and effect.target == "each_character":
             errors.append(
-                f"{where}: personagem não tem disposição; o alvo de change_disposition é NPC"
+                f"{where}: personagem não tem humor; o alvo de “Mudar o humor de um NPC” "
+                "precisa ser um NPC"
             )
         if isinstance(effect, ItemEffect) and effect.target in ("npc", "npcs_here"):
             errors.append(
-                f"{where}: NPC não tem inventário; o alvo de {effect.effect} é personagem"
+                f"{where}: NPC não tem inventário; o alvo de “Dar ou tirar um item” "
+                "precisa ser um personagem"
             )
         effect_of.update((position, number) for position in range(first, len(errors)))
     # a mesma falta citada duas vezes aparece uma
@@ -196,26 +205,30 @@ class _Citations:
         self._world("fato", wanted, self.known.world.facts if self.known.world else None)
 
     def talk(self, trigger: OnTalk) -> None:
-        """O gatilho de conversa: o NPC e o tópico existem, e ``passed`` só vale num tópico com teste."""
+        """O gatilho de conversa: o NPC e o assunto existem, e o resultado só vale num assunto com teste."""
         if trigger.topic_id is not None and trigger.npc_id is None:
-            self.errors.append(f"{self.where}: o filtro de tópico pede o npc (npc_id)")
+            self.errors.append(f"{self.where}: para filtrar por assunto, escolha antes o NPC")
             return
         self.npc(trigger.npc_id)
         world = self.known.world
         if trigger.passed is not None and trigger.topic_id is None:
-            self.errors.append(f"{self.where}: 'passed' pede o tópico (topic_id), que tenha teste")
+            self.errors.append(
+                f"{self.where}: o resultado do teste (passou ou falhou) só vale com um assunto "
+                "escolhido, e que tenha teste"
+            )
         if world is None or trigger.npc_id is None or trigger.npc_id not in world.npcs:
             return
         if trigger.topic_id is None:
             return
         topics = world.topics.get(trigger.npc_id, {})
+        npc = world.name_of(trigger.npc_id)
         if trigger.topic_id not in topics:
-            self.errors.append(
-                f"{self.where}: tópico '{trigger.topic_id}' não existe no npc '{trigger.npc_id}'"
-            )
+            self.errors.append(f"{self.where}: o assunto '{trigger.topic_id}' não existe em {npc}")
         elif trigger.passed is not None and not topics[trigger.topic_id]:
+            topic = world.name_of(f"{trigger.npc_id}/{trigger.topic_id}")
             self.errors.append(
-                f"{self.where}: o tópico '{trigger.topic_id}' não tem teste; 'passed' não vale"
+                f"{self.where}: o assunto “{topic}” de {npc} não tem teste; "
+                "o resultado (passou ou falhou) não vale"
             )
 
     def skill(self, wanted: str | None) -> None:

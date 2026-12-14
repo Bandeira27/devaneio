@@ -30,7 +30,7 @@ def test_the_example_campaign_has_nothing_to_report(campaign, rules, pack):
 def test_a_check_passed_with_an_unknown_skill_is_an_error(campaign_data, rules, pack):
     campaign_data["facts"][0]["reveal_when"] = [{"kind": "check_passed", "skill_id": "magia"}]
     assert findings(campaign_data, rules, pack) == [
-        "erro: fato 'ferreiro-segredo', reveal_when: a habilidade 'magia' não existe no "
+        "erro: fato 'ferreiro-segredo' (condição para revelar): a habilidade 'magia' não existe no "
         "sistema 'default'; a condição nunca vale"
     ]
 
@@ -46,10 +46,10 @@ def test_npc_down_without_the_location_warns_for_beats_and_facts(campaign_data, 
     got = findings(campaign_data, rules, pack)
     assert len(got) == 2
     assert got[0].startswith(
-        "aviso: marco 'confronto', complete_when: depende da queda de 'sacerdote'"
+        "aviso: marco 'confronto' (condição para concluir): depende da queda de Irmão Vael"
     )
-    assert "em 'ruinas'" in got[0]
-    assert got[1].startswith("aviso: fato 'sacerdote-segredo', reveal_when:")
+    assert "em Ruínas do Templo" in got[0]
+    assert got[1].startswith("aviso: fato 'sacerdote-segredo' (condição para revelar):")
 
 
 def test_npc_down_with_the_location_does_not_warn(campaign_data, rules, pack):
@@ -297,7 +297,7 @@ def test_an_unknown_skill_inside_a_combination_is_still_an_error(campaign_data, 
         }
     ]
     assert findings(campaign_data, rules, pack) == [
-        "erro: fato 'ferreiro-segredo', reveal_when: a habilidade 'magia' não existe no "
+        "erro: fato 'ferreiro-segredo' (condição para revelar): a habilidade 'magia' não existe no "
         "sistema 'default'; a condição nunca vale"
     ]
 
@@ -340,9 +340,9 @@ def test_npc_down_warning_follows_what_must_hold(campaign_data, rules, pack, con
     assert bool(got) is warns
     if warns:
         assert got == [
-            "aviso: fato 'sacerdote-segredo', reveal_when: depende da queda de 'sacerdote' sem "
-            "exigir que o grupo esteja em 'ruinas'; se ele cair longe do grupo, o evento revela "
-            "o nome dele"
+            "aviso: fato 'sacerdote-segredo' (condição para revelar): depende da queda de "
+            "Irmão Vael sem exigir que o grupo esteja em Ruínas do Templo; se ele cair longe do "
+            "grupo, o evento revela o nome dele"
         ]
 
 
@@ -385,9 +385,9 @@ def test_npc_resource_warning_follows_what_must_hold(campaign_data, rules, pack,
     assert bool(got) is warns
     if warns:
         assert got == [
-            "aviso: fato 'sacerdote-segredo', reveal_when: olha um recurso de 'sacerdote' sem "
-            "exigir que o grupo esteja em 'ruinas'; se o valor mudar longe do grupo, o marco ou o "
-            "fato conta isso a todos"
+            "aviso: fato 'sacerdote-segredo' (condição para revelar): olha um recurso de "
+            "Irmão Vael sem exigir que o grupo esteja em Ruínas do Templo; se o valor mudar longe "
+            "do grupo, o marco ou o fato conta isso a todos"
         ]
 
 

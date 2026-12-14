@@ -274,6 +274,15 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
             for npc in campaign.npcs
             if npc.talk is not None
         },
+        names={
+            **{npc.id: npc.name for npc in campaign.npcs},
+            **{
+                f"{npc.id}/{t.id}": t.label
+                for npc in campaign.npcs
+                if npc.talk is not None
+                for t in npc.talk.topics
+            },
+        },
     )
     for issue in rule_issues(
         campaign.rules, "campanha", _known(rules, declared_resources(rules, campaign), world)

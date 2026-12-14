@@ -56,6 +56,9 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     skill_ids = {s.id for s in rules.skills}
     start = {n.id: n.location_id for n in campaign.npcs}
 
+    npc_names = {n.id: n.name for n in campaign.npcs}
+    place_names = {x.id: x.name for x in campaign.locations}
+
     def conditions_of(where: str, conditions: Sequence[Condition]) -> None:
         # Só o local obrigatório (lista de cima ou dentro de ``all``) prende o gatilho a ele.
         pinned = {
@@ -79,11 +82,19 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
                 where_npc = start.get(npc_id)
                 if where_npc not in (None, *pinned):
                     findings.append(
-                        Finding("aviso", _out_of_sight_text(where, cond, npc_id, where_npc))
+                        Finding(
+                            "aviso",
+                            _out_of_sight_text(
+                                where,
+                                cond,
+                                npc_names.get(npc_id, npc_id),
+                                place_names.get(where_npc, where_npc) if where_npc else None,
+                            ),
+                        )
                     )
 
     for found in condition_lists(campaign):
-        conditions_of(found.where, found.conditions)
+        conditions_of(found.label or found.where, found.conditions)
 
     findings += _kit_findings(campaign, rules)
     findings += [Finding("aviso", f"narração '{pack.id}': {w}") for w in lint_pack(pack)]
@@ -119,16 +130,16 @@ def _watched_npc(condition: Condition | RuleCondition) -> str | None:
 
 
 def _out_of_sight_text(
-    where: str, condition: Condition | RuleCondition, npc_id: str, location: str | None
+    where: str, condition: Condition | RuleCondition, npc: str, location: str | None
 ) -> str:
-    """O aviso de gatilho sobre um NPC que pode mudar longe do grupo."""
+    """O aviso de gatilho sobre um NPC que pode mudar longe do grupo (``npc`` e ``location`` são os nomes)."""
     if isinstance(condition, NpcDown):
         return (
-            f"{where}: depende da queda de '{npc_id}' sem exigir que o grupo esteja em "
-            f"'{location}'; se ele cair longe do grupo, o evento revela o nome dele"
+            f"{where}: depende da queda de {npc} sem exigir que o grupo esteja em "
+            f"{location}; se ele cair longe do grupo, o evento revela o nome dele"
         )
     return (
-        f"{where}: olha um recurso de '{npc_id}' sem exigir que o grupo esteja em '{location}'; "
+        f"{where}: olha um recurso de {npc} sem exigir que o grupo esteja em {location}; "
         "se o valor mudar longe do grupo, o marco ou o fato conta isso a todos"
     )
 

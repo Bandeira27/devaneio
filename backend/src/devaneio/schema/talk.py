@@ -71,8 +71,11 @@ class NpcTalk(StrictModel):
         if self.mode not in ("lines", "both"):
             return self
         if not self.topics:
-            raise ValueError(f"o modo '{self.mode}' precisa de ao menos um tópico")
+            raise ValueError("neste modo de conversa o NPC precisa de ao menos um assunto")
         for topic in self.topics:
             if not topic.text:
-                raise ValueError(f"tópico '{topic.id}': o modo '{self.mode}' pede o texto da fala")
+                raise ValueError(
+                    f"o assunto “{topic.label}” precisa da fala do NPC neste modo de conversa "
+                    "(só a conversa livre dispensa)"
+                )
         return self

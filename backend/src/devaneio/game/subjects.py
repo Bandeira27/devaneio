@@ -1,6 +1,7 @@
 """De qual item da campanha é cada erro ou aviso do editor.
 
-As frases das conferências começam pelo item (``marco 'id'``, ``npc 'id'``...) ou citam um recurso
+As frases das conferências começam pelo item (o id fica na abertura: é ela que liga a frase ao item; o resto da frase
+fala a língua do editor) (``marco 'id'``, ``npc 'id'``...) ou citam um recurso
 (``recurso 'ID'``, ``usa 'ID'``). Este é o **único** lugar que liga a frase ao item: o editor recebe o
 resultado em ``about`` e não lê o texto. Frase nova que fale de um item entra aqui, com teste em
 ``test_subjects.py``.

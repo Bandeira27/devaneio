@@ -87,17 +87,18 @@ export class RuleTrigger {
       ...this.trigger(),
       npc_id: value === '' ? null : value,
       topic_id: null,
+      passed: null, // o resultado é de um assunto com teste
     } as Trigger);
   }
 
-  /** Trocar o assunto para um sem teste esquece o resultado: ele nunca valeria. */
+  /** Trocar o assunto para um sem teste (ou para qualquer um) esquece o resultado: ele nunca valeria. */
   protected setTopic(value: string): void {
     const trigger = this.trigger() as Extract<Trigger, { event: 'talk' }>;
     const tested = value === '' || this.vocabulary().testedTopics.has(`${trigger.npc_id}/${value}`);
     this.edited.emit({
       ...trigger,
       topic_id: value === '' ? null : value,
-      passed: tested ? trigger.passed : null,
+      passed: tested && value !== '' ? trigger.passed : null,
     });
   }
 

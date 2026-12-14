@@ -81,7 +81,7 @@
           (valueChange)="setTopic($event)"
         />
       }
-      @if (!on.topic_id || vocabulary().testedTopics.has(on.npc_id + '/' + on.topic_id)) {
+      @if (on.topic_id && vocabulary().testedTopics.has(on.npc_id + '/' + on.topic_id)) {
         <dv-blank
           label="Resultado"
           [options]="talkResults"

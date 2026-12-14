@@ -21,6 +21,7 @@ class ConditionList:
     where: str  # "marco 'x', activate_when"
     conditions: list[Condition]
     beat_id: str | None = None
+    label: str = ""  # a mesma lista na língua do editor, para os avisos ao autor
 
 
 @dataclass(frozen=True)
@@ -41,15 +42,31 @@ class Visit:
 def condition_lists(campaign: Campaign) -> list[ConditionList]:
     """Todas as listas de condições da campanha, na ordem do arquivo."""
     lists = [
-        ConditionList(f"marco '{beat.id}', {name}", getattr(beat, name), beat.id)
+        ConditionList(
+            f"marco '{beat.id}', {name}",
+            getattr(beat, name),
+            beat.id,
+            f"marco '{beat.id}' (condição para {verb})",
+        )
         for beat in campaign.beats
-        for name in ("activate_when", "complete_when")
+        for name, verb in (("activate_when", "ativar"), ("complete_when", "concluir"))
     ]
     lists += [
-        ConditionList(f"fato '{fact.id}', reveal_when", fact.reveal_when) for fact in campaign.facts
+        ConditionList(
+            f"fato '{fact.id}', reveal_when",
+            fact.reveal_when,
+            None,
+            f"fato '{fact.id}' (condição para revelar)",
+        )
+        for fact in campaign.facts
     ]
     lists += [
-        ConditionList(f"npc '{npc.id}', tópico '{topic.id}', when", topic.when)
+        ConditionList(
+            f"npc '{npc.id}', tópico '{topic.id}', when",
+            topic.when,
+            None,
+            f"npc '{npc.id}', assunto “{topic.label}” (condição para aparecer)",
+        )
         for npc in campaign.npcs
         if npc.talk is not None
         for topic in npc.talk.topics
