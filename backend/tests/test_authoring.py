@@ -52,6 +52,52 @@ def test_npc_down_without_the_location_warns_for_beats_and_facts(campaign_data, 
     assert got[1].startswith("aviso: fato 'sacerdote-segredo' (condição para revelar):")
 
 
+def early_rule(*, effect="complete_beat", beat="confronto", when=(), on=None):
+    return {
+        "id": "cedo",
+        "name": "Cedo demais",
+        "on": on or {"event": "turn_end"},
+        "when": list(when),
+        "do": [{"effect": effect, "beat_id": beat}],
+    }
+
+
+@pytest.mark.parametrize("effect", ["complete_beat", "fail_beat", "activate_beat"])
+def test_a_rule_that_moves_a_beat_before_its_requirements_warns(campaign_data, rules, pack, effect):
+    campaign_data["rules"] = [early_rule(effect=effect)]
+    [warning] = findings(campaign_data, rules, pack)
+    assert warning.startswith("aviso: regra 'cedo'")
+    assert "Confronto com o culto" in warning
+    assert "A pista nas ruínas" in warning  # o que o marco exige, pelo nome
+    assert "pulado" in warning
+    assert "marco estiver concluído" in warning  # a saída, no rótulo da tela do editor
+
+
+def test_a_rule_that_waits_for_the_requirements_does_not_warn(campaign_data, rules, pack):
+    done = {"kind": "beat_done", "beat_id": "pista"}
+    campaign_data["rules"] = [early_rule(when=[done])]
+    assert findings(campaign_data, rules, pack) == []
+    inside_all = {"kind": "all", "of": [{"kind": "turn_at_least", "turn": 1}, done]}
+    campaign_data["rules"] = [early_rule(when=[inside_all])]
+    assert findings(campaign_data, rules, pack) == []
+
+
+def test_a_requirement_inside_any_or_not_does_not_guarantee_the_beat(campaign_data, rules, pack):
+    done = {"kind": "beat_done", "beat_id": "pista"}
+    campaign_data["rules"] = [early_rule(when=[{"kind": "not", "condition": done}])]
+    assert len(findings(campaign_data, rules, pack)) == 1
+
+
+def test_a_rule_on_a_beat_without_requirements_or_on_its_own_beat_does_not_warn(
+    campaign_data, rules, pack
+):
+    campaign_data["rules"] = [early_rule(beat="chegada")]  # não exige nada
+    assert findings(campaign_data, rules, pack) == []
+    own = {"event": "beat_activated", "beat_id": "confronto"}
+    campaign_data["rules"] = [early_rule(on=own)]  # dispara quando o próprio marco ativa
+    assert findings(campaign_data, rules, pack) == []
+
+
 def test_npc_down_with_the_location_does_not_warn(campaign_data, rules, pack):
     campaign_data["facts"][1]["reveal_when"] = [
         {"kind": "npc_down", "npc_id": "sacerdote"},

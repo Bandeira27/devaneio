@@ -13,7 +13,9 @@ interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``
   motor para e registra ``rule_limit``. Não é limite de desenho (a carga acusa os ciclos); só
   garante que a mesa nunca trava.
 - **Efeito que não se aplica é pulado:** curar quem está cheio, ferir por zero, revelar o já
-  revelado, dar item a NPC. A regra segue com os outros efeitos. O dado de uma fórmula já rolou
+  revelado, dar item a NPC. A regra segue com os outros efeitos. Só o efeito de marco que vem cedo
+  demais (o marco ainda pendente: concluir sem estar ativo, ativar sem os exigidos) deixa rastro, o
+  evento ``rule_skipped``, que só o anfitrião vê: nada o fará valer depois, e a campanha pode travar. O dado de uma fórmula já rolou
   quando o efeito é pulado: a partida continua reproduzível, só não há evento.
 - **Mudança de recurso que o grupo não vê não dispara regra:** o efeito, que todos veem, a revelaria.
 """
@@ -36,6 +38,7 @@ from devaneio.rules import (
 from devaneio.schema import (
     EVENTS_WITH_ACTOR,
     BeatEffect,
+    BeatStatus,
     Campaign,
     ChangeDisposition,
     ChangeResource,
@@ -164,7 +167,9 @@ def apply_rules(
             before = len(state.events)
             if steps <= MAX_STEPS:
                 for effect in rule.do:
-                    state, effect_texts = _apply_lean(effect, state, campaign, rules, actor)
+                    state, effect_texts = _apply_lean(
+                        effect, state, campaign, rules, actor, rule=rule
+                    )
                     texts += effect_texts
                     if events + len(state.events) - before > MAX_EVENTS:
                         break
@@ -261,6 +266,8 @@ def _apply_lean(
     campaign: Campaign,
     rules: RuleSystem,
     actor: Who | None,
+    *,
+    rule: Rule,
 ) -> tuple[GameState, list[str]]:
     """``_apply`` sem copiar o log a cada efeito.
 
@@ -269,7 +276,7 @@ def _apply_lean(
     volta depois, sem cópia: o resultado é o mesmo, e o custo não cresce com a história da partida.
     """
     lean = state.model_copy(update={"events": []})
-    after, texts = _apply(effect, lean, campaign, rules, actor)
+    after, texts = _apply(effect, lean, campaign, rules, actor, rule=rule)
     if after is lean:
         return state, texts
     return after.model_copy(update={"events": [*state.events, *after.events]}), texts
@@ -281,13 +288,18 @@ def _apply(
     campaign: Campaign,
     rules: RuleSystem,
     actor: Who | None,
+    *,
+    rule: Rule,
 ) -> tuple[GameState, list[str]]:
     """Um efeito, em cada alvo; o que não se aplica num alvo é pulado sem parar os outros."""
     if isinstance(effect, RevealFact):
         return _try(state, lambda: reveal_fact(state, campaign, fact_id=effect.fact_id))
     if isinstance(effect, BeatEffect):
         action = _BEAT_ACTIONS[effect.effect]
-        return _try(state, lambda: action(state, campaign, beat_id=effect.beat_id))
+        after, beat_texts = _try(state, lambda: action(state, campaign, beat_id=effect.beat_id))
+        if after is state and state.beats.get(effect.beat_id) is BeatStatus.PENDING:
+            return _skipped(state, campaign, rule, effect)
+        return after, beat_texts
     texts: list[str] = []
     for target in _targets(effect, state, actor):
         state, more = _apply_to(effect, state, campaign, rules, target)
@@ -405,6 +417,39 @@ def _try(state: GameState, action: Callable[[], _Outcome]) -> tuple[GameState, l
     if result.state is state:  # nada mudou (recurso no limite, item que não estava lá)
         return state, []
     return result.state, [result.text]
+
+
+_BEAT_VERBS = {"activate_beat": "ativar", "complete_beat": "concluir", "fail_beat": "fazer falhar"}
+
+
+def _skipped(
+    state: GameState, campaign: Campaign, rule: Rule, effect: BeatEffect
+) -> tuple[GameState, list[str]]:
+    """O rastro de um efeito de marco que veio cedo demais: o anfitrião sabe que ele foi pulado e por quê."""
+    beat = next(b for b in campaign.beats if b.id == effect.beat_id)
+    missing = [
+        next((b.title for b in campaign.beats if b.id == r), r)
+        for r in beat.requires
+        if state.beats.get(r) is not BeatStatus.DONE
+    ]
+    if effect.effect == "activate_beat" and missing:
+        why = f"faltam concluir {', '.join(missing)}"
+    else:
+        why = "o marco ainda não está ativo"
+    text = (
+        f"A regra '{rule.name or rule.id}' tentou {_BEAT_VERBS[effect.effect]} o marco "
+        f"'{beat.title}', mas {why}: o efeito foi pulado e nada o refará."
+    )
+    new_state = state.model_copy(deep=True)
+    new_state.events.append(
+        Event(
+            turn=state.turn,
+            kind="rule_skipped",
+            text=text,
+            data={"rule_id": rule.id, "effect": effect.effect, "beat_id": effect.beat_id},
+        )
+    )
+    return new_state, [text]
 
 
 def _limit(state: GameState, rule: Rule) -> GameState:

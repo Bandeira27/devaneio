@@ -112,6 +112,7 @@
     "disposition_changed.melhora": ["O humor de #npc# com o grupo melhora."],
     "disposition_changed.piora": ["O humor de #npc# com o grupo piora."],
     "rule_limit": ["As regras pararam aqui: a regra '#regra#' entrou numa cascata longa demais."],
+    "rule_skipped": ["A regra '#regra#' veio cedo demais para o marco '#marco#' e o efeito foi pulado."],
     "talk.fala": [
       "#ator# puxa conversa com #npc# sobre #assunto#. #npc# responde: #fala#",
       "Sobre #assunto#, #npc# diz a #ator#: #fala#"

@@ -325,6 +325,17 @@ def test_the_rule_limit_warning_is_only_for_the_host(session):
     assert index in hidden_for("player", moved, own=frozenset({"bia"}))
 
 
+def test_a_skipped_rule_effect_is_only_for_the_host(session):
+    skipped = session.state.model_copy(deep=True)
+    skipped.events.append(
+        Event(turn=0, kind="rule_skipped", text="A regra 'x' não pôde concluir o marco", data={})
+    )
+    moved = replace(session, state=skipped)
+    index = len(skipped.events) - 1
+    assert index not in hidden_for("host", moved, own=frozenset())
+    assert index in hidden_for("player", moved, own=frozenset({"bia"}))
+
+
 def test_the_director_summary_is_only_for_the_host(session):
     # "Diretor: tensão 0.40; nada a fazer." é o resumo interno dele: o grupo vê o que ele fez (ataques, avisos).
     directed = session.state.model_copy(deep=True)

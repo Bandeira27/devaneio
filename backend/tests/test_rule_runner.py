@@ -434,10 +434,57 @@ def test_beat_effects_move_the_beats(world):
     moved = go(campaign, state, "floresta")
     result, _ = run(campaign, rules, moved, len(state.events))
     kinds = [e.kind for e in result.state.events[len(moved.events) :]]
-    assert kinds == ["beat_activated", "beat_done", "beat_activated", "beat_failed"]
+    # o último efeito recusa (marco pendente) e deixa o rastro `rule_skipped`
+    assert kinds == ["beat_activated", "beat_done", "beat_activated", "beat_failed", "rule_skipped"]
     assert result.state.beats["chegada"] is BeatStatus.DONE
     assert result.state.beats["pista"] is BeatStatus.FAILED
     assert result.state.beats["confronto"] is BeatStatus.PENDING
+
+
+def test_a_refused_beat_effect_leaves_a_trace_for_the_host(world):
+    early = rule(
+        "ceder",
+        {"event": "move"},
+        {"effect": "complete_beat", "beat_id": "confronto"},  # pendente: ainda não pode
+    )
+    campaign, rules, state = world(early)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    new = result.state.events[len(moved.events) :]
+    assert [e.kind for e in new] == ["rule_skipped"]
+    skipped = new[0]
+    assert skipped.data == {"rule_id": "ceder", "effect": "complete_beat", "beat_id": "confronto"}
+    assert "ceder" in skipped.text
+    assert "Confronto com o culto" in skipped.text
+    assert "ainda não está ativo" in skipped.text
+    assert result.texts == (skipped.text,)
+    assert result.state.beats["confronto"] is BeatStatus.PENDING  # o estado não mudou
+
+
+def test_a_pending_beat_that_needs_others_says_which(world):
+    early = rule("cedo", {"event": "move"}, {"effect": "activate_beat", "beat_id": "confronto"})
+    campaign, rules, state = world(early)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    skipped = result.state.events[-1]
+    assert skipped.kind == "rule_skipped"
+    assert "A pista nas ruínas" in skipped.text  # o que falta concluir, pelo nome do marco
+
+
+def test_a_beat_effect_that_has_nothing_left_to_do_is_not_a_warning(world):
+    again = rule(
+        "de-novo",
+        {"event": "move"},
+        {"effect": "activate_beat", "beat_id": "chegada"},
+        {"effect": "complete_beat", "beat_id": "chegada"},
+        {"effect": "complete_beat", "beat_id": "chegada"},  # já concluído: benigno
+        {"effect": "fail_beat", "beat_id": "chegada"},  # idem
+    )
+    campaign, rules, state = world(again)
+    moved = go(campaign, state, "floresta")
+    result, _ = run(campaign, rules, moved, len(state.events))
+    kinds = [e.kind for e in result.state.events[len(moved.events) :]]
+    assert kinds == ["beat_activated", "beat_done"]
 
 
 def test_a_formula_the_target_cannot_evaluate_skips_only_that_target(world):

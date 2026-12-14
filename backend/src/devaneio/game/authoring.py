@@ -18,11 +18,14 @@ from devaneio.narration import NarrationPack, lint_pack
 from devaneio.rules import Issue, ItemRef, RuleSystem, campaign_issues
 from devaneio.schema import (
     AtLocation,
+    BeatDone,
+    BeatEffect,
     Campaign,
     CampaignIntegrityError,
     CheckPassed,
     Condition,
     NpcDown,
+    OnBeat,
     ResourceAtLeast,
     ResourceAtMost,
     RuleCondition,
@@ -96,9 +99,50 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     for found in condition_lists(campaign):
         conditions_of(found.label or found.where, found.conditions)
 
+    findings += _early_beat_findings(campaign)
     findings += _kit_findings(campaign, rules)
     findings += [Finding("aviso", f"narração '{pack.id}': {w}") for w in lint_pack(pack)]
     return findings
+
+
+_BEAT_VERBS = {"activate_beat": "ativa", "complete_beat": "conclui", "fail_beat": "faz falhar"}
+
+
+def _early_beat_findings(campaign: Campaign) -> list[Finding]:
+    """Avisa da regra que mexe num marco sem esperar o que ele exige: o efeito pode ser pulado.
+
+    O motor só conclui ou faz falhar um marco ativo, e só ativa um com os exigidos concluídos; um efeito que
+    vem antes é pulado e a regra não dispara de novo para o mesmo evento. Só uma condição "um marco estiver
+    concluído" que valha sempre (fora de ``any`` e de ``not``) garante a espera. A regra que dispara no
+    próprio marco não avisa.
+    """
+    beats = {b.id: b for b in campaign.beats}
+    found: list[Finding] = []
+    for rule in campaign.rules:
+        waited = {
+            v.condition.beat_id
+            for v in walk_conditions(rule.when)
+            if v.required and isinstance(v.condition, BeatDone)
+        }
+        for effect in rule.do:
+            beat = beats.get(effect.beat_id) if isinstance(effect, BeatEffect) else None
+            if beat is None:
+                continue
+            if isinstance(rule.on, OnBeat) and rule.on.beat_id == beat.id:
+                continue
+            missing = [beats[r].title for r in beat.requires if r not in waited and r in beats]
+            if not missing:
+                continue
+            names = " e ".join(f"“{title}”" for title in missing)
+            found.append(
+                Finding(
+                    "aviso",
+                    f"regra '{rule.id}': {_BEAT_VERBS[effect.effect]} o marco “{beat.title}”, que só "
+                    f"fica ativo depois de {names}; se ela disparar antes, o efeito é pulado e nada o "
+                    f"refará. Acrescente à regra a condição “Um marco estiver concluído” para {names}.",
+                )
+            )
+    return found
 
 
 def _kit_findings(campaign: Campaign, rules: RuleSystem) -> list[Finding]:

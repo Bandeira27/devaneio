@@ -26,7 +26,7 @@ avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto d
 | `give_item` / `take_item`                       | —                   | `item_gained` / `item_lost` (nenhum se nada muda)   |
 | `change_disposition`                            | campanha            | `disposition_changed` (só o anfitrião vê)           |
 | `talk` / `open_topics`                          | campanha, regras    | `talk` (com o `check` antes, se o tópico tem teste) |
-| `apply_rules`                                   | campanha, regras    | os eventos dos efeitos; `rule_limit` na trava       |
+| `apply_rules`                                   | campanha, regras    | os eventos dos efeitos; `rule_limit` na trava; `rule_skipped` no efeito de marco cedo demais |
 | `activate_beat` / `complete_beat` / `fail_beat` | campanha            | `beat_activated` / `beat_done` / `beat_failed`      |
 | `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara)     |
 | `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                            |

@@ -31,6 +31,7 @@ EVENT_VARIABLES: dict[str, tuple[str, ...]] = {
     "item_lost": ("alvo", "item"),
     "disposition_changed": ("npc",),
     "rule_limit": ("regra",),
+    "rule_skipped": ("regra", "marco"),
     "talk": ("ator", "npc", "assunto", "fala"),
 }
 

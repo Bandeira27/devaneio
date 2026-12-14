@@ -112,7 +112,10 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   `change_disposition` (`by`), `give_item`/`take_item` (`item`), `reveal_fact` (`fact_id`) e
   `activate_beat`/`complete_beat`/`fail_beat` (`beat_id`). O alvo é `actor`, `each_character`, `npc` (com `npc_id`) ou
   `npcs_here`. As fórmulas usam os números de cada alvo e podem rolar dado. Efeito que não se aplica (curar quem está
-  cheio, dar item a NPC, revelar o já revelado) é pulado sem parar a regra.
+  cheio, dar item a NPC, revelar o já revelado) é pulado sem parar a regra. Um efeito de marco que vem cedo demais (concluir ou
+  fazer falhar um marco ainda pendente, ativar sem os exigidos concluídos) também é pulado, mas deixa o rastro
+  `rule_skipped`, só do anfitrião: a regra não dispara de novo para o mesmo evento, e a campanha pode ficar sem saída. O
+  editor avisa antes, na conferência, quando a regra não espera o que o marco exige.
 - **Sigilo:** recurso que o grupo não vê não entra no gatilho, no `when` nem em fórmula (o efeito o revelaria); pode ser
   alvo de `change_resource`/`set_resource`, e essa mudança não dispara regra nenhuma.
 - **Quando rodam:** depois de cada comando, sobre os eventos novos; o que um efeito gera entra no fim da fila. Marcos e

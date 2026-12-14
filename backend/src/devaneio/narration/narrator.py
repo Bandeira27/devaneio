@@ -170,6 +170,12 @@ class Narrator:
             }
         if kind == "rule_limit":
             return "", {"regra": str(d.get("rule_id", ""))}
+        if kind == "rule_skipped":
+            beat = next((b for b in self.campaign.beats if b.id == d.get("beat_id")), None)
+            return "", {
+                "regra": str(d.get("rule_id", "")),
+                "marco": beat.title if beat else str(d.get("beat_id", "")),
+            }
         if kind == "reveal":
             fact = next((f for f in self.campaign.facts if f.id == d.get("fact_id")), None)
             return "", {"fato": fact.text if fact else ""}
