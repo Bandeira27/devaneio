@@ -633,6 +633,42 @@ describe('Mesa', () => {
     },
   );
 
+  describe('o cartão de desfecho vem para a vista', () => {
+    let scrolled: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      scrolled = vi.fn();
+      Element.prototype.scrollIntoView =
+        scrolled as unknown as typeof Element.prototype.scrollIntoView;
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    /** Os elementos para onde a tela foi levada que são o cartão de desfecho. */
+    const cardScrolls = () =>
+      scrolled.mock.contexts.filter(
+        (element) => (element as HTMLElement).closest('dv-outcome-card') !== null,
+      );
+
+    it('o feed rola para o fim da história, e o cartão (no alto) é trazido de volta', async () => {
+      const { events, settle } = await open(withCharacter({ status: 'won' }));
+      events('0').flush(eventsView(3));
+      await settle();
+      expect(cardScrolls()).toHaveLength(1);
+    });
+
+    it('com a partida em andamento nada leva a tela ao cartão', async () => {
+      const { events, settle } = await open(withCharacter({}));
+      events('0').flush(eventsView(3));
+      await settle();
+      expect(cardScrolls()).toHaveLength(0);
+    });
+  });
+
   it('o anfitrião vê Jogar de novo, que leva a criar uma mesa da mesma campanha', async () => {
     const { root, events, settle } = await open(withCharacter({ status: 'won', role: 'host' }));
     events('0').flush(eventsView(3));

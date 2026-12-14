@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { clockText } from '@shared/game/play-time';
 import { DvButton } from '@shared/ui/button/button';
@@ -26,6 +35,9 @@ const COPY: Record<OutcomeKind, { title: string; lead: string }> = {
  * O desfecho da partida no lugar do aviso seco: o resultado, um resumo curto do que o grupo fez (turnos, marcos e tempo de
  * jogo) e os próximos passos. Vitória e derrota mandam sobre "encerrada". Só o anfitrião vê "Jogar de novo", que leva ao
  * caminho de criar uma mesa nova da mesma campanha. Não aparece enquanto a partida está em andamento.
+ *
+ * O cartão mora no alto da mesa e o feed rola até o fim da história, então ele ficaria fora da vista: quando o desfecho
+ * existe e o texto terminou de aparecer, a tela volta a ele, uma vez (suave, e direta com movimento reduzido).
  */
 @Component({
   selector: 'dv-outcome-card',
@@ -36,6 +48,27 @@ const COPY: Record<OutcomeKind, { title: string; lead: string }> = {
 })
 export class OutcomeCard {
   protected readonly store = inject(TableStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private shown = false;
+
+  constructor() {
+    effect(() => {
+      if (this.copy() === null || !this.store.storyIdle() || this.shown) {
+        return;
+      }
+      this.shown = true;
+      afterNextRender(
+        () => {
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          this.host.nativeElement
+            .querySelector('section')
+            ?.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+        },
+        { injector: this.injector },
+      );
+    });
+  }
 
   protected readonly kind = computed<OutcomeKind | null>(() => {
     const status = this.store.status();
