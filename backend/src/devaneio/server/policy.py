@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from devaneio.game import READ_ONLY, Phase, Role, TableMeta
+from devaneio.game import ACTION_COMMANDS, READ_ONLY, Phase, Role, TableMeta
 from devaneio.schema import GameState
 
 Kind = Literal["read", "join", "action", "talk", "host"]
@@ -36,8 +36,8 @@ HOST_ONLY = frozenset(
 )
 PLAYER_READ = frozenset(READ_ONLY) - {"marcos", "fatos", "log"}
 JOIN = frozenset({"entrar"})
-# Gastam a ação principal do personagem no turno. `ir` move o grupo todo e `atacar` aceita personagem alheio.
-ACTIONS = frozenset({"testar", "atacar", "ir"})
+# Gastam a ação principal do personagem no turno (a mesma lista do terminal, em ``game``).
+ACTIONS = ACTION_COMMANDS
 # Conversar muda a partida, mas não gasta a ação principal nem segura o fim do turno.
 TALK = frozenset({"falar"})
 

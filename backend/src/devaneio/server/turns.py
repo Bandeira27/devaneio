@@ -27,6 +27,7 @@ from devaneio.game import (
     execute,
     parse_line,
     split_actor,
+    talk_costs_action,
 )
 from devaneio.rules import CheckOutcome, declared_resources
 from devaneio.schema import Campaign, Event, GameState, can_see
@@ -358,11 +359,7 @@ def costly_talk_as_action(plan: Plan, campaign: Campaign) -> Plan:
     if plan.kind != "talk":
         return plan
     _, _, args = parse_line(plan.line)
-    npc = next((n for n in campaign.npcs if args and n.id == args[0]), None)
-    topics = npc.talk.topics if npc is not None and npc.talk is not None else []
-    if len(args) == 2 and any(t.id == args[1] and t.costs_action for t in topics):
-        return replace(plan, kind="action")
-    return plan
+    return replace(plan, kind="action") if talk_costs_action(campaign, args) else plan
 
 
 def check_turn(table: TableMeta, state: GameState, plan: Plan, seen: int) -> None:

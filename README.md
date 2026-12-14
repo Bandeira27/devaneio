@@ -34,6 +34,8 @@ uv venv && uv pip install -e ".[dev]"
 
 Dentro do jogo, digite `ajuda` para ver os comandos. Os mais usados: `olhar`, `entrar <id> "<nome>"`,
 `ir <local>`, `testar <habilidade> <dificuldade>`, `atacar <arma> <alvo>`, `falar <npc> [<tópico>]`, `ficha`, `fim` e `sair`.
+O turno fecha sozinho quando todos os personagens de pé já fizeram a ação do turno (`ir`, `testar`, `atacar`, ou um assunto que
+gasta ação): o diretor age e os NPCs hostis reagem. `fim` encerra antes disso.
 
 ## Criar e gerenciar suas campanhas
 

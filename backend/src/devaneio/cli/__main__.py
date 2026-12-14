@@ -24,6 +24,7 @@ from devaneio.game import (
     LlmError,
     Session,
     check_content,
+    close_turn_if_all_acted,
     connect_llm,
     execute,
     format_output,
@@ -33,6 +34,8 @@ from devaneio.game import (
     new_game,
     run_freeform,
     save_game,
+    spent_action,
+    split_actor,
     status_banner,
 )
 from devaneio.schema import CampaignIntegrityError
@@ -93,6 +96,14 @@ def _verify(campaign_path: Path) -> int:
     return 1 if any(f.level == "erro" for f in findings) else 0
 
 
+def _spent(session: Session, line: str, actor: str | None = None) -> str | None:
+    """Quem gastou a ação principal com a linha (a sessão é a de antes dela), ou ``None``."""
+    try:
+        return spent_action(session, line, actor=actor)
+    except CommandError:
+        return None
+
+
 def _play(session: Session) -> int:
     for warning in session.warnings:
         print(f"aviso: {warning}", file=sys.stderr)
@@ -105,6 +116,8 @@ def _play(session: Session) -> int:
             f"LLM ligado ({session.llm.description}): escreva livremente e o mestre propõe as ações. "
             "O contexto da partida é enviado a esse servidor."
         )
+    # Quem já fez a ação principal e em que turno: o turno fecha sozinho quando todos agiram, como na mesa.
+    acted: dict[str, int] = {}
     while True:
         try:
             line = input("\n> ")
@@ -114,17 +127,26 @@ def _play(session: Session) -> int:
         if line.strip().lower() in QUIT:
             break
         before = session.state
+        earlier = session
         say = ""
         commands: tuple[str, ...] = ()
         try:
             if session.llm is not None and line.strip() and not is_command(line):
                 result = run_freeform(session, line)
                 session, say, commands, text = result.session, result.say, result.commands, ""
+                speaker, _ = split_actor(line)
+                spent = [_spent(earlier, cmd, speaker) for cmd in commands]
             else:
                 session, text = execute(session, line)
+                spent = [_spent(earlier, line)]
         except CommandError as exc:
             print(f"erro: {exc}")
             continue
+        for who in spent:
+            if who is not None:
+                acted[who] = before.turn
+        session, closing = close_turn_if_all_acted(session, acted)
+        text = "\n".join(part for part in (text, closing) if part)
         save_game(session)
         if say:
             print(f"Mestre: {say}")

@@ -54,10 +54,12 @@ from .session import (
     save_game,
     start_game,
 )
+from .solo import ACTION_COMMANDS, close_turn_if_all_acted, spent_action, talk_costs_action
 from .table import Phase, Player, Role, TableMeta
 from .talk_llm import TalkProposal, ensure_talk, propose_talk, run_talk
 
 __all__ = [
+    "ACTION_COMMANDS",
     "COMMANDS",
     "READ_ONLY",
     "Action",
@@ -88,6 +90,7 @@ __all__ = [
     "check_campaign_data",
     "check_content",
     "clean_text",
+    "close_turn_if_all_acted",
     "connect_llm",
     "edit_character_inventory",
     "edit_character_sheet",
@@ -112,7 +115,9 @@ __all__ = [
     "run_freeform",
     "run_talk",
     "save_game",
+    "spent_action",
     "split_actor",
     "start_game",
     "status_banner",
+    "talk_costs_action",
 ]

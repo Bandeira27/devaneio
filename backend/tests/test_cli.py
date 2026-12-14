@@ -52,20 +52,54 @@ def test_end_to_end_through_the_process(tmp_path):
     assert "Turno 0 — Vila de Pedra Alta" in out
     assert "Aria entra na aventura" in out
     assert "erro: comando desconhecido 'pular'" in out
-    assert "  [Fim do turno 0]" in out
+    assert "  [Fim do turno 0]" in out  # o `ir` foi a ação de Aria: o turno fechou sozinho
+    assert "  [Fim do turno 1]" in out  # o `fim` à mão continua valendo
     assert "  [Diretor: tensão 0.00; nada a fazer.]" in out
 
     data = json.loads(save.read_text(encoding="utf-8"))
-    assert data["state"]["turn"] == 1
+    assert data["state"]["turn"] == 2
     assert data["state"]["current_location_id"] == "floresta"
     assert [e["kind"] for e in data["state"]["events"]] == [
         "beat_activated",
         "character_joined",
         "move",
+        "director",
+        "turn_end",
         "beat_done",
         "director",
         "turn_end",
     ]
+
+
+def test_the_turn_closes_after_the_action_and_the_hostile_answers(tmp_path):
+    save = tmp_path / "partida.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "devaneio.cli",
+            "nova",
+            str(CAMPAIGN_PATH),
+            str(save),
+            "--seed",
+            "3",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    script = "\n".join(['entrar aria "Aria" FOR=3', "ir floresta", "ir ruinas", "sair"]) + "\n"
+    played = subprocess.run(
+        [sys.executable, "-m", "devaneio.cli", "jogar", str(save)],
+        input=script,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # Sem digitar `fim`: o sacerdote hostil das ruínas reage quando a ação de Aria fecha o turno.
+    assert "Irmão Vael testa Lutar" in played.stdout
+    data = json.loads(save.read_text(encoding="utf-8"))
+    assert data["state"]["turn"] == 2
 
 
 def test_missing_save_file_is_a_clean_error(tmp_path):

@@ -22,6 +22,7 @@ Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um)
   fatos                                  fatos da campanha, revelados e ocultos
   revelar <id>                           tornar um fato público (o diretor revela os que têm gatilho)
   log [n]                                últimos eventos (padrão 10)
-  fim                                    encerrar o turno: o diretor age, NPCs hostis reagem
+  fim                                    encerrar o turno já: o diretor age, NPCs hostis reagem
+                                         (o turno também fecha sozinho quando todos agiram)
   ajuda                                  esta lista
   sair                                   fechar (a partida já está salva)"""
