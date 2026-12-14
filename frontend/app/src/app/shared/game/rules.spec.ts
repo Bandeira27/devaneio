@@ -100,9 +100,9 @@ describe('atributos', () => {
 });
 
 describe('armas', () => {
-  it('a arma padrão vem primeiro, mesmo fora do inventário, e depois as do inventário', () => {
+  it('as armas do inventário vêm primeiro e a padrão, que ninguém precisa ter, fica por último', () => {
     const ids = usableWeapons(rules(), ['espada', 'tocha']).map((w) => w.id);
-    expect(ids).toEqual(['punhos', 'espada']);
+    expect(ids).toEqual(['espada', 'punhos']);
   });
 
   it('sem arma padrão só entra o que está no inventário', () => {
@@ -114,8 +114,8 @@ describe('armas', () => {
 
   it('a arma padrão no inventário não aparece duas vezes', () => {
     expect(usableWeapons(rules(), ['punhos', 'adaga']).map((w) => w.id)).toEqual([
-      'punhos',
       'adaga',
+      'punhos',
     ]);
   });
 

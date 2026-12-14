@@ -28,15 +28,16 @@ export function canStep(attribute: AttributeInfo, value: number, delta: 1 | -1):
 }
 
 /**
- * As armas que o personagem pode usar: a arma padrão do sistema (que ninguém precisa ter no inventário, os
- * punhos) primeiro, e depois as do inventário. O motor confere de novo; isto só evita botão inútil.
+ * As armas que o personagem pode usar: as do inventário primeiro (a primeira já vem marcada ao atacar) e, por último, a
+ * arma padrão do sistema (que ninguém precisa ter no inventário, os punhos), como reserva. O motor confere de novo;
+ * isto só evita botão inútil.
  */
 export function usableWeapons(rules: RulesView, inventory: readonly string[]): WeaponInfo[] {
   const owned = new Set(inventory);
   const standard = rules.combat.default_weapon;
   const first = rules.weapons.filter((w) => w.id === standard);
   const rest = rules.weapons.filter((w) => w.id !== standard && owned.has(w.id));
-  return [...first, ...rest];
+  return [...rest, ...first];
 }
 
 /** Por que o personagem não pode gastar a ação principal agora. */

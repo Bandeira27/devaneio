@@ -41,6 +41,18 @@ describe('AttackSheet', () => {
     expect(close).toHaveBeenCalledWith('atacar punhos lobo');
   });
 
+  it('a arma do personagem já vem marcada; os punhos ficam por último, como reserva', () => {
+    const { el, close } = mount({
+      ...DATA,
+      weapons: [
+        { id: 'adaga', name: 'Adaga', damage: '1d4 + FOR', attribute: 'FOR' },
+        { id: 'punhos', name: 'Punhos', damage: '1d3', attribute: 'FOR' },
+      ] as never,
+    });
+    (el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement).click();
+    expect(close).toHaveBeenCalledWith('atacar adaga lobo');
+  });
+
   it('Cancelar fecha sem atacar', () => {
     const { el, close } = mount(DATA);
     (
