@@ -190,6 +190,19 @@ describe('selo de desfecho', () => {
     expect(eventItem(event(0, 1, { kind: 'check', outcome: 'failure', text })).note).toBe(text);
   });
 
+  it('a conversa com um NPC não repete a fala em nota: a prosa já a traz', () => {
+    const spoken = event(0, 1, {
+      kind: 'talk',
+      text: 'Aria falou com Bram sobre o assunto O ofício. Bram diz: «Forjo foices.»',
+      prose: 'Aria puxa conversa com Bram sobre O ofício. Bram responde: Forjo foices.',
+    });
+    expect(eventItem(spoken)).toMatchObject({ note: '', narration: spoken.prose });
+    // O resto dos eventos continua com a linha mecânica ao lado da prosa.
+    expect(eventItem(event(1, 1, { kind: 'check', text: 'Ana testa: total 3' })).note).toBe(
+      'Ana testa: total 3',
+    );
+  });
+
   it('sem desfecho (ou campo ausente) não há selo', () => {
     expect(eventItem(event(0, 1, { kind: 'move', outcome: null })).seal).toBeNull();
     const old = { ...event(0, 1), outcome: undefined } as unknown as EventView;

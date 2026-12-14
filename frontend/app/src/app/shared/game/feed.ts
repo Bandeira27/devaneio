@@ -148,7 +148,9 @@ export function buildFeed(
       kind: event.kind,
       narration,
       // A linha mecânica só aparece quando diz algo além da prosa (o início, a pausa e o fim da partida não têm outra).
-      note: event.text === narration ? '' : event.text,
+      // Na conversa com um NPC ela só repete quem falou e a resposta, que a prosa já conta: o teste do assunto é um
+      // evento à parte, com o próprio selo.
+      note: event.kind === 'talk' || event.text === narration ? '' : event.text,
       seal: outcome === null ? null : SEALS[outcome],
       d20: event.d20 ?? null,
       d6: event.d6 ?? null,
