@@ -98,6 +98,18 @@ describe('Home', () => {
       const { root } = await open();
       expect(root().querySelector('a.card--new')).toBeNull();
     });
+
+    it('sem o editor, a tela diz que só quem hospeda o servidor cria campanhas', async () => {
+      const { root } = await open();
+      expect(root().querySelector('.home__authors')?.textContent).toContain(
+        'Só quem hospeda o servidor cria campanhas',
+      );
+    });
+
+    it('com o editor ligado o aviso não aparece', async () => {
+      const { root } = await open({ editor: true });
+      expect(root().querySelector('.home__authors')).toBeNull();
+    });
   });
 
   it('se as campanhas não carregam, mostra o erro e deixa tentar de novo', async () => {

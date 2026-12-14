@@ -15,6 +15,12 @@ autoria e uma prévia do que o jogador e o LLM veem. Um formato só: o editor l�
   de todo (um `nginx` local não manda cabeçalho de encaminhamento): quem expõe o servidor assim usa `--sem-editor`.
   Abrir pelo endereço da rede (`192.168.x.x`) não vale como "a
   própria máquina": para editar, abra por `localhost`.
+- **Os amigos não criam campanhas (decisão do dono, 2026-12-14, #86).** O editor segue só do dono do servidor, mesmo com
+  contas: uma campanha de outra pessoa é texto que chega ao LLM do anfitrião (injeção de prompt, segredos com
+  `--segredos-no-llm`) e o catálogo, uma pasta de arquivos, não tem dono nem `id` por conta. A tela inicial diz isso ao
+  convidado em vez de esconder o editor sem explicação. Abrir o editor a outras contas fica para uma história própria,
+  com desenho antes (autor autorizado pelo dono, campanhas privadas à conta, limites de número e de tamanho) e revisão
+  de segurança; só vale quando houver uso real na web.
 - **Abrir sem argumentos.** `./devaneio` (ou `devaneio` / `python -m devaneio.server`), dentro do projeto, usa `campaigns/`, `mesas/` e o build do app
   (se existir) e abre o navegador em `localhost`; `--sem-navegador` não abre.
 - **Nova campanha ou cópia.** As mesas guardam o caminho da campanha e a relêem ao carregar, então o editor nunca

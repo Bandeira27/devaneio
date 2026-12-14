@@ -79,6 +79,11 @@
           }
         </ul>
       }
+      @if (!store.editorAvailable()) {
+        <p class="dv-note home__authors">
+          Só quem hospeda o servidor cria campanhas. Para jogar uma história sua, peça ao anfitrião.
+        </p>
+      }
     }
   }
 
