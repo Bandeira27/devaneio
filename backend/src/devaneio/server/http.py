@@ -46,6 +46,7 @@ from .models import (
     CopilotRequest,
     CreateTableRequest,
     ErrorResponse,
+    GenerateRequest,
     InventoryEdit,
     InvitePreviewRequest,
     JoinRequest,
@@ -251,6 +252,10 @@ class Handler(AccountHandlers):
     def _editor_validate(self, _match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(ValidateRequest, limit=MAX_EDITOR_BODY)
         return 200, self._editor().validate(request.campaign)
+
+    def _editor_generate(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(GenerateRequest, limit=MAX_EDITOR_BODY)
+        return 200, self._editor().generate(request)
 
     def _editor_create(self, _match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(SaveRequest, limit=MAX_EDITOR_BODY)

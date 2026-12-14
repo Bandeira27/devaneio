@@ -33,9 +33,11 @@ from .conversation import ConversationView
 from .editor import (
     ArchivedLog,
     ArchivedTable,
+    CampaignDraft,
     EditorCampaign,
     EditorTable,
     EditorTableClosed,
+    GenerateRequest,
     HostAccess,
     PreviewView,
     SaveRequest,
@@ -105,6 +107,7 @@ class ApiRequests(StrictModel):
     sheet_edit: SheetEdit
     inventory_edit: InventoryEdit
     editor_validate: ValidateRequest
+    editor_generate: GenerateRequest
     editor_save: SaveRequest
     editor_llm_settings: LlmSettingsUpdate
     signup: SignupRequest
@@ -150,6 +153,7 @@ class ApiResponses(StrictModel):
     editor_table_closed: EditorTableClosed
     editor_host_access: HostAccess
     editor_report: ValidationReport
+    editor_draft: CampaignDraft
     editor_systems: list[SystemInfo]
     editor_preview: PreviewView
     editor_llm_settings: LlmSettingsView

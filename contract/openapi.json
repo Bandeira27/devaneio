@@ -3209,6 +3209,159 @@
         }
       }
     },
+    "/editor/generate": {
+      "post": {
+        "operationId": "editor_generate",
+        "tags": [
+          "Editor: campanhas"
+        ],
+        "summary": "Gera um rascunho de campanha com o LLM, sem gravar",
+        "description": "O texto da ideia vai para o servidor do LLM configurado. Uma chamada e, se a campanha não passar na validação, um reparo com os problemas em português. O modelo só escreve locais, facções, NPCs, marcos e fatos; regras, conversas e itens ficam de fora. O resultado não é gravado: o editor o abre e o mestre grava. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`llm_disabled` (sem LLM configurado) ou `draft_busy` (outra geração em curso)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`draft_invalid`: o modelo não montou uma campanha válida, nem depois do reparo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`llm_unavailable`: o servidor de LLM falhou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/editor/preview": {
       "post": {
         "operationId": "editor_preview",
@@ -8313,6 +8466,28 @@
         "title": "Campaign",
         "type": "object"
       },
+      "CampaignDraft": {
+        "additionalProperties": false,
+        "description": "O rascunho que o LLM montou: a campanha completa, a conferência dela e se precisou de um reparo.\n\nNada foi gravado: o editor abre o rascunho e o mestre o grava, se quiser. ``report`` é o mesmo da validação.",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "repaired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "campaign",
+          "report",
+          "repaired"
+        ],
+        "title": "CampaignDraft",
+        "type": "object"
+      },
       "CampaignSummary": {
         "additionalProperties": false,
         "description": "Uma campanha do catálogo: id, título e premissa.",
@@ -9757,6 +9932,22 @@
         ],
         "title": "GameStatus",
         "type": "string"
+      },
+      "GenerateRequest": {
+        "additionalProperties": false,
+        "description": "A ideia do mestre para o rascunho de campanha: texto livre, que vai para o servidor do LLM.",
+        "properties": {
+          "idea": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
       },
       "HealEffect": {
         "additionalProperties": false,

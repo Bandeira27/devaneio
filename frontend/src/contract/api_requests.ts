@@ -24,6 +24,7 @@ export interface ApiRequests {
   sheet_edit: SheetEdit;
   inventory_edit: InventoryEdit;
   editor_validate: ValidateRequest;
+  editor_generate: GenerateRequest;
   editor_save: SaveRequest;
   editor_llm_settings: LlmSettingsUpdate;
   signup: SignupRequest;
@@ -145,6 +146,12 @@ export interface ValidateRequest {
   campaign: {
     [k: string]: unknown;
   };
+}
+/**
+ * A ideia do mestre para o rascunho de campanha: texto livre, que vai para o servidor do LLM.
+ */
+export interface GenerateRequest {
+  idea: string;
 }
 /**
  * A campanha a gravar: o servidor a valida de novo e só grava sem erro.

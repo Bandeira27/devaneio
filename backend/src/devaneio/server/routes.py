@@ -13,6 +13,7 @@ from .models import (
     ArchivedLog,
     ArchivedTable,
     BookView,
+    CampaignDraft,
     CampaignSummary,
     CampaignView,
     CharacterPreview,
@@ -30,6 +31,7 @@ from .models import (
     EditorTable,
     EditorTableClosed,
     EventsView,
+    GenerateRequest,
     HostAccess,
     InventoryEdit,
     InvitePreview,
@@ -499,6 +501,33 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         ValidationReport,
         request=ValidateRequest,
         failures=(BAD_BODY, NOT_LOCAL),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/generate",
+        "_editor_generate",
+        EDITOR_CAMPAIGNS,
+        "Gera um rascunho de campanha com o LLM, sem gravar",
+        "local",
+        CampaignDraft,
+        request=GenerateRequest,
+        failures=(
+            BAD_BODY,
+            NOT_LOCAL,
+            Failure(
+                409, "`llm_disabled` (sem LLM configurado) ou `draft_busy` (outra geração em curso)"
+            ),
+            Failure(
+                422,
+                "`draft_invalid`: o modelo não montou uma campanha válida, nem depois do reparo",
+            ),
+            Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
+        ),
+        notes=(
+            "O texto da ideia vai para o servidor do LLM configurado. Uma chamada e, se a campanha não passar na "
+            "validação, um reparo com os problemas em português. O modelo só escreve locais, facções, NPCs, marcos e "
+            "fatos; regras, conversas e itens ficam de fora. O resultado não é gravado: o editor o abre e o mestre grava."
+        ),
     ),
     Endpoint(
         "POST",

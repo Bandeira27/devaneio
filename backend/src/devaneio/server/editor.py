@@ -14,16 +14,21 @@ import os
 import shutil
 import tempfile
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from devaneio.game import (
+    DraftInvalidError,
     GameError,
     check_campaign_data,
+    connect_llm,
+    draft_campaign,
     load_rules_by_id,
     preview_contexts,
     rules_ids,
 )
+from devaneio.llm import ChatClient, LlmConfig, LlmError
 from devaneio.rules import ItemRef, Phrases, RuleSystem, campaign_cycles
 from devaneio.schema import ID_REGEX, Campaign, CampaignIntegrityError, load_campaign
 
@@ -33,8 +38,10 @@ from .errors import ApiFailure
 from .models import (
     AboutItem,
     AuthoringFinding,
+    CampaignDraft,
     CampaignView,
     EditorCampaign,
+    GenerateRequest,
     PreviewView,
     RuleCycle,
     RulePhrase,
@@ -119,8 +126,17 @@ class EditorService:
     """As operações do editor sobre a pasta de campanhas, sem HTTP."""
 
     def __init__(
-        self, catalog: Catalog, storage: Storage, settings: SettingsStore | None = None
+        self,
+        catalog: Catalog,
+        storage: Storage,
+        settings: SettingsStore | None = None,
+        *,
+        connect: Callable[[LlmConfig], ChatClient] = connect_llm,
     ) -> None:
+        self._connect = connect
+        self._generating = (
+            threading.Lock()
+        )  # uma geração por vez: cada uma é uma chamada longa ao LLM
         self.catalog = catalog
         self.storage = storage
         self.settings = settings  # a configuração do LLM da máquina; sem ela, as rotas dela são 404
@@ -227,6 +243,39 @@ class EditorService:
             ok=not errors, errors=errors, findings=findings, rules=phrases, cycles=cycles
         )
         return report, (result.campaign if not errors else None), result.rules
+
+    def generate(self, request: GenerateRequest) -> CampaignDraft:
+        """Um rascunho de campanha a partir de uma ideia, pelo LLM da máquina; não grava nada.
+
+        O texto vai ao servidor do LLM configurado. ``409 llm_disabled`` sem LLM, ``409 draft_busy`` se outra geração
+        está rodando, ``502 llm_unavailable`` se o servidor falha e ``422 draft_invalid`` se nem o reparo deixa o
+        rascunho válido (a mensagem lista o que faltou, em português).
+        """
+        config = None if self.settings is None else self.settings.effective()
+        if config is None:
+            raise ApiFailure(409, "llm_disabled", "não há LLM configurado")
+        if not self._generating.acquire(blocking=False):
+            raise ApiFailure(409, "draft_busy", "já há uma campanha sendo gerada; espere terminar")
+        try:
+            draft = draft_campaign(self._connect(config), request.idea, self.root)
+        except LlmError:
+            raise ApiFailure(
+                502, "llm_unavailable", "o servidor de LLM não respondeu direito"
+            ) from None
+        except DraftInvalidError as exc:
+            raise ApiFailure(
+                422,
+                "draft_invalid",
+                "o modelo não montou uma campanha válida: " + "; ".join(exc.problems),
+            ) from None
+        finally:
+            self._generating.release()
+        report, campaign, _ = self._check(draft.data)
+        if (
+            campaign is None
+        ):  # a conferência que passou no jogo não costuma falhar aqui (só o id longo demais)
+            raise ApiFailure(422, "draft_invalid", "o modelo não montou uma campanha válida")
+        return CampaignDraft(campaign=campaign, report=report, repaired=draft.repaired)
 
     # --- escrita -----------------------------------------------------------------
 

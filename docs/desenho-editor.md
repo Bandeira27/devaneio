@@ -58,6 +58,7 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 | `PUT /editor/campaigns/{id}` `{campaign}`      | regrava (`409` com mesa; o id não muda)                                                                    |
 | `GET /editor/systems` e `/editor/systems/{id}` | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                             |
 | `POST /editor/preview` `{campaign}`            | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                 |
+| `POST /editor/generate` `{idea}`               | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava        |
 | `GET /editor/campaigns/{id}/tables`            | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo           |
 | `DELETE /editor/tables/{id}`                   | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)      |
 | `GET /editor/campaigns/{id}/archived-tables`   | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro |
@@ -135,6 +136,25 @@ separação passa a ser o sistema operacional, não a conferência de endereço 
   sairia errado quando gerado pela porta local (o servidor precisaria informar o endereço público);
 - a guarda por pedido já cobre o uso real (rede de casa, acesso por `localhost`) e `--sem-editor` cobre o resto;
 - sem programa externo (Node, `nginx`) e sem dependência nova, a instalação continua a mais simples possível.
+
+## Gerar campanha por texto (`POST /editor/generate`, #50)
+
+O mestre cola uma ideia (até 4000 caracteres) e o LLM da máquina monta um **rascunho**; o editor o abre e o mestre o grava,
+se quiser. O texto vai para o servidor do LLM configurado: a tela avisa antes.
+
+- **Uma chamada e um reparo** (`game/campaign_draft.py`). O modelo recebe o formato compacto (`llm/campaign_draft.py`) e
+  responde um JSON; o servidor o completa e o passa pela mesma conferência do editor (`check_campaign_data`). Se há erro,
+  a resposta e os problemas, em português, voltam ao modelo **uma vez**. Falhou de novo: `422 draft_invalid`, com o que
+  faltou na mensagem. Falha do servidor de LLM não se repete (`502 llm_unavailable`); sem LLM, `409 llm_disabled`.
+- **O modelo só propõe história.** Locais, facções, NPCs, marcos e fatos, com uma lista de chaves por item e quatro tipos
+  de condição (`at_location`, `beat_done`, `npc_down`, `turn_at_least`). Versão, sistema de regras (`default`) e `id`
+  (do título) são do servidor; `rules` fica vazio e conversas, armas e kit ficam para o autor no editor. Chave fora da
+  lista é descartada, não confiada.
+- **Segredo por construção, não por prompt.** O pedido manda pôr segredo em `private_notes` ou em fatos (que começam
+  privados); o editor mostra os avisos de autoria de sempre sobre o que o jogador lê.
+- **Uma geração por vez** (`409 draft_busy`): cada uma é uma chamada longa. O tempo limite é o do LLM configurado
+  (`timeout`); modelos lentos pedem 90 a 120 s.
+- Fora da própria máquina é `404`, como o resto de `/editor/*`.
 
 ## As mesas, vistas pelo servidor (`server/editor_tables.py`)
 

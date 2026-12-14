@@ -865,6 +865,28 @@
       "title": "Campaign",
       "type": "object"
     },
+    "CampaignDraft": {
+      "additionalProperties": false,
+      "description": "O rascunho que o LLM montou: a campanha completa, a conferência dela e se precisou de um reparo.\n\nNada foi gravado: o editor abre o rascunho e o mestre o grava, se quiser. ``report`` é o mesmo da validação.",
+      "properties": {
+        "campaign": {
+          "$ref": "#/$defs/Campaign"
+        },
+        "report": {
+          "$ref": "#/$defs/ValidationReport"
+        },
+        "repaired": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "campaign",
+        "report",
+        "repaired"
+      ],
+      "title": "CampaignDraft",
+      "type": "object"
+    },
     "CampaignSummary": {
       "additionalProperties": false,
       "description": "Uma campanha do catálogo: id, título e premissa.",
@@ -5335,6 +5357,9 @@
     "editor_report": {
       "$ref": "#/$defs/ValidationReport"
     },
+    "editor_draft": {
+      "$ref": "#/$defs/CampaignDraft"
+    },
     "editor_systems": {
       "items": {
         "$ref": "#/$defs/SystemInfo"
@@ -5429,6 +5454,7 @@
     "editor_table_closed",
     "editor_host_access",
     "editor_report",
+    "editor_draft",
     "editor_systems",
     "editor_preview",
     "editor_llm_settings",

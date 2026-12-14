@@ -50,6 +50,7 @@ export interface ApiResponses {
   editor_table_closed: EditorTableClosed;
   editor_host_access: HostAccess;
   editor_report: ValidationReport;
+  editor_draft: CampaignDraft;
   editor_systems: SystemInfo[];
   editor_preview: PreviewView;
   editor_llm_settings: LlmSettingsView;
@@ -1460,6 +1461,16 @@ export interface RulePhrase {
 export interface RuleCycle {
   rules: string[];
   confirmed: boolean;
+}
+/**
+ * O rascunho que o LLM montou: a campanha completa, a conferência dela e se precisou de um reparo.
+ *
+ * Nada foi gravado: o editor abre o rascunho e o mestre o grava, se quiser. ``report`` é o mesmo da validação.
+ */
+export interface CampaignDraft {
+  campaign: Campaign;
+  report: ValidationReport;
+  repaired: boolean;
 }
 /**
  * Um sistema de regras que a campanha pode citar.

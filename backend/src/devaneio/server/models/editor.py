@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+
+from pydantic import StringConstraints
 
 from devaneio.game import Phase
-from devaneio.schema import Id, StrictModel
+from devaneio.llm.campaign_draft import MAX_IDEA_CHARS
+from devaneio.schema import Campaign, Id, StrictModel
 
 from .campaign import CampaignView
 
@@ -25,6 +28,14 @@ class ValidateRequest(StrictModel):
     """A campanha como o editor a tem agora, ainda sem passar pela validação (JSON cru)."""
 
     campaign: dict[str, Any]
+
+
+class GenerateRequest(StrictModel):
+    """A ideia do mestre para o rascunho de campanha: texto livre, que vai para o servidor do LLM."""
+
+    idea: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_IDEA_CHARS)
+    ]
 
 
 class SaveRequest(StrictModel):
@@ -106,6 +117,17 @@ class ValidationReport(StrictModel):
     findings: list[AuthoringFinding]
     rules: list[RulePhrase] | None
     cycles: list[RuleCycle] | None
+
+
+class CampaignDraft(StrictModel):
+    """O rascunho que o LLM montou: a campanha completa, a conferência dela e se precisou de um reparo.
+
+    Nada foi gravado: o editor abre o rascunho e o mestre o grava, se quiser. ``report`` é o mesmo da validação.
+    """
+
+    campaign: Campaign
+    report: ValidationReport
+    repaired: bool
 
 
 class PreviewView(StrictModel):

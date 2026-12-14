@@ -19,6 +19,7 @@ from .authoring import (
     check_content,
     explain_validation_error,
 )
+from .campaign_draft import Draft, DraftInvalidError, draft_campaign
 from .character_edit import edit_character_inventory, edit_character_sheet
 from .commands import (
     COMMANDS,
@@ -68,6 +69,8 @@ __all__ = [
     "CommandError",
     "ContentHashes",
     "CopilotContextTooLarge",
+    "Draft",
+    "DraftInvalidError",
     "Finding",
     "FreeformResult",
     "GameError",
@@ -92,6 +95,7 @@ __all__ = [
     "clean_text",
     "close_turn_if_all_acted",
     "connect_llm",
+    "draft_campaign",
     "edit_character_inventory",
     "edit_character_sheet",
     "ensure_talk",
