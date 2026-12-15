@@ -26,6 +26,7 @@ body {
   background: var(--dv-surface-0);
   color: var(--dv-text);
   font-family: var(--dv-font-ui);
+  font-variant-ligatures: none; /* a Pixelify Sans funde "fi" numa forma só e "ficha" vira "Acha" (#67) */
   font-size: var(--dv-text-ui);
   line-height: var(--dv-leading-ui);
 }
