@@ -9,8 +9,11 @@ from devaneio.server import policy
 
 def test_roles_partition_exactly_the_game_commands():
     groups = [policy.PLAYER_READ, policy.JOIN, policy.ACTIONS, policy.TALK, policy.HOST_ONLY]
-    assert set().union(*groups) == set(COMMANDS)
-    assert sum(len(g) for g in groups) == len(COMMANDS)  # nenhum comando em dois papéis
+    fixed = set(COMMANDS) - {
+        policy.USE
+    }  # `usar` toma o papel da ação que nomeia (test_use_policy.py)
+    assert set().union(*groups) == fixed
+    assert sum(len(g) for g in groups) == len(fixed)  # nenhum comando em dois papéis
 
 
 def test_every_command_gets_a_kind_and_unknown_ones_get_none():

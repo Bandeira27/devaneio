@@ -92,10 +92,13 @@ def _param(state: GameState, campaign: Campaign, action: Action, param_id: str |
             raise EngineError(f"personagem '{param_id}' não existe nesta partida")
         return _Chosen(who=("character", param_id), name=character.name)
     npc = next((n for n in campaign.npcs if n.id == param_id), None)
-    if npc is None or param_id not in state.npcs:
-        raise EngineError(f"npc '{param_id}' não existe nesta partida")
-    if param_id not in npc_ids_at(state, state.current_location_id):
-        raise EngineError(f"{npc.name} não está aqui")
+    # Quem não existe e quem está noutro local respondem igual: a mensagem não revela o que o jogador não vê.
+    if (
+        npc is None
+        or param_id not in state.npcs
+        or param_id not in npc_ids_at(state, state.current_location_id)
+    ):
+        raise EngineError(f"npc '{param_id}' não está aqui")
     return _Chosen(who=("npc", param_id), name=npc.name)
 
 

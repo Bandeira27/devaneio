@@ -10,6 +10,7 @@ from .actions import (
     Proposal,
     ProposalError,
     RestAction,
+    UseAction,
     parse_proposal,
     to_command,
 )
@@ -51,6 +52,7 @@ __all__ = [
     "Proposal",
     "ProposalError",
     "RestAction",
+    "UseAction",
     "ask_copilot",
     "build_context",
     "build_copilot_context",

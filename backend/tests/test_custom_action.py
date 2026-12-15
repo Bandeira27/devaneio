@@ -156,7 +156,7 @@ def test_the_chosen_target_must_match_what_the_action_asks(world):
             state, campaign, rules, spell(mana("1"), param=None),
             character_id="aria", param_id="ferreiro",
         )  # fmt: skip
-    with pytest.raises(EngineError, match="não existe"):
+    with pytest.raises(EngineError, match="não está aqui"):
         use_action(
             state, campaign, rules, spell(hurt()), character_id="aria", param_id="fantasma"
         )  # fmt: skip

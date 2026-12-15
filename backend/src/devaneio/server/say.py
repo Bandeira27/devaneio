@@ -31,6 +31,7 @@ from devaneio.game import (
     parse_line,
     run_freeform,
 )
+from devaneio.rules import all_actions
 
 from . import policy
 from .auth import Credential
@@ -47,6 +48,12 @@ from .turns import (
     hidden_from_everyone,
     speaker,
 )
+
+
+def _spends_action(session: Session, command: str) -> bool:
+    """Se o comando que o mestre executou gasta a ação principal do jogador (pelo papel, ``usar`` inclusive)."""
+    _, name, args = parse_line(command)
+    return policy.classify(name, args, all_actions(session.rules, session.campaign)) == "action"
 
 
 class SayDesk:
@@ -112,7 +119,7 @@ class SayDesk:
             raise ApiFailure(422, "command_refused", str(exc)) from None
 
         new_session, new_table, turn_ended = freeform.session, table, False
-        if any(policy.classify(parse_line(c)[1]) == "action" for c in freeform.commands):
+        if any(_spends_action(session, c) for c in freeform.commands):
             new_table = table.model_copy(update={"acted": {**table.acted, who: session.state.turn}})
             new_session, _, turn_ended = close_turn_if_all_acted(new_session, new_table, "")
         fresh_events = new_session.state.events[revision:]
@@ -183,7 +190,7 @@ class SayDesk:
                 409, "say_stale", f"a ação não vale mais com a mesa como ficou: {exc}"
             ) from None
         turn_ended = False
-        if any(policy.classify(parse_line(c)[1]) == "action" for c in freeform.commands):
+        if any(_spends_action(current, c) for c in freeform.commands):
             table = table.model_copy(update={"acted": {**table.acted, who: current.state.turn}})
             working, _, turn_ended = close_turn_if_all_acted(working, table, "")
         return working, table, turn_ended

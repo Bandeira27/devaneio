@@ -7,10 +7,11 @@ comando novo no jogo precisa de um papel antes de chegar a uma mesa.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal
 
 from devaneio.game import ACTION_COMMANDS, READ_ONLY, Phase, Role, TableMeta
-from devaneio.schema import GameState
+from devaneio.schema import Action, GameState
 
 Kind = Literal["read", "join", "action", "talk", "host"]
 # Mexer na ficha e no inventário do próprio personagem: não é comando, mas a fase da mesa o trata como `join`.
@@ -32,19 +33,27 @@ HOST_ONLY = frozenset(
         "fatos",
         "revelar",
         "log",
-        "usar",  # até a política ler o papel de cada ação própria, só o anfitrião as usa
     }
 )
 PLAYER_READ = frozenset(READ_ONLY) - {"marcos", "fatos", "log"}
 JOIN = frozenset({"entrar"})
 # Gastam a ação principal do personagem no turno (a mesma lista do terminal, em ``game``).
 ACTIONS = ACTION_COMMANDS
+# Cada ação própria tem o papel que o autor deu a ela; sem ela, `usar` não é de jogador.
+USE = "usar"
 # Conversar muda a partida, mas não gasta a ação principal nem segura o fim do turno.
 TALK = frozenset({"falar"})
 
 
-def classify(name: str) -> Kind | None:
-    """Papel do comando; ``None`` se o jogo não o conhece (``execute`` dá a mensagem)."""
+def classify(name: str, args: Sequence[str] = (), actions: Sequence[Action] = ()) -> Kind | None:
+    """Papel do comando; ``None`` se o jogo não o conhece (``execute`` dá a mensagem).
+
+    ``usar`` toma o papel da ação nomeada em ``args`` (``role``: ``action`` ou ``host``). A lista (sem argumentos) e um id
+    que não existe são do anfitrião: um jogador não descobre por aí as ações que não são dele.
+    """
+    if name == USE:
+        chosen = next((a for a in actions if args and a.id == args[0]), None)
+        return "action" if chosen is not None and chosen.role == "action" else "host"
     if name in PLAYER_READ:
         return "read"
     if name in JOIN:

@@ -64,8 +64,17 @@ class RestAction(_Loose):
     kind: Literal["rest"]
 
 
+class UseAction(_Loose):
+    """Proposta de uma ação própria do autor (só as que ele marcou com ``llm``)."""
+
+    kind: Literal["use"]
+    action: Id
+    # O alvo que a ação pede (um NPC, um personagem ou um local); nulo se ela não pede.
+    target: Id | None = None
+
+
 Action = Annotated[
-    CheckAction | AttackAction | MoveAction | RestAction, Field(discriminator="kind")
+    CheckAction | AttackAction | MoveAction | RestAction | UseAction, Field(discriminator="kind")
 ]
 
 
@@ -147,4 +156,7 @@ def to_command(action: Action, actor_id: str) -> str:
         return f"{prefix}atacar {action.weapon} {action.target}{extra}"
     if isinstance(action, MoveAction):
         return f"{prefix}ir {action.to}"
+    if isinstance(action, UseAction):
+        aimed = f" {action.target}" if action.target else ""
+        return f"{prefix}usar {action.action}{aimed}"
     return f"{prefix}descansar"

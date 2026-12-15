@@ -6,11 +6,11 @@ O jogo funciona inteiro sem LLM. Quando configurado, ele faz três papéis, e **
 
 1. **Interpreta texto livre.** Uma linha que não começa por comando conhecido ("tento convencer
    o ferreiro", "vou até a floresta") vai ao modelo com o contexto da partida e um catálogo de
-   ids. Ele responde um JSON com até 3 ações (`check`, `attack`, `move`, `rest`) e, opcionalmente,
+   ids. Ele responde um JSON com até 3 ações (`check`, `attack`, `move`, `rest` e `use`) e, opcionalmente,
    uma fala. O `check` pode apontar um `target` (quem é persuadido, intimidado...), que fica gravado no evento e alimenta a memória da partida. Cada ação vira um comando do CLI e passa pelas mesmas funções e validações do
    motor. É tudo ou nada: se alguma falhar, nada é aplicado, o erro volta ao modelo como
    feedback e há uma segunda tentativa; depois disso o jogador vê o erro e o estado não muda. O
-   modelo escolhe habilidade e dificuldade, mas nunca rola dados nem decide dano. Dano e cura de
+   modelo escolhe habilidade e dificuldade, mas nunca rola dados nem decide dano. `use` propõe uma ação própria do autor, e só as marcadas com `llm: true` (e papel `action`) aparecem em `acoes` no catálogo e são aceitas ([`desenho-acoes.md`](desenho-acoes.md)). Dano e cura de
    quantia arbitrária e mudanças diretas de marcos ficam de fora do que ele pode propor. Ids são
    slugs validados, então a proposta não consegue injetar outro comando.
 2. **Narra.** Um parágrafo de prosa por ação, abaixo do qual saem as linhas mecânicas. A prosa

@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from devaneio.rules import Phrases, RuleSystem, all_rules, declared_resources
+from devaneio.rules import Phrases, RuleSystem, all_actions, all_rules, declared_resources
 from devaneio.schema import BeatStatus, Campaign, GameState, Recap, Resource, can_see
 
 from .actions import EXAMPLE_PROPOSAL, MAX_ACTIONS
@@ -66,6 +66,8 @@ Ações permitidas:
   {{"kind": "attack", "weapon": <id de armas_do_personagem>, "target": <id de alvos>, "modifier": <id ou null>}}
   {{"kind": "move", "to": <id de saidas>}}
   {{"kind": "rest"}}
+  {{"kind": "use", "action": <id de acoes>, "target": <alvo que a ação pede: um id de alvos (npc ou personagem) ou de saidas (local), ou null>}}
+    (só se "acoes" existir no catálogo: são os poderes do sistema; use "use" quando o jogador quiser fazer o que uma delas descreve)
 
 Formato da resposta (exemplo; use os ids do catálogo da partida):
 {json.dumps(EXAMPLE_PROPOSAL, ensure_ascii=False)}
@@ -211,6 +213,12 @@ def build_context(
             "alvos": targets,
         },
     }
+    released = [a for a in all_actions(rules, campaign) if a.llm and a.role == "action"]
+    if released:
+        context["catalogo"]["acoes"] = [
+            {"id": a.id, "nome": a.name, "alvo": a.param, "descricao": a.description}
+            for a in released
+        ]
     memory = fit_recap(recap, MAX_MEMORY_CHARS) if recap is not None else {}
     if memory:
         context["memoria"] = memory

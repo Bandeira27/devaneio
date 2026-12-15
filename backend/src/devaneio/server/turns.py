@@ -6,7 +6,7 @@ Quem chama (``TableService``) carrega, chama ``apply`` e grava.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from devaneio.engine import (
@@ -29,8 +29,8 @@ from devaneio.game import (
     split_actor,
     talk_costs_action,
 )
-from devaneio.rules import CheckOutcome, declared_resources
-from devaneio.schema import Campaign, Event, GameState, can_see
+from devaneio.rules import CheckOutcome, all_actions, declared_resources
+from devaneio.schema import Action, Campaign, Event, GameState, can_see
 
 from . import policy
 from .auth import Credential, find_player
@@ -263,7 +263,10 @@ def apply(
 ) -> tuple[CommandResult, Session, TableMeta]:
     """Executa um comando de um jogador sobre a partida e devolve o resultado, a nova sessão e a mesa."""
     state = session.state
-    plan = costly_talk_as_action(resolve(player, request.line, state), session.campaign)
+    plan = costly_talk_as_action(
+        resolve(player, request.line, state, all_actions(session.rules, session.campaign)),
+        session.campaign,
+    )
     refusal = policy.phase_refusal(table.phase, player.role, plan.kind)
     if refusal is not None:
         raise ApiFailure(409, *refusal)
@@ -323,7 +326,7 @@ def authenticate(session: Session, token: Credential) -> tuple[TableMeta, str, P
     return table, found[0], found[1]
 
 
-def resolve(player: Player, line: str, state: GameState) -> Plan:
+def resolve(player: Player, line: str, state: GameState, actions: Sequence[Action] = ()) -> Plan:
     """Decide se o jogador pode dar o comando e com qual linha.
 
     Confere papel, personagem que age, alvo visível e limites do ``entrar``. Não olha revisão nem turno (isso é ``check_turn``) e
@@ -333,7 +336,7 @@ def resolve(player: Player, line: str, state: GameState) -> Plan:
     e motor usam o mesmo analisador.
     """
     actor, name, args = parse_line(line)
-    kind = policy.classify(name)
+    kind = policy.classify(name, args, actions)
     rest = split_actor(line)[1]
     final, who = line, ""
 
@@ -465,6 +468,8 @@ def check_target(state: GameState, player: Player, name: str, args: list[str]) -
             raise ApiFailure(422, "command_refused", f"alvo '{aimed}' não está na partida")
     elif name == "falar" and args and args[0] not in here:
         raise ApiFailure(422, "command_refused", f"npc '{args[0]}' não está aqui")
+    elif name == "usar" and len(args) >= 2 and args[1] in state.npcs and args[1] not in here:
+        raise ApiFailure(422, "command_refused", f"npc '{args[1]}' não está aqui")
 
 
 def check_join(state: GameState, player: Player, args: list[str]) -> None:
@@ -489,10 +494,11 @@ def authorize_proposal(player: Player, working: Session, line: str) -> None:
     proposta. Recusa como ``CommandError``, que vira feedback ao modelo. Revisão e turno já
     foram conferidos para o texto inteiro, não por ação.
     """
-    _, name, _ = parse_line(line)
-    if policy.classify(name) not in ("action", "host"):
+    _, name, args = parse_line(line)
+    actions = all_actions(working.rules, working.campaign)
+    if policy.classify(name, args, actions) not in ("action", "host"):
         raise CommandError(f"'{name}' não é uma ação que o mestre possa propor")
     try:
-        resolve(player, line, working.state)
+        resolve(player, line, working.state, actions)
     except ApiFailure as exc:
         raise CommandError(exc.message) from None

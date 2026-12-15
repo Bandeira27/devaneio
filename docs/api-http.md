@@ -94,6 +94,10 @@ continua 404 JSON. Desenho em [`desenho-ui.md`](desenho-ui.md).
 | `testar`, `atacar`, `ir`                                       | o dono do personagem; o anfitrião por qualquer um (`id: comando`) | sim                                        |
 | `falar`                                                        | o dono do personagem; o anfitrião por qualquer um (`id: comando`) | não                                        |
 | `descansar`, `fim`, `ferir`, `curar`, `marco`, `marcos`, `log` | só o anfitrião                                                    | não (`descansar` e `fim` encerram o turno) |
+| `usar <ação> [alvo]`                                           | pelo papel da ação: `action` como `testar`; `host` só o anfitrião | só as de papel `action`                    |
+
+`usar` sem argumentos (a lista) e um id que não existe são do anfitrião: o jogador conhece as ações pelo contrato. O NPC que a ação
+escolhe como alvo precisa estar no local, senão a resposta é a mesma de quem não existe.
 
 Cada personagem faz **uma ação principal por turno**; quando todos os personagens de pé ligados a um jogador agiram, o
 servidor encerra o turno na mesma requisição (`turn_ended: true`) e o diretor age. O anfitrião pode encerrar antes

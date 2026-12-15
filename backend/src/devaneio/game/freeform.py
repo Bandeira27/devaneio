@@ -7,20 +7,23 @@ não muda.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from devaneio.engine import GameStatus, game_status, recap
 from devaneio.llm import (
     LlmError,
     ProposalError,
+    UseAction,
     build_messages,
     feedback_message,
     parse_proposal,
     to_command,
 )
+from devaneio.llm.actions import Action
 
 from .commands import CommandError, GameOverError, execute, resolve_actor, split_actor
+from .commands.use import find_action
 from .session import Session
 
 MAX_ATTEMPTS = 2
@@ -38,6 +41,17 @@ class FreeformResult:
     session: Session
     say: str  # fala do mestre/NPC; só exibida
     commands: tuple[str, ...]  # o que foi executado, sem o prefixo do ator
+
+
+def _only_released(session: Session, actions: Sequence[Action]) -> None:
+    """Recusa a ação própria que o autor não liberou para o mestre (``llm: true``, papel ``action``)."""
+    for action in actions:
+        if isinstance(action, UseAction):
+            found = find_action(session, action.action)
+            if found is None or not found.llm or found.role != "action":
+                raise CommandError(
+                    f"ação '{action.action}' não é uma das que o mestre pode propor; veja 'acoes' no catálogo"
+                )
 
 
 def run_freeform(
@@ -101,6 +115,7 @@ def run_freeform(
             raise LlmUnavailableError(f"o LLM falhou: {exc}") from None
         try:
             proposal = parse_proposal(raw)
+            _only_released(session, proposal.actions)
             lines = [to_command(a, character.id) for a in proposal.actions]
             working = session
             for line in lines:
