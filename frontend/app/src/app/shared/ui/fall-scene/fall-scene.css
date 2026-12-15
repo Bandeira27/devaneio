@@ -13,10 +13,14 @@
   container-type: size;
   overflow: hidden;
   pointer-events: none;
+  --fall-time: var(--dv-duration-fall);
+  --ea: var(--dv-ease-accelerate);
+  --ed: var(--dv-ease-decelerate);
 }
 
 .fall {
   --fall-from: -30cqh;
+  --fall-size: 6rem;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -30,40 +34,56 @@
   display: grid;
   justify-items: center;
   gap: var(--dv-space-2);
-  margin: 0;
 }
 
 .fall__frame {
   overflow: hidden;
-}
-
-.fall__frame {
-  width: 6rem;
-  height: 6rem;
+  width: var(--fall-size);
+  height: var(--fall-size);
 }
 
 .fall__sheet {
+  --fall-steps: 1;
   display: block;
   height: 100%;
   max-width: none;
   image-rendering: pixelated;
 }
 
-/* Parado, o último quadro: a vela apagada com a brasa (o 8º de 8) e a caveira (o 7º de 11 se for a torta, o 8º ou o 9º nas outras). */
+/*
+ * Parado, o último quadro: a vela apagada com a brasa (o 8º de 8) e a caveira na pose dela. A folha da caveira tem 11
+ * quadros: 0 caindo, 1 o impacto, 2 a 5 a rolada, 6 a pousada torta, 7 a de costas, 8 a deitada de lado, 9 e 10 a de
+ * costas se inclinando. Cada pose diz em `--k1` a `--k5` que quadro vale em 40, 52, 60, 72 e 86 % da queda; `--k5` é o
+ * último, o que fica parado.
+ */
 .fall__sheet--candle {
+  --fall-steps: 7;
   transform: translateX(-87.5%);
 }
 
 .fall__sheet--skull {
-  transform: translateX(-54.5455%);
+  --k1: 2;
+  --k2: 3;
+  --k3: 4;
+  --k4: 5;
+  --k5: 6;
+  transform: translateX(calc(var(--k5) * -100% / 11));
 }
 
 .fall__sheet--skull[data-pose='1'] {
-  transform: translateX(-63.6364%);
+  --k1: 9;
+  --k2: 9;
+  --k3: 10;
+  --k4: 10;
+  --k5: 7;
 }
 
 .fall__sheet--skull[data-pose='2'] {
-  transform: translateX(-72.7273%);
+  --k1: 2;
+  --k2: 3;
+  --k3: 4;
+  --k4: 4;
+  --k5: 8;
 }
 
 /*
@@ -75,16 +95,13 @@
   --fall-roll: calc(var(--fall-spread) * var(--fall-reach));
 }
 
-.fall--dead .fall__frame {
-  transform: scaleX(var(--fall-dir));
+/* A vela não rola nem espelha: sem `--fall-dir` e `--fall-roll` (só a caveira os tem), valem 1 e 0. */
+.fall__frame {
+  transform: scaleX(var(--fall-dir, 1));
 }
 
-.fall--dead .fall__drop {
-  transform: translateX(var(--fall-roll));
-}
-
-:host {
-  --fall-time: var(--dv-duration-fall);
+.fall__drop {
+  transform: translateX(var(--fall-roll, 0));
 }
 
 .fall__plaque {
@@ -97,10 +114,6 @@
   font-family: var(--dv-font-pixel);
   font-size: var(--dv-text-narration);
   text-align: center;
-}
-
-.fall__name {
-  display: block;
 }
 
 /*
@@ -124,7 +137,6 @@
   }
 
   .fall--many .fall__plaque {
-    box-sizing: border-box;
     justify-self: stretch;
     padding-inline: var(--dv-space-1);
     overflow-wrap: anywhere;
@@ -139,12 +151,8 @@
 @container (max-width: 30rem) and (max-height: 20rem) {
   .fall {
     --fall-from: -3rem;
+    --fall-size: 3rem;
     padding-top: var(--dv-space-2);
-  }
-
-  .fall__frame {
-    width: 3rem;
-    height: 3rem;
   }
 
   /* Uma figura só: o sprite ao lado da placa gasta metade da altura. A caveira não rola, para não passar por baixo da placa. */
@@ -156,37 +164,34 @@
   }
 }
 
-:host(.fall--animated) .fall__sheet--candle {
-  animation: fall-candle var(--fall-time) steps(1, end) var(--fall-start) both;
+/* O nome da animação vai escrito na regra: o Angular só renomeia os `@keyframes` quando o nome não vem de variável. */
+.fall--animated .fall__sheet {
+  animation: var(--fall-time) steps(var(--fall-steps), end) var(--fall-start) both;
 }
 
-:host(.fall--animated) .fall__sheet--skull {
-  animation: fall-skull var(--fall-time) steps(1, end) var(--fall-start) both;
+.fall--animated .fall__sheet--candle {
+  animation-name: fall-candle;
 }
 
-:host(.fall--animated) .fall__sheet--skull[data-pose='1'] {
-  animation-name: fall-skull-up;
-}
-
-:host(.fall--animated) .fall__sheet--skull[data-pose='2'] {
-  animation-name: fall-skull-side;
+.fall--animated .fall__sheet--skull {
+  animation-name: fall-skull;
 }
 
 /* A caveira cai reta, quica e rola até onde fica caída; a entrada é por opacidade. */
-:host(.fall--animated) .fall--dead .fall__drop {
-  animation:
-    fall-drop var(--fall-time) var(--dv-ease-accelerate) var(--fall-start) both,
-    fall-in var(--dv-duration-fast) var(--dv-ease-decelerate) var(--fall-start) both;
+.fall--animated .fall__drop {
+  animation: fall-in var(--dv-duration-fast) var(--ed) var(--fall-start) both;
 }
 
-:host(.fall--animated) .fall--down .fall__drop {
-  animation: fall-in var(--dv-duration-fast) var(--dv-ease-decelerate) var(--fall-start) both;
+.fall--animated.fall--dead .fall__drop {
+  animation-name: fall-drop, fall-in;
+  animation-duration: var(--fall-time), var(--dv-duration-fast);
+  animation-timing-function: var(--ea), var(--ed);
 }
 
 /* A placa entra depois que a vela apaga ou a caveira para. */
-:host(.fall--animated) .fall__plaque {
-  animation: fall-plaque var(--dv-duration-base) var(--dv-ease-decelerate)
-    calc(var(--fall-start) + var(--fall-time)) both;
+.fall--animated .fall__plaque {
+  animation: dv-enter var(--dv-duration-base) var(--ed) calc(var(--fall-start) + var(--fall-time))
+    both;
 }
 
 /* Saída sozinha: a camada inteira some depois de 3 passos de leitura (a última figura já pousada). */
@@ -196,104 +201,36 @@
     both;
 }
 
-/* Os quadros da vela (cada um é 1/8 da folha): a chama treme, encolhe até virar brasa, a fumaça sobe e sobra a brasa no pavio. */
+/* Os quadros da vela (a folha tem 8): um a cada 1/7 da queda, da chama que treme (0) até a brasa no pavio, que é o quadro parado. */
 @keyframes fall-candle {
-  0% {
+  from {
     transform: translateX(0);
-  }
-  10% {
-    transform: translateX(-12.5%);
-  }
-  20% {
-    transform: translateX(0);
-  }
-  30% {
-    transform: translateX(-25%);
-  }
-  42% {
-    transform: translateX(-37.5%);
-  }
-  52% {
-    transform: translateX(-50%);
-  }
-  66% {
-    transform: translateX(-62.5%);
-  }
-  80% {
-    transform: translateX(-75%);
-  }
-  92%,
-  100% {
-    transform: translateX(-87.5%);
   }
 }
 
-/* Os quadros da caveira (cada um é 1/11 da folha): caindo, o impacto achatado, os da rolada e a pousada de cada uma. */
+/* Os quadros da caveira: cai (0), bate (1) e passa pelos quadros da pose dela (`--k1` a `--k5`). */
 @keyframes fall-skull {
   0% {
-    transform: translateX(-0%);
+    transform: translateX(0);
   }
   35% {
-    transform: translateX(-9.0909%);
+    transform: translateX(calc(-100% / 11));
   }
   40% {
-    transform: translateX(-18.1818%);
+    transform: translateX(calc(var(--k1) * -100% / 11));
   }
   52% {
-    transform: translateX(-27.2727%);
+    transform: translateX(calc(var(--k2) * -100% / 11));
   }
   60% {
-    transform: translateX(-36.3636%);
+    transform: translateX(calc(var(--k3) * -100% / 11));
   }
   72% {
-    transform: translateX(-45.4545%);
+    transform: translateX(calc(var(--k4) * -100% / 11));
   }
   86%,
   100% {
-    transform: translateX(-54.5455%);
-  }
-}
-
-/* De costas: bate e se inclina para trás aos poucos, sem tombar de lado, até ficar olhando para cima. */
-@keyframes fall-skull-up {
-  0% {
-    transform: translateX(-0%);
-  }
-  35% {
-    transform: translateX(-9.0909%);
-  }
-  46% {
-    transform: translateX(-81.8182%);
-  }
-  60% {
-    transform: translateX(-90.9091%);
-  }
-  78%,
-  100% {
-    transform: translateX(-63.6364%);
-  }
-}
-
-/* Deitada de lado: a rolada vai até o fim e ela fica no último quadro. */
-@keyframes fall-skull-side {
-  0% {
-    transform: translateX(-0%);
-  }
-  35% {
-    transform: translateX(-9.0909%);
-  }
-  40% {
-    transform: translateX(-18.1818%);
-  }
-  52% {
-    transform: translateX(-27.2727%);
-  }
-  66% {
-    transform: translateX(-36.3636%);
-  }
-  86%,
-  100% {
-    transform: translateX(-72.7273%);
+    transform: translateX(calc(var(--k5) * -100% / 11));
   }
 }
 
@@ -304,23 +241,23 @@
 @keyframes fall-drop {
   0% {
     transform: translate(0, var(--fall-from));
-    animation-timing-function: var(--dv-ease-accelerate);
+    animation-timing-function: var(--ea);
   }
   35% {
     transform: translate(0, 0);
-    animation-timing-function: var(--dv-ease-decelerate);
+    animation-timing-function: var(--ed);
   }
   48% {
     transform: translate(calc(var(--fall-roll) * 0.3), -1.25rem);
-    animation-timing-function: var(--dv-ease-accelerate);
+    animation-timing-function: var(--ea);
   }
   60% {
     transform: translate(calc(var(--fall-roll) * 0.6), 0);
-    animation-timing-function: var(--dv-ease-decelerate);
+    animation-timing-function: var(--ed);
   }
   68% {
     transform: translate(calc(var(--fall-roll) * 0.8), -0.375rem);
-    animation-timing-function: var(--dv-ease-accelerate);
+    animation-timing-function: var(--ea);
   }
   76% {
     transform: translate(calc(var(--fall-roll) * 0.9), 0);
@@ -334,19 +271,5 @@
 @keyframes fall-in {
   from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fall-plaque {
-  from {
-    opacity: 0;
-    transform: translateY(var(--dv-motion-distance));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

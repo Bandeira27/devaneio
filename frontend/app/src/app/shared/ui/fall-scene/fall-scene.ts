@@ -26,7 +26,6 @@ export type FallKind = 'down' | 'dead';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'aria-hidden': 'true',
-    '[class.fall--animated]': 'animate()',
     '[class.fall--leaves]': 'leaves()',
     '[style.--fall-delay]': 'delay()',
   },

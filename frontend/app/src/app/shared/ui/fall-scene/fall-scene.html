@@ -3,9 +3,10 @@
   [class.fall--down]="kind() === 'down'"
   [class.fall--dead]="kind() === 'dead'"
   [class.fall--many]="figures().length > 1"
+  [class.fall--animated]="animate()"
 >
   @for (figure of figures(); track $index) {
-    <figure
+    <div
       class="fall__one"
       [style.--fall-order]="figure.order"
       [style.--fall-dir]="figure.dir"
@@ -25,14 +26,14 @@
           }
         </div>
       </div>
-      <figcaption class="fall__plaque">
+      <div class="fall__plaque">
         @if (kind() === 'down') {
           {{ figure.name }} {{ caption() }}
         } @else {
-          <span class="fall__name">{{ figure.name }}</span>
+          <div>{{ figure.name }}</div>
           {{ caption() }}
         }
-      </figcaption>
-    </figure>
+      </div>
+    </div>
   }
 </div>
