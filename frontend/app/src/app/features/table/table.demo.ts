@@ -91,7 +91,6 @@ export function state(
   };
 }
 
-/** A mesa como a Mira a vê: no turno `turn`, com quem já agiu e o estado da partida. Sem mestre de IA, a menos que a story ligue. */
 /** O aviso do mestre de IA ligado: a mesa passa a ter "Falar" e o texto livre. */
 export const WITH_AI = {
   enabled: true,
@@ -99,7 +98,7 @@ export const WITH_AI = {
   notice: null,
   secrets: false,
 } as const;
-
+/** A mesa como a Mira a vê: no turno `turn`, com quem já agiu e o estado da partida. Sem mestre de IA, a menos que a story ligue. */
 export function table(over: Partial<TableView> = {}, turn = 3): TableView {
   return {
     table_id: DEMO_TABLE,
