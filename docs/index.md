@@ -31,6 +31,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | Editor de campanhas (API, segurança, telas)                 | [`desenho-editor.md`](desenho-editor.md)                                   |
 | Épico do editor: o autor no controle da campanha            | [`epico-editor.md`](epico-editor.md)                                       |
 | Linguagem de regras do autor: recursos, regras, efeitos     | [`desenho-linguagem.md`](desenho-linguagem.md)                             |
+| Ações próprias do autor: verbos montados com as primitivas  | [`desenho-acoes.md`](desenho-acoes.md)                                     |
 | Barra lateral do anfitrião (copiloto, marcos, fatos, turno) | [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)               |
 | O Livro: consulta ao mundo e memória do que o grupo viu     | [`desenho-livro.md`](desenho-livro.md)                                     |
 | Seu personagem: criação mais rica, ficha e edição           | [`desenho-personagem.md`](desenho-personagem.md)                           |

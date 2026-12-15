@@ -41,7 +41,8 @@ em parte; esta direção formaliza a fronteira e fecha as lacunas.
    quando mudam; versionar o conteúdo com migração segue em aberto.
 5. **A classificação de cada ação vira metadado**, não conjuntos fixos no servidor: se é leitura, ação
    principal ou do anfitrião, quais campos de evento citam NPC (para o filtro do log), e se o LLM pode propô-la.
-   Hoje isso está em `server/policy.py`, em `PARTICIPANT_KEYS` e na allow-list de `llm/actions.py`.
+   Hoje isso está em `server/policy.py`, em `PARTICIPANT_KEYS` e na allow-list de `llm/actions.py`; o desenho das ações
+   próprias, que muda isso, está em [`desenho-acoes.md`](desenho-acoes.md).
 
 ## O LLM nesse rumo
 

@@ -1,0 +1,72 @@
+# Ações próprias do autor
+
+O autor cria verbos além dos fixos ("lançar feitiço", "intimidar"), montados com as primitivas que o motor já tem. É o
+passo 5 de [`rumo-extensibilidade.md`](rumo-extensibilidade.md): regras continuam sendo dados, sem script livre e sem
+primitiva nova. Decisões tomadas com o dono em 2026-12-15. Os números da trava vêm de
+[`desenho-linguagem.md`](desenho-linguagem.md).
+
+## Declaração
+
+`actions` no sistema de regras e na campanha, como `resources` e `rules` (sistema primeiro, depois campanha; a carga
+garante que os ids não se repetem). Cada ação tem:
+
+- `id`, `name` e `description`;
+- `role`: `read`, `action` (gasta a ação principal do turno) ou `host`;
+- `llm`: se o LLM pode propô-la (`host` com `llm: true` é erro de autoria);
+- `param`: opcional, o alvo que quem usa escolhe (um NPC, um personagem ou um local);
+- `steps`: até 16 passos, o mesmo teto dos efeitos de uma regra.
+
+Os passos reaproveitam os efeitos das regras (`damage`, `heal`, `change_resource`, `set_resource`, itens, `reveal_fact` e
+efeitos de marco), com o alvo novo `param`, e ganham dois passos:
+
+- `check`: teste de habilidade, com as listas `then` e `else` conforme passou ou falhou;
+- `move`: vai a um local **ligado ao atual**, como o comando `ir`. Teleporte seria primitiva nova.
+
+Não há laço, nem ação que chama ação. A ação só nasce de um comando, nunca de um evento, então fica fora do grafo de
+ciclos das regras.
+
+## Execução
+
+- **Motor:** uma função pura, como as outras (estado e `Rng` entram; estado novo e eventos saem). Reaproveita a aplicação
+  de efeitos que o interpretador de regras já usa (`_apply`), extraída para um módulo compartilhado, e emite o evento
+  `action_used` (`kind` novo: regenera `contract/` e ganha chave no pacote de narração).
+- **Regras depois:** o `settle` roda as regras sobre os eventos da ação, como em qualquer comando.
+- **Orçamento:** os eventos da própria ação entram como já gastos no `RuleBudget`, em vez de dar mais 200 às regras. Uma
+  ação com `each_character` e 16 passos num grupo de 8 gera até 128 eventos antes de qualquer regra.
+
+## Comando e classificação
+
+Um verbo só no terminal: `usar <ação> [alvo]`. `COMMANDS` continua fixo, as ações do usuário são argumento, e o teste que
+confere a partição dos comandos em `server/policy.py` segue valendo. O `ajuda` lista as ações do sistema; o app mostra
+cada uma como botão.
+
+A classificação vem do metadado da ação, não de conjuntos fixos:
+
+- `policy.classify` recebe também os argumentos e a campanha; para `usar`, o papel vem de `role`;
+- `spent_action` (`game/solo.py`) olha o `role` do mesmo jeito para gastar a ação principal;
+- `PARTICIPANT_KEYS` **não muda**: `action_used` usa as chaves `actor_*` e `target_*` que já existem, e as primitivas
+  emitem as suas;
+- LLM: ação `use` na allow-list de `llm/actions.py`, aceita só com `llm: true` (conferência em `game/freeform.py`, junto do
+  `allow` que já existe), e o prompt lista só essas. O id é um slug validado, então a proposta não injeta comando e passa
+  pelas mesmas validações do motor.
+
+## Erros de autoria
+
+Em português, antes de gravar, no estilo de `rules/rule_check.py`:
+
+- todo id citado existe (habilidade, dificuldade, recurso, NPC, local, fato, marco);
+- `param` declarado quando um passo usa o alvo;
+- `host` não combina com `llm: true`;
+- recurso que só o anfitrião vê não vaza por ação que os jogadores usam (a conferência que as regras já fazem);
+- `move` só entre locais ligados.
+
+A frase em português de cada ação (`rules/phrases.py`) é a que o editor mostra, por exemplo: "Lançar feitiço: testa Saber
+(normal); se passar, causa 2d6 de dano ao alvo; se falhar, perde 1 de Mana".
+
+## Fatias
+
+Cada uma começa pelo teste (rule 04):
+
+1. Esquema, motor, `usar` e validação, só no backend e no terminal.
+2. Política, servidor e LLM (`use` na allow-list, prompt filtrado).
+3. Frases, editor por blocos e botões no app. Pede antes o protótipo no Storybook.
