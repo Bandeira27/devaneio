@@ -129,21 +129,27 @@ Por enquanto só existe como stories (`UI/Queda e morte`, no Storybook do Pages)
   porque o feed e a faixa do grupo já dizem o que aconteceu. Diferente da cena do dado, **não bloqueia nada**.
 - **Só o que é barato.** Quadros do sprite por `transform: translateX` com `steps()`, a queda da caveira por `translateY`
   e a entrada e a saída por `opacity`. A duração é `--dv-duration-fall` (1200 ms), exclusivo da cena;
-  com `prefers-reduced-motion` cai a 1 ms e sobra o estado final (vela apagada com a brasa, caveira pousada).
+  com `prefers-reduced-motion` cai a 1 ms e sobra o estado final (vela apagada com a brasa, caveira caída).
 - **A queda da caveira (decisão do dono, 2026-12-14).** Ela cai reta, sem girar; ao tocar o chão o sprite vira o quadro
-  achatado, ela quica já tombando de lado (1,25 rem), bate de novo, dá um saltinho (0,375 rem) e rola 1,5 rem até ficar caída
-  e torta, em quadros da folha (a rolada passa do ponto e volta um pouco). Com várias, todas rolam para o mesmo lado, para
-  manter o espaço entre elas: para a direita, e no celular para a esquerda, longe da placa (o sprite espelhado por
-  `scaleX(-1)`, que é `transform`). É a única
+  achatado, ela quica já tombando de lado (1,25 rem), bate de novo, dá um saltinho (0,375 rem) e rola até 2 rem
+  e fica caída, em quadros da folha (a rolada passa do ponto e volta um pouco). Cada caveira da mesma rodada termina
+  numa pose diferente: torta, de costas olhando para cima ou deitada de lado (com quatro ou mais, a pose se repete,
+  mas num ponto diferente). Sozinha, rola para a direita. Com várias, o rolo se espalha em passos iguais da esquerda para a
+  direita (com três: esquerda, no lugar e direita) e nenhum par vizinho rola um para o outro; o lado esquerdo é o sprite
+  espelhado por `scaleX(-1)`, que é `transform`. É a única
   exceção à regra de "sem mola nem salto" e vale só para a caveira: a vela só se apaga, sem cair. Cai de pouco acima do lugar
   dela (no celular, 4 rem), nunca do topo da camada, para não atravessar o texto nem sair da tela.
+- **No celular.** Em coluna estreita (até 30 rem) várias figuras ficam lado a lado, em colunas que dividem a largura, o
+  sprite sobre a placa (empilhar uma por linha estoura a altura de um celular baixo), e o rolo lateral é de 0,5 rem. Em
+  camada também baixa (até 20 rem, como um celular de 640 de altura) o sprite fica no tamanho original, 3 rem (1x da
+  folha, nunca escala fracionada), e uma figura só vai ao lado da placa, sem rolar. Verificado em 360 × 640, 375 × 667,
+  390 × 844 e 412 × 915.
 - **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), apaga ou cai, e a placa entra depois
-  (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`); no celular, sem largura, empilham uma
-  por linha. A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
+  (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`). A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
 - **A linha do grupo.** Depois da cena, quem está a 0 fica em `--dv-text-muted` (transição de `color`) e com o `dv-pulse`
   enquanto durar; com movimento reduzido o pulso roda uma vez.
-- **Sprites por script.** `tools/gerar_vela.py` (48, 8 quadros: a chama treme e encolhe, a fumaça sobe e sobra a brasa no pavio) e `tools/gerar_caveira.py` (48, 7 quadros:
-  caindo, impacto, rolada e caída e torta) geram `public/sprites/vela.png` e `caveira.png` no renderizador da mão e do dado (`tools/malha.py`).
+- **Sprites por script.** `tools/gerar_vela.py` (48, 8 quadros: a chama treme e encolhe, a fumaça sobe e sobra a brasa no pavio) e `tools/gerar_caveira.py` (48, 11 quadros:
+  caindo, impacto, rolada e três pousadas: torta, de costas e deitada de lado) geram `public/sprites/vela.png` e `caveira.png` no renderizador da mão e do dado (`tools/malha.py`).
 
 ## Rejeitado
 

@@ -1,12 +1,27 @@
-<div class="fall" [class.fall--down]="kind() === 'down'" [class.fall--dead]="kind() === 'dead'">
+<div
+  class="fall"
+  [class.fall--down]="kind() === 'down'"
+  [class.fall--dead]="kind() === 'dead'"
+  [class.fall--many]="figures().length > 1"
+>
   @for (figure of figures(); track $index) {
-    <figure class="fall__one" [style.--fall-order]="figure.order">
+    <figure
+      class="fall__one"
+      [style.--fall-order]="figure.order"
+      [style.--fall-dir]="figure.dir"
+      [style.--fall-spread]="figure.roll"
+    >
       <div class="fall__drop">
         <div class="fall__frame">
           @if (kind() === 'down') {
             <img class="fall__sheet fall__sheet--candle" src="sprites/vela.png" alt="" />
           } @else {
-            <img class="fall__sheet fall__sheet--skull" src="sprites/caveira.png" alt="" />
+            <img
+              class="fall__sheet fall__sheet--skull"
+              [attr.data-pose]="figure.pose"
+              src="sprites/caveira.png"
+              alt=""
+            />
           }
         </div>
       </div>

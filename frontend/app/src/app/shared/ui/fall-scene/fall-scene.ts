@@ -43,10 +43,17 @@ export class DvFallScene {
   readonly delay = input('0ms');
 
   protected readonly figures = computed(() =>
-    this.names().map((name, index) => ({
+    this.names().map((name, index, all) => ({
       name,
       // Escalona em até 3: da terceira em diante as figuras entram juntas.
       order: Math.min(index, 2),
+      // O rolo da caveira vai de -1 (todo para a esquerda) a 1 (todo para a direita). Sozinha, rola para a direita; com
+      // várias, o rolo se espalha em passos iguais (com três, esquerda, no lugar e direita), então nenhuma repete a outra
+      // e, da esquerda para a direita, nenhum par vizinho rola um para o outro.
+      roll: all.length === 1 ? 1 : (2 * index) / (all.length - 1) - 1,
+      // A pose em que ela termina (0 torta, 1 de costas, 2 deitada de lado): com várias, nenhuma termina igual à outra.
+      pose: all.length === 1 ? 0 : all.length === 2 ? index * 2 : index % 3,
+      dir: all.length === 1 || index >= (all.length - 1) / 2 ? 1 : -1,
     })),
   );
   protected readonly caption = computed(() =>

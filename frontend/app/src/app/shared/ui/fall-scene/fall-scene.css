@@ -49,22 +49,30 @@
   image-rendering: pixelated;
 }
 
-/* Parado, o último quadro: a vela apagada com a brasa (o 8º de 8) e a caveira caída e torta (o 7º de 7). */
+/* Parado, o último quadro: a vela apagada com a brasa (o 8º de 8) e a caveira (o 7º de 11 se for a torta, o 8º ou o 9º nas outras). */
 .fall__sheet--candle {
   transform: translateX(-87.5%);
 }
 
 .fall__sheet--skull {
-  transform: translateX(-85.7143%);
+  transform: translateX(-54.5455%);
+}
+
+.fall__sheet--skull[data-pose='1'] {
+  transform: translateX(-63.6364%);
+}
+
+.fall__sheet--skull[data-pose='2'] {
+  transform: translateX(-72.7273%);
 }
 
 /*
- * A caveira rola para um lado (`--fall-dir`, 1 ou -1: a espelhada rola para a esquerda) e para onde chegou. Todas rolam
- * para o mesmo lado, o que mantém o espaço entre elas; no celular é para a esquerda, longe da placa.
+ * A caveira rola até `--fall-spread` (de -1 a 1, posto pelo componente) vezes `--fall-reach`; a de -1 a 0 é o sprite
+ * espelhado (`--fall-dir`). Com várias, o rolo se espalha da esquerda para a direita: nenhuma repete a outra.
  */
 .fall--dead .fall__one {
-  --fall-dir: 1;
-  --fall-roll: calc(var(--fall-dir) * 1.5rem);
+  --fall-reach: 2rem;
+  --fall-roll: calc(var(--fall-spread) * var(--fall-reach));
 }
 
 .fall--dead .fall__frame {
@@ -96,32 +104,55 @@
 }
 
 /*
- * Coluna estreita (o celular): as figuras não cabem lado a lado, então empilham uma por linha, o sprite ao lado da
- * placa, e a caveira cai de pouco acima do lugar dela (cair do topo da camada atravessaria o texto e sairia da tela).
- * Escala fracionada do sprite é proibida: o tamanho não muda.
+ * Coluna estreita (o celular). A caveira cai de pouco acima do lugar dela (cair do topo da camada atravessaria o texto e
+ * sairia da tela). Uma figura só fica centrada, junto do topo. Várias ficam lado a lado, em colunas que dividem a
+ * largura, o sprite sobre a placa: empilhar uma por linha estoura a altura de um celular baixo (a coluna da história
+ * tem uns 17 rem) e as de baixo saem da camada. Quando não cabem na largura, quebram para a linha de baixo.
  */
 @container (max-width: 30rem) {
   .fall {
     --fall-from: -4rem;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--dv-space-2);
-    padding-top: var(--dv-space-4);
+    gap: var(--dv-space-3) var(--dv-space-2);
+    padding: var(--dv-space-4) var(--dv-space-2) 0;
   }
 
-  .fall__one {
+  .fall--many .fall__one {
+    --fall-reach: 0.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 8rem;
+  }
+
+  .fall--many .fall__plaque {
+    box-sizing: border-box;
+    justify-self: stretch;
+    padding-inline: var(--dv-space-1);
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * Camada estreita e baixa (um celular pequeno, em que a coluna da história tem uns 15 rem): o sprite de 6 rem mais a
+ * placa e as linhas da história não cabem juntos, e a cena cobriria o texto. O sprite fica no tamanho original (3 rem, 1x
+ * da folha: nunca uma escala fracionada) e a cena sobe para o topo.
+ */
+@container (max-width: 30rem) and (max-height: 20rem) {
+  .fall {
+    --fall-from: -3rem;
+    padding-top: var(--dv-space-2);
+  }
+
+  .fall__frame {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  /* Uma figura só: o sprite ao lado da placa gasta metade da altura. A caveira não rola, para não passar por baixo da placa. */
+  .fall:not(.fall--many) .fall__one {
+    --fall-reach: 0rem;
     grid-auto-flow: column;
     align-items: center;
     gap: var(--dv-space-3);
-  }
-
-  .fall--dead .fall__one {
-    --fall-dir: -1;
-  }
-
-  .fall__plaque {
-    max-width: 11rem;
   }
 }
 
@@ -131,6 +162,14 @@
 
 :host(.fall--animated) .fall__sheet--skull {
   animation: fall-skull var(--fall-time) steps(1, end) var(--fall-start) both;
+}
+
+:host(.fall--animated) .fall__sheet--skull[data-pose='1'] {
+  animation-name: fall-skull-up;
+}
+
+:host(.fall--animated) .fall__sheet--skull[data-pose='2'] {
+  animation-name: fall-skull-side;
 }
 
 /* A caveira cai reta, quica e rola até onde fica caída; a entrada é por opacidade. */
@@ -189,29 +228,72 @@
   }
 }
 
-/* Os quadros da caveira (cada um é 1/7 da folha): caindo, o impacto achatado, os quatro da rolada e a caída e torta. */
+/* Os quadros da caveira (cada um é 1/11 da folha): caindo, o impacto achatado, os da rolada e a pousada de cada uma. */
 @keyframes fall-skull {
   0% {
-    transform: translateX(0);
+    transform: translateX(-0%);
   }
   35% {
-    transform: translateX(-14.2857%);
+    transform: translateX(-9.0909%);
   }
   40% {
-    transform: translateX(-28.5714%);
+    transform: translateX(-18.1818%);
   }
   52% {
-    transform: translateX(-42.8571%);
+    transform: translateX(-27.2727%);
   }
   60% {
-    transform: translateX(-57.1429%);
+    transform: translateX(-36.3636%);
   }
   72% {
-    transform: translateX(-71.4286%);
+    transform: translateX(-45.4545%);
   }
   86%,
   100% {
-    transform: translateX(-85.7143%);
+    transform: translateX(-54.5455%);
+  }
+}
+
+/* De costas: bate e se inclina para trás aos poucos, sem tombar de lado, até ficar olhando para cima. */
+@keyframes fall-skull-up {
+  0% {
+    transform: translateX(-0%);
+  }
+  35% {
+    transform: translateX(-9.0909%);
+  }
+  46% {
+    transform: translateX(-81.8182%);
+  }
+  60% {
+    transform: translateX(-90.9091%);
+  }
+  78%,
+  100% {
+    transform: translateX(-63.6364%);
+  }
+}
+
+/* Deitada de lado: a rolada vai até o fim e ela fica no último quadro. */
+@keyframes fall-skull-side {
+  0% {
+    transform: translateX(-0%);
+  }
+  35% {
+    transform: translateX(-9.0909%);
+  }
+  40% {
+    transform: translateX(-18.1818%);
+  }
+  52% {
+    transform: translateX(-27.2727%);
+  }
+  66% {
+    transform: translateX(-36.3636%);
+  }
+  86%,
+  100% {
+    transform: translateX(-72.7273%);
   }
 }
 
