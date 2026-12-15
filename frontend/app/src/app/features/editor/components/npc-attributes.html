@@ -1,0 +1,45 @@
+@if (attributes().length > 0) {
+  <dv-key-value [items]="[{ label: 'Vida', value: lifeLine() }]" />
+  <dv-disclosure label="Atributos e vida" [open]="changed()">
+    <div class="dv-stack">
+      <div class="attributes" role="group" aria-label="Atributos">
+        @for (attribute of attributes(); track attribute.id) {
+          <div class="attribute">
+            <dv-stepper
+              [label]="attribute.name"
+              [hint]="attribute.description"
+              [min]="attribute.min"
+              [max]="attribute.max"
+              [value]="valueOf(attribute.id, attribute.default)"
+              (valueChange)="set(attribute.id, attribute.default, $event)"
+            />
+            <p class="dv-note attribute__uses">
+              @if (attribute.used_by.length > 0) {
+                Usado em: {{ commaList(attribute.used_by) }}.
+              }
+              Padrão: {{ attribute.default }}.
+            </p>
+          </div>
+        }
+      </div>
+      <div class="actions">
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          [dvBlocked]="!changed()"
+          [attr.aria-describedby]="changed() ? null : 'restore-reason'"
+          (click)="restore()"
+        >
+          <dv-icon name="undo" size="sm" />Restaurar padrão
+        </button>
+        @if (changed()) {
+          <dv-badge tone="info" icon="info">Diferente do padrão</dv-badge>
+        }
+        <span id="restore-reason" class="dv-visually-hidden"
+          >Os atributos já estão no padrão do sistema.</span
+        >
+      </div>
+    </div>
+  </dv-disclosure>
+}

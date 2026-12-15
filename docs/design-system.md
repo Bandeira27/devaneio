@@ -224,6 +224,7 @@ editor de fora da máquina do servidor. `AUTHOR_CAMPAIGN` é a campanha por inte
 vêm recolhidos: `pressing('.list dv-disclosure summary')` abre o primeiro. As seções de regras (`Telas/Editor/Regras e prévia`) usam `RULES_CAMPAIGN`
 (recursos, ficha, kit e duas regras), `REPORT_RULES` e `REPORT_CYCLE` (a conferência com as regras em frase, e com um ciclo) e `PREVIEW`; `preview: 'error'` é o servidor que
 não monta a prévia. Gerar com a IA usa `generate`: o rascunho (`DRAFT`), `'slow'` (nunca termina) ou `{message, code}` (com `draft_invalid`, a IA devolveu uma campanha com problemas).
+O NPC (`Telas/Editor/NPC`) abre o primeiro NPC e, quando o estado pede, o grupo de atributos e os toques nos contadores (`pressing`); `npcLife` diz o que o servidor responde da vida (a fórmula do sistema padrão, `{ max_hp: null }` para a sorteada, ou `'error'`).
 `filling` espera a tela redesenhar antes do passo seguinte, porque um botão bloqueado até o texto chegar engole o clique que vem junto.
 
 ## A mesa

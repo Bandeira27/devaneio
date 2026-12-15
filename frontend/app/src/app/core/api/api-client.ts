@@ -443,6 +443,19 @@ export class ApiClient {
     return this.http.post<PreviewView>('/editor/preview', { campaign });
   }
 
+  /** A vida que o sistema da campanha daria a um NPC com estes atributos e recursos de partida (não grava nada). */
+  editorNpcLife(
+    campaign: Campaign,
+    attributes: Record<string, number>,
+    resources: Record<string, number>,
+  ): Observable<CharacterPreview> {
+    return this.http.post<CharacterPreview>('/editor/npc-life', {
+      campaign,
+      attributes,
+      resources,
+    });
+  }
+
   /** A configuração do LLM desta máquina: de onde ele vem e se há chave. A chave nunca volta. */
   editorLlmSettings(): Observable<LlmSettingsView> {
     return this.http.get<LlmSettingsView>('/editor/settings/llm');

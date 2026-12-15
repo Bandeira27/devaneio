@@ -1,0 +1,28 @@
+/* Os contadores dos atributos, em duas colunas quando há espaço; o que o atributo move fica colado ao contador. */
+.attributes {
+  display: grid;
+  gap: var(--dv-space-4);
+}
+
+.attribute {
+  display: grid;
+  gap: var(--dv-space-1);
+}
+
+.attribute__uses {
+  margin: 0;
+}
+
+/* "Restaurar padrão" e o selo na mesma linha, quebrando no celular. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2);
+  align-items: center;
+}
+
+@media (min-width: 40rem) {
+  .attributes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

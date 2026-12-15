@@ -1,156 +1,85 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { DvBadge } from '../../../shared/ui/badge/badge';
-import { DvButton } from '../../../shared/ui/button/button';
-import { DvDisclosure } from '../../../shared/ui/disclosure/disclosure';
-import { DvField } from '../../../shared/ui/field/field';
-import { DvInput } from '../../../shared/ui/field/input';
-import { DvIcon } from '../../../shared/ui/icon/icon';
-import { DvKeyValue } from '../../../shared/ui/key-value/key-value';
-import { DvStepper } from '../../../shared/ui/stepper/stepper';
-import { story } from '../../../testing/story';
+import { CELULAR, DESKTOP, inOrder, pressing, screen } from '../../../testing/screen';
+import { RULES_CAMPAIGN, editorServer } from '../../../testing/demo-editor';
 
 /**
- * Protótipo de #78: os atributos e a vida do NPC na seção NPCs do editor. O formulário ainda não os tem, então a
- * story o monta com os componentes que existem (o padrão é o "Ajustar atributos" da criação de personagem).
+ * Os atributos e a vida do NPC na seção NPCs do editor (#78). A tela é a de verdade: a story só abre o primeiro NPC
+ * e, quando o estado pede, o grupo de atributos e os toques de quem os mexe.
  */
 const meta: Meta = { title: 'Telas/Editor/NPC' };
 export default meta;
 
-const IMPORTS = [DvBadge, DvButton, DvDisclosure, DvField, DvInput, DvIcon, DvKeyValue, DvStepper];
+const URL = '/c/sombra-do-vale/roteiro/npcs';
+const READY = '#npcs-titulo';
+const server = editorServer();
+const OPEN_NPC = pressing('.list dv-disclosure summary');
+const OPEN_ATTRIBUTES = pressing('dv-npc-attributes dv-disclosure summary');
+const tap = (label: string) => pressing(`dv-npc-attributes button[aria-label="${label}"]`);
 
-const DESKTOP = { viewport: { value: 'desktop', isRotated: false } };
-const CELULAR = { viewport: { value: 'celular', isRotated: false } };
+const standard = inOrder(OPEN_NPC);
+const opened = inOrder(OPEN_NPC, OPEN_ATTRIBUTES);
+/** A Força sobe para 4 (a vida acompanha). */
+const changed = inOrder(OPEN_NPC, tap('Aumentar Força'), tap('Aumentar Força'));
+/** Força no máximo (5) e Agilidade no mínimo (1): os botões do limite ficam bloqueados. */
+const limits = inOrder(
+  OPEN_NPC,
+  tap('Aumentar Força'),
+  tap('Aumentar Força'),
+  tap('Aumentar Força'),
+  tap('Diminuir Agilidade'),
+);
 
-/** A tela do editor ocupa a janela toda, então a story não leva a margem do Storybook (`layout: fullscreen`). */
-function screen(globals: typeof DESKTOP, template: string): StoryObj {
-  const base = story(IMPORTS, template);
-  return { ...base, parameters: { ...base.parameters, layout: 'fullscreen' }, globals };
-}
-
-interface Attribute {
-  name: string;
-  hint: string;
-  used: string;
-  value: number;
-  standard: number;
-}
-
-interface Scene {
-  /** O detalhe dos atributos já abre aberto. */
-  open: boolean;
-  attributes: Attribute[];
-  /** A vida, como a linha "Vida" a mostra, e de onde ela vem. */
-  life: string;
-  /** Os atributos diferem do padrão: "Restaurar padrão" age e o selo avisa. */
-  changed: boolean;
-  /** O grupo "Recursos no começo", que o formulário já tem. */
-  resources: boolean;
-}
-
-const STRENGTH = (value: number): Attribute => ({
-  name: 'Força',
-  hint: 'Combate corpo a corpo e resistência.',
-  used: 'Lutar e vida máxima',
-  value,
-  standard: 2,
-});
-const AGILITY = (value: number): Attribute => ({
-  name: 'Agilidade',
-  hint: 'Rapidez e pontaria.',
-  used: 'Esquivar e Mirar',
-  value,
-  standard: 2,
-});
-
-function stepper(a: Attribute): string {
-  return `<div class="attribute" style="display: grid; gap: var(--dv-space-1)">
-        <dv-stepper label="${a.name}" hint="${a.hint}" [min]="1" [max]="5" [value]="${a.value}" />
-        <p class="dv-note" style="margin: 0">Usado em: ${a.used}. Padrão: ${a.standard}.</p>
-      </div>`;
-}
-
-/** O item de NPC aberto, só com os campos em torno do que muda: nome, arma, atributos e vida, recursos. */
-function form(scene: Scene): string {
-  const badge = scene.changed
-    ? `<dv-badge tone="info" icon="info">Diferente do padrão</dv-badge>`
-    : '';
-  const restore = scene.changed
-    ? `<button dvButton dvSize="sm" type="button"><dv-icon name="undo" size="sm" />Restaurar padrão</button>`
-    : `<button dvButton dvSize="sm" type="button" [dvBlocked]="true"><dv-icon name="undo" size="sm" />Restaurar padrão</button>`;
-  const resources = scene.resources
-    ? `<fieldset style="display: grid; gap: var(--dv-space-3); margin: 0; padding: 0; border: 0">
-        <legend class="dv-note" style="padding: 0; margin-bottom: var(--dv-space-2)">Recursos no começo</legend>
-        <dv-field label="Fé (0 a 5)" hint="Vazio: começa em 0."><input dvInput type="number" step="1" value="2" /></dv-field>
-      </fieldset>`
-    : '';
-  return `<main class="dv-card dv-stack" style="margin: var(--dv-space-4)">
-      <h2 class="dv-section">NPCs</h2>
-      <p class="dv-note">As pessoas e criaturas que o grupo encontra.</p>
-      <div class="dv-stack">
-        <dv-field label="Nome"><input dvInput type="text" value="Vael, o guardião" /></dv-field>
-        <dv-field label="Arma"><select dvInput><option>Lança curta</option></select></dv-field>
-        <dv-key-value [items]="[{ label: 'Vida', value: '${scene.life}' }]" />
-        <dv-disclosure label="Atributos e vida" [open]="${scene.open}">
-          <div class="dv-stack">
-            <div role="group" aria-label="Atributos" style="display: grid; gap: var(--dv-space-4)">
-              ${scene.attributes.map(stepper).join('\n              ')}
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: var(--dv-space-2); align-items: center">
-              ${restore}${badge}
-            </div>
-          </div>
-        </dv-disclosure>
-        ${resources}
-      </div>
-    </main>`;
-}
-
-const STANDARD: Scene = {
-  open: false,
-  attributes: [STRENGTH(2), AGILITY(2)],
-  life: '10 (padrão do sistema: 6 + Força × 2)',
-  changed: false,
-  resources: false,
-};
-const OPEN: Scene = { ...STANDARD, open: true };
-const CHANGED: Scene = {
-  ...OPEN,
-  attributes: [STRENGTH(4), AGILITY(2)],
-  life: '14 (6 + Força × 2)',
-  changed: true,
-};
-const LIMITS: Scene = {
-  ...OPEN,
-  attributes: [STRENGTH(5), AGILITY(1)],
-  life: '16 (6 + Força × 2)',
-  changed: true,
-};
-const DRAWN: Scene = {
-  ...OPEN,
-  life: 'sorteada ao criar o estado da mesa (a fórmula do sistema tem dado)',
-};
-const WITH_RESOURCES: Scene = { ...CHANGED, resources: true };
-
-/** O NPC como nasce hoje: no padrão do sistema, com a vida que ele dá à vista e os atributos recolhidos. */
-export const NoPadrao: StoryObj = screen(DESKTOP, form(STANDARD));
-export const NoPadraoCelular: StoryObj = screen(CELULAR, form(STANDARD));
+/** O NPC como nasce: no padrão do sistema, com a vida que ele dá à vista e os atributos recolhidos. */
+export const NoPadrao: StoryObj = screen(server, { url: URL }, READY, DESKTOP, standard);
+export const NoPadraoCelular: StoryObj = screen(server, { url: URL }, READY, CELULAR, standard);
 
 /** Os atributos abertos: um contador por atributo do sistema, com o padrão e onde cada um é usado. */
-export const AtributosAbertos: StoryObj = screen(DESKTOP, form(OPEN));
-export const AtributosAbertosCelular: StoryObj = screen(CELULAR, form(OPEN));
+export const AtributosAbertos: StoryObj = screen(server, { url: URL }, READY, DESKTOP, opened);
+export const AtributosAbertosCelular: StoryObj = screen(
+  server,
+  { url: URL },
+  READY,
+  CELULAR,
+  opened,
+);
 
-/** A Força subiu para 4: a vida mostra o novo valor e a conta, e o atributo mudado deixa "Restaurar padrão" agir. */
-export const AtributoMudado: StoryObj = screen(DESKTOP, form(CHANGED));
-export const AtributoMudadoCelular: StoryObj = screen(CELULAR, form(CHANGED));
+/** A Força subiu para 4: a vida mostra o novo valor, e "Restaurar padrão" passa a agir. */
+export const AtributoMudado: StoryObj = screen(server, { url: URL }, READY, DESKTOP, changed);
+export const AtributoMudadoCelular: StoryObj = screen(
+  server,
+  { url: URL },
+  READY,
+  CELULAR,
+  changed,
+);
 
-/** Os limites do sistema: Força no máximo (5) e Agilidade no mínimo (1), com o botão do limite bloqueado. */
-export const NosLimites: StoryObj = screen(DESKTOP, form(LIMITS));
-export const NosLimitesCelular: StoryObj = screen(CELULAR, form(LIMITS));
+/** Os limites do sistema: Força no máximo (5) e Agilidade no mínimo (1). */
+export const NosLimites: StoryObj = screen(server, { url: URL }, READY, DESKTOP, limits);
+export const NosLimitesCelular: StoryObj = screen(server, { url: URL }, READY, CELULAR, limits);
 
+const drawn = editorServer({ npcLife: { max_hp: null } });
 /** Sistema em que a vida é sorteada: não há número a mostrar, e a linha diz por quê. */
-export const VidaSorteada: StoryObj = screen(DESKTOP, form(DRAWN));
-export const VidaSorteadaCelular: StoryObj = screen(CELULAR, form(DRAWN));
+export const VidaSorteada: StoryObj = screen(drawn, { url: URL }, READY, DESKTOP, standard);
+export const VidaSorteadaCelular: StoryObj = screen(drawn, { url: URL }, READY, CELULAR, standard);
 
-/** Com os recursos da campanha: o grupo "Recursos no começo", que já existe, fica logo abaixo dos atributos. */
-export const ComRecursos: StoryObj = screen(DESKTOP, form(WITH_RESOURCES));
-export const ComRecursosCelular: StoryObj = screen(CELULAR, form(WITH_RESOURCES));
+const failing = editorServer({ npcLife: 'error' });
+/** A campanha tem erros: o servidor não calcula a vida, e a linha diz que está indisponível. */
+export const VidaIndisponivel: StoryObj = screen(failing, { url: URL }, READY, DESKTOP, standard);
+export const VidaIndisponivelCelular: StoryObj = screen(
+  failing,
+  { url: URL },
+  READY,
+  CELULAR,
+  standard,
+);
+
+const withResources = editorServer({ fullCampaigns: { 'sombra-do-vale': RULES_CAMPAIGN } });
+/** Com os recursos da campanha: "Recursos no começo" fica logo abaixo dos atributos. */
+export const ComRecursos: StoryObj = screen(withResources, { url: URL }, READY, DESKTOP, changed);
+export const ComRecursosCelular: StoryObj = screen(
+  withResources,
+  { url: URL },
+  READY,
+  CELULAR,
+  changed,
+);

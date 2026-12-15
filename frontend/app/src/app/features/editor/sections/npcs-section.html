@@ -63,6 +63,7 @@
           [error]="store.errorAt('npcs.' + i + '.weapon_id')"
           (valueChange)="patch(i, npc, { weapon_id: $event === '' ? null : $event })"
         />
+        <dv-npc-attributes [npc]="npc" (attributesChange)="patch(i, npc, { attributes: $event })" />
         @if (resources().length > 0) {
           <fieldset class="starts">
             <legend class="dv-note">Recursos no começo</legend>

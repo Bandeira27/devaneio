@@ -10,6 +10,7 @@ import { DvListEditor } from '@shared/ui/list-editor/list-editor';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { DvStepper } from '@shared/ui/stepper/stepper';
 import { ItemProblems } from '../components/item-problems';
+import { NpcAttributes } from '../components/npc-attributes';
 import { LinesField } from '../components/lines-field';
 import { NameIdFields } from '../components/name-id-fields';
 import { NpcTalkEditor } from '../components/npc-talk';
@@ -43,6 +44,7 @@ interface StartingResource {
     ItemProblems,
     LinesField,
     NameIdFields,
+    NpcAttributes,
     NpcTalkEditor,
   ],
   templateUrl: './npcs-section.html',

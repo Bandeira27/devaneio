@@ -75,6 +75,8 @@ export interface FakeServer {
   preview?: PreviewView | 'error';
   /** O que gerar a campanha com a IA responde: o rascunho, `slow` (nunca termina) ou um erro com a mensagem e o código dele. */
   generate?: CampaignDraft | 'slow' | { message: string; code?: string };
+  /** A vida de um NPC no editor: a fórmula do sistema padrão (o padrão), `{ max_hp: null }` (sorteada) ou `error`. */
+  npcLife?: 'formula' | 'error' | { max_hp: number | null };
   /** O que a conferência do editor responde (sem erros e sem avisos, se faltar). */
   report?: ValidationReport;
   /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
@@ -135,6 +137,14 @@ function editorRoute(
       return fail(502, generated.message, generated.code);
     }
     return generated ? reply(generated) : fail(503, 'O mestre de IA não está configurado.');
+  }
+  if (url === '/editor/npc-life') {
+    // A fórmula do sistema padrão (6 + FOR * 2) com o padrão de FOR do `rulesView()`; `npcLife` troca o que a vida responde.
+    const { attributes } = body as { attributes: Record<string, number> };
+    const life = server.npcLife ?? 'formula';
+    return life === 'error'
+      ? fail(422, 'A campanha tem erros.', 'campaign_invalid')
+      : reply({ max_hp: life === 'formula' ? 6 + (attributes['FOR'] ?? 2) * 2 : life.max_hp });
   }
   if (url === '/editor/validate') {
     return reply(server.report ?? { ok: true, errors: [], findings: [], rules: [], cycles: [] });
