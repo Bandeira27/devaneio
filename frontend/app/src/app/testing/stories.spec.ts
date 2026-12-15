@@ -31,6 +31,7 @@ import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
+import * as outcomeS from '../features/table/pages/table-page/outcome.stories';
 import * as lobbyS from '../features/table/pages/table-page/lobby.stories';
 import * as tablePageS from '../features/table/pages/table-page/table-page.stories';
 import type { StoryRecipe } from './story';
@@ -68,6 +69,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/list-editor/list-editor.stories.ts': listEditorS,
   'layout/sidebar/sidebar.stories.ts': sidebarS,
   'features/table/pages/table-page/lobby.stories.ts': lobbyS,
+  'features/table/pages/table-page/outcome.stories.ts': outcomeS,
   'features/table/pages/table-page/table-page.stories.ts': tablePageS,
 };
 
@@ -104,6 +106,13 @@ describe('catálogo de componentes (stories)', () => {
       const { providers, ready } = recipe as StoryRecipe;
       if (providers) {
         TestBed.configureTestingModule({ providers });
+        // O jsdom não tem `matchMedia`, que a tela inteira usa (movimento reduzido, largura); `unstubAllGlobals` desfaz.
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: false,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }));
       }
       const fixture = TestBed.createComponent(hostOf(recipe as StoryRecipe));
       const root = fixture.nativeElement as HTMLElement;
@@ -122,6 +131,7 @@ describe('catálogo de componentes (stories)', () => {
       expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 

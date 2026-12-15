@@ -358,3 +358,25 @@ export function lobbyTable(
     state: state(0, Object.fromEntries(made.map((who) => [who, character(who, names[who], 10)]))),
   });
 }
+
+/** Como a partida terminou: o grupo venceu, caiu, ou o anfitrião encerrou. */
+export type Ending = 'won' | 'lost' | 'ended';
+
+/**
+ * A mesa depois do fim: `won` e `lost` vêm do estado da partida; `ended` é o anfitrião encerrando no meio. `marks` liga
+ * os marcos da campanha (dois de três cumpridos); sem eles a linha "Marcos concluídos" some do cartão.
+ */
+export function endedTable(ending: Ending, you: 'host' | 'mira', marks = true): TableView {
+  const fallen = ending === 'lost';
+  return table({
+    role: you === 'host' ? 'host' : 'player',
+    you: you === 'host' ? CAST.host.id : CAST.mira.id,
+    phase: 'ended',
+    status: (ending === 'ended' ? 'active' : ending) as GameStatus,
+    elapsed_seconds: 2712,
+    state: {
+      ...state(9, fallen ? party({ mira: 0, zed: 0, ana: 0 }) : party({ mira: 6, zed: 4, ana: 7 })),
+      beats: marks ? { chegada: 'done', ponte: 'done', vale: 'active' } : {},
+    },
+  });
+}
