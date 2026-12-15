@@ -1,0 +1,19 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Fundamentos/Sprites" />
+
+# Sprites
+
+Sprite é ilustração ou cena animada em várias cores (a mão, o dado, a chave, a vela, a caveira). **Ícone** é a grade de 8 por 8 de
+uma cor só: se for pequeno, parado e de uma cor, é ícone (veja **Fundamentos/Ícones**).
+
+Para um sprite novo não destoar:
+
+1. **Escala:** cada pixel do sprite vale um `--dv-pixel` (2 px). Nunca escala fracionada nem suavizada (`image-rendering: pixelated`).
+2. **Paleta fechada:** as cores estão só em `tools/sprites-paleta.json`, por material, com no máximo 3 tons cada. Cor nova é
+   decisão de design.
+3. **Pixel chapado:** transparência só 0 ou 255; contorno de 1 pixel só na silhueta; luz vinda de cima à esquerda.
+4. **Quadros:** quadrados, de lado múltiplo de 8, lado a lado numa folha só, de no máximo 48 KiB.
+5. **Por script:** o PNG sai de um script em `tools/` (renderizador `malha.py`, sem Blender) e se versiona junto.
+
+`tools/sprites.spec.ts` confere a paleta, o pixel chapado e os quadros em todo PNG de `public/sprites`.

@@ -166,12 +166,26 @@ npm run storybook          # abre o catálogo em http://localhost:6006
 npm run build-storybook    # gera storybook-static/ (roda no scripts/check completo)
 ```
 
+O catálogo é o protótipo de design (publicado no GitHub Pages a cada push na `main`). A barra lateral segue esta ordem, fixada em
+`frontend/app/.storybook/preview.ts` (`storySort`):
+
+1. **Introdução**: o que é o catálogo, como ver (viewports desktop 1440 e celular 390, aba de acessibilidade) e as regras do protótipo.
+2. **Fundamentos**: Identidade e elevação, Tokens, Tipografia, Layout e responsividade, Movimento, Sprites e Ícones.
+3. **Componentes**, em quatro grupos: Ação e entrada, Feedback e estado, Dados do jogo e Estrutura.
+4. **Cenas e animações**: a cena do dado e a queda e morte.
+5. **Layout**: a moldura em volta das telas (barra lateral).
+6. **Telas**: as telas de cada parte do app, com os estados em desktop e celular (em construção, uma parte por vez).
+
+O título de cada story é `Seção/Subseção/Nome` e define o id dela (`componentes-acao-e-entrada-botao--...`): renomear um título quebra
+os links que apontam para ele.
+
 Cada componente de `shared/ui` (e os da mesa que valem catalogar) tem um `*.stories.ts` ao lado, com os estados. As
 stories se escrevem com o helper `story(imports, template)` de `src/app/testing/story.ts`: ele guarda a receita, e
 `src/app/testing/stories.spec.ts` renderiza **todas** no Vitest, então uma story quebrada falha o teste (e
-`tools/stories-list.spec.ts` falha se um arquivo de stories novo não estiver na lista do spec). As páginas **Design/Tokens**
-e **Design/Movimento** vêm de `src/app/design/`. A aba de acessibilidade (axe) mostra as violações de cada story. Stories não
-entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
+`tools/stories-list.spec.ts` falha se um arquivo de stories novo não estiver na lista do spec). A introdução e as páginas de
+fundamentos são `*.mdx` em `src/app/design/`, junto das stories de **Fundamentos/Tokens** e **Fundamentos/Movimento**; um texto novo
+do catálogo entra ali, não em `docs/`, quando o leitor precisa dele ao lado do exemplo. A aba de acessibilidade (axe) mostra as
+violações de cada story. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 
 ## A mesa
 

@@ -1,0 +1,40 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Introdução" />
+
+# Devaneio: o catálogo de design
+
+Este Storybook é o **protótipo de design** do app do Devaneio (a mesa de RPG com mestre de IA): aqui se desenham e se revisam
+componentes, cenas e telas antes e depois de entrarem no app. O Figma foi descontinuado; o que vale é o que está aqui,
+publicado a cada push na `main`.
+
+## Como está organizado
+
+- **Fundamentos**: a identidade visual (Bronze), os tokens, o movimento, os ícones, a tipografia, o layout e os sprites. É
+  de onde saem todos os valores; nenhum componente escreve cor, tempo ou tamanho próprio.
+- **Componentes**: as peças pequenas, em quatro grupos. _Ação e entrada_ (botão, campo, escolha), _Feedback e estado_ (aviso,
+  toast, tooltip, estado da tela), _Dados do jogo_ (pontos de vida, selo, registro, relógio) e _Estrutura_ (folha, detalhe,
+  lista editável, ornamento, marca).
+- **Cenas e animações**: o que se move com significado no jogo, como o dado e a queda de quem caiu ou morreu.
+- **Layout**: a moldura em volta das telas, como a barra lateral.
+- **Telas**: as telas de cada parte do app, com os estados em desktop e celular (em construção, uma parte por vez).
+
+## Como ver
+
+- A barra superior alterna entre **Desktop 1440** e **Celular 390**, os dois tamanhos do protótipo. Toda story de uma tela ou
+  cena existe nos dois (as de celular têm o sufixo "Celular").
+- A aba de **acessibilidade** mostra as violações encontradas na story aberta.
+- Para ver o **movimento reduzido**, use a story com esse nome ou ligue a preferência no sistema: as durações caem a 1 ms.
+
+## Regras do protótipo
+
+- Reaproveite os componentes e os tokens que já existem; um componente novo só entra com o contrato e a story.
+- Cada story mostra os **estados** da peça (vazio, carregando, erro, cheio, desligado), não só o caso feliz.
+- Nada de valor escrito à mão: cor, tempo, curva e espaço vêm de `--dv-*` (`tokens.css`).
+- Animação só de `transform` e `opacity`, e sempre com a versão para movimento reduzido.
+
+## Onde está o resto
+
+A referência completa mora em [`docs/design-system.md`](https://github.com/Bandeira27/devaneio/blob/main/docs/design-system.md) (valores e decisões),
+[`docs/movimento.md`](https://github.com/Bandeira27/devaneio/blob/main/docs/movimento.md) (animação) e [`docs/desenho-ui.md`](https://github.com/Bandeira27/devaneio/blob/main/docs/desenho-ui.md) (o porquê da
+arquitetura do app). As regras de escrita estão nas rules 11 a 13 em `.agents/rules/`.

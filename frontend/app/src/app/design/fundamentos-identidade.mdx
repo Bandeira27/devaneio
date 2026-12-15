@@ -1,0 +1,29 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Fundamentos/Identidade e elevação" />
+
+# Identidade e elevação
+
+O visual é a identidade **Bronze**: pixel art 2D em pergaminho escuro, couro e bronze. Cantos retos, linhas sólidas, sem manchas.
+
+## Cor
+
+- **Superfícies frias, metais quentes.** Fundo e superfícies são um verde-acinzentado bem escuro; texto, tinta e bronze são quentes.
+  O contraste de temperatura separa o que repousa do que é metal e escrita.
+- **Acento tijolo só para ação.** É a única cor saturada de ação; os tons de estado (verdigris, âmbar claro, tijolo-vermelho e poente)
+  variam de brilho e matiz, e o desfecho tem sempre ícone e texto, nunca só cor.
+- **Quatro degraus de superfície**: `surface-0` (fundo do app), `-1` (painel, o que contém controles), `-2` (página: cena,
+  ficha, o que se lê) e `-3` (destaque que se sobrepõe).
+- **Contraste medido**: texto 4,5:1 ou mais sobre as superfícies; contorno de controle, anel de foco e texto desabilitado 3:1 ou mais.
+  O teste é `tools/tokens.spec.ts`.
+
+Todas as amostras e valores estão em **Fundamentos/Tokens**.
+
+## Elevação
+
+O app é plano. Quem repousa se separa por superfície e pela **moldura em pixel**, desenhada só em CSS, sem imagem: aro de
+bronze, costura e tira de couro, em múltiplos de `--dv-pixel` (2 px). O cartão, os botões, os campos e a folha usam as mesmas
+camadas (`--dv-frame-*`); o pressionado inverte o bisel. Só o que flutua (folha, diálogo) tem sombra (`--dv-shadow-float`).
+O botão de perigo fica com contorno liso na cor de erro.
+
+Mudou a cor do bronze ou do couro: troque o token. Mudou o desenho: edite as camadas em `tokens.css`.

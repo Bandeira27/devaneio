@@ -1,0 +1,17 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Fundamentos/Layout e responsividade" />
+
+# Layout e responsividade
+
+- **Móvel primeiro.** Toda página ocupa 100% da largura que a casca lhe dá, sem teto e sem coluna centrada, com a mesma margem
+  lateral em todas as telas (`--dv-gutter`: `space-4` no celular, `space-6` a partir de 56rem).
+- **A leitura segue vertical.** Os blocos de uma tela se empilham, um por linha, na ordem em que se leem, mesmo com a página larga.
+- **Colunas só na mesa** (duas ou três, por consulta de contêiner: 62rem e 88rem de quadro; a coluna da história é a que cresce),
+  na grade de cartões e no roteiro.
+- **Pontos de quebra fixos**: 56rem (a barra lateral fica fixa) e 90rem (a lateral da mesa estreita). CSS não aceita variável
+  em `@media`, por isso eles estão escritos e documentados.
+- **Componentes que mudam com o espaço** usam `@container`, não a janela.
+- **Alvo de toque** de 44 px (`--dv-touch`), áreas seguras (`env(safe-area-inset-*)`) e `dvh` onde há barra fixa.
+
+Para conferir, use os dois tamanhos da barra superior: **Desktop 1440** e **Celular 390**.

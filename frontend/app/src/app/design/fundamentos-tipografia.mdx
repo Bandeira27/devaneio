@@ -1,0 +1,36 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+<Meta title="Fundamentos/Tipografia" />
+
+# Tipografia
+
+- **A interface toda é Pixelify Sans**: títulos, rótulos, notas, botões e campos.
+- **A prosa da história** (a narração do feed, a premissa) fica em IM Fell English, em 15 px ou mais, para a leitura longa não cansar.
+- **Texto que o autor digita** (nome de campanha, de personagem) usa a pilha completa, nunca só a fonte pixel: ela não cobre `≤ ≥ №`
+  nem letras fora do latim básico e do Latin-1.
+- **Informação operacional** ("já agiu", "fora de combate") não vai em nota fraca: vira selo com texto.
+
+## Escala
+
+Os tamanhos são tokens: `--dv-text-display`, `-title`, `-section`, `-narration`, `-ui` e `-note`; as famílias são
+`--dv-font-narration`, `-note` e `-ui`. As classes de página são `.dv-display`, `.dv-title`, `.dv-section`, `.dv-lede` e `.dv-note`.
+
+<Unstyled>
+  <div
+    style={{
+      display: 'grid',
+      gap: '1rem',
+      padding: '1rem',
+      background: 'var(--dv-surface-2)',
+      color: 'var(--dv-text)',
+    }}
+  >
+    <div className="dv-display">Abertura de uma tela larga</div>
+    <div className="dv-title">Título de uma página</div>
+    <div className="dv-section">Título de uma seção ou cartão</div>
+    <div className="dv-lede">
+      A abertura de uma página: a frase que apresenta a tela e convida a seguir.
+    </div>
+    <div className="dv-note">Uma nota: apoio, nunca informação de que alguém depende.</div>
+  </div>
+</Unstyled>
