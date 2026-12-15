@@ -1,5 +1,6 @@
 import type {
   BookView,
+  CampaignSummary,
   Campaign,
   Character,
   CampaignView,
@@ -13,9 +14,9 @@ import type {
   PlayerStateView,
   TableView,
 } from '@contract/api_responses';
-import { rulesView } from '../../testing/fixtures';
-import type { FakeMoment, FakeServer, FakeTable } from '../../testing/fake-backend';
-import type { StoredTable } from '../../core/session/session-entry';
+import { rulesView } from './fixtures';
+import type { FakeMoment, FakeServer, FakeTable } from './fake-backend';
+import type { StoredTable } from '../core/session/session-entry';
 
 /**
  * Os dados de mentira da mesa para as stories das telas (a mesa em jogo, o lobby, o desfecho, a ficha, o Livro): um
@@ -668,3 +669,23 @@ export const HOST_STATE: GameState = {
   known_npcs: { vael: 2, lobo: 2, bram: 1 },
   events: [],
 };
+
+/** As campanhas que o servidor oferece na tela inicial. */
+export const CATALOG: CampaignSummary[] = [
+  { id: CAMPAIGN_ID, title: 'A Sombra do Vale', premise: 'Um culto antigo desperta sob o vale.' },
+  {
+    id: 'torre-de-sal',
+    title: 'A Torre de Sal',
+    premise: 'Uma torre cresce todo ano na costa e ninguém sabe quem a ergue.',
+  },
+  {
+    id: 'ultima-feira',
+    title: 'A Última Feira',
+    premise: 'Uma feira itinerante chega à cidade que esqueceu o próprio nome.',
+  },
+];
+
+/** Um servidor sem nenhuma mesa aberta: só o catálogo, para a tela inicial. */
+export function catalogServer(campaigns: CampaignSummary[] = CATALOG, editor = false): FakeServer {
+  return { tables: {}, campaigns, editor };
+}

@@ -7,7 +7,7 @@ import {
   demoServer,
   demoTable,
   lobbyTable,
-} from '../../table.demo';
+} from '../../../../testing/demo';
 
 const meta: Meta = { title: 'Telas/Mesa/Lobby' };
 export default meta;

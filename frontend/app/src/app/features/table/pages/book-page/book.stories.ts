@@ -11,7 +11,7 @@ import {
   demoTable,
   seatHost,
   table,
-} from '../../table.demo';
+} from '../../../../testing/demo';
 
 const meta: Meta = { title: 'Telas/Mesa/Livro' };
 export default meta;

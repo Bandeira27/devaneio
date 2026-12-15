@@ -4,6 +4,8 @@ import { delay, switchMap } from 'rxjs/operators';
 import type {
   BookView,
   ConversationView,
+  InvitePreview,
+  TableJoined,
   Campaign,
   CampaignSummary,
   CampaignView,
@@ -36,6 +38,10 @@ export interface FakeTable {
   book?: BookView;
   /** A conversa do grupo com cada NPC (os tópicos abertos e o histórico), pelo id do NPC. */
   conversations?: Record<string, ConversationView>;
+  /** A prévia do convite: o nome da mesa, ou `'invalid'` para o convite recusado (vencido ou errado). */
+  preview?: InvitePreview | 'invalid';
+  /** O motivo de a entrada ser recusada (mesa cheia, nome em uso); sem ele, entrar dá certo. */
+  joinError?: string;
 }
 
 export interface FakeServer {
@@ -43,11 +49,18 @@ export interface FakeServer {
   /** A mesa que não chega: `loading` fica esperando para sempre; `down` responde que o servidor não atende. */
   mode?: 'loading' | 'down';
   campaigns?: CampaignSummary[];
+  /** O editor atende este navegador? Só a máquina do servidor o tem; por padrão, não. */
+  editor?: boolean;
 }
 
 function fail(status: number, detail: string): Observable<never> {
   return throwError(
-    () => new HttpErrorResponse({ status, statusText: detail, error: { detail, code: 'fake' } }),
+    () =>
+      new HttpErrorResponse({
+        status,
+        statusText: detail,
+        error: { error: { code: 'fake', message: detail } },
+      }),
   );
 }
 
@@ -70,7 +83,15 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
     const url = request.url;
     const now = performance.now();
     if (url === '/campaigns') {
-      return reply(server.campaigns ?? []);
+      if (server.mode === 'loading') {
+        return NEVER;
+      }
+      return server.mode === 'down'
+        ? fail(503, 'O servidor não respondeu.')
+        : reply(server.campaigns ?? []);
+    }
+    if (url === '/editor/campaigns' && server.editor) {
+      return reply([]);
     }
     if (url.startsWith('/editor/')) {
       return fail(403, 'O editor só atende a máquina do servidor.');
@@ -99,6 +120,14 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
         return reply(
           arrived.filter((moment: FakeMoment) => moment.table).at(-1)?.table ?? data.table,
         );
+      case '/preview':
+        return data.preview === 'invalid'
+          ? fail(401, 'Este convite não vale mais.')
+          : reply(data.preview ?? { title: data.table.campaign.title });
+      case '/players':
+        return data.joinError
+          ? fail(409, data.joinError)
+          : reply<TableJoined>({ player_id: 'p9', token: 'token-de-mentira', table: data.table });
       case '/rules':
         return reply(data.rules);
       case '/campaign':

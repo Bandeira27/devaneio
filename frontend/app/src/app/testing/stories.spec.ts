@@ -31,6 +31,9 @@ import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
+import * as homeS from '../features/home/pages/home-page/home.stories';
+import * as inviteS from '../features/invite/pages/invite-page/invite.stories';
+import * as joinS from '../features/join/pages/join-page/join.stories';
 import * as sheetS from '../features/table/pages/sheet-page/sheet.stories';
 import * as bookS from '../features/table/pages/book-page/book.stories';
 import * as outcomeS from '../features/table/pages/table-page/outcome.stories';
@@ -72,6 +75,9 @@ const FILES: Record<string, Record<string, unknown>> = {
   'layout/sidebar/sidebar.stories.ts': sidebarS,
   'features/table/pages/table-page/lobby.stories.ts': lobbyS,
   'features/table/pages/table-page/outcome.stories.ts': outcomeS,
+  'features/home/pages/home-page/home.stories.ts': homeS,
+  'features/invite/pages/invite-page/invite.stories.ts': inviteS,
+  'features/join/pages/join-page/join.stories.ts': joinS,
   'features/table/pages/sheet-page/sheet.stories.ts': sheetS,
   'features/table/pages/book-page/book.stories.ts': bookS,
   'features/table/pages/table-page/table-page.stories.ts': tablePageS,

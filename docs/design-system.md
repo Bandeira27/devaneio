@@ -190,18 +190,22 @@ violações de cada story. Stories não entram no build do app (`tsconfig.app.js
 **Telas** não são montadas à mão: a story roda o app de verdade (rotas, moldura, componentes e o `TableStore` reais) contra uma
 mesa de mentira. `screen(servidor, { url, seats }, pronto, globais, play?)` de `src/app/testing/screen.ts` monta o app com
 `provideRouter`, uma sessão em memória e o interceptador `fakeBackend` de `src/app/testing/fake-backend.ts`, que responde as
-rotas da API a partir de dados escritos no arquivo da story (os da mesa ficam em `features/table/table.demo.ts`). O que chega
+rotas da API a partir de dados escritos no arquivo da story (os da mesa ficam em `src/app/testing/demo.ts`). O que chega
 depois da abertura (a revelação do texto novo, a queda da rede) entra como `moments` com um tempo, e `mode: 'loading' | 'down'`
 faz a mesa nunca responder ou falhar. Estados que pedem um toque (a conversa, a folha de falar) usam `tapping('Ações',
 'Conversar')` no `play`. Cada estado tem a versão desktop (1440) e a `Celular` (390). O teste de fumaça espera o seletor
 `pronto` da tela em vez da estabilidade, porque a conexão ao vivo nunca termina.
 
-O lobby (`Telas/Mesa/Lobby`) usa os mesmos dados de `table.demo.ts` com `lobbyTable(quem, crew, sentados)`, e a mesa guardada da
+O lobby (`Telas/Mesa/Lobby`) usa os mesmos dados de `testing/demo.ts` com `lobbyTable(quem, crew, sentados)`, e a mesa guardada da
 anfitriã (`seatHost()`, com ou sem o código do convite). Quem entra sem personagem é levado pelo app à criação, e a story mostra isso.
 O desfecho (`Telas/Mesa/Desfecho`) usa `endedTable(final, quem, marcos)`; a cena de queda (#97) ainda não está ligada à mesa real e fica só em `Cenas e animações`.
 A ficha (`Telas/Mesa/Ficha`) usa `richRules()` (recurso e campos do autor) com `MIRA_COMPLETA` ou `MIRA_VAZIA` via `tableWith`, e as
 quatro folhas de ação abrem com `tapping`. O Livro (`Telas/Mesa/Livro`) mostra o do grupo (`BOOK_GROUP`, `BOOK_EMPTY`) e o da
 anfitriã, que o app monta da campanha inteira e do estado inteiro (`HOST_CAMPAIGN`, `HOST_STATE`).
+O início (`Telas/Início/Campanhas`) usa `catalogServer(campanhas, editor)`, sem nenhuma mesa; o convite (`Telas/Mesa/Convite`) e a entrada
+(`Telas/Mesa/Entrar`) leem a prévia do convite e a recusa de entrada que a mesa de mentira devolve (`preview`, `joinError`), e
+`filling` e `inOrder` preenchem um campo e tocam num botão antes da story abrir. Sem o código do convite o app leva o anfitrião
+de volta à mesa, então "Convite sem código" não existe como tela.
 
 ## A mesa
 

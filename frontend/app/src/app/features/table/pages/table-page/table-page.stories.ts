@@ -13,7 +13,7 @@ import {
   state,
   table,
   WITH_AI,
-} from '../../table.demo';
+} from '../../../../testing/demo';
 
 const meta: Meta = { title: 'Telas/Mesa/Em jogo' };
 export default meta;

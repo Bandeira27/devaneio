@@ -10,7 +10,7 @@ import {
   richRules,
   table,
   tableWith,
-} from '../../table.demo';
+} from '../../../../testing/demo';
 
 const meta: Meta = { title: 'Telas/Mesa/Ficha' };
 export default meta;

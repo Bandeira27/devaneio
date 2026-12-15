@@ -8,7 +8,7 @@ import {
   endedTable,
   seatHost,
   type Ending,
-} from '../../table.demo';
+} from '../../../../testing/demo';
 
 const meta: Meta = { title: 'Telas/Mesa/Desfecho' };
 export default meta;

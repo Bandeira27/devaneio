@@ -114,3 +114,30 @@ export function tapping(...texts: string[]): (canvas: HTMLElement) => Promise<vo
     }
   };
 }
+
+/** Escreve no campo que casa com o seletor, como quem digita (o app lê o evento `input`). */
+export function filling(selector: string, text: string): (canvas: HTMLElement) => Promise<void> {
+  return async (canvas) => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const field = canvas.querySelector<HTMLInputElement>(selector);
+      if (field) {
+        field.value = text;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`O campo ${selector} não apareceu.`);
+  };
+}
+
+/** Faz uma coisa depois da outra: escrever num campo, tocar num botão. */
+export function inOrder(
+  ...steps: ((canvas: HTMLElement) => Promise<void>)[]
+): (canvas: HTMLElement) => Promise<void> {
+  return async (canvas) => {
+    for (const step of steps) {
+      await step(canvas);
+    }
+  };
+}
