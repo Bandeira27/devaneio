@@ -221,7 +221,10 @@ grava de volta, `test` é o resultado do teste da conexão (ou `slow`, que nunca
 O Editor (`Telas/Editor/Página` e `Seções`) usa `editorServer()`, em `testing/demo-editor.ts`: com `editor: true` o servidor de mentira responde o que o roteiro lê
 (`editorCampaigns`, com `writable`, `fullCampaigns`, `systems`, `report`) e aceita gravar; `editor: 'loading'` nunca responde e `editor: 'gone'` responde 404, que é o
 editor de fora da máquina do servidor. `AUTHOR_CAMPAIGN` é a campanha por inteiro, com marcos e fatos, e `REPORT_PROBLEMS` a conferência com erro e avisos. Os itens das listas
-vêm recolhidos: `pressing('.list dv-disclosure summary')` abre o primeiro. Recursos, ficha, regras e prévia ficam para a parte 2.
+vêm recolhidos: `pressing('.list dv-disclosure summary')` abre o primeiro. As seções de regras (`Telas/Editor/Regras e prévia`) usam `RULES_CAMPAIGN`
+(recursos, ficha, kit e duas regras), `REPORT_RULES` e `REPORT_CYCLE` (a conferência com as regras em frase, e com um ciclo) e `PREVIEW`; `preview: 'error'` é o servidor que
+não monta a prévia. Gerar com a IA usa `generate`: o rascunho (`DRAFT`), `'slow'` (nunca termina) ou `{message, code}` (com `draft_invalid`, a IA devolveu uma campanha com problemas).
+`filling` espera a tela redesenhar antes do passo seguinte, porque um botão bloqueado até o texto chegar engole o clique que vem junto.
 
 ## A mesa
 

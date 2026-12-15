@@ -123,6 +123,8 @@ export function filling(selector: string, text: string): (canvas: HTMLElement) =
       if (field) {
         field.value = text;
         field.dispatchEvent(new Event('input', { bubbles: true }));
+        // Dá tempo de a tela redesenhar (um botão que esperava o texto se libera) antes do próximo passo.
+        await new Promise((resolve) => setTimeout(resolve, 150));
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));

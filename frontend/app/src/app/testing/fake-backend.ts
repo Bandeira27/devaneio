@@ -9,8 +9,10 @@ import type {
   BookView,
   ArchivedLog,
   ArchivedTable,
+  CampaignDraft,
   ConversationView,
   EditorCampaign,
+  PreviewView,
   EditorTable,
   SystemInfo,
   ValidationReport,
@@ -69,6 +71,10 @@ export interface FakeServer {
   /** Os sistemas de regras que o editor oferece e o do sistema que a campanha usa. */
   systems?: SystemInfo[];
   systemRules?: RulesView;
+  /** A prévia do roteiro (`error` é o servidor que não a monta). */
+  preview?: PreviewView | 'error';
+  /** O que gerar a campanha com a IA responde: o rascunho, `slow` (nunca termina) ou um erro com a mensagem e o código dele. */
+  generate?: CampaignDraft | 'slow' | { message: string; code?: string };
   /** O que a conferência do editor responde (sem erros e sem avisos, se faltar). */
   report?: ValidationReport;
   /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
@@ -114,6 +120,21 @@ function editorRoute(
   }
   if (url.startsWith('/editor/systems/')) {
     return reply(server.systemRules ?? rulesView());
+  }
+  if (url === '/editor/preview') {
+    return server.preview && server.preview !== 'error'
+      ? reply(server.preview)
+      : fail(500, 'Não consegui montar a prévia.');
+  }
+  if (url === '/editor/generate') {
+    const generated = server.generate;
+    if (generated === 'slow') {
+      return NEVER;
+    }
+    if (generated && 'message' in generated) {
+      return fail(502, generated.message, generated.code);
+    }
+    return generated ? reply(generated) : fail(503, 'O mestre de IA não está configurado.');
   }
   if (url === '/editor/validate') {
     return reply(server.report ?? { ok: true, errors: [], findings: [], rules: [], cycles: [] });
