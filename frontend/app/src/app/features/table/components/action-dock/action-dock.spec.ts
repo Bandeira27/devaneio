@@ -120,6 +120,12 @@ describe('Ações da mesa', () => {
       vi.unstubAllGlobals();
     });
 
+    it('a linha de botões quebra em vez de passar da largura (Ações, Ir, Falar e Conversa não cabem em 390 px)', async () => {
+      const app = await open();
+      const row = app.root().querySelector('dv-action-dock .dock__row') as HTMLElement;
+      expect(getComputedStyle(row).flexWrap).toBe('wrap');
+    });
+
     it('a barra tem o botão Conversa, que abre a conversa', async () => {
       const app = await open();
       const button = app

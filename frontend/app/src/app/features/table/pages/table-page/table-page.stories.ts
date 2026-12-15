@@ -70,8 +70,8 @@ export const ConversaDoGrupoCelular: StoryObj = screen(
 
 const withAi = demoServer(demoTable(table({ llm: WITH_AI })));
 /**
- * Com o mestre de IA ligado a barra ganha o "Falar" (e o texto livre nas conversas). No celular são quatro botões em
- * uma linha só e a barra passa da largura da tela: o defeito está no app (bug #105), a story só o mostra.
+ * Com o mestre de IA ligado a barra ganha o "Falar" (e o texto livre nas conversas). No celular são quatro botões
+ * (Ações, Ir, Falar e Conversa) e não cabem numa linha: a barra quebra e o último ocupa a linha de baixo.
  */
 export const ComMestreDeIA: StoryObj = screen(withAi, URL, READY, DESKTOP);
 export const ComMestreDeIACelular: StoryObj = screen(withAi, URL, READY, CELULAR);

@@ -18,12 +18,15 @@
 }
 
 /*
- * A linha de baixo tem o botão "Ações" (e "Falar", com o mestre de IA ligado), que dividem a largura por igual. As ações
+ * A linha de baixo tem o botão "Ações" (e "Falar", com o mestre de IA ligado), que dividem a largura por igual. No celular
+ * com o mestre de IA ligado são quatro botões (Ações, Ir, Falar e Conversa) e passam de 390 px: a linha quebra, e o botão
+ * que sobra ocupa a linha de baixo, em vez de sair da tela. As ações
  * do turno moram no menu logo acima da linha, que abre no próprio lugar: uma grade de duas colunas, todos os botões do
  * mesmo tamanho e alinhados pela esquerda. A grade cresce com as ações do projeto sem mudar a forma da barra.
  */
 .dock__row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--dv-space-2);
 }
 
