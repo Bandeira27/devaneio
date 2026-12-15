@@ -73,7 +73,7 @@ class DemoLongOpen implements AfterViewInit {
   }
 }
 
-const meta: Meta = { title: 'UI/Folha' };
+const meta: Meta = { title: 'Componentes/Estrutura/Folha' };
 export default meta;
 
 export const Fechada: StoryObj = story([DemoOpener], '<dv-demo-opener />');

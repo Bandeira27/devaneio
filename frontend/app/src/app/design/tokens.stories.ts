@@ -93,7 +93,7 @@ class DemoTokens {
     this.tokens().filter((t) => !(t.value.startsWith('oklch(') && !t.name.includes('shadow')));
 }
 
-const meta: Meta = { title: 'Design/Tokens' };
+const meta: Meta = { title: 'Fundamentos/Tokens' };
 export default meta;
 
 export const Todos: StoryObj = story([DemoTokens], '<dv-demo-tokens />');

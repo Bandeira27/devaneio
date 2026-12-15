@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvEmblem } from './emblem';
 
-const meta: Meta = { title: 'UI/Emblema' };
+const meta: Meta = { title: 'Componentes/Dados do jogo/Emblema' };
 export default meta;
 
 export const Campanhas: StoryObj = story(

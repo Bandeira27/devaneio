@@ -199,7 +199,7 @@ class FallStage {
   protected readonly reducedVars = REDUCED;
 }
 
-const meta: Meta = { title: 'UI/Queda e morte' };
+const meta: Meta = { title: 'Cenas e animações/Queda e morte' };
 export default meta;
 
 const IMPORTS = [DvFallScene, FallStage];

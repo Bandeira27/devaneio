@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvDisclosure } from './disclosure';
 
-const meta: Meta = { title: 'UI/Detalhe' };
+const meta: Meta = { title: 'Componentes/Estrutura/Detalhe' };
 export default meta;
 
 export const Fechado: StoryObj = story(

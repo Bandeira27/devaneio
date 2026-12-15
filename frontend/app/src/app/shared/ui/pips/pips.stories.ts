@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvPips } from './pips';
 
 const meta: Meta = {
-  title: 'UI/Pontos de vida',
+  title: 'Componentes/Dados do jogo/Pontos de vida',
 };
 export default meta;
 

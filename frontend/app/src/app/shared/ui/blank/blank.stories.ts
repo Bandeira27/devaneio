@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvBlank } from './blank';
 import { DvBlankField } from './blank-field';
 
-const meta: Meta = { title: 'UI/Lacuna' };
+const meta: Meta = { title: 'Componentes/Feedback e estado/Lacuna' };
 export default meta;
 
 const WHO = `[

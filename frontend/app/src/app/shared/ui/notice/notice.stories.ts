@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvNotice } from './notice';
 
 const meta: Meta = {
-  title: 'UI/Aviso',
+  title: 'Componentes/Feedback e estado/Aviso',
 };
 export default meta;
 

@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvStepper } from './stepper';
 
 const meta: Meta = {
-  title: 'UI/Atributo',
+  title: 'Componentes/Ação e entrada/Atributo',
 };
 export default meta;
 

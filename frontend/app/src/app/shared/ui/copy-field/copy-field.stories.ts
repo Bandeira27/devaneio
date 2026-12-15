@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvCopyField } from './copy-field';
 
 const meta: Meta = {
-  title: 'UI/Campo de cópia',
+  title: 'Componentes/Ação e entrada/Campo de cópia',
 };
 export default meta;
 

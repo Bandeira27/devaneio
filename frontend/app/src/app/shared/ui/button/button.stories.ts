@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvButton } from './button';
 
 const meta: Meta = {
-  title: 'UI/Botão',
+  title: 'Componentes/Ação e entrada/Botão',
 };
 export default meta;
 

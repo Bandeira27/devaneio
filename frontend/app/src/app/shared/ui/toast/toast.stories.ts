@@ -30,7 +30,7 @@ class ToastDemo {
   }
 }
 
-const meta: Meta = { title: 'UI/Toast' };
+const meta: Meta = { title: 'Componentes/Feedback e estado/Toast' };
 export default meta;
 
 export const ConfirmacaoEDesfazer: StoryObj = story(

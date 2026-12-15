@@ -4,7 +4,7 @@ import { DvField } from './field';
 import { DvInput } from './input';
 
 const meta: Meta = {
-  title: 'UI/Campo',
+  title: 'Componentes/Ação e entrada/Campo',
 };
 export default meta;
 

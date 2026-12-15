@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvChoice } from './choice';
 
-const meta: Meta = { title: 'UI/Escolha' };
+const meta: Meta = { title: 'Componentes/Ação e entrada/Escolha' };
 export default meta;
 
 export const Dificuldade: StoryObj = story(

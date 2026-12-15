@@ -3,7 +3,7 @@ import { story } from '../../../testing/story';
 import { DvButton } from '../button/button';
 import { DvState } from './state';
 
-const meta: Meta = { title: 'UI/Estado da tela' };
+const meta: Meta = { title: 'Componentes/Feedback e estado/Estado da tela' };
 export default meta;
 
 export const Carregando: StoryObj = story(

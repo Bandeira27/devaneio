@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvIcon } from './icon';
 
-const meta: Meta = { title: 'UI/Ícones' };
+const meta: Meta = { title: 'Fundamentos/Ícones' };
 export default meta;
 
 export const Conjunto: StoryObj = story(

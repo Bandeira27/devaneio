@@ -79,7 +79,7 @@ class DemoMotion {
   }
 }
 
-const meta: Meta = { title: 'Design/Movimento' };
+const meta: Meta = { title: 'Fundamentos/Movimento' };
 export default meta;
 
 export const Duracoes: StoryObj = story([DemoMotion], '<dv-demo-motion />');

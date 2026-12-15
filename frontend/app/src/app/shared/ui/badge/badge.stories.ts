@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvBadge } from './badge';
 
-const meta: Meta = { title: 'UI/Selo' };
+const meta: Meta = { title: 'Componentes/Dados do jogo/Selo' };
 export default meta;
 
 export const Neutro: StoryObj = story([DvBadge], `<dv-badge>você</dv-badge>`);

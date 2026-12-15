@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { story } from '../../../testing/story';
 import { DvListEditor } from './list-editor';
 
-const meta: Meta = { title: 'UI/Lista editável' };
+const meta: Meta = { title: 'Componentes/Estrutura/Lista editável' };
 export default meta;
 
 const NAME = `(item) => item`;

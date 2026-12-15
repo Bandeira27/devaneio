@@ -4,7 +4,7 @@ import { DvButton } from '../button/button';
 import { DvIcon } from '../icon/icon';
 import { DvTooltip } from './tooltip';
 
-const meta: Meta = { title: 'UI/Tooltip' };
+const meta: Meta = { title: 'Componentes/Feedback e estado/Tooltip' };
 export default meta;
 
 export const BotaoSoComIcone: StoryObj = story(

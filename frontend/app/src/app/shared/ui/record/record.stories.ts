@@ -4,7 +4,7 @@ import { DvBadge } from '../badge/badge';
 import { DvButton } from '../button/button';
 import { DvRecord } from './record';
 
-const meta: Meta = { title: 'UI/Registro' };
+const meta: Meta = { title: 'Componentes/Dados do jogo/Registro' };
 export default meta;
 
 export const UmaAcao: StoryObj = story(

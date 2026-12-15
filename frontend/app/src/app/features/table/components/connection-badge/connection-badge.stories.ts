@@ -4,7 +4,7 @@ import { story } from '../../../../testing/story';
 import { ConnectionBadge } from './connection-badge';
 
 const meta: Meta = {
-  title: 'Mesa/Conexão',
+  title: 'Componentes/Dados do jogo/Conexão',
 };
 export default meta;
 

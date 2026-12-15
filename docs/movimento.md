@@ -121,7 +121,7 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
 **A cena de queda e morte (protótipo; exceção a aprovar pelo dono, story #97).** `dv-fall-scene` mostra quem caiu: uma vela
 que se apaga (fora de combate, "{nome} caiu, ainda dá para salvar") ou uma caveira que cai reta, quica, rola de lado e fica caída e torta (morte de
 verdade, com a placa "caiu de vez"). Responde às perguntas 1 e 2 (o sistema avisa quem precisa de ajuda e o que não tem volta).
-Por enquanto só existe como stories (`UI/Queda e morte`, no Storybook do Pages); nada dela está ligado à mesa nem ao contrato.
+Por enquanto só existe como stories (`Cenas e animações/Queda e morte`, no Storybook do Pages); nada dela está ligado à mesa nem ao contrato.
 
 - **Por que uma vela.** Fora de combate não é morte: a luz se apaga, mas a brasa fica no pavio e dá para acender de novo (a cura). A
   caveira é o contrário, o fim que não volta. A chama usa o vermelho de `manga` e a fumaça o tom escuro do osso, as cores da paleta atual.
