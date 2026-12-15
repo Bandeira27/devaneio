@@ -209,6 +209,10 @@ de volta à mesa, então "Convite sem código" não existe como tela.
 A campanha (`Telas/Campanha/Visão geral`, `Mesas` e `Criar mesa`) usa `authorServer()`, o servidor de quem hospeda a máquina: com o editor ligado
 ele também devolve as mesas da campanha (`editorTables`), as arquivadas (`archivedTables`) e o histórico de cada uma (`histories`);
 `createError` faz a criação de mesa ser recusada, com `'sign_in'` para a falta de conta. `SEATS_TWO` guarda duas mesas no navegador.
+A conta (`Telas/Conta/Conta`) usa `accountServer(contas)` com `ACCOUNT_FULL` e `ACCOUNT_NEW` (em `testing/demo-account.ts`): `state` diz como o
+servidor responde a "quem sou eu?" (sem sessão, logado, sem HTTPS, sem contas, fora do ar ou sem resposta), `refuse` recusa entrar e
+criar conta, e `recoveryCode` é o código que a criação devolve. `pressing(seletor)` toca no envio do formulário, que `tapping` não
+distingue do seletor de modo. O teste de fumaça não roda o `play`: a `ready` das stories que dependem dele é o que existe antes.
 
 ## A mesa
 

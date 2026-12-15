@@ -1,11 +1,8 @@
-import {
-  HttpErrorResponse,
-  HttpEvent,
-  HttpResponse,
-  type HttpInterceptorFn,
-} from '@angular/common/http';
-import { NEVER, Observable, of, throwError, timer } from 'rxjs';
-import { delay, switchMap } from 'rxjs/operators';
+import { HttpEvent, HttpResponse, type HttpInterceptorFn } from '@angular/common/http';
+import { NEVER, Observable, timer } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
+import { accountsRoute, type FakeAccounts } from './fake-accounts';
+import { fail, reply } from './fake-http';
 import type {
   BookView,
   ArchivedLog,
@@ -65,19 +62,10 @@ export interface FakeServer {
   histories?: Record<string, ArchivedLog>;
   /** O motivo de criar mesa ser recusado; `sign_in` é a falta de conta, que oferece o caminho para entrar. */
   createError?: string | 'sign_in';
+  /** As contas do servidor: quem está logado e o que a conta tem; sem isto, ninguém está logado. */
+  accounts?: FakeAccounts;
   /** O editor atende este navegador? Só a máquina do servidor o tem; por padrão, não. */
   editor?: boolean;
-}
-
-function fail(status: number, detail: string, code = 'fake'): Observable<never> {
-  return throwError(
-    () =>
-      new HttpErrorResponse({
-        status,
-        statusText: detail,
-        error: { error: { code, message: detail } },
-      }),
-  );
 }
 
 /** As rotas do editor que as telas da campanha leem: só existem quando o servidor atende o editor (a máquina dele). */
@@ -101,12 +89,6 @@ function editorRoute(server: FakeServer, url: string): Observable<HttpEvent<unkn
   }
 }
 
-/** Uma resposta que só sai depois de `ms` (zero é já), como a rede. */
-function reply<T>(body: T, ms = 0): Observable<HttpResponse<T>> {
-  const response = of(new HttpResponse({ status: 200, body }));
-  return ms > 0 ? response.pipe(delay(ms)) : response;
-}
-
 /**
  * O servidor do Devaneio de mentira, para as stories das telas: responde o que a tela lê (mesa, regras, campanha, fluxo
  * ao vivo, catálogo) com os dados que a story deu, e recusa o resto como um servidor sem aquela rota faria. O fluxo ao
@@ -115,6 +97,7 @@ function reply<T>(body: T, ms = 0): Observable<HttpResponse<T>> {
  */
 export function fakeBackend(server: FakeServer): HttpInterceptorFn {
   let opened = 0;
+  const signed = { in: server.accounts?.state === 'signed' };
   const cursor = { next: 0 };
   return (request) => {
     const url = request.url;
@@ -142,8 +125,8 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
     if (url.startsWith('/editor/')) {
       return fail(403, 'O editor só atende a máquina do servidor.');
     }
-    if (url.startsWith('/accounts/')) {
-      return fail(401, 'Sem sessão.');
+    if (url.startsWith('/accounts')) {
+      return accountsRoute(server.accounts, signed, request.method, url);
     }
     const match = /^\/tables\/([^/]+)(\/.+)?$/.exec(url);
     const data = server.tables[match?.[1] ?? ''];

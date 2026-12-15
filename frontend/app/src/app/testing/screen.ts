@@ -131,6 +131,22 @@ export function filling(selector: string, text: string): (canvas: HTMLElement) =
   };
 }
 
+/** Toca no elemento que casa com o seletor, para o que o texto do botão não distingue (o envio do formulário, por exemplo). */
+export function pressing(selector: string): (canvas: HTMLElement) => Promise<void> {
+  return async (canvas) => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const found = canvas.querySelector<HTMLElement>(selector);
+      if (found) {
+        found.click();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`O elemento ${selector} não apareceu.`);
+  };
+}
+
 /** Faz uma coisa depois da outra: escrever num campo, tocar num botão. */
 export function inOrder(
   ...steps: ((canvas: HTMLElement) => Promise<void>)[]
