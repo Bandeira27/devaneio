@@ -2,6 +2,7 @@ import { HttpEvent, HttpResponse, type HttpInterceptorFn } from '@angular/common
 import { NEVER, Observable, timer } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { accountsRoute, type FakeAccounts } from './fake-accounts';
+import { rulesView } from './fixtures';
 import { fail, reply } from './fake-http';
 import { LLM_NONE, llmRoute, type FakeLlm } from './fake-llm';
 import type {
@@ -9,7 +10,10 @@ import type {
   ArchivedLog,
   ArchivedTable,
   ConversationView,
+  EditorCampaign,
   EditorTable,
+  SystemInfo,
+  ValidationReport,
   InvitePreview,
   TableJoined,
   Campaign,
@@ -59,6 +63,14 @@ export interface FakeServer {
   /** A mesa que não chega: `loading` fica esperando para sempre; `down` responde que o servidor não atende. */
   mode?: 'loading' | 'down';
   campaigns?: CampaignSummary[];
+  /** As campanhas da pasta como o editor as lista (`writable` é falso se já há mesa), e cada uma por inteiro, pelo id. */
+  editorCampaigns?: EditorCampaign[];
+  fullCampaigns?: Record<string, Campaign>;
+  /** Os sistemas de regras que o editor oferece e o do sistema que a campanha usa. */
+  systems?: SystemInfo[];
+  systemRules?: RulesView;
+  /** O que a conferência do editor responde (sem erros e sem avisos, se faltar). */
+  report?: ValidationReport;
   /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
   editorTables?: Record<string, EditorTable[]>;
   /** As mesas arquivadas de cada campanha, pelo id da campanha. */
@@ -72,17 +84,50 @@ export interface FakeServer {
   /** As contas do servidor: quem está logado e o que a conta tem; sem isto, ninguém está logado. */
   accounts?: FakeAccounts;
   /** O editor atende este navegador? Só a máquina do servidor o tem; por padrão, não. */
-  editor?: boolean;
+  editor?: boolean | 'gone' | 'loading';
+}
+
+/** A resposta de gravar uma campanha: ela como a lista do editor a mostra. */
+function saved(body: unknown): Observable<HttpEvent<unknown>> {
+  const campaign = (body as { campaign: Campaign }).campaign;
+  return reply<EditorCampaign>({ id: campaign.id, title: campaign.title, writable: true });
 }
 
 /** As rotas do editor que as telas da campanha leem: só existem quando o servidor atende o editor (a máquina dele). */
-function editorRoute(server: FakeServer, url: string): Observable<HttpEvent<unknown>> | null {
+function editorRoute(
+  server: FakeServer,
+  url: string,
+  method: string,
+  body: unknown,
+): Observable<HttpEvent<unknown>> | null {
+  if (server.editor === 'gone') {
+    return fail(404, 'O editor só atende a máquina do servidor.');
+  }
+  if (server.editor === 'loading') {
+    return NEVER;
+  }
   if (url === '/editor/campaigns') {
-    return reply([]);
+    return method === 'POST' ? saved(body) : reply(server.editorCampaigns ?? []);
+  }
+  if (url === '/editor/systems') {
+    return reply(server.systems ?? [{ id: 'default', name: 'Devaneio Básico' }]);
+  }
+  if (url.startsWith('/editor/systems/')) {
+    return reply(server.systemRules ?? rulesView());
+  }
+  if (url === '/editor/validate') {
+    return reply(server.report ?? { ok: true, errors: [], findings: [], rules: [], cycles: [] });
   }
   const route = /^\/editor\/(campaigns|archived-tables)\/([^/]+)(\/[a-z-]+)?$/.exec(url);
   const id = route?.[2] ?? '';
   switch (`${route?.[1]}${route?.[3] ?? ''}`) {
+    case 'campaigns':
+      if (method === 'PUT') {
+        return saved(body);
+      }
+      return server.fullCampaigns?.[id]
+        ? reply(server.fullCampaigns[id])
+        : fail(404, 'Não encontrei esta campanha.');
     case 'campaigns/tables':
       return reply(server.editorTables?.[id] ?? []);
     case 'campaigns/archived-tables':
@@ -119,7 +164,7 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
         : reply(server.campaigns ?? []);
     }
     if (server.editor) {
-      const editor = editorRoute(server, url);
+      const editor = editorRoute(server, url, request.method, request.body);
       if (editor) {
         return editor;
       }

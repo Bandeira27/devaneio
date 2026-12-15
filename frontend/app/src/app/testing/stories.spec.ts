@@ -34,6 +34,8 @@ import * as sidebarS from '../layout/sidebar/sidebar.stories';
 import * as accountS from '../features/account/pages/account-page/account.stories';
 import * as characterS from '../features/character/pages/character-page/character.stories';
 import * as settingsS from '../features/settings/pages/settings-page/settings.stories';
+import * as editorS from '../features/editor/pages/edit-page/editor.stories';
+import * as sectionsS from '../features/editor/sections/sections.stories';
 import * as campaignS from '../features/campaign/campaign.stories';
 import * as tablesS from '../features/campaign/tables.stories';
 import * as newTableS from '../features/campaign/new-table.stories';
@@ -84,6 +86,8 @@ const FILES: Record<string, Record<string, unknown>> = {
   'features/account/pages/account-page/account.stories.ts': accountS,
   'features/character/pages/character-page/character.stories.ts': characterS,
   'features/settings/pages/settings-page/settings.stories.ts': settingsS,
+  'features/editor/pages/edit-page/editor.stories.ts': editorS,
+  'features/editor/sections/sections.stories.ts': sectionsS,
   'features/campaign/campaign.stories.ts': campaignS,
   'features/campaign/tables.stories.ts': tablesS,
   'features/campaign/new-table.stories.ts': newTableS,
