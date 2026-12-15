@@ -172,7 +172,7 @@ ordem. Uma regra também pode escutar `resource_changed`, e é assim que "ao che
 - **Sem laço.** Uma regra roda quando um evento acontece; os efeitos dela geram eventos, que podem disparar outras
   regras. Cada regra dispara **no máximo uma vez por evento de origem**. Não há limite de desenho para o número de
   regras, de efeitos ou de saltos: quem trata o risco é o editor (ver "Ciclos vistos na autoria"). Resta uma **trava de
-  segurança do motor**, alta (proposta: 100 passos por ação), que só existe para um servidor compartilhado nunca travar
+  segurança do motor**, alta (100 disparos de regra ou 200 eventos gerados por ação, ver "Os números da trava"), que só existe para um servidor compartilhado nunca travar
   se algo escapar da análise. Ao estourar, o motor para, registra um evento `rule_limit` e o anfitrião vê o aviso.
   `rule_limit` é um `kind` do contrato, com chave no pacote de narração.
 - **Ordem determinística.** As regras que casam com um evento são avaliadas na ordem da lista (sistema primeiro, depois
@@ -337,7 +337,32 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     (2026-11-30) a conferência do editor passou a devolver as frases e os ciclos das regras sempre que a estrutura vale,
     mesmo com erros: o app não tem cópia da função de frases.
 
+## Os números da trava e do aninhamento
+
+Medidos com quatro campanhas de 5 a 15 regras (estresse e corrupção, combate com moral, cadeia de revelações e marcos,
+leque de recursos) e grupos de 2 a 8 jogadores (`MAX_PLAYERS`), jogando pelo `execute` real. As regras e os roteiros
+foram escritos por quem mediu, não por autores de fora.
+
+| Pior ação, grupo de 8                                                    | Disparos (limite 100) | Eventos de regra (limite 200) |
+| ------------------------------------------------------------------------ | --------------------- | ----------------------------- |
+| estresse e corrupção (14 regras)                                         | 2                     | 16                            |
+| combate com moral (13 regras)                                            | 2                     | 8                             |
+| cadeia de revelações e marcos (15 regras)                                | 5                     | 27                            |
+| leque: cada dano abala o grupo, cada abalo move outras regras (5 regras) | 33                    | 96                            |
+
+- **`MAX_STEPS = 100` e `MAX_EVENTS = 200` ficam.** O jogo realista usa uma fração; o leque, o caso apertado, chega a um
+  terço dos disparos e a metade dos eventos.
+- **O limite que aperta é o de eventos.** Um efeito `each_character` multiplica pelo tamanho do grupo: os eventos de regra
+  da mesma campanha foram de 10 (grupo de 2) a 96 (grupo de 8), enquanto os disparos pouco mudam.
+- **A trava segura no teto do arquivo.** Com 8 jogadores, 3 regras de 16 efeitos no mesmo gatilho já a acionam, em cerca
+  de 50 ms por ação; 200 regras de 16 efeitos também, em 27 a 52 ms, sem passar de 210 eventos.
+- **`MAX_CONDITION_DEPTH = 16` fica.** Avaliar 80 regras com 8 jogadores custa 0,7 ms sem aninhamento e 2,1 ms com 15
+  níveis. As condições medidas usam até 3 combinadores. O teto de 16 níveis das fórmulas (`MAX_DEPTH`) também fica:
+  16 parênteses avaliam em cerca de 70 µs, e o 17º é recusado.
+- **Campanha em leque precisa de `cycle_ack`.** Duas das quatro foram barradas na carga por ciclos entre recursos que
+  sobem e descem; com a confirmação (todo recurso tem piso e teto, então o efeito é pulado e a cascata acaba) rodaram
+  sem acionar a trava.
+
 ## Perguntas em aberto
 
-Nenhuma por ora. Os números da trava de segurança (100 passos) e do teto de aninhamento são de partida e se medem com a
-fatia 4 pronta (medição de desempenho).
+Nenhuma por ora.
