@@ -37,6 +37,7 @@ import * as settingsS from '../features/settings/pages/settings-page/settings.st
 import * as editorS from '../features/editor/pages/edit-page/editor.stories';
 import * as rulesS from '../features/editor/sections/rules.stories';
 import * as sectionsS from '../features/editor/sections/sections.stories';
+import * as npcAttributesS from '../features/editor/sections/npc-attributes.stories';
 import * as campaignS from '../features/campaign/campaign.stories';
 import * as tablesS from '../features/campaign/tables.stories';
 import * as newTableS from '../features/campaign/new-table.stories';
@@ -90,6 +91,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'features/editor/pages/edit-page/editor.stories.ts': editorS,
   'features/editor/sections/sections.stories.ts': sectionsS,
   'features/editor/sections/rules.stories.ts': rulesS,
+  'features/editor/sections/npc-attributes.stories.ts': npcAttributesS,
   'features/campaign/campaign.stories.ts': campaignS,
   'features/campaign/tables.stories.ts': tablesS,
   'features/campaign/new-table.stories.ts': newTableS,
