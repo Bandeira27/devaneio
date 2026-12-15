@@ -207,7 +207,7 @@ const GRUPO = `[{ name: 'Mira', hp: 7, max: 10, you: true }, { name: 'Zed', hp: 
 const MIRA_CAIDA = `[{ name: 'Mira', hp: 0, max: 10, you: true }, { name: 'Zed', hp: 5, max: 10 }, { name: 'Ana', hp: 8, max: 10 }]`;
 const TODOS_CAIDOS = `[{ name: 'Mira', hp: 0, max: 10, you: true }, { name: 'Zed', hp: 0, max: 10 }, { name: 'Ana', hp: 0, max: 10 }]`;
 const FALA = `['O lobo salta da ponte e fecha a mandíbula no braço de Mira.', 'Ela cai de joelhos e o escudo rola pelas pedras.']`;
-/** Depois de a cena sair (tombo, 3 passos de leitura e a saída), a linha do grupo muda. */
+/** Depois de a cena sair (a vela apagando, 3 passos de leitura e a saída), a linha do grupo muda. */
 const DEPOIS_DA_CENA = `calc(var(--dv-duration-fall) + 3 * var(--dv-reveal-step) + var(--dv-duration-fast))`;
 
 const DESKTOP = { viewport: { value: 'desktop', isRotated: false } };
@@ -225,11 +225,11 @@ const ANTES = `<dv-fall-stage [members]="${GRUPO}" [lines]="${FALA}" />`;
 export const Antes: StoryObj = desktop(IMPORTS, ANTES);
 export const AntesCelular: StoryObj = celular(IMPORTS, ANTES);
 
-const PEAO = `<dv-fall-stage [members]="${MIRA_CAIDA}" [lines]="${FALA}" settle="${DEPOIS_DA_CENA}">
+const VELA = `<dv-fall-stage [members]="${MIRA_CAIDA}" [lines]="${FALA}" settle="${DEPOIS_DA_CENA}">
   <dv-fall-scene kind="down" [names]="['Mira']" animate leaves />
 </dv-fall-stage>`;
-export const PeaoTombando: StoryObj = desktop(IMPORTS, PEAO);
-export const PeaoTombandoCelular: StoryObj = celular(IMPORTS, PEAO);
+export const VelaApagando: StoryObj = desktop(IMPORTS, VELA);
+export const VelaApagandoCelular: StoryObj = celular(IMPORTS, VELA);
 
 const QUEDA = `<dv-fall-stage [members]="${GRUPO}" [lines]="['O Irmão Vael recua, a lâmina de Zed na garganta.']">
   <dv-fall-scene kind="dead" [names]="['Irmão Vael']" animate />

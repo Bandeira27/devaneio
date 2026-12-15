@@ -1,8 +1,8 @@
 /*
- * Escala: 1 pixel do sprite = --dv-pixel (2 px). O peão tem quadros de 32 (4 rem) e a caveira de 48 (6 rem). A camada
+ * Escala: 1 pixel do sprite = --dv-pixel (2 px). A vela e a caveira têm quadros de 48 (6 rem). A camada
  * cobre a coluna da história (o ancestral posicionado), sem véu e sem pegar toque. Só `transform` e `opacity` se animam.
  *
- * Tempo de cada figura: espera `--fall-delay` (a vez dela na fila da história) mais o escalonamento, cai ou tomba em
+ * Tempo de cada figura: espera `--fall-delay` (a vez dela na fila da história) mais o escalonamento, apaga ou cai em
  * `--fall-time` (de `--dv-duration-fall`), e só então a placa entra. Com `leaves`, a camada inteira sai depois de 3
  * passos de leitura.
  */
@@ -37,12 +37,7 @@
   overflow: hidden;
 }
 
-.fall--down .fall__frame {
-  width: 4rem;
-  height: 4rem;
-}
-
-.fall--dead .fall__frame {
+.fall__frame {
   width: 6rem;
   height: 6rem;
 }
@@ -54,8 +49,8 @@
   image-rendering: pixelated;
 }
 
-/* Parado, o último quadro: o peão deitado (o 8º de 8) e a caveira caída e torta (o 7º de 7). */
-.fall__sheet--pawn {
+/* Parado, o último quadro: a vela apagada com a brasa (o 8º de 8) e a caveira caída e torta (o 7º de 7). */
+.fall__sheet--candle {
   transform: translateX(-87.5%);
 }
 
@@ -80,12 +75,7 @@
   transform: translateX(var(--fall-roll));
 }
 
-/* O tombo do peão dura metade da queda da caveira (que quica e rola). */
-:host(.fall--is-down) {
-  --fall-time: calc(var(--dv-duration-fall) / 2);
-}
-
-:host(.fall--is-dead) {
+:host {
   --fall-time: var(--dv-duration-fall);
 }
 
@@ -135,8 +125,8 @@
   }
 }
 
-:host(.fall--animated) .fall__sheet--pawn {
-  animation: fall-pawn var(--fall-time) var(--dv-ease-accelerate) var(--fall-start) both;
+:host(.fall--animated) .fall__sheet--candle {
+  animation: fall-candle var(--fall-time) steps(1, end) var(--fall-start) both;
 }
 
 :host(.fall--animated) .fall__sheet--skull {
@@ -154,7 +144,7 @@
   animation: fall-in var(--dv-duration-fast) var(--dv-ease-decelerate) var(--fall-start) both;
 }
 
-/* A placa entra depois do tombo ou da queda. */
+/* A placa entra depois que a vela apaga ou a caveira para. */
 :host(.fall--animated) .fall__plaque {
   animation: fall-plaque var(--dv-duration-base) var(--dv-ease-decelerate)
     calc(var(--fall-start) + var(--fall-time)) both;
@@ -167,11 +157,34 @@
     both;
 }
 
-@keyframes fall-pawn {
-  from {
+/* Os quadros da vela (cada um é 1/8 da folha): a chama treme, encolhe até virar brasa, a fumaça sobe e sobra a brasa no pavio. */
+@keyframes fall-candle {
+  0% {
     transform: translateX(0);
   }
-  to {
+  10% {
+    transform: translateX(-12.5%);
+  }
+  20% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-25%);
+  }
+  42% {
+    transform: translateX(-37.5%);
+  }
+  52% {
+    transform: translateX(-50%);
+  }
+  66% {
+    transform: translateX(-62.5%);
+  }
+  80% {
+    transform: translateX(-75%);
+  }
+  92%,
+  100% {
     transform: translateX(-87.5%);
   }
 }

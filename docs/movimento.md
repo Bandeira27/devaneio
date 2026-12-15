@@ -11,23 +11,23 @@ interação mais intuitiva. Sem resposta, não existe. Nunca atrasa a operação
 
 ## Tokens
 
-| Token                     | Valor                 | Uso                                                                   |
-| ------------------------- | --------------------- | --------------------------------------------------------------------- |
-| `--dv-duration-instant`   | 80 ms                 | pressionar                                                            |
-| `--dv-duration-fast`      | 140 ms                | estado de controle, saída                                             |
-| `--dv-duration-base`      | 220 ms                | entrada, expandir/recolher                                            |
-| `--dv-duration-slow`      | 360 ms                | folha, mudança de contexto                                            |
-| `--dv-duration-narrative` | 600 ms                | só a tinta nova da narração                                           |
-| `--dv-ease-standard`      | `(0.2, 0, 0, 1)`      | estados                                                               |
-| `--dv-ease-decelerate`    | `(0, 0, 0, 1)`        | o que entra                                                           |
-| `--dv-ease-accelerate`    | `(0.3, 0, 1, 1)`      | o que sai                                                             |
-| `--dv-ease-emphasized`    | `(0.05, 0.7, 0.1, 1)` | folha e diálogo                                                       |
-| `--dv-stagger`            | 60 ms                 | escalonamento (no máximo 3 itens)                                     |
-| `--dv-reveal-step`        | 1000 ms               | tempo de ler ~80 caracteres: um passo da fila (nunca zera)            |
-| `--dv-duration-pending`   | 480 ms                | pulso de "pendente" (botão, selo, estado)                             |
-| `--dv-duration-key`       | 900 ms                | só a chave da abertura de tela (uma volta, 8 quadros)                 |
-| `--dv-duration-fall`      | 1200 ms               | só o tombo do peão e a queda da caveira (cena de quem caiu ou morreu) |
-| `--dv-motion-distance`    | 0,25 rem              | deslocamento de entrada                                               |
+| Token                     | Valor                 | Uso                                                                       |
+| ------------------------- | --------------------- | ------------------------------------------------------------------------- |
+| `--dv-duration-instant`   | 80 ms                 | pressionar                                                                |
+| `--dv-duration-fast`      | 140 ms                | estado de controle, saída                                                 |
+| `--dv-duration-base`      | 220 ms                | entrada, expandir/recolher                                                |
+| `--dv-duration-slow`      | 360 ms                | folha, mudança de contexto                                                |
+| `--dv-duration-narrative` | 600 ms                | só a tinta nova da narração                                               |
+| `--dv-ease-standard`      | `(0.2, 0, 0, 1)`      | estados                                                                   |
+| `--dv-ease-decelerate`    | `(0, 0, 0, 1)`        | o que entra                                                               |
+| `--dv-ease-accelerate`    | `(0.3, 0, 1, 1)`      | o que sai                                                                 |
+| `--dv-ease-emphasized`    | `(0.05, 0.7, 0.1, 1)` | folha e diálogo                                                           |
+| `--dv-stagger`            | 60 ms                 | escalonamento (no máximo 3 itens)                                         |
+| `--dv-reveal-step`        | 1000 ms               | tempo de ler ~80 caracteres: um passo da fila (nunca zera)                |
+| `--dv-duration-pending`   | 480 ms                | pulso de "pendente" (botão, selo, estado)                                 |
+| `--dv-duration-key`       | 900 ms                | só a chave da abertura de tela (uma volta, 8 quadros)                     |
+| `--dv-duration-fall`      | 1200 ms               | só a vela que se apaga e a queda da caveira (cena de quem caiu ou morreu) |
+| `--dv-motion-distance`    | 0,25 rem              | deslocamento de entrada                                                   |
 
 Com `prefers-reduced-motion: reduce` os tokens de duração caem para 1 ms, o escalonamento para 0 e a distância para 0. `--dv-reveal-step` **não** cai: a pausa é tempo de leitura, não movimento. A rolagem que acompanha o texto novo é suave (`behavior: smooth`) e, com movimento reduzido, direta.
 
@@ -118,30 +118,32 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
   sobra o quadro 0, a chave de frente, ainda pelos 600 ms mínimos (o mínimo é temporizador, não movimento).
 - **Sprite por script.** `tools/gerar_chave.py` gera `public/sprites/chave.png` (o bronze da paleta única, três tons).
 
-**A cena de queda e morte (protótipo; exceção a aprovar pelo dono, story #97).** `dv-fall-scene` mostra quem caiu: um peão
-de bronze que tomba (fora de combate, "{nome} caiu, ainda dá para salvar") ou uma caveira que cai reta, quica, rola de lado e fica caída e torta (morte de
+**A cena de queda e morte (protótipo; exceção a aprovar pelo dono, story #97).** `dv-fall-scene` mostra quem caiu: uma vela
+que se apaga (fora de combate, "{nome} caiu, ainda dá para salvar") ou uma caveira que cai reta, quica, rola de lado e fica caída e torta (morte de
 verdade, com a placa "caiu de vez"). Responde às perguntas 1 e 2 (o sistema avisa quem precisa de ajuda e o que não tem volta).
 Por enquanto só existe como stories (`UI/Queda e morte`, no Storybook do Pages); nada dela está ligado à mesa nem ao contrato.
 
+- **Por que uma vela.** Fora de combate não é morte: a luz se apaga, mas a brasa fica no pavio e dá para acender de novo (a cura). A
+  caveira é o contrário, o fim que não volta. A chama usa o vermelho de `manga` e a fumaça o tom escuro do osso, as cores da paleta atual.
 - **Camada, não véu.** Fica por cima da coluna da história, sem `--dv-scrim` e com `pointer-events: none`; `aria-hidden`,
   porque o feed e a faixa do grupo já dizem o que aconteceu. Diferente da cena do dado, **não bloqueia nada**.
 - **Só o que é barato.** Quadros do sprite por `transform: translateX` com `steps()`, a queda da caveira por `translateY`
   e a entrada e a saída por `opacity`. A duração é `--dv-duration-fall` (1200 ms), exclusivo da cena;
-  com `prefers-reduced-motion` cai a 1 ms e sobra o estado final (peão deitado, caveira pousada).
+  com `prefers-reduced-motion` cai a 1 ms e sobra o estado final (vela apagada com a brasa, caveira pousada).
 - **A queda da caveira (decisão do dono, 2026-12-14).** Ela cai reta, sem girar; ao tocar o chão o sprite vira o quadro
   achatado, ela quica já tombando de lado (1,25 rem), bate de novo, dá um saltinho (0,375 rem) e rola 1,5 rem até ficar caída
   e torta, em quadros da folha (a rolada passa do ponto e volta um pouco). Com várias, todas rolam para o mesmo lado, para
   manter o espaço entre elas: para a direita, e no celular para a esquerda, longe da placa (o sprite espelhado por
   `scaleX(-1)`, que é `transform`). É a única
-  exceção à regra de "sem mola nem salto" e vale só para a caveira: o peão tomba sem quicar. Cai de pouco acima do lugar
+  exceção à regra de "sem mola nem salto" e vale só para a caveira: a vela só se apaga, sem cair. Cai de pouco acima do lugar
   dela (no celular, 4 rem), nunca do topo da camada, para não atravessar o texto nem sair da tela.
-- **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), cai ou tomba, e a placa entra depois
+- **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), apaga ou cai, e a placa entra depois
   (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`); no celular, sem largura, empilham uma
   por linha. A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
 - **A linha do grupo.** Depois da cena, quem está a 0 fica em `--dv-text-muted` (transição de `color`) e com o `dv-pulse`
   enquanto durar; com movimento reduzido o pulso roda uma vez.
-- **Sprites por script.** `tools/gerar_peao.py` (32 quadros de lado, 8 quadros do tombo) e `tools/gerar_caveira.py` (48, 7 quadros:
-  caindo, impacto, rolada e caída e torta) geram `public/sprites/peao.png` e `caveira.png` no renderizador da mão e do dado (`tools/malha.py`).
+- **Sprites por script.** `tools/gerar_vela.py` (48, 8 quadros: a chama treme e encolhe, a fumaça sobe e sobra a brasa no pavio) e `tools/gerar_caveira.py` (48, 7 quadros:
+  caindo, impacto, rolada e caída e torta) geram `public/sprites/vela.png` e `caveira.png` no renderizador da mão e do dado (`tools/malha.py`).
 
 ## Rejeitado
 
