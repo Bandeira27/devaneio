@@ -81,5 +81,5 @@ por `test-engineer`; as que tocam a fronteira do LLM ou a visibilidade, por `sec
 
 ## Decisões em aberto
 
-Nenhuma bloqueia. Medir, com a fatia 4 pronta, a trava do motor (proposta: 100 passos) e o teto de aninhamento. O formato
+Nenhuma bloqueia. Medir a trava do motor (proposta: 100 passos) e o teto de aninhamento. O formato
 da navegação nova (substituir a barra lateral ou não) se decide na fatia 6, com protótipo.

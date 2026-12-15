@@ -66,16 +66,13 @@ Legenda: **existe**, **parcial**, **falta**, **excluído** (decidido não ter), 
 Existem também, fora da lista pedida: `disclosure`, `copy-field`, `key-value`, `icon`, `ornament`, `pips`, `emblem` e
 `play-clock` em `shared/ui`.
 
-## Prioridade sugerida
+## Próximos passos
 
-1. Lista de registros com ação por linha.
-2. `dvTooltip` (feito) e `dv-popover` (adiado).
-3. Toast com desfazer (feito).
-4. `dv-action-menu` (adiado).
+O backlog e o andamento dos padrões ficam nas Issues do GitHub (ver [`fluxo-no-github.md`](fluxo-no-github.md)).
 
 ## Decisões do dono (2026-12-01)
 
-- **(a) Toast:** a exclusão foi revertida, com escopo estreito: confirmação passageira e desfazer. Erro e o que exige ação ficam inline e nunca somem sozinhos. O item 3 do backlog decide, pela rule 13, se o "Desfazer" migra ou continua inline; o toast precisa de tempo suficiente e pausa em foco e hover. **Tabs** continua excluído: a navegação é a barra lateral do app e não há uso real.
+- **(a) Toast:** a exclusão foi revertida, com escopo estreito: confirmação passageira e desfazer. Erro e o que exige ação ficam inline e nunca somem sozinhos. A rule 13 decide se o "Desfazer" migra ou continua inline; o toast precisa de tempo suficiente e pausa em foco e hover. **Tabs** continua excluído: a navegação é a barra lateral do app e não há uso real.
 - **(b) `info` em `dv-notice`:** lista permitida que só encolhe, imposta por `tools/notice-info.spec.ts` (parte dos 11 usos de então, hoje 10; um uso novo falha, e migrar obriga a baixar o número). A proibição de vez vem quando o popover existir e os 10 migrarem.
 - **(c) Nomes:** `dv-popover`, diretiva `dvTooltip` e `dv-action-menu` ("menu de ações" na documentação, para não confundir com a barra lateral).
 - **(d) Excluídos de propósito:** arquivo (regra 9), data (sem dado), barra de progresso (espera de duração desconhecida; usa `dvLoading`) e breadcrumb (hierarquia rasa; reavaliar se crescer). Continuam "falta, sem demanda": switch, combobox, busca e hovercard.
