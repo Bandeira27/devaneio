@@ -1,7 +1,7 @@
 // Sobe o servidor da mesa para os testes end-to-end: pastas de dados e de campanhas descartáveis,
 // sem LLM e sem navegador. O que o teste faz (inclusive no editor) nunca toca `campaigns/` nem `mesas/`.
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,9 @@ const port = process.env.E2E_PORT ?? '8799';
 
 const work = mkdtempSync(join(tmpdir(), 'devaneio-e2e-'));
 const campaigns = join(work, 'campanhas');
-cpSync(join(root, 'campaigns'), campaigns, { recursive: true });
+// Só a campanha de exemplo: outras que o dono tenha na pasta do repositório não entram nos testes.
+mkdirSync(campaigns);
+copyFileSync(join(root, 'campaigns/sombra-do-vale.json'), join(campaigns, 'sombra-do-vale.json'));
 
 const server = spawn(
   join(root, 'backend/.venv/bin/python'),

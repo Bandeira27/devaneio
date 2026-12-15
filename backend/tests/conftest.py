@@ -1,5 +1,8 @@
+import atexit
 import copy
 import json
+import shutil
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -15,9 +18,15 @@ from devaneio.server.files import prepare_data_dir
 from devaneio.server.migrations import migrate
 from devaneio.server.orm import GameTable
 
-CAMPAIGN_PATH = Path(__file__).resolve().parents[2] / "campaigns" / "sombra-do-vale.json"
+REPO_CAMPAIGN_PATH = Path(__file__).resolve().parents[2] / "campaigns" / "sombra-do-vale.json"
+# O catálogo dos testes é uma cópia da campanha de exemplo numa pasta própria: quem grava campanhas na pasta do
+# repositório (o editor, a geração com a IA) não pode quebrar o portão. Cada processo de teste tem a sua.
+_CATALOG_DIR = Path(tempfile.mkdtemp(prefix="devaneio-campanhas-"))
+atexit.register(shutil.rmtree, _CATALOG_DIR, ignore_errors=True)
+CAMPAIGN_PATH = _CATALOG_DIR / REPO_CAMPAIGN_PATH.name
+shutil.copyfile(REPO_CAMPAIGN_PATH, CAMPAIGN_PATH)
 # 3 locais, 1 facção, 2 NPCs (sacerdote com FOR 3 e PRE 4), 3 marcos encadeados.
-_CAMPAIGN_DATA = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+_CAMPAIGN_DATA = json.loads(REPO_CAMPAIGN_PATH.read_text(encoding="utf-8"))
 
 
 @pytest.fixture
