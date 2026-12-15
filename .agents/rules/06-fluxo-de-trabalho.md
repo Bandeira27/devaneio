@@ -15,6 +15,8 @@
 - Mensagem em pt-br, `tipo: descrição` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`, `ci`).
   Corpo opcional explica o _porquê_.
 - Formatação em massa, refatoração por indicador e mudança de comportamento ficam em commits **separados**.
+- **`closes #N` fecha a issue no push.** Escreva só quando o commit deve de fato fechá-la (uma sub-issue de Design só
+  fecha depois da confirmação do dono). Para apenas citar, use `#N` sem a palavra de fechamento, e nunca "Closes" em texto corrido.
 - **Nenhuma atribuição de IA, em lugar nenhum**: sem `Co-Authored-By`, sem "Generated with ...", sem emoji
   de robô, sem citar ferramenta ou modelo como autor, nas mensagens de commit, em descrições e comentários de
   PR, em comentários de código e em docs. É preferência do dono do repositório e vale para qualquer IA;

@@ -11,6 +11,7 @@ identificadores de código em inglês.
 cd backend && uv venv && uv pip install -e ".[dev]"   # uma vez
 cd frontend && npm install                            # uma vez
 git config core.hooksPath .githooks                   # uma vez: ativa os hooks
+# depois de um git pull que mexeu em package.json: npm install de novo (dependência declarada e não instalada derruba o build)
 scripts/check --fast     # rápido: lint, formato, tipos, camadas, supressões (pre-commit)
 scripts/check            # completo: + testes com cobertura, Prettier, tsc, contrato em dia
 ```

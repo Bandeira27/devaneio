@@ -37,6 +37,8 @@ Procedimento passo a passo na skill `tdd`.
 - **Determinismo**: sementes fixas (`SEED = 99`), nunca relógio nem `random`. Sem rede: o servidor LLM é falso
   (`tests/fakes.py`: `FakeLlmServer`, `ScriptedClient`). O servidor da mesa é testado em processo, na porta 0,
   com tokens injetados (`token_source`), nunca com `secrets` de verdade.
+- **Sem ler dado vivo do repositório**: teste não lista nem lê a pasta `campaigns/` real (outra campanha ali muda o
+  resultado). `conftest.py` aponta `CAMPAIGN_PATH` para uma cópia temporária; o e2e copia só a campanha que usa.
 - Fixtures compartilhadas em `tests/conftest.py` (`campaign`, `rules`, `campaign_data`); a campanha de
   `campaigns/sombra-do-vale.json` é a fixture. Não crie campanha de teste paralela sem motivo.
 - **Toda ação do motor** testa: pureza (o estado de entrada fica intacto), o `Event` gerado, e `rng_draws`
