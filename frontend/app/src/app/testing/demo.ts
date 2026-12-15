@@ -1,5 +1,8 @@
 import type {
+  ArchivedLog,
+  ArchivedTable,
   BookView,
+  EditorTable,
   CampaignSummary,
   Campaign,
   Character,
@@ -688,4 +691,87 @@ export const CATALOG: CampaignSummary[] = [
 /** Um servidor sem nenhuma mesa aberta: só o catálogo, para a tela inicial. */
 export function catalogServer(campaigns: CampaignSummary[] = CATALOG, editor = false): FakeServer {
   return { tables: {}, campaigns, editor };
+}
+
+/** Quando as mesas do servidor mudaram pela última vez (fixo, para as stories não mudarem de um dia para o outro). */
+const WHEN = 1_765_000_000;
+
+/** A outra mesa que este navegador guarda da mesma campanha: a Lia, como anfitriã, com a partida parada. */
+const OTHER_TABLE = 'b2c3d4e5f6071829';
+
+/** Duas mesas guardadas neste navegador da mesma campanha: a mais recente como jogadora e a outra como anfitriã. */
+export const SEATS_TWO: Record<string, StoredTable> = {
+  [DEMO_TABLE]: {
+    token: 'token-de-mentira',
+    playerId: CAST.mira.id,
+    role: 'player',
+    title: 'A Sombra do Vale',
+    campaignId: CAMPAIGN_ID,
+    savedAt: WHEN * 1000,
+  },
+  [OTHER_TABLE]: {
+    token: 'token-de-mentira',
+    playerId: CAST.host.id,
+    role: 'host',
+    title: 'A Sombra do Vale',
+    campaignId: CAMPAIGN_ID,
+    invite: 'c0d1g0d3c0nv1t3',
+    savedAt: (WHEN - 864_000) * 1000,
+  },
+};
+
+/** As mesas que o servidor tem da campanha: a da Mira e uma terceira que este navegador não tem como abrir. */
+export const SERVER_TABLES: EditorTable[] = [
+  { table_id: DEMO_TABLE, phase: 'running', host_name: 'Lia', players: 4, updated_at: WHEN },
+  {
+    table_id: 'c3d4e5f607182930',
+    phase: 'paused',
+    host_name: 'Otto',
+    players: 3,
+    updated_at: WHEN - 432_000,
+  },
+];
+
+/** As arquivadas: uma terminada e uma que o anfitrião largou no meio. */
+export const ARCHIVED: ArchivedTable[] = [
+  {
+    table_id: 'd4e5f60718293041',
+    phase: 'ended',
+    host_name: 'Lia',
+    players: 4,
+    updated_at: WHEN - 2_000_000,
+    archived_at: WHEN - 1_500_000,
+  },
+  {
+    table_id: 'e5f6071829304152',
+    phase: 'running',
+    host_name: 'Otto',
+    players: 2,
+    updated_at: WHEN - 3_000_000,
+    archived_at: WHEN - 2_900_000,
+  },
+];
+
+/** O histórico de uma arquivada: do início ao fim da última partida. */
+export const HISTORY_LOG: ArchivedLog = {
+  table_id: 'd4e5f60718293041',
+  turn: 3,
+  events: [
+    { index: 0, turn: 0, kind: 'start', text: 'O grupo chega à ponte de pedra.' },
+    { index: 1, turn: 1, kind: 'check', text: 'Mira testa Agilidade: sucesso.' },
+    { index: 2, turn: 2, kind: 'damage', text: 'O lobo cinzento morde Zed: 3 de dano.' },
+    { index: 3, turn: 3, kind: 'attack', text: 'Ana ataca o lobo: acerta.' },
+  ],
+};
+
+/** O servidor de um autor, com as mesas, as arquivadas e o histórico da campanha. */
+export function authorServer(over: Partial<FakeServer> = {}): FakeServer {
+  return {
+    ...catalogServer(CATALOG, true),
+    tables: { [DEMO_TABLE]: demoTable() },
+    editorTables: { [CAMPAIGN_ID]: SERVER_TABLES },
+    archivedTables: { [CAMPAIGN_ID]: ARCHIVED },
+    histories: { d4e5f60718293041: HISTORY_LOG },
+    ...over,
+  };
 }

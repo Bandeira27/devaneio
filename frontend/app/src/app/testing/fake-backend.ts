@@ -1,9 +1,17 @@
-import { HttpErrorResponse, HttpResponse, type HttpInterceptorFn } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpResponse,
+  type HttpInterceptorFn,
+} from '@angular/common/http';
 import { NEVER, Observable, of, throwError, timer } from 'rxjs';
 import { delay, switchMap } from 'rxjs/operators';
 import type {
   BookView,
+  ArchivedLog,
+  ArchivedTable,
   ConversationView,
+  EditorTable,
   InvitePreview,
   TableJoined,
   Campaign,
@@ -49,19 +57,48 @@ export interface FakeServer {
   /** A mesa que não chega: `loading` fica esperando para sempre; `down` responde que o servidor não atende. */
   mode?: 'loading' | 'down';
   campaigns?: CampaignSummary[];
+  /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
+  editorTables?: Record<string, EditorTable[]>;
+  /** As mesas arquivadas de cada campanha, pelo id da campanha. */
+  archivedTables?: Record<string, ArchivedTable[]>;
+  /** O histórico de cada mesa arquivada, pelo id da mesa. */
+  histories?: Record<string, ArchivedLog>;
+  /** O motivo de criar mesa ser recusado; `sign_in` é a falta de conta, que oferece o caminho para entrar. */
+  createError?: string | 'sign_in';
   /** O editor atende este navegador? Só a máquina do servidor o tem; por padrão, não. */
   editor?: boolean;
 }
 
-function fail(status: number, detail: string): Observable<never> {
+function fail(status: number, detail: string, code = 'fake'): Observable<never> {
   return throwError(
     () =>
       new HttpErrorResponse({
         status,
         statusText: detail,
-        error: { error: { code: 'fake', message: detail } },
+        error: { error: { code, message: detail } },
       }),
   );
+}
+
+/** As rotas do editor que as telas da campanha leem: só existem quando o servidor atende o editor (a máquina dele). */
+function editorRoute(server: FakeServer, url: string): Observable<HttpEvent<unknown>> | null {
+  if (url === '/editor/campaigns') {
+    return reply([]);
+  }
+  const route = /^\/editor\/(campaigns|archived-tables)\/([^/]+)(\/[a-z-]+)?$/.exec(url);
+  const id = route?.[2] ?? '';
+  switch (`${route?.[1]}${route?.[3] ?? ''}`) {
+    case 'campaigns/tables':
+      return reply(server.editorTables?.[id] ?? []);
+    case 'campaigns/archived-tables':
+      return reply(server.archivedTables?.[id] ?? []);
+    case 'archived-tables/log': {
+      const log = server.histories?.[id];
+      return log ? reply(log) : fail(404, 'Sem histórico guardado desta mesa.');
+    }
+    default:
+      return null;
+  }
 }
 
 /** Uma resposta que só sai depois de `ms` (zero é já), como a rede. */
@@ -90,8 +127,17 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
         ? fail(503, 'O servidor não respondeu.')
         : reply(server.campaigns ?? []);
     }
-    if (url === '/editor/campaigns' && server.editor) {
-      return reply([]);
+    if (server.editor) {
+      const editor = editorRoute(server, url);
+      if (editor) {
+        return editor;
+      }
+    }
+    if (url === '/tables' && request.method === 'POST') {
+      if (server.createError === 'sign_in') {
+        return fail(401, 'Entre numa conta para criar mesas neste servidor.', 'sign_in_required');
+      }
+      return server.createError ? fail(409, server.createError) : fail(404, 'Sem mesa para criar.');
     }
     if (url.startsWith('/editor/')) {
       return fail(403, 'O editor só atende a máquina do servidor.');

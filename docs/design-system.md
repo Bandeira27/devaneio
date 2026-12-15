@@ -206,6 +206,9 @@ O início (`Telas/Início/Campanhas`) usa `catalogServer(campanhas, editor)`, se
 (`Telas/Mesa/Entrar`) leem a prévia do convite e a recusa de entrada que a mesa de mentira devolve (`preview`, `joinError`), e
 `filling` e `inOrder` preenchem um campo e tocam num botão antes da story abrir. Sem o código do convite o app leva o anfitrião
 de volta à mesa, então "Convite sem código" não existe como tela.
+A campanha (`Telas/Campanha/Visão geral`, `Mesas` e `Criar mesa`) usa `authorServer()`, o servidor de quem hospeda a máquina: com o editor ligado
+ele também devolve as mesas da campanha (`editorTables`), as arquivadas (`archivedTables`) e o histórico de cada uma (`histories`);
+`createError` faz a criação de mesa ser recusada, com `'sign_in'` para a falta de conta. `SEATS_TWO` guarda duas mesas no navegador.
 
 ## A mesa
 

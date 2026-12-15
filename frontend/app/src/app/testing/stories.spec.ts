@@ -31,6 +31,9 @@ import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
+import * as campaignS from '../features/campaign/campaign.stories';
+import * as tablesS from '../features/campaign/tables.stories';
+import * as newTableS from '../features/campaign/new-table.stories';
 import * as homeS from '../features/home/pages/home-page/home.stories';
 import * as inviteS from '../features/invite/pages/invite-page/invite.stories';
 import * as joinS from '../features/join/pages/join-page/join.stories';
@@ -75,6 +78,9 @@ const FILES: Record<string, Record<string, unknown>> = {
   'layout/sidebar/sidebar.stories.ts': sidebarS,
   'features/table/pages/table-page/lobby.stories.ts': lobbyS,
   'features/table/pages/table-page/outcome.stories.ts': outcomeS,
+  'features/campaign/campaign.stories.ts': campaignS,
+  'features/campaign/tables.stories.ts': tablesS,
+  'features/campaign/new-table.stories.ts': newTableS,
   'features/home/pages/home-page/home.stories.ts': homeS,
   'features/invite/pages/invite-page/invite.stories.ts': inviteS,
   'features/join/pages/join-page/join.stories.ts': joinS,
