@@ -187,6 +187,15 @@ fundamentos são `*.mdx` em `src/app/design/`, junto das stories de **Fundamento
 do catálogo entra ali, não em `docs/`, quando o leitor precisa dele ao lado do exemplo. A aba de acessibilidade (axe) mostra as
 violações de cada story. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 
+**Telas** não são montadas à mão: a story roda o app de verdade (rotas, moldura, componentes e o `TableStore` reais) contra uma
+mesa de mentira. `screen(servidor, { url, seats }, pronto, globais, play?)` de `src/app/testing/screen.ts` monta o app com
+`provideRouter`, uma sessão em memória e o interceptador `fakeBackend` de `src/app/testing/fake-backend.ts`, que responde as
+rotas da API a partir de dados escritos no arquivo da story (os da mesa ficam em `features/table/table.demo.ts`). O que chega
+depois da abertura (a revelação do texto novo, a queda da rede) entra como `moments` com um tempo, e `mode: 'loading' | 'down'`
+faz a mesa nunca responder ou falhar. Estados que pedem um toque (a conversa, a folha de falar) usam `tapping('Ações',
+'Conversar')` no `play`. Cada estado tem a versão desktop (1440) e a `Celular` (390). O teste de fumaça espera o seletor
+`pronto` da tela em vez da estabilidade, porque a conexão ao vivo nunca termina.
+
 ## A mesa
 
 Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por turno.
