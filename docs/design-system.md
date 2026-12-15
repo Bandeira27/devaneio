@@ -213,6 +213,11 @@ A conta (`Telas/Conta/Conta`) usa `accountServer(contas)` com `ACCOUNT_FULL` e `
 servidor responde a "quem sou eu?" (sem sessão, logado, sem HTTPS, sem contas, fora do ar ou sem resposta), `refuse` recusa entrar e
 criar conta, e `recoveryCode` é o código que a criação devolve. `pressing(seletor)` toca no envio do formulário, que `tapping` não
 distingue do seletor de modo. O teste de fumaça não roda o `play`: a `ready` das stories que dependem dele é o que existe antes.
+O personagem (`Telas/Personagem/Criar`) abre a criação de uma mesa sem personagem: `maxHp` é a vida da prévia, `commandError` recusa gravar,
+`SEAT_PLAYER_BY_ACCOUNT` entra pela conta (sem token) e `ACCOUNT_LIBRARY` traz a biblioteca com o que cada personagem vira (`fits`). A configuração
+(`Telas/Configuração/Mestre de IA`) usa `llm` no servidor de mentira (`FakeLlm`, em `testing/fake-llm.ts`): `view` é o que o servidor guardou e a tela
+grava de volta, `test` é o resultado do teste da conexão (ou `slow`, que nunca termina) e `state` faz a tela não abrir. O `<summary>` de um
+`dv-disclosure` não é botão: `pressing('dv-disclosure summary')` o abre.
 
 ## A mesa
 

@@ -3,6 +3,7 @@ import { NEVER, Observable, timer } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { accountsRoute, type FakeAccounts } from './fake-accounts';
 import { fail, reply } from './fake-http';
+import { LLM_NONE, llmRoute, type FakeLlm } from './fake-llm';
 import type {
   BookView,
   ArchivedLog,
@@ -47,6 +48,10 @@ export interface FakeTable {
   preview?: InvitePreview | 'invalid';
   /** O motivo de a entrada ser recusada (mesa cheia, nome em uso); sem ele, entrar dá certo. */
   joinError?: string;
+  /** A vida que a prévia do personagem mostra (`null` é a vida que se sorteia ao criar). */
+  maxHp?: number | null;
+  /** O motivo de gravar o personagem (qualquer comando) ser recusado. */
+  commandError?: string;
 }
 
 export interface FakeServer {
@@ -62,6 +67,8 @@ export interface FakeServer {
   histories?: Record<string, ArchivedLog>;
   /** O motivo de criar mesa ser recusado; `sign_in` é a falta de conta, que oferece o caminho para entrar. */
   createError?: string | 'sign_in';
+  /** A configuração do mestre de IA, que só a máquina do servidor abre. */
+  llm?: FakeLlm;
   /** As contas do servidor: quem está logado e o que a conta tem; sem isto, ninguém está logado. */
   accounts?: FakeAccounts;
   /** O editor atende este navegador? Só a máquina do servidor o tem; por padrão, não. */
@@ -97,6 +104,7 @@ function editorRoute(server: FakeServer, url: string): Observable<HttpEvent<unkn
  */
 export function fakeBackend(server: FakeServer): HttpInterceptorFn {
   let opened = 0;
+  const llmView = { view: server.llm?.view ?? LLM_NONE };
   const signed = { in: server.accounts?.state === 'signed' };
   const cursor = { next: 0 };
   return (request) => {
@@ -121,6 +129,12 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
         return fail(401, 'Entre numa conta para criar mesas neste servidor.', 'sign_in_required');
       }
       return server.createError ? fail(409, server.createError) : fail(404, 'Sem mesa para criar.');
+    }
+    const llm = server.llm
+      ? llmRoute(server.llm, llmView, request.method, url, request.body)
+      : null;
+    if (llm) {
+      return llm;
     }
     if (url.startsWith('/editor/')) {
       return fail(403, 'O editor só atende a máquina do servidor.');
@@ -157,6 +171,12 @@ export function fakeBackend(server: FakeServer): HttpInterceptorFn {
         return data.joinError
           ? fail(409, data.joinError)
           : reply<TableJoined>({ player_id: 'p9', token: 'token-de-mentira', table: data.table });
+      case '/character-preview':
+        return reply({ max_hp: data.maxHp ?? null });
+      case '/commands':
+        return data.commandError
+          ? fail(409, data.commandError)
+          : fail(404, 'Esta ação não existe na mesa de mentira.');
       case '/rules':
         return reply(data.rules);
       case '/campaign':

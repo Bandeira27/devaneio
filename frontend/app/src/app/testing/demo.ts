@@ -36,17 +36,25 @@ export const CAST = {
   ana: { id: 'p4', name: 'Ana' },
 } as const;
 
-/** A mesa guardada neste navegador: a Mira, jogando. */
-export const SEAT_PLAYER: Record<string, StoredTable> = {
-  [DEMO_TABLE]: {
-    token: 'token-de-mentira',
-    playerId: CAST.mira.id,
-    role: 'player',
-    title: 'A Sombra do Vale',
-    campaignId: CAMPAIGN_ID,
-    savedAt: 1,
-  },
-};
+/** A mesa da Mira guardada neste navegador; `token` é o de convidado, ou `null` quando ela entra pela conta. */
+function seatPlayer(token: string | null): Record<string, StoredTable> {
+  return {
+    [DEMO_TABLE]: {
+      token,
+      playerId: CAST.mira.id,
+      role: 'player',
+      title: 'A Sombra do Vale',
+      campaignId: CAMPAIGN_ID,
+      savedAt: 1,
+    },
+  };
+}
+
+/** A mesa guardada neste navegador: a Mira, jogando como convidada. */
+export const SEAT_PLAYER: Record<string, StoredTable> = seatPlayer('token-de-mentira');
+
+/** A mesa da Mira aberta por conta, e não por link de convidado: sem token guardado, o app fala como a conta dela. */
+export const SEAT_PLAYER_BY_ACCOUNT: Record<string, StoredTable> = seatPlayer(null);
 
 /** Um personagem do grupo, com os atributos de sempre e a vida que a story pede. */
 export function character(

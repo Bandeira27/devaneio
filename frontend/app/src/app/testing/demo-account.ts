@@ -114,3 +114,24 @@ export const ACCOUNT_NEW: FakeAccounts = {
 export function accountServer(accounts: FakeAccounts): FakeServer {
   return { ...catalogServer(), accounts };
 }
+
+/** A conta da Lia com a biblioteca para escolher um personagem na criação, e o que cada um vira nesta mesa. */
+export const ACCOUNT_LIBRARY: FakeAccounts = {
+  ...ACCOUNT_FULL,
+  fits: {
+    'lib-mira': {
+      name: 'Mira',
+      attributes: { FOR: 1, AGI: 3 },
+      sheet: { origem: 'Cresceu entre as barcas do rio.' },
+      inventory: ['Corda', 'Lanterna'],
+      left_out: ['Lanterna (a campanha não tem)'],
+    },
+    'lib-vael': {
+      name: 'Vael',
+      attributes: { FOR: 3, AGI: 1 },
+      sheet: {},
+      inventory: [],
+      left_out: [],
+    },
+  },
+};

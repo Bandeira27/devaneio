@@ -6,6 +6,7 @@ import type {
   FriendsList,
   InviteView,
   LibraryCharacterView,
+  LibraryFit,
   MyTable,
   SessionView,
 } from '@contract/api_responses';
@@ -24,6 +25,8 @@ export interface FakeAccounts {
   friends?: FriendsList;
   invites?: InviteView[];
   characters?: LibraryCharacterView[];
+  /** O que cada personagem da biblioteca vira numa mesa (o que coube e o que ficou de fora), pelo id dele. */
+  fits?: Record<string, LibraryFit>;
   /** Recusa entrar, criar a conta e recuperar o acesso com esta mensagem (um 401 do servidor). */
   refuse?: string;
   /** O código de recuperação que criar a conta devolve, e que a tela mostra uma vez. */
@@ -71,6 +74,11 @@ export function accountsRoute(
   }
   if (!signed.in) {
     return fail(401, 'Sem sessão.');
+  }
+  const fit = /^\/accounts\/me\/characters\/([^/]+)\/fit$/.exec(url)?.[1];
+  if (fit !== undefined && method === 'POST') {
+    const fitted = accounts?.fits?.[fit];
+    return fitted ? reply(fitted) : fail(404, 'Este personagem não está na sua biblioteca.');
   }
   switch (url) {
     case '/accounts/me/tables':
