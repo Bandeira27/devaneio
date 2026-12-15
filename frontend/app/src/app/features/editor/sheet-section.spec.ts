@@ -113,6 +113,7 @@ describe('Editor de campanhas: ficha do personagem', () => {
       report: {
         rules: [],
         cycles: [],
+        actions: [],
         ok: false,
         errors: [issue('sheet.0.options', 'um campo de escolha precisa de opções')],
         findings: [],

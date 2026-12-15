@@ -40,8 +40,8 @@ ciclos das regras.
 ## Comando e classificação
 
 Um verbo só no terminal: `usar <ação> [alvo]`. `COMMANDS` continua fixo, as ações do usuário são argumento, e o teste que
-confere a partição dos comandos em `server/policy.py` segue valendo. O `ajuda` lista as ações do sistema; o app mostra
-cada uma como botão.
+confere a partição dos comandos em `server/policy.py` segue valendo. O `ajuda` lista o verbo; o app mostra as ações na folha "Usar uma ação", que
+lê `actions` da `TableView` (só as do papel de quem pergunta: o jogador vê as `action`, o anfitrião todas).
 
 A classificação vem do metadado da ação, não de conjuntos fixos:
 
@@ -75,3 +75,15 @@ Cada uma começa pelo teste (rule 04):
 1. Esquema, motor, `usar` e validação, só no backend e no terminal.
 2. Política, servidor e LLM (`use` na allow-list, prompt filtrado).
 3. Frases, editor por blocos e botões no app. Pede antes o protótipo no Storybook.
+
+## No editor e na mesa
+
+- **Frase:** `Phrases.action` (`rules/phrases.py`) diz a ação como o editor a mostra ("Lançar feitiço (alvo: um NPC daqui): testa
+  Saber (Normal); se passar, o alvo escolhido sofre 2d6 de dano; se falhar, quem usa perde 1 de Mana."). A conferência do
+  editor devolve `actions` (frases) junto de `rules`, e os erros de autoria chegam com o caminho `actions.N.steps.M`.
+- **Editor:** seções "Ações" (lista) e a tela da ação (`roteiro/acoes/N`), no padrão das regras: nome, quem usa, mestre de IA,
+  alvo e passos com lacunas. As linhas de efeito são as mesmas das regras, com "quem usa" e "o alvo escolhido" no lugar de
+  "essa pessoa"; o teste tem os ramos "se passar" e "se falhar". Renomear um local, NPC, recurso, marco ou fato atualiza as
+  ações que o citam.
+- **Mesa:** o menu de ações ganha "Usar uma ação" quando o papel de quem pergunta tem ações; a folha lista as ações (com a
+  descrição que o autor escreveu) e, se a ação pede alvo, a escolha dele; devolve a linha `usar <ação> [alvo]`.

@@ -35,6 +35,7 @@ function report(over: Partial<ValidationReport> = {}): ValidationReport {
     findings: [],
     rules: [{ id: 'estafa', name: 'Estafa', origin: 'campaign', phrase: PHRASE }],
     cycles: [],
+    actions: [],
     ...over,
   };
 }
@@ -295,7 +296,7 @@ describe('Editor de campanhas: regras', () => {
     const { section } = await openRules({
       rule: true,
       campaign: acked,
-      report: report({ ok: false, rules: null, cycles: null }),
+      report: report({ ok: false, rules: null, cycles: null, actions: null }),
     });
     expect(section().textContent).not.toContain('não existe mais');
     expect(section().textContent).toContain('A frase aparece quando a conferência responder.');

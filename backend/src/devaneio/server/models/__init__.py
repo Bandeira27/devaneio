@@ -46,6 +46,7 @@ from .contract import (
 from .conversation import ConversationLine, ConversationTopic, ConversationView
 from .editor import (
     AboutItem,
+    ActionPhrase,
     ArchivedLog,
     ArchivedTable,
     AuthoringFinding,
@@ -117,6 +118,7 @@ from .rules_view import (
 from .settings import LlmSettingsUpdate, LlmSettingsView, LlmTestResult
 from .state import (
     TURN_POLICY,
+    ActionInfo,
     LlmView,
     NpcView,
     PlayerStateView,
@@ -135,6 +137,8 @@ __all__ = [
     "AcceptInviteRequest",
     "AccountStarted",
     "AccountView",
+    "ActionInfo",
+    "ActionPhrase",
     "ApiError",
     "ApiRequests",
     "ApiResponses",

@@ -1,4 +1,4 @@
-import type { Beat, Campaign, Rule } from '@contract/api_responses';
+import type { Action, Beat, Campaign, Rule } from '@contract/api_responses';
 
 /**
  * Quem cita quem numa campanha: trocar o id de um item em condições, regras e fórmulas, e achar onde um recurso é
@@ -7,7 +7,16 @@ import type { Beat, Campaign, Rule } from '@contract/api_responses';
 
 /** Os tipos de item que têm id e são citados por outros. */
 export type ItemKind =
-  'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'lore' | 'resource' | 'rule' | 'sheet';
+  | 'location'
+  | 'npc'
+  | 'faction'
+  | 'beat'
+  | 'fact'
+  | 'lore'
+  | 'resource'
+  | 'rule'
+  | 'action'
+  | 'sheet';
 
 /** Uma condição de um marco ou de um fato (todas as de uma lista precisam valer). */
 export type Condition = Beat['activate_when'][number];
@@ -81,6 +90,24 @@ export function renameInRule(rule: Rule, r: Rename): Rule {
     when: rule.when.map((c) => renameInCondition(c, r)),
     do: rule.do.map((e) => renamedEffect(e, r)) as Rule['do'],
   };
+}
+
+/** A ação com o id trocado nos passos: lugar, NPC, recurso, marco e fato, e as fórmulas se for um recurso. */
+export function renameInAction(action: Action, r: Rename): Action {
+  const step = <S extends Action['steps'][number]>(s: S): S => {
+    if (s.effect === 'move') {
+      return { ...s, to_location_id: swapNullable(r, 'location', s.to_location_id) };
+    }
+    if (s.effect === 'check') {
+      return {
+        ...s,
+        on_pass: s.on_pass.map(step),
+        on_fail: s.on_fail.map(step),
+      } as S;
+    }
+    return renamedEffect(s, r) as S;
+  };
+  return { ...action, steps: action.steps.map(step) as Action['steps'] };
 }
 
 function renamedTrigger(on: Rule['on'], r: Rename): Rule['on'] {

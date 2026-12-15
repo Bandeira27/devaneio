@@ -1,0 +1,47 @@
+<section class="dv-card dv-stack" aria-labelledby="acoes-titulo">
+  <h2 id="acoes-titulo" class="dv-section">Ações</h2>
+  <p class="dv-note">
+    Uma ação é um verbo seu, como “lançar feitiço” ou “intimidar”: os jogadores a usam na mesa, e
+    você a monta com o que o jogo já sabe fazer.
+  </p>
+  @if (fromSystem(); as system) {
+    <p class="dv-note">{{ system }}</p>
+  }
+  @if (store.campaign(); as c) {
+    @if (c.actions.length === 0) {
+      <p>
+        Ainda não há ações. Comece por uma simples: um teste de habilidade e o que acontece se
+        passar ou falhar.
+      </p>
+    } @else {
+      <ol class="rules">
+        @for (action of c.actions; track action.id; let i = $index) {
+          <li class="rule">
+            <div class="rule__head">
+              <h3 class="rule__name dv-note">{{ action.name || unnamed }}</h3>
+              <span class="rule__tools">
+                <a
+                  dvButton
+                  dvSize="sm"
+                  [routerLink]="[i]"
+                  [attr.aria-label]="'Editar ' + (action.name || unnamed)"
+                  >Editar</a
+                >
+              </span>
+            </div>
+            <p class="dv-note">{{ who(action) }}</p>
+            <p class="dv-lede">{{ phrase(action) }}</p>
+            @if (needsAttention(i)) {
+              <p class="rule__flag">
+                <dv-icon name="warn" size="sm" />Precisa de atenção: abra para ver.
+              </p>
+            }
+          </li>
+        }
+      </ol>
+    }
+    <button dvButton type="button" class="add" (click)="create()">
+      <dv-icon name="add" size="sm" />Nova ação
+    </button>
+  }
+</section>

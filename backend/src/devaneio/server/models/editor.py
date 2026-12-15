@@ -105,6 +105,15 @@ class RulePhrase(StrictModel):
     phrase: str
 
 
+class ActionPhrase(StrictModel):
+    """Uma ação própria como o editor a mostra: o nome, de onde vem e a frase."""
+
+    id: Id
+    name: str
+    origin: Literal["system", "campaign"]
+    phrase: str
+
+
 class RuleCycle(StrictModel):
     """Um ciclo que envolve alguma regra da campanha, e se o autor já confirmou que ele termina.
 
@@ -129,6 +138,8 @@ class ValidationReport(StrictModel):
     findings: list[AuthoringFinding]
     rules: list[RulePhrase] | None
     cycles: list[RuleCycle] | None
+    # As ações do sistema e da campanha em frases; ``None`` quando a estrutura não se lê (como ``rules``).
+    actions: list[ActionPhrase] | None = None
 
 
 class CampaignDraft(StrictModel):

@@ -1,0 +1,39 @@
+<dv-sheet-head title="Usar uma ação" />
+@if (data.actions.length === 0) {
+  <p class="dv-note">Este sistema não tem ações próprias.</p>
+  <dv-sheet-foot>
+    <button dvButton type="button" cdkFocusInitial (click)="ref.close()">Fechar</button>
+  </dv-sheet-foot>
+} @else {
+  <form class="dv-stack" (submit)="$event.preventDefault(); ref.close(command())">
+    <dv-choice
+      legend="Ação"
+      [options]="options"
+      [value]="actionId()"
+      (valueChange)="setAction($event)"
+    />
+    @if (aim(); as aim) {
+      @if (targets().length === 0) {
+        <p class="dv-note">{{ aim.empty }}</p>
+      } @else {
+        <dv-choice
+          [legend]="aim.legend"
+          [options]="targets()"
+          [value]="target()"
+          (valueChange)="pick($event)"
+        />
+      }
+    }
+    <p class="dv-note">
+      @if (action()?.role === 'host') {
+        Não gasta a ação de ninguém. Só você vê esta lista.
+      } @else {
+        Gasta a sua ação.
+      }
+    </p>
+    <dv-sheet-foot>
+      <button dvButton type="button" (click)="ref.close()">Cancelar</button>
+      <button dvButton="primary" type="submit" [dvBlocked]="missingTarget()">{{ submit() }}</button>
+    </dv-sheet-foot>
+  </form>
+}

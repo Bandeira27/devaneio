@@ -147,7 +147,9 @@ function editorRoute(
       : reply({ max_hp: life === 'formula' ? 6 + (attributes['FOR'] ?? 2) * 2 : life.max_hp });
   }
   if (url === '/editor/validate') {
-    return reply(server.report ?? { ok: true, errors: [], findings: [], rules: [], cycles: [] });
+    return reply(
+      server.report ?? { ok: true, errors: [], findings: [], rules: [], cycles: [], actions: [] },
+    );
   }
   const route = /^\/editor\/(campaigns|archived-tables)\/([^/]+)(\/[a-z-]+)?$/.exec(url);
   const id = route?.[2] ?? '';

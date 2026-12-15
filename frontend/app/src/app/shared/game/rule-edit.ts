@@ -327,14 +327,44 @@ export function withTarget(effect: Effect, value: string): Effect {
 }
 
 /**
+ * O lugar de um efeito dentro de uma ação própria: quem usa ("quem usa" no lugar de "essa pessoa", só se a ação é de um
+ * personagem) e o que o jogador escolhe (`param`, o "alvo escolhido").
+ */
+export interface ActionScope {
+  role: 'action' | 'host';
+  param: 'npc' | 'character' | 'location' | null;
+}
+
+/**
  * Os alvos de um efeito, com o motivo dos que não valem: "essa pessoa" só quando o gatilho afeta alguém; humor só de
  * NPC; item só de personagem. O mesmo que `rules/rule_check.py` confere.
  */
-export function targetChoices(effect: Effect, actor: boolean, campaign: Campaign): TargetChoice[] {
+export function targetChoices(
+  effect: Effect,
+  actor: boolean,
+  campaign: Campaign,
+  scope: ActionScope | null = null,
+): TargetChoice[] {
   const kind = effectKind(effect);
   const reason = (value: string): string => {
     if (value === 'actor' && !actor) {
-      return 'Este gatilho não afeta ninguém';
+      return scope === null
+        ? 'Este gatilho não afeta ninguém'
+        : 'A ação do anfitrião não tem quem a use';
+    }
+    if (value === 'param') {
+      if (scope?.param === null || scope?.param === undefined) {
+        return 'A ação não pede um alvo';
+      }
+      if (scope.param === 'location') {
+        return 'Um local não recebe efeito';
+      }
+      if (kind === 'change_disposition' && scope.param === 'character') {
+        return 'Personagem não tem humor';
+      }
+      if (kind === 'item' && scope.param === 'npc') {
+        return 'NPC não carrega itens';
+      }
     }
     if (kind === 'change_disposition' && value === 'each_character') {
       return 'Personagem não tem humor';
@@ -345,7 +375,8 @@ export function targetChoices(effect: Effect, actor: boolean, campaign: Campaign
     return '';
   };
   return [
-    { value: 'actor', label: 'essa pessoa' },
+    { value: 'actor', label: scope === null ? 'essa pessoa' : 'quem usa' },
+    ...(scope === null ? [] : [{ value: 'param', label: 'o alvo escolhido' }]),
     { value: 'each_character', label: 'cada personagem' },
     { value: 'npcs_here', label: 'cada NPC do local' },
     ...campaign.npcs.map((n) => ({ value: `npc:${n.id}`, label: n.name || n.id })),
@@ -353,9 +384,16 @@ export function targetChoices(effect: Effect, actor: boolean, campaign: Campaign
 }
 
 /** O motivo de o alvo atual não valer (o gatilho mudou, por exemplo), ou `''`. */
-export function targetProblem(effect: Effect, actor: boolean, campaign: Campaign): string {
+export function targetProblem(
+  effect: Effect,
+  actor: boolean,
+  campaign: Campaign,
+  scope: ActionScope | null = null,
+): string {
   const current = targetValue(effect);
-  return targetChoices(effect, actor, campaign).find((c) => c.value === current)?.reason ?? '';
+  return (
+    targetChoices(effect, actor, campaign, scope).find((c) => c.value === current)?.reason ?? ''
+  );
 }
 
 // --- sinal de "ganha / perde", "melhora / piora" ---------------------------------------

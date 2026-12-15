@@ -1,0 +1,40 @@
+@let s = $any(step());
+@if (effect(); as e) {
+  <dv-rule-effect
+    [effect]="e"
+    [actor]="scope().role === 'action'"
+    [campaign]="campaign()"
+    [vocabulary]="vocabulary()"
+    [problem]="problem()"
+    [scope]="scope()"
+    (edited)="edited.emit($any($event))"
+  />
+} @else if (s.effect === 'move') {
+  <p class="line">
+    o grupo vai para
+    <dv-blank
+      label="Local"
+      [options]="places()"
+      [value]="s.to_location_id ?? ''"
+      (valueChange)="setPlace($event)"
+    />
+  </p>
+} @else {
+  <p class="line">
+    testa
+    <dv-blank
+      label="Habilidade"
+      placeholder="qual habilidade"
+      [options]="vocabulary().skills"
+      [value]="s.skill"
+      (valueChange)="patch({ skill: $event })"
+    />
+    <dv-blank
+      label="Dificuldade"
+      placeholder="qual dificuldade"
+      [options]="difficulties()"
+      [value]="s.difficulty"
+      (valueChange)="patch({ difficulty: $event })"
+    />
+  </p>
+}

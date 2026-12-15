@@ -932,6 +932,32 @@ MEDO = {
 }
 
 
+def test_the_check_says_the_actions_in_sentences_and_their_errors_in_portuguese(api, folder):
+    campaign = campaign_json(folder)
+    campaign["actions"] = [
+        {
+            "id": "feitico",
+            "name": "Lançar feitiço",
+            "param": "npc",
+            "steps": [{"effect": "damage", "target": "param", "amount": "2"}],
+        }
+    ]
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    assert report["ok"] is True
+    assert report["actions"] == [
+        {
+            "id": "feitico",
+            "name": "Lançar feitiço",
+            "origin": "campaign",
+            "phrase": "Lançar feitiço (alvo: um NPC daqui): o alvo escolhido sofre 2 de dano.",
+        }
+    ]
+    campaign["actions"][0]["steps"].append({"effect": "move", "to_location_id": "caverna"})
+    _, report = api.call("POST", "/editor/validate", {"campaign": campaign})
+    (error,) = (e for e in report["errors"] if "caverna" in e["message"])
+    assert error["path"] == "actions.0.steps.1"
+
+
 def test_an_unknown_system_has_no_sentences_nor_cycles(api, folder):
     campaign = campaign_json(folder, rules_id="inexistente")
     campaign["rules"] = [MEDO]

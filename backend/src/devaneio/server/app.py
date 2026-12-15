@@ -28,7 +28,7 @@ from devaneio.game import (
     TableMeta,
     start_game,
 )
-from devaneio.rules import declared_resources
+from devaneio.rules import all_actions, declared_resources
 from devaneio.schema import Campaign, can_see
 
 from .auth import Credential, hash_secret, new_invite, new_token
@@ -41,6 +41,7 @@ from .lifecycle import LifecycleDesk
 from .llm_gate import require_llm
 from .models import (
     TURN_POLICY,
+    ActionInfo,
     BookView,
     CampaignSummary,
     CampaignView,
@@ -707,6 +708,17 @@ class TableService:
             llm=self._llm_view(),
             rest_block=rest_block(state, session.campaign, session.rules) if role == "host" else "",
             you=you,
+            actions=[
+                ActionInfo(
+                    id=a.id,
+                    name=a.name,
+                    description=a.description,
+                    role=a.role,
+                    param=a.param,
+                )
+                for a in all_actions(session.rules, session.campaign)
+                if role == "host" or a.role == "action"
+            ],
             state=state
             if role == "host"
             else PlayerStateView.of(

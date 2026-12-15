@@ -53,7 +53,14 @@ export const LLM_ON: LlmSettingsView = {
   description: 'modelo-local em http://localhost:11434/v1',
 };
 
-export const OK: ValidationReport = { rules: [], cycles: [], ok: true, errors: [], findings: [] };
+export const OK: ValidationReport = {
+  rules: [],
+  cycles: [],
+  actions: [],
+  ok: true,
+  errors: [],
+  findings: [],
+};
 export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];
 export const LIST = [
   { id: 'c', title: 'C', writable: true },

@@ -260,6 +260,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
         findings: [],
         rules: [],
         cycles: [],
+        actions: [],
       });
       const lines = tree().querySelectorAll('.group dv-rule-condition');
       expect(lines[0]?.textContent).not.toContain("npc 'ferreiro' não existe");

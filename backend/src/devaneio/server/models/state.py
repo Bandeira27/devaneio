@@ -146,6 +146,16 @@ def _visible_sheet(
     }
 
 
+class ActionInfo(StrictModel):
+    """Uma ação própria que quem pediu pode usar: o que a folha de ações mostra (os passos ficam no servidor)."""
+
+    id: Id
+    name: str
+    description: str
+    role: Literal["action", "host"]
+    param: Literal["npc", "character", "location"] | None
+
+
 class TableView(StrictModel):
     """A mesa: campanha, jogadores, turno, estado e o aviso do LLM, como o papel de quem pergunta vê."""
 
@@ -165,4 +175,6 @@ class TableView(StrictModel):
     # Por que o grupo não pode descansar agora, só para o anfitrião (a ferramenta é dele); vazio se pode ou para jogador.
     rest_block: str = ""
     you: Id  # o ``player_id`` de quem pediu: o cliente não tem como saber qual PlayerView é o dele
+    # As ações próprias que este papel usa: o jogador, as de papel ``action``; o anfitrião, todas.
+    actions: list[ActionInfo] = Field(default_factory=list)
     state: GameState | PlayerStateView

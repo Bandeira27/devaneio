@@ -202,6 +202,39 @@ describe('Ações da mesa', () => {
     await answerReread(app);
   });
 
+  it('Usar uma ação só aparece se há ações, e manda a linha usar com o alvo', async () => {
+    const without = await open();
+    expect(
+      Array.from(without.root().querySelectorAll('dv-action-dock button')).some((b) =>
+        b.textContent?.includes('Usar uma ação'),
+      ),
+    ).toBe(false);
+  });
+
+  it('Usar uma ação abre a folha e manda usar com o alvo escolhido', async () => {
+    const app = await open(
+      table({
+        actions: [
+          {
+            id: 'feitico',
+            name: 'Lançar feitiço',
+            description: 'Um golpe de magia.',
+            role: 'action',
+            param: 'npc',
+          },
+        ],
+      }),
+    );
+    await app.press('Usar uma ação 1');
+    expect(app.sheet()?.textContent).toContain('Um golpe de magia.');
+    expect(app.sheet()?.textContent).toContain('Lançar feitiço em');
+    await app.inSheet('.dv-sheet__foot .dv-button--primary');
+    const request = app.commandRequest();
+    expect((request.request.body as { line: string }).line).toMatch(/^usar feitico \S+$/);
+    request.flush(commandResult());
+    await answerReread(app);
+  });
+
   it('sem mestre de IA, Ações é o botão em destaque', async () => {
     const semIa = await open();
     const primary = (app: typeof semIa) =>

@@ -99,6 +99,7 @@ export interface TableView {
   llm: LlmView;
   rest_block: string;
   you: string;
+  actions: ActionInfo[];
   state: GameState | PlayerStateView;
 }
 /**
@@ -121,6 +122,16 @@ export interface LlmView {
   description: string | null;
   notice: string | null;
   secrets: boolean;
+}
+/**
+ * Uma ação própria que quem pediu pode usar: o que a folha de ações mostra (os passos ficam no servidor).
+ */
+export interface ActionInfo {
+  id: string;
+  name: string;
+  description: string;
+  role: "action" | "host";
+  param: ("npc" | "character" | "location") | null;
 }
 /**
  * O estado inteiro de uma partida: tudo que muda, em JSON puro.
@@ -1495,6 +1506,7 @@ export interface ValidationReport {
   findings: AuthoringFinding[];
   rules: RulePhrase[] | null;
   cycles: RuleCycle[] | null;
+  actions: ActionPhrase[] | null;
 }
 /**
  * Um erro que impede de salvar.
@@ -1545,6 +1557,15 @@ export interface RulePhrase {
 export interface RuleCycle {
   rules: string[];
   confirmed: boolean;
+}
+/**
+ * Uma ação própria como o editor a mostra: o nome, de onde vem e a frase.
+ */
+export interface ActionPhrase {
+  id: string;
+  name: string;
+  origin: "system" | "campaign";
+  phrase: string;
 }
 /**
  * O rascunho que o LLM montou: a campanha completa, a conferência dela e se precisou de um reparo.

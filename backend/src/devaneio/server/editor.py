@@ -38,6 +38,7 @@ from .editor_tables import EditorTables
 from .errors import ApiFailure
 from .models import (
     AboutItem,
+    ActionPhrase,
     AuthoringFinding,
     CampaignDraft,
     CampaignView,
@@ -235,15 +236,22 @@ class EditorService:
             for f in result.findings
         ]
         phrases: list[RulePhrase] | None = None
+        action_lines: list[ActionPhrase] | None = None
         cycles: list[RuleCycle] | None = None
         if result.parsed is not None and result.system is not None:
             phrases = rule_phrases(result.parsed, result.system)
+            action_lines = action_phrases(result.parsed, result.system)
             cycles = [
                 RuleCycle(rules=list(c.rules), confirmed=c.confirmed)
                 for c in campaign_cycles(result.parsed, result.system)
             ]
         report = ValidationReport(
-            ok=not errors, errors=errors, findings=findings, rules=phrases, cycles=cycles
+            ok=not errors,
+            errors=errors,
+            findings=findings,
+            rules=phrases,
+            cycles=cycles,
+            actions=action_lines,
         )
         return report, (result.campaign if not errors else None), result.rules
 
@@ -413,6 +421,16 @@ class EditorService:
 
 def _pretty(context: dict[str, Any]) -> str:
     return json.dumps(context, ensure_ascii=False, indent=2)
+
+
+def action_phrases(campaign: Campaign, rules: RuleSystem) -> list[ActionPhrase]:
+    """As ações do sistema e da campanha em frases (as do sistema primeiro, como ``all_actions``)."""
+    say = Phrases(campaign, rules)
+    return [
+        ActionPhrase(id=a.id, name=a.name, origin=origin, phrase=say.action(a))
+        for origin, group in (("system", rules.actions), ("campaign", campaign.actions))
+        for a in group
+    ]
 
 
 def rule_phrases(campaign: Campaign, rules: RuleSystem) -> list[RulePhrase]:

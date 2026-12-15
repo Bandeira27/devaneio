@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import type { CanDeactivateFn } from '@angular/router';
 import { EditorPage } from './pages/edit-page/edit-page';
+import { ActionSection } from './sections/action-section';
+import { ActionsSection } from './sections/actions-section';
 import { BeatsSection } from './sections/beats-section';
 import { FactionsSection } from './sections/factions-section';
 import { FactsSection } from './sections/facts-section';
@@ -39,6 +41,8 @@ export const EDITOR_ROUTES: Routes = [
       { path: 'ficha', component: SheetSection },
       { path: 'regras', component: RulesSection },
       { path: 'regras/:posicao', component: RuleSection },
+      { path: 'acoes', component: ActionsSection },
+      { path: 'acoes/:posicao', component: ActionSection },
       { path: 'previa', component: PreviewSection },
     ],
   },

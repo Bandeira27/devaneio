@@ -13,6 +13,7 @@ import type {
   EditorCampaign,
   PreviewView,
   RuleCycle,
+  ActionPhrase,
   RulePhrase,
   RulesView,
   SystemInfo,
@@ -42,6 +43,7 @@ import {
   type ItemKind,
 } from '@shared/game/campaign-edit';
 import { slugify, uniqueId } from '@shared/game/names';
+import { addAction } from '@shared/game/action-edit';
 import { addRule, type Choices } from '@shared/game/rule-edit';
 import { vocabulary, type RuleVocabulary } from './components/rule-vocabulary';
 import type { LoadState } from '@shared/game/load-state';
@@ -62,6 +64,7 @@ const SECTION_OF: Record<string, string[]> = {
   lore: ['cronica'],
   resources: ['recursos'],
   rules: ['regras'],
+  actions: ['acoes'],
   sheet: ['ficha'],
   starting_kit: ['ficha'],
 };
@@ -75,7 +78,16 @@ export { NEW_CAMPAIGN };
 
 /** As listas de itens da campanha que o editor mexe. */
 type ListName =
-  'locations' | 'npcs' | 'factions' | 'beats' | 'facts' | 'lore' | 'resources' | 'rules' | 'sheet';
+  | 'locations'
+  | 'npcs'
+  | 'factions'
+  | 'beats'
+  | 'facts'
+  | 'lore'
+  | 'resources'
+  | 'rules'
+  | 'actions'
+  | 'sheet';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -317,6 +329,7 @@ export class EditorStore {
       sheet: addSheetField,
       resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
       rule: (c: Campaign) => addRule(c, this.ruleChoices(), this.systemRuleIds()),
+      action: (c: Campaign) => addAction(c, this.ruleChoices(), this.systemActionIds()),
     }[kind](current);
     const list = {
       location: next.locations,
@@ -328,6 +341,7 @@ export class EditorStore {
       sheet: next.sheet,
       resource: next.resources,
       rule: next.rules,
+      action: next.actions,
     }[kind];
     const created = list.at(-1);
     if (created !== undefined) {
@@ -466,6 +480,22 @@ export class EditorStore {
   /** Os eventos que afetam alguém ("essa pessoa"), como o servidor os diz no sistema carregado. */
   eventsWithActor(): readonly string[] {
     return this.rules()?.events_with_actor ?? [];
+  }
+
+  /** As frases das ações da última conferência (como `knownRules`: sem leitura nova, fica a de antes). */
+  readonly knownActions = linkedSignal<ValidationReport | null, ActionPhrase[] | null>({
+    source: this.report,
+    computation: (report, previous) => report?.actions ?? previous?.value ?? null,
+  });
+
+  /** Os ids das ações do sistema: uma ação da campanha não pode repetir nenhum. */
+  systemActionIds(): string[] {
+    return (this.knownActions() ?? []).filter((a) => a.origin === 'system').map((a) => a.id);
+  }
+
+  /** A frase de uma ação, como o servidor a disse na última conferência, ou `''` (estrutura ainda incompleta). */
+  actionPhraseOf(actionId: string): string {
+    return this.knownActions()?.find((a) => a.id === actionId)?.phrase ?? '';
   }
 
   /** A frase de uma regra, como o servidor a disse na última conferência, ou `''` (estrutura ainda incompleta). */
@@ -700,6 +730,7 @@ const SECTION_LABEL = {
   lore: 'Crônica',
   resources: 'Recursos',
   rules: 'Regras',
+  actions: 'Ações',
   sheet: 'Ficha',
 } as const;
 
@@ -707,7 +738,9 @@ const SECTION_LABEL = {
 function sectionOf(path: string): string[] {
   const [head, index] = path.split('.');
   const section = SECTION_OF[head ?? ''] ?? [];
-  return head === 'rules' && /^\d+$/.test(index ?? '') ? [...section, index ?? ''] : section;
+  return (head === 'rules' || head === 'actions') && /^\d+$/.test(index ?? '')
+    ? [...section, index ?? '']
+    : section;
 }
 
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */

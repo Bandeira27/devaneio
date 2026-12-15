@@ -97,6 +97,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Recursos',
       'Ficha',
       'Regras',
+      'Ações',
     ]);
     const titles = Array.from(root().querySelectorAll('.parts .group__title')).map((t) =>
       t.textContent?.trim(),
@@ -210,6 +211,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Recursos',
       'Ficha',
       'Regras',
+      'Ações',
     ]);
     const entry = app.root().querySelector('a.item--campaign.item--open');
     expect(entry?.textContent).toContain('Nova campanha');

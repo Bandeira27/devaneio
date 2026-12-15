@@ -7921,6 +7921,84 @@
         "title": "Action",
         "type": "object"
       },
+      "ActionInfo": {
+        "additionalProperties": false,
+        "description": "Uma ação própria que quem pediu pode usar: o que a folha de ações mostra (os passos ficam no servidor).",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "action",
+              "host"
+            ],
+            "type": "string"
+          },
+          "param": {
+            "anyOf": [
+              {
+                "enum": [
+                  "npc",
+                  "character",
+                  "location"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "role",
+          "param"
+        ],
+        "title": "ActionInfo",
+        "type": "object"
+      },
+      "ActionPhrase": {
+        "additionalProperties": false,
+        "description": "Uma ação própria como o editor a mostra: o nome, de onde vem e a frase.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "system",
+              "campaign"
+            ],
+            "type": "string"
+          },
+          "phrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "origin",
+          "phrase"
+        ],
+        "title": "ActionPhrase",
+        "type": "object"
+      },
       "AllOf": {
         "additionalProperties": false,
         "description": "Vale quando todas as condições valem (como a lista, para usar dentro de ``any`` e ``not``).",
@@ -13478,6 +13556,12 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
             "type": "string"
           },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionInfo"
+            },
+            "type": "array"
+          },
           "state": {
             "anyOf": [
               {
@@ -13503,6 +13587,7 @@
           "llm",
           "rest_block",
           "you",
+          "actions",
           "state"
         ],
         "title": "TableView",
@@ -13877,6 +13962,20 @@
                 "type": "null"
               }
             ]
+          },
+          "actions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActionPhrase"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -13884,7 +13983,8 @@
           "errors",
           "findings",
           "rules",
-          "cycles"
+          "cycles",
+          "actions"
         ],
         "title": "ValidationReport",
         "type": "object"

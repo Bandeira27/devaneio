@@ -12,6 +12,7 @@ import type {
 import { slugify, uniqueId } from './names';
 import {
   renameInCondition,
+  renameInAction,
   renameInRule,
   type Condition,
   type ItemKind,
@@ -157,6 +158,7 @@ export function idsOf(campaign: Campaign, kind: ItemKind): string[] {
     lore: campaign.lore,
     resource: campaign.resources,
     rule: campaign.rules,
+    action: campaign.actions,
     sheet: campaign.sheet,
   };
   return lists[kind].map((item) => item.id);
@@ -185,7 +187,7 @@ export function formulaName(name: string): string {
 }
 
 /** Os tipos que o `about` de um fato nunca cita (ele fala de local, NPC, facção ou marco). */
-const NOT_ABOUT: readonly ItemKind[] = ['fact', 'lore', 'resource', 'rule', 'sheet'];
+const NOT_ABOUT: readonly ItemKind[] = ['fact', 'lore', 'resource', 'rule', 'action', 'sheet'];
 
 /** O id de um item sem nome aproveitável. */
 const ID_FALLBACK: Record<Exclude<ItemKind, 'resource'>, string> = {
@@ -196,6 +198,7 @@ const ID_FALLBACK: Record<Exclude<ItemKind, 'resource'>, string> = {
   fact: 'fact',
   lore: 'pagina',
   rule: 'regra',
+  action: 'acao',
   sheet: 'campo',
 };
 
@@ -343,6 +346,7 @@ export function renameId(campaign: Campaign, kind: ItemKind, from: string, to: s
       about: f.about === null || NOT_ABOUT.includes(kind) ? f.about : swap(f.about),
       reveal_when: conditions(f.reveal_when),
     })),
+    actions: own(campaign.actions, 'action').map((item) => renameInAction(item, r)),
     rules: own(campaign.rules, 'rule').map((item) => ({
       ...renameInRule(item, r),
       // A confirmação de um ciclo cita as regras dele pelo id.
@@ -373,6 +377,7 @@ export function removeItem(campaign: Campaign, kind: ItemKind, id: string): Camp
         : campaign.start_location_id,
     resources: keep(campaign.resources, 'resource'),
     rules: keep(campaign.rules, 'rule'),
+    actions: keep(campaign.actions, 'action'),
     locations,
     factions: keep(campaign.factions, 'faction'),
     npcs: keep(campaign.npcs, 'npc').map((n) => ({

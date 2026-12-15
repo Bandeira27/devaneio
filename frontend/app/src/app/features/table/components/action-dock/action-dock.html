@@ -152,6 +152,20 @@
         <p id="dock-talk-reason" class="dock__item-reason dv-note">{{ talkReason() }}</p>
       }
     </li>
+    @if (useActions().length > 0) {
+      <li>
+        <button
+          dvButton
+          type="button"
+          [dvBlocked]="!!store.blockedReason() || store.actionLocked()"
+          [attr.aria-describedby]="describedBy(store.blockedReason() ? 'dock-reason' : null)"
+          (click)="pick('use')"
+        >
+          <dv-icon name="scroll" size="sm" />Usar uma ação
+          <dv-badge tone="info">{{ useActions().length }}</dv-badge>
+        </button>
+      </li>
+    }
     <li class="dock__sheet">
       <button
         dvButton

@@ -29,6 +29,7 @@ export function tableView(over: Partial<TableView> = {}): TableView {
     llm: { enabled: false, description: null, notice: null, secrets: false },
     rest_block: '',
     you: 'p2',
+    actions: [],
     state: {
       state_version: 1,
       campaign_id: 'sombra-do-vale',

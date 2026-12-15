@@ -141,6 +141,7 @@ describe('Editor de campanhas: recursos', () => {
     await answer({
       rules: [],
       cycles: [],
+      actions: [],
       ok: false,
       errors: [
         issue('', message, { about: [{ kind: 'resource', id: 'ESTRESSE' }] }),
@@ -260,6 +261,7 @@ describe('Editor de campanhas: recursos', () => {
       report: {
         rules: [],
         cycles: [],
+        actions: [],
         ok: false,
         errors: [issue('', message, { about: [{ kind: 'npc', id: 'ferreiro' }] })],
         findings: [],

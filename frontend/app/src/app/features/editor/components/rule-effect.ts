@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { Campaign } from '@contract/api_responses';
 import {
   effectKind,
+  type ActionScope,
   magnitude,
   signOf,
   targetChoices,
@@ -34,22 +35,25 @@ export class RuleEffect {
   readonly vocabulary = input.required<RuleVocabulary>();
   /** O que o servidor disse do quanto deste efeito ("fórmula usa 'XYZ', que não existe"), ou `''`. */
   readonly problem = input('');
+  /** Dentro de uma ação própria: quem usa e o alvo escolhido entram nas lacunas de "quem" (`null` numa regra). */
+  readonly scope = input<ActionScope | null>(null);
   readonly edited = output<Effect>();
 
   protected readonly kind = computed(() => effectKind(this.effect()));
 
   /** Os alvos, com o motivo dos que não valem; `of` escreve "dessa pessoa", "de cada personagem"... */
   protected targets(of: boolean): BlankOption[] {
-    return targetChoices(this.effect(), this.actor(), this.campaign()).map((t) => ({
+    const inAction = this.scope() !== null;
+    return targetChoices(this.effect(), this.actor(), this.campaign(), this.scope()).map((t) => ({
       value: t.value,
-      label: of ? (t.value === 'actor' ? 'dessa pessoa' : `de ${t.label}`) : t.label,
+      label: of ? (t.value === 'actor' && !inAction ? 'dessa pessoa' : `de ${t.label}`) : t.label,
       disabled: t.reason !== '',
-      hint: t.reason || (t.value === 'actor' ? 'Quem o evento afetou' : undefined),
+      hint: t.reason || (t.value === 'actor' && !inAction ? 'Quem o evento afetou' : undefined),
     }));
   }
   protected readonly target = computed(() => targetValue(this.effect()));
   protected readonly targetProblem = computed(() =>
-    targetProblem(this.effect(), this.actor(), this.campaign()).toLowerCase(),
+    targetProblem(this.effect(), this.actor(), this.campaign(), this.scope()).toLowerCase(),
   );
 
   /** O texto do quanto (sem o sinal, que mora na lacuna do sentido quando há uma). */

@@ -74,6 +74,7 @@ export const REPORT_PROBLEMS: ValidationReport = {
   ],
   rules: [],
   cycles: [],
+  actions: [],
 };
 
 /** O servidor de quem hospeda a máquina com o editor ligado e as campanhas do catálogo para editar. */
@@ -173,6 +174,7 @@ export const REPORT_RULES: ValidationReport = {
   findings: [],
   rules: PHRASES,
   cycles: [],
+  actions: [],
 };
 
 /** As duas regras uma puxando a outra: um erro que impede de gravar até o autor confirmar o ciclo. */
@@ -191,6 +193,7 @@ export const REPORT_CYCLE: ValidationReport = {
   findings: [],
   rules: PHRASES,
   cycles: [{ rules: ['ruinas-pesam', 'vael-cai'], confirmed: false }],
+  actions: [],
 };
 
 /** O que o jogador, o mestre de IA e o copiloto recebem desta campanha. */

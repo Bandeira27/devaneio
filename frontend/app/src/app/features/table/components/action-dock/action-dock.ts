@@ -19,6 +19,7 @@ import { CharacterSheet } from '../sheets/character-sheet';
 import { CheckSheet } from '../sheets/check-sheet';
 import { GoSheet } from '../sheets/go-sheet';
 import { SaySheet, SaySheetData } from '../sheets/say-sheet';
+import { UseSheet, type UseSheetData } from '../sheets/use-sheet';
 import { TalkSheet, type TalkChoice, type TalkSheetData } from '../sheets/talk-sheet';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { mediaMatches } from '@shared/ui/media';
@@ -157,7 +158,7 @@ export class ActionDock {
    * Faz a ação escolhida no menu: fecha o menu (com o foco no botão "Ações") e só então abre a folha.
    */
   protected pick(
-    action: 'go' | 'check' | 'attack' | 'talk' | 'sheetOfCharacter' | 'say',
+    action: 'go' | 'check' | 'attack' | 'talk' | 'use' | 'sheetOfCharacter' | 'say',
   ): Promise<void> {
     if (action !== 'go' || this.menuOpen()) {
       this.closeMenu(); // Ir mora na barra, não no menu: com o menu fechado o foco fica nele e a folha o devolve
@@ -229,6 +230,23 @@ export class ActionDock {
       }
       data = { text, notice: this.store.actionError() };
       this.store.dismissFeedback();
+    }
+  }
+
+  /** As ações próprias que quem está na mesa usa (o servidor manda só as do papel dele). */
+  protected readonly useActions = computed(() => this.store.table()?.actions ?? []);
+
+  /** Abre a folha de usar uma ação própria; a escolhida vira o comando `usar`. */
+  protected async use(): Promise<void> {
+    const data: UseSheetData = {
+      actions: this.useActions(),
+      npcs: this.talkNpcs(),
+      characters: this.store.party().map((c) => ({ id: c.id, name: c.name })),
+      exits: this.store.scene()?.exits ?? [],
+    };
+    const line = await this.sheet.open<string>(UseSheet, { label: 'Usar uma ação', data });
+    if (line) {
+      await this.store.run(line);
     }
   }
 

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from devaneio.schema import (
+    Action,
     AllOf,
     AnyOf,
     AtLocation,
@@ -26,11 +27,13 @@ from devaneio.schema import (
     ChangeDisposition,
     ChangeResource,
     CheckPassed,
+    CheckStep,
     Condition,
     DamageEffect,
     Effect,
     HealEffect,
     ItemEffect,
+    MoveStep,
     Not,
     Npc,
     NpcDown,
@@ -55,9 +58,11 @@ from devaneio.schema import (
     RuleResourceAtLeast,
     RuleResourceAtMost,
     SetResource,
+    Step,
     Trigger,
     TurnAtLeast,
 )
+from devaneio.schema.action import Leaf
 
 from .expression import (
     Attr,
@@ -258,8 +263,8 @@ class Phrases:
 
     # --- efeitos ------------------------------------------------------------------------
 
-    def effect(self, effect: Effect) -> str:
-        """Um efeito, no presente ("cada personagem ganha 1 de Estresse")."""
+    def effect(self, effect: Effect, *, actor: str = "essa pessoa") -> str:
+        """Um efeito, no presente ("cada personagem ganha 1 de Estresse"); ``actor`` é como a frase chama quem age."""
         if isinstance(effect, RevealFact):
             return f"{self._fact(effect.fact_id)} é revelado"
         if isinstance(effect, BeatEffect):
@@ -269,7 +274,7 @@ class Phrases:
                 "fail_beat": "falha",
             }[effect.effect]
             return f"o marco {self._beat(effect.beat_id)} {verb}"
-        who = self._target(effect.target, effect.npc_id)
+        who = self._target(effect.target, effect.npc_id, actor)
         if isinstance(effect, ChangeResource):
             resource = self._resource(effect.resource)
             step = _constant(effect.by)
@@ -297,6 +302,39 @@ class Phrases:
             verb = "recebe" if effect.effect == "give_item" else "perde"
             return f"{who} {verb} {self._item(effect.item)}"
         raise ValueError(f"efeito sem frase: {effect!r}")
+
+    # --- ação própria -------------------------------------------------------------------
+
+    def action(self, action: Action) -> str:
+        """A ação própria numa frase: o nome, o que ela pede e o que faz, na ordem dos passos."""
+        aims = {"npc": "um NPC daqui", "character": "um personagem", "location": "um local"}
+        notes = [f"alvo: {aims[action.param]}"] if action.param else []
+        if action.role == "host":
+            notes.append("só o anfitrião")
+        head = f"{action.name} ({', '.join(notes)})" if notes else action.name
+        return f"{head}: {_join([self._step(step) for step in action.steps])}."
+
+    def _step(self, step: Step | Leaf) -> str:
+        if isinstance(step, MoveStep):
+            where = (
+                "o local escolhido"
+                if step.to_location_id is None
+                else self._location(step.to_location_id)
+            )
+            return f"o grupo vai para {where}"
+        if isinstance(step, CheckStep):
+            level = next(
+                (d.name for d in self.rules.difficulties if d.id == step.difficulty),
+                step.difficulty,
+            )
+            text = f"testa {self._skill(step.skill)} ({level})"
+            branches = [
+                f"se {word}, {_join([self._step(x) for x in leaves])}"
+                for word, leaves in (("passar", step.on_pass), ("falhar", step.on_fail))
+                if leaves
+            ]
+            return text + ("; " + "; ".join(branches) if branches else "")
+        return self.effect(step, actor="quem usa")
 
     # --- fórmulas -----------------------------------------------------------------------
 
@@ -399,9 +437,10 @@ class Phrases:
             "actor": ("essa pessoa", "tiver"),
         }.get(who, (self._npc(npc_id), "tiver"))
 
-    def _target(self, target: str, npc_id: str | None) -> str:
+    def _target(self, target: str, npc_id: str | None, actor: str = "essa pessoa") -> str:
         return {
-            "actor": "essa pessoa",
+            "actor": actor,
+            "param": "o alvo escolhido",
             "each_character": "cada personagem",
             "npcs_here": "cada NPC do local",
         }.get(target, self._npc(npc_id))

@@ -139,6 +139,7 @@ export function table(over: Partial<TableView> = {}, turn = 3): TableView {
     llm: { enabled: false, description: null, notice: null, secrets: false },
     rest_block: '',
     you: CAST.mira.id,
+    actions: [],
     state: state(turn),
     ...over,
   };

@@ -33,6 +33,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: false,
       errors: [
         issue('title', "'title' precisa ser um texto"),
@@ -160,6 +161,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: false,
       errors: [issue('locations.0.name', "falta preencher 'name'")],
       findings: [],
@@ -298,6 +300,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: true,
       errors: [],
       findings: [
@@ -323,6 +326,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: true,
       errors: [],
       findings: [
@@ -393,6 +397,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: false,
       errors: [issue('lore.0.text', 'String should have at least 1 character')],
       findings: [],
@@ -417,6 +422,7 @@ describe('Editor de campanhas: edição', () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
+      actions: [],
       ok: false,
       errors: [
         issue('', "marco 'chegada', activate_when: local 'x' não existe", {
@@ -562,6 +568,7 @@ describe('Editor de campanhas: edição', () => {
       const report: ValidationReport = {
         rules: [],
         cycles: [],
+        actions: [],
         ok: false,
         errors: [issue('', 'algo está errado')],
         findings: [],

@@ -1,0 +1,188 @@
+<section class="dv-card dv-stack" aria-labelledby="acao-titulo">
+  <a class="dv-back" routerLink=".."><dv-icon name="back" size="sm" />Ações</a>
+  @if (action(); as action) {
+    @let words = vocabulary();
+    @let where = scope();
+    <h2 id="acao-titulo" class="dv-section">Ação: {{ action.name || unnamed }}</h2>
+    <p class="dv-note">
+      Toque nas partes sublinhadas para escolher. Só aparece o que vale naquele lugar.
+    </p>
+    @if (problems().length > 0) {
+      <dv-notice kind="error">
+        <p>Antes de gravar, resolva:</p>
+        <ul>
+          @for (problem of problems(); track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      </dv-notice>
+    }
+    <dv-name-id-fields
+      kind="action"
+      label="Nome (como aparece para os jogadores)"
+      [id]="action.id"
+      [name]="action.name"
+      [path]="'actions.' + index()"
+      (nameChange)="setName(action, $event)"
+    />
+    <dv-field label="Para que serve" hint="Opcional." [announce]="false">
+      <textarea
+        dvInput
+        rows="2"
+        [value]="action.description"
+        (input)="setDescription($event)"
+      ></textarea>
+    </dv-field>
+
+    <dv-choice
+      legend="Quem pode usar"
+      [options]="roles"
+      [value]="action.role"
+      (valueChange)="setRole($event)"
+    />
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="action.llm"
+        [disabled]="action.role === 'host'"
+        (change)="setLlm($any($event.target).checked)"
+      />
+      O mestre de IA pode propor esta ação
+    </label>
+
+    @if (words && where) {
+      <div class="sentence dv-lede">
+        <section class="part" aria-labelledby="alvo">
+          <h3 id="alvo" class="part__key dv-note">Alvo</h3>
+          <div class="part__lines">
+            <p class="line">
+              Quem usa escolhe
+              <dv-blank
+                label="Alvo"
+                [options]="aims"
+                [value]="action.param ?? ''"
+                (valueChange)="setParam($event)"
+              />.
+            </p>
+          </div>
+        </section>
+
+        <section class="part" aria-labelledby="passos" data-part="steps">
+          <h3 id="passos" class="part__key dv-note">Passos</h3>
+          <div class="part__lines">
+            @for (step of action.steps; track $index; let k = $index) {
+              <div class="row">
+                <div class="line">
+                  Passo {{ k + 1 }}:
+                  <dv-action-step
+                    [step]="step"
+                    [scope]="where"
+                    [campaign]="store.campaign()!"
+                    [vocabulary]="words"
+                    [difficulties]="difficulties()"
+                    [problem]="stepProblem(k)"
+                    (edited)="setStep(k, $event)"
+                  />
+                </div>
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  class="row__remove"
+                  [dvBlocked]="action.steps.length === 1"
+                  [attr.aria-label]="'Tirar o passo ' + (k + 1)"
+                  (click)="removeStep(k)"
+                >
+                  <dv-icon name="close" size="sm" />
+                </button>
+              </div>
+              @if (step.effect === 'check') {
+                @for (branch of ['on_pass', 'on_fail']; track branch) {
+                  <div class="branch">
+                    <h4 class="branch__key dv-note">
+                      {{ branch === 'on_pass' ? 'Se passar' : 'Se falhar' }}
+                    </h4>
+                    @for (leaf of leaves(step, $any(branch)); track $index; let j = $index) {
+                      <div class="row">
+                        <dv-action-step
+                          [step]="leaf"
+                          [scope]="where"
+                          [campaign]="store.campaign()!"
+                          [vocabulary]="words"
+                          [difficulties]="difficulties()"
+                          (edited)="setLeaf(k, $any(branch), j, $event)"
+                        />
+                        <button
+                          dvButton
+                          dvSize="sm"
+                          type="button"
+                          [attr.aria-label]="
+                            'Tirar o passo ' +
+                            (j + 1) +
+                            ' de “' +
+                            (branch === 'on_pass' ? 'se passar' : 'se falhar') +
+                            '”'
+                          "
+                          (click)="removeLeaf(k, $any(branch), j)"
+                        >
+                          <dv-icon name="close" size="sm" />
+                        </button>
+                      </div>
+                    }
+                    <span class="add">
+                      <dv-blank
+                        [label]="
+                          branch === 'on_pass'
+                            ? 'Acrescentar passo se passar'
+                            : 'Acrescentar passo se falhar'
+                        "
+                        placeholder="passo"
+                        [action]="true"
+                        [options]="stepKinds(true)"
+                        (picked)="addLeaf(k, $any(branch), $event)"
+                      />
+                    </span>
+                  </div>
+                }
+              }
+            }
+            @if (action.steps.length === 1) {
+              <p class="dv-note">
+                Toda ação precisa de um passo: acrescente outro antes de tirar este.
+              </p>
+            }
+            <p class="dv-note">
+              Até {{ maxSteps }} passos por ação. Usados: {{ used() }}. Quanto: um número (1), um
+              dado (1d4) ou uma conta. Nomes que entram em contas:
+              {{ words.formulaNames || 'nenhum ainda' }}.
+            </p>
+            <span class="add">
+              <dv-blank
+                label="Acrescentar passo"
+                placeholder="passo"
+                [action]="true"
+                [options]="stepKinds(false)"
+                (picked)="addStep($event)"
+              />
+            </span>
+          </div>
+        </section>
+      </div>
+    }
+
+    <div class="reads" aria-live="polite">
+      <h3 class="dv-note">Como o jogo lê</h3>
+      <p class="dv-lede">{{ phrase() }}</p>
+    </div>
+
+    <div class="foot">
+      <a dvButton routerLink="..">Voltar às ações</a>
+      <button dvButton="danger" dvSize="sm" type="button" (click)="remove(action)">
+        <dv-icon name="trash" size="sm" />Remover ação
+      </button>
+    </div>
+  } @else {
+    <p>Essa ação não existe mais.</p>
+    <a dvButton routerLink="..">Voltar às ações</a>
+  }
+</section>

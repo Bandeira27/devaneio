@@ -6,7 +6,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from devaneio.rules import Phrases, RuleSystem
-from devaneio.schema import Campaign, Condition, Effect, Rule, RuleCondition, Trigger
+from devaneio.schema import Action, Campaign, Condition, Effect, Rule, RuleCondition, Trigger
 
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
 
@@ -687,3 +687,55 @@ def test_a_talk_trigger_keeps_the_id_of_a_topic_that_is_gone(phrases):
         {"event": "talk", "npc_id": "ferreiro", "topic_id": "sumiu"}
     )
     assert phrases.trigger(trigger) == "Quando alguém falar com Bram sobre «sumiu»"
+
+
+# --- ações próprias -----------------------------------------------------------------
+
+
+def _action(*steps, **fields):
+    base = {"id": "feitico", "name": "Lançar feitiço", "steps": list(steps)}
+    return Action.model_validate({**base, **fields})
+
+
+def test_an_action_says_who_pays_and_who_is_hit(phrases):
+    action = _action(
+        {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "1"},
+        {"effect": "damage", "target": "param", "amount": "2d6"},
+        param="npc",
+    )
+    assert phrases.action(action) == (
+        "Lançar feitiço (alvo: um NPC daqui): quem usa ganha 1 de Estresse "
+        "e o alvo escolhido sofre 2d6 de dano."
+    )
+
+
+def test_a_check_step_says_what_follows_each_result(phrases):
+    check = {
+        "effect": "check",
+        "skill": "lutar",
+        "difficulty": "dificil",
+        "on_pass": [{"effect": "heal", "target": "actor", "amount": "1"}],
+        "on_fail": [{"effect": "damage", "target": "actor", "amount": "1"}],
+    }
+    assert phrases.action(_action(check)) == (
+        "Lançar feitiço: testa Lutar (Difícil); se passar, quem usa recupera 1 de vida; "
+        "se falhar, quem usa sofre 1 de dano."
+    )
+    bare = {"effect": "check", "skill": "lutar", "difficulty": "normal"}
+    assert phrases.action(_action(bare)).endswith("testa Lutar (Normal).")
+
+
+def test_a_move_step_goes_to_the_named_or_the_chosen_place(phrases):
+    fixed = _action({"effect": "move", "to_location_id": "floresta"})
+    assert phrases.action(fixed) == "Lançar feitiço: o grupo vai para Floresta Cinzenta."
+    chosen = _action({"effect": "move"}, param="location")
+    assert phrases.action(chosen) == (
+        "Lançar feitiço (alvo: um local): o grupo vai para o local escolhido."
+    )
+
+
+def test_a_host_action_says_so(phrases):
+    action = _action({"effect": "damage", "target": "each_character", "amount": "1"}, role="host")
+    assert phrases.action(action) == (
+        "Lançar feitiço (só o anfitrião): cada personagem sofre 1 de dano."
+    )
