@@ -1,6 +1,10 @@
 import type {
+  BookView,
+  Campaign,
   Character,
   CampaignView,
+  GameState,
+  RulesView,
   ChatMessageView,
   ConversationView,
   EventView,
@@ -290,6 +294,7 @@ export function demoTable(
   view: TableView = table(),
   moments: FakeMoment[] = [],
   history: EventsView = events(),
+  extra: Partial<FakeTable> = {},
 ): FakeTable {
   return {
     table: view,
@@ -301,6 +306,7 @@ export function demoTable(
       vael: VAEL,
       lobo: { ...VAEL, npc_id: 'lobo', npc_name: 'Lobo cinzento', open_topics: [] },
     },
+    ...extra,
   };
 }
 
@@ -380,3 +386,285 @@ export function endedTable(ending: Ending, you: 'host' | 'mira', marks = true): 
     },
   });
 }
+
+/** As regras com o que o autor pode acrescentar à ficha: um recurso (Mana) e três campos (texto, nota e escolha). */
+export function richRules(): RulesView {
+  return {
+    ...rulesView(),
+    name: 'Devaneio Arcano',
+    resources: [
+      {
+        id: 'mana',
+        name: 'Mana',
+        description: 'Gasta nos feitiços.',
+        min: 0,
+        max: 5,
+        visible_to: 'all',
+      },
+    ],
+    sheet: [
+      {
+        id: 'origem',
+        name: 'Origem',
+        description: 'De onde você vem.',
+        kind: 'text',
+        options: [],
+        max_length: 60,
+        visible_to: 'all',
+      },
+      {
+        id: 'postura',
+        name: 'Postura',
+        description: 'Como você encara o perigo.',
+        kind: 'choice',
+        options: ['Cautelosa', 'Destemida', 'Curiosa'],
+        max_length: null,
+        visible_to: 'all',
+      },
+      {
+        id: 'segredo',
+        name: 'Segredo',
+        description: 'Só você e o anfitrião leem.',
+        kind: 'note',
+        options: [],
+        max_length: 280,
+        visible_to: 'owner',
+      },
+    ],
+    starting_kit: ['Lança curta', 'Corda'],
+  };
+}
+
+/** A Mira com a ficha preenchida: vida, mana, três itens e os campos do autor. */
+export const MIRA_COMPLETA: Character = character('mira', 'Mira', 7, {
+  attributes: { FOR: 3, AGI: 2 },
+  resources: { mana: 3 },
+  inventory: ['punhos', 'Corda de seda', 'Amuleto do vale'],
+  sheet: {
+    origem: 'Órfã do vale',
+    postura: 'Cautelosa',
+    segredo: 'Viu o culto acender a primeira vela.',
+  },
+});
+
+/** A Mira recém-criada: nada além do que o sistema dá, sem itens e com os campos em branco. */
+export const MIRA_VAZIA: Character = character('mira', 'Mira', 10, {
+  inventory: [],
+  resources: { mana: 5 },
+  sheet: {},
+});
+
+/** A mesa em jogo com a Mira trocada por `mira`, para a página da ficha e as folhas de ação. */
+export function tableWith(mira: Character): TableView {
+  return table({ state: state(3, { ...party(), mira }) });
+}
+
+/** O Livro que o grupo já escreveu ao longo da partida: dois locais, três NPCs, marcos, fatos e a crônica. */
+export const BOOK_GROUP: BookView = {
+  locations: [
+    {
+      id: 'vila',
+      name: 'Vila do Vale',
+      description: 'Casas de pedra apertadas em volta de uma forja que nunca apaga.',
+      current: false,
+    },
+    {
+      id: 'ponte',
+      name: 'A ponte de pedra',
+      description: 'Uma ponte estreita sobre o rio, coberta de névoa.',
+      current: true,
+    },
+  ],
+  npcs: [
+    {
+      id: 'vael',
+      name: 'Irmão Vael',
+      description: 'Monge magro, de olhos sempre baixos.',
+      here: true,
+      hostile: false,
+      fallen: false,
+    },
+    {
+      id: 'lobo',
+      name: 'Lobo cinzento',
+      description: 'Um lobo grande, de pelo cor de cinza.',
+      here: true,
+      hostile: true,
+      fallen: false,
+    },
+    {
+      id: 'bram',
+      name: 'Bram',
+      description: 'O ferreiro da vila, de braços largos.',
+      here: false,
+      hostile: false,
+      fallen: false,
+    },
+  ],
+  beats: [{ id: 'chegada', title: 'Chegar à ponte' }],
+  facts: [
+    { id: 'culto', text: 'O culto se reúne sob o vale quando a névoa sobe.', about: null },
+    { id: 'chave', text: 'Bram guarda uma chave que não é dele.', about: 'bram' },
+  ],
+  lore: [
+    {
+      id: 'vale',
+      title: 'O vale antes da névoa',
+      text: 'Dizem que o vale era verde até a primeira vela apagar.',
+    },
+    { id: 'ponte', title: 'A ponte', text: 'Construída por quem não voltou para ver o resultado.' },
+  ],
+};
+
+/** O Livro de um grupo que acabou de chegar: só onde está, sem NPCs, marcos, fatos nem crônica. */
+export const BOOK_EMPTY: BookView = {
+  locations: [
+    {
+      id: 'ponte',
+      name: 'A ponte de pedra',
+      description: 'Uma ponte estreita sobre o rio, coberta de névoa.',
+      current: true,
+    },
+  ],
+  npcs: [],
+  beats: [],
+  facts: [],
+  lore: [],
+};
+
+/** A campanha inteira, como só o anfitrião a vê: com facções, notas privadas e os fatos ainda ocultos. */
+export const HOST_CAMPAIGN: Campaign = {
+  schema_version: 1,
+  id: CAMPAIGN_ID,
+  title: 'A Sombra do Vale',
+  premise: 'Um culto antigo desperta sob o vale.',
+  rules_id: 'default',
+  narration_id: 'default',
+  start_location_id: 'vila',
+  resources: [],
+  rules: [],
+  sheet: [],
+  starting_kit: [],
+  test_skills: [],
+  dice_animation: true,
+  locations: [
+    {
+      id: 'vila',
+      name: 'Vila do Vale',
+      description: 'Casas de pedra em volta de uma forja que nunca apaga.',
+      connections: ['ponte'],
+      private_notes: ['Há um túnel sob a forja.'],
+    },
+    {
+      id: 'ponte',
+      name: 'A ponte de pedra',
+      description: 'Uma ponte estreita sobre o rio.',
+      connections: ['vila'],
+      private_notes: [],
+    },
+  ],
+  factions: [
+    {
+      id: 'culto',
+      name: 'Culto da Vela',
+      description: 'Acendem uma vela por noite sob o vale.',
+      goals: ['Acender a última vela'],
+      private_notes: ['O líder é Bram.'],
+    },
+  ],
+  npcs: [
+    {
+      id: 'vael',
+      name: 'Irmão Vael',
+      description: 'Monge magro, de olhos sempre baixos.',
+      location_id: 'ponte',
+      faction_id: null,
+      private_notes: ['Quer fugir do culto.'],
+      attributes: {},
+      disposition: 1,
+      weapon_id: null,
+      resources: {},
+      talk: null,
+    },
+    {
+      id: 'lobo',
+      name: 'Lobo cinzento',
+      description: 'Um lobo grande, de pelo cor de cinza.',
+      location_id: 'ponte',
+      faction_id: null,
+      private_notes: [],
+      attributes: {},
+      disposition: -2,
+      weapon_id: null,
+      resources: {},
+      talk: null,
+    },
+    {
+      id: 'bram',
+      name: 'Bram',
+      description: 'O ferreiro da vila.',
+      location_id: 'vila',
+      faction_id: 'culto',
+      private_notes: ['É o líder do culto.'],
+      attributes: {},
+      disposition: 0,
+      weapon_id: null,
+      resources: {},
+      talk: null,
+    },
+  ],
+  beats: [],
+  facts: [],
+  lore: [
+    {
+      id: 'vale',
+      title: 'O vale antes da névoa',
+      text: 'Dizem que o vale era verde até a primeira vela apagar.',
+    },
+  ],
+};
+
+/** O estado inteiro da partida, que só o anfitrião recebe (com a semente do dado e onde cada NPC está). */
+export const HOST_STATE: GameState = {
+  state_version: 1,
+  campaign_id: CAMPAIGN_ID,
+  turn: 3,
+  rng_seed: 7,
+  rng_draws: 12,
+  current_location_id: 'ponte',
+  characters: party(),
+  npcs: {
+    vael: {
+      alive: true,
+      hp: 8,
+      max_hp: 8,
+      attributes: {},
+      resources: {},
+      disposition: 1,
+      location_id: 'ponte',
+    },
+    lobo: {
+      alive: false,
+      hp: 0,
+      max_hp: 6,
+      attributes: {},
+      resources: {},
+      disposition: -2,
+      location_id: 'ponte',
+    },
+    bram: {
+      alive: true,
+      hp: 10,
+      max_hp: 10,
+      attributes: {},
+      resources: {},
+      disposition: 0,
+      location_id: 'vila',
+    },
+  },
+  beats: {},
+  revealed_facts: {},
+  known_locations: { vila: 1, ponte: 2 },
+  known_npcs: { vael: 2, lobo: 2, bram: 1 },
+  events: [],
+};

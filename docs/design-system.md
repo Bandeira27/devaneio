@@ -199,6 +199,9 @@ faz a mesa nunca responder ou falhar. Estados que pedem um toque (a conversa, a 
 O lobby (`Telas/Mesa/Lobby`) usa os mesmos dados de `table.demo.ts` com `lobbyTable(quem, crew, sentados)`, e a mesa guardada da
 anfitriã (`seatHost()`, com ou sem o código do convite). Quem entra sem personagem é levado pelo app à criação, e a story mostra isso.
 O desfecho (`Telas/Mesa/Desfecho`) usa `endedTable(final, quem, marcos)`; a cena de queda (#97) ainda não está ligada à mesa real e fica só em `Cenas e animações`.
+A ficha (`Telas/Mesa/Ficha`) usa `richRules()` (recurso e campos do autor) com `MIRA_COMPLETA` ou `MIRA_VAZIA` via `tableWith`, e as
+quatro folhas de ação abrem com `tapping`. O Livro (`Telas/Mesa/Livro`) mostra o do grupo (`BOOK_GROUP`, `BOOK_EMPTY`) e o da
+anfitriã, que o app monta da campanha inteira e do estado inteiro (`HOST_CAMPAIGN`, `HOST_STATE`).
 
 ## A mesa
 
