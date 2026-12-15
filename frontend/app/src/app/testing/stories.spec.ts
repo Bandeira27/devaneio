@@ -32,6 +32,7 @@ import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
 import * as accountS from '../features/account/pages/account-page/account.stories';
+import * as accountRedesignS from '../layout/shell/account-redesign.stories';
 import * as characterS from '../features/character/pages/character-page/character.stories';
 import * as settingsS from '../features/settings/pages/settings-page/settings.stories';
 import * as editorS from '../features/editor/pages/edit-page/editor.stories';
@@ -88,6 +89,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'features/table/pages/table-page/lobby.stories.ts': lobbyS,
   'features/table/pages/table-page/outcome.stories.ts': outcomeS,
   'features/account/pages/account-page/account.stories.ts': accountS,
+  'layout/shell/account-redesign.stories.ts': accountRedesignS,
   'features/character/pages/character-page/character.stories.ts': characterS,
   'features/settings/pages/settings-page/settings.stories.ts': settingsS,
   'features/editor/pages/edit-page/editor.stories.ts': editorS,
