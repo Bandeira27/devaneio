@@ -196,6 +196,9 @@ faz a mesa nunca responder ou falhar. Estados que pedem um toque (a conversa, a 
 'Conversar')` no `play`. Cada estado tem a versão desktop (1440) e a `Celular` (390). O teste de fumaça espera o seletor
 `pronto` da tela em vez da estabilidade, porque a conexão ao vivo nunca termina.
 
+O lobby (`Telas/Mesa/Lobby`) usa os mesmos dados de `table.demo.ts` com `lobbyTable(quem, crew, sentados)`, e a mesa guardada da
+anfitriã (`seatHost()`, com ou sem o código do convite). Quem entra sem personagem é levado pelo app à criação, e a story mostra isso.
+
 ## A mesa
 
 Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por turno.

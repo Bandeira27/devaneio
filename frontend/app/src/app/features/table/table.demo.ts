@@ -311,3 +311,50 @@ export function demoServer(data: FakeTable): FakeServer {
     campaigns: [{ id: CAMPAIGN_ID, title: 'A Sombra do Vale', premise: CAMPAIGN.premise }],
   };
 }
+
+/** A mesa guardada pela Lia, a anfitriã: com o código do convite (ou sem ele, como quem abriu a mesa em outro aparelho). */
+export function seatHost(invite: string | null = 'c0d1g0d3c0nv1t3'): Record<string, StoredTable> {
+  return {
+    [DEMO_TABLE]: {
+      token: 'token-de-mentira',
+      playerId: CAST.host.id,
+      role: 'host',
+      title: 'A Sombra do Vale',
+      campaignId: CAMPAIGN_ID,
+      ...(invite === null ? {} : { invite }),
+      savedAt: 1,
+    },
+  };
+}
+
+/** Quem já criou personagem no lobby: o id do jogador e o personagem dele (os demais ainda estão sem). */
+export type LobbyCrew = Partial<Record<'mira' | 'zed' | 'ana', true>>;
+
+/**
+ * A sala de espera: a partida ainda não começou e cada jogador listado aparece com o personagem que já criou.
+ * `you` é quem olha a tela (a anfitriã Lia ou a Mira); `crew` diz quem já criou o personagem; `seated` quantos entraram.
+ */
+export function lobbyTable(
+  you: 'host' | 'mira',
+  crew: LobbyCrew,
+  seated: ('mira' | 'zed' | 'ana')[] = ['mira', 'zed', 'ana'],
+): TableView {
+  const names = { mira: 'Mira', zed: 'Zed', ana: 'Ana' } as const;
+  const made = seated.filter((who) => crew[who]);
+  return table({
+    role: you === 'host' ? 'host' : 'player',
+    you: you === 'host' ? CAST.host.id : CAST.mira.id,
+    phase: 'lobby',
+    status: 'active' as GameStatus,
+    elapsed_seconds: 0,
+    players: [
+      { ...CAST.host, role: 'host', character_ids: [] },
+      ...seated.map((who) => ({
+        ...CAST[who],
+        role: 'player' as const,
+        character_ids: crew[who] ? [who] : [],
+      })),
+    ],
+    state: state(0, Object.fromEntries(made.map((who) => [who, character(who, names[who], 10)]))),
+  });
+}
