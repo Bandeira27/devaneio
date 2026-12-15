@@ -52,6 +52,7 @@ from .models import (
     JoinRequest,
     LifecycleRequest,
     LlmSettingsUpdate,
+    NpcLifeRequest,
     SaveRequest,
     SayRequest,
     SheetEdit,
@@ -274,6 +275,10 @@ class Handler(AccountHandlers):
     def _editor_preview(self, _match: re.Match[str]) -> tuple[int, Payload]:
         request = self._read_json(ValidateRequest, limit=MAX_EDITOR_BODY)
         return 200, self._editor().preview(request.campaign)
+
+    def _editor_npc_life(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        request = self._read_json(NpcLifeRequest, limit=MAX_EDITOR_BODY)
+        return 200, self._editor().npc_life(request)
 
     def _editor_settings(self) -> SettingsStore:
         settings = self._editor().settings

@@ -24,6 +24,7 @@ export interface ApiRequests {
   sheet_edit: SheetEdit;
   inventory_edit: InventoryEdit;
   editor_validate: ValidateRequest;
+  editor_npc_life: NpcLifeRequest;
   editor_generate: GenerateRequest;
   editor_save: SaveRequest;
   editor_llm_settings: LlmSettingsUpdate;
@@ -145,6 +146,26 @@ export interface InventoryEdit {
 export interface ValidateRequest {
   campaign: {
     [k: string]: unknown;
+  };
+}
+/**
+ * Os atributos e os recursos de partida de um NPC, com a campanha como o editor a tem agora (JSON cru).
+ *
+ * A resposta é a vida que o sistema de regras da campanha daria a ele (``CharacterPreview``).
+ */
+export interface NpcLifeRequest {
+  campaign: {
+    [k: string]: unknown;
+  };
+  attributes: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[A-Z][A-Z0-9_]*$".
+     */
+    [k: string]: number;
+  };
+  resources: {
+    [k: string]: number;
   };
 }
 /**

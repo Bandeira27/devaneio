@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from devaneio.game import Phase
 from devaneio.llm.campaign_draft import MAX_IDEA_CHARS
-from devaneio.schema import Campaign, Id, StrictModel
+from devaneio.schema import AttrId, Campaign, Id, StrictModel
 
 from .campaign import CampaignView
+from .requests import MAX_ATTRIBUTES
 
 
 class EditorCampaign(StrictModel):
@@ -28,6 +29,17 @@ class ValidateRequest(StrictModel):
     """A campanha como o editor a tem agora, ainda sem passar pela validação (JSON cru)."""
 
     campaign: dict[str, Any]
+
+
+class NpcLifeRequest(StrictModel):
+    """Os atributos e os recursos de partida de um NPC, com a campanha como o editor a tem agora (JSON cru).
+
+    A resposta é a vida que o sistema de regras da campanha daria a ele (``CharacterPreview``).
+    """
+
+    campaign: dict[str, Any]
+    attributes: Annotated[dict[AttrId, int], Field(max_length=MAX_ATTRIBUTES)]
+    resources: Annotated[dict[str, int], Field(max_length=MAX_ATTRIBUTES)]
 
 
 class GenerateRequest(StrictModel):

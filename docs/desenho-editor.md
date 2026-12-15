@@ -49,23 +49,24 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 
 ## API (`server/editor.py`)
 
-| Rota                                           | Faz                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET /editor/campaigns`                        | `[{id, title, writable}]`; `writable` = nenhuma mesa usa o arquivo                                         |
-| `GET /editor/campaigns/{id}`                   | a `Campaign` inteira                                                                                       |
-| `POST /editor/validate` `{campaign}`           | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                               |
-| `POST /editor/campaigns` `{campaign}`          | cria (`409` se o id existe); `201 {id, title, writable}`                                                   |
-| `PUT /editor/campaigns/{id}` `{campaign}`      | regrava (`409` com mesa; o id não muda)                                                                    |
-| `GET /editor/systems` e `/editor/systems/{id}` | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                             |
-| `POST /editor/preview` `{campaign}`            | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                 |
-| `POST /editor/generate` `{idea}`               | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava        |
-| `GET /editor/campaigns/{id}/tables`            | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo           |
-| `DELETE /editor/tables/{id}`                   | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)      |
-| `GET /editor/campaigns/{id}/archived-tables`   | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro |
-| `POST /editor/archived-tables/{id}/restore`    | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio         |
-| `GET /editor/archived-tables/{id}/log`         | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                           |
-| `DELETE /editor/archived-tables/{id}`          | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                   |
-| `POST /editor/tables/{id}/host-access`         | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                 |
+| Rota                                                        | Faz                                                                                                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /editor/campaigns`                                     | `[{id, title, writable}]`; `writable` = nenhuma mesa usa o arquivo                                                              |
+| `GET /editor/campaigns/{id}`                                | a `Campaign` inteira                                                                                                            |
+| `POST /editor/validate` `{campaign}`                        | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                                                    |
+| `POST /editor/campaigns` `{campaign}`                       | cria (`409` se o id existe); `201 {id, title, writable}`                                                                        |
+| `PUT /editor/campaigns/{id}` `{campaign}`                   | regrava (`409` com mesa; o id não muda)                                                                                         |
+| `GET /editor/systems` e `/editor/systems/{id}`              | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                                                  |
+| `POST /editor/preview` `{campaign}`                         | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                                      |
+| `POST /editor/npc-life` `{campaign, attributes, resources}` | `{max_hp}`: a vida que a fórmula do sistema dá a um NPC com esses atributos e recursos (`null` se a fórmula sorteia); não grava |
+| `POST /editor/generate` `{idea}`                            | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                             |
+| `GET /editor/campaigns/{id}/tables`                         | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                |
+| `DELETE /editor/tables/{id}`                                | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                           |
+| `GET /editor/campaigns/{id}/archived-tables`                | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro                      |
+| `POST /editor/archived-tables/{id}/restore`                 | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio                              |
+| `GET /editor/archived-tables/{id}/log`                      | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                                                |
+| `DELETE /editor/archived-tables/{id}`                       | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                                        |
+| `POST /editor/tables/{id}/host-access`                      | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                      |
 
 O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
 (`rules.N`) ou o de um efeito dela (`rules.N.do.M`), posições de 0; nos outros erros de integridade ele vem vazio ("a

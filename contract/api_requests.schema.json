@@ -379,6 +379,39 @@
       "title": "LoginRequest",
       "type": "object"
     },
+    "NpcLifeRequest": {
+      "additionalProperties": false,
+      "description": "Os atributos e os recursos de partida de um NPC, com a campanha como o editor a tem agora (JSON cru).\n\nA resposta é a vida que o sistema de regras da campanha daria a ele (``CharacterPreview``).",
+      "properties": {
+        "campaign": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "attributes": {
+          "maxProperties": 30,
+          "patternProperties": {
+            "^[A-Z][A-Z0-9_]*$": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "resources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "maxProperties": 30,
+          "type": "object"
+        }
+      },
+      "required": [
+        "campaign",
+        "attributes",
+        "resources"
+      ],
+      "title": "NpcLifeRequest",
+      "type": "object"
+    },
     "PasswordChange": {
       "additionalProperties": false,
       "description": "Trocar a senha: a atual e a nova.",
@@ -669,6 +702,9 @@
     "editor_validate": {
       "$ref": "#/$defs/ValidateRequest"
     },
+    "editor_npc_life": {
+      "$ref": "#/$defs/NpcLifeRequest"
+    },
     "editor_generate": {
       "$ref": "#/$defs/GenerateRequest"
     },
@@ -729,6 +765,7 @@
     "sheet_edit",
     "inventory_edit",
     "editor_validate",
+    "editor_npc_life",
     "editor_generate",
     "editor_save",
     "editor_llm_settings",

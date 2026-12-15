@@ -41,6 +41,7 @@ from .models import (
     LlmSettingsUpdate,
     LlmSettingsView,
     LlmTestResult,
+    NpcLifeRequest,
     PreviewView,
     RulesView,
     SaveRequest,
@@ -539,6 +540,29 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         PreviewView,
         request=ValidateRequest,
         failures=(BAD_BODY, NOT_LOCAL),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/npc-life",
+        "_editor_npc_life",
+        EDITOR_CAMPAIGNS,
+        "Vida que o sistema daria a um NPC",
+        "local",
+        CharacterPreview,
+        request=NpcLifeRequest,
+        failures=(
+            BAD_BODY,
+            NOT_LOCAL,
+            Failure(
+                422,
+                "`campaign_invalid` (a campanha tem erros) ou `command_refused` (atributo ou recurso "
+                "fora do sistema ou dos limites)",
+            ),
+        ),
+        notes=(
+            "Não grava nada. `max_hp` é `null` quando a fórmula de vida do sistema tem dados: o valor sai de um "
+            "sorteio ao criar o estado da mesa."
+        ),
     ),
     Endpoint(
         "GET",

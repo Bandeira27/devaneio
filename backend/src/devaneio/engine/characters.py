@@ -91,16 +91,21 @@ def add_character(
 
 
 def preview_max_hp(
-    campaign: Campaign, rules: RuleSystem, attributes: Mapping[str, int]
+    campaign: Campaign,
+    rules: RuleSystem,
+    attributes: Mapping[str, int],
+    *,
+    resources: Mapping[str, int] | None = None,
+    who: str = "personagem novo",
 ) -> int | None:
-    """A vida máxima que a fórmula daria com esses atributos, para a tela de criação.
+    """A vida máxima que a fórmula daria com esses atributos e recursos de partida, para as telas de criação.
 
-    ``None`` se a fórmula tem dados: o valor sai de um sorteio na criação e prever gastaria o Rng. Atributo
-    desconhecido ou fora dos limites é ``EngineError``, como em ``add_character``.
+    ``resources`` são os valores iniciais dados (os ausentes valem o padrão), como nos de um NPC da campanha.
+    ``None`` se a fórmula tem dados: o valor sai de um sorteio na criação e prever gastaria o Rng. Atributo ou
+    recurso desconhecido ou fora dos limites é ``EngineError``, como em ``add_character`` e ``initial_state``.
     """
-    who = "personagem novo"
     full = resolve_attributes(rules, attributes, who)
-    resources = resolve_resources(declared_resources(rules, campaign), {}, who)
+    resources = resolve_resources(declared_resources(rules, campaign), resources or {}, who)
     node = parse(rules.max_hp)
     if has_dice(node):
         return None

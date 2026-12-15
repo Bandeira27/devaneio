@@ -659,6 +659,49 @@ def test_validate_names_a_broken_author_system_instead_of_crashing(api, folder):
     assert any("quebrado" in e["message"] for e in report["errors"])
 
 
+# --- vida do NPC ---------------------------------------------------------------------
+
+
+def test_the_npc_life_follows_the_system_formula_without_saving(api, folder):
+    campaign = campaign_json(folder)
+    before = sorted(p.name for p in folder.iterdir())
+    status, view = api.call(
+        "POST",
+        "/editor/npc-life",
+        {"campaign": campaign, "attributes": {"FOR": 4}, "resources": {}},
+    )
+    assert status == 200
+    assert view == {"max_hp": 14}  # 6 + FOR * 2
+    status, view = api.call(
+        "POST", "/editor/npc-life", {"campaign": campaign, "attributes": {}, "resources": {}}
+    )
+    assert view == {"max_hp": 10}  # o atributo padrão do sistema
+    assert sorted(p.name for p in folder.iterdir()) == before
+
+
+def test_the_npc_life_refuses_what_the_system_refuses(api, folder):
+    campaign = campaign_json(folder)
+    status, body = api.call(
+        "POST",
+        "/editor/npc-life",
+        {"campaign": campaign, "attributes": {"FOR": 99}, "resources": {}},
+    )
+    assert (status, body["error"]["code"]) == (422, "command_refused")
+    broken = campaign_json(folder)
+    broken["locations"][0]["connections"] = ["fantasma"]
+    status, body = api.call(
+        "POST", "/editor/npc-life", {"campaign": broken, "attributes": {}, "resources": {}}
+    )
+    assert (status, body["error"]["code"]) == (422, "campaign_invalid")
+
+
+def test_the_npc_life_is_only_for_the_local_editor(api_off):
+    status, _ = api_off.call(
+        "POST", "/editor/npc-life", {"campaign": {}, "attributes": {}, "resources": {}}
+    )
+    assert status == 404
+
+
 # --- 405 contra 404 e fechamento da conexão -------------------------------------------
 
 
@@ -668,6 +711,7 @@ def test_a_known_editor_path_with_the_wrong_method_is_405_and_an_unknown_one_is_
         ("PUT", "/editor/validate"),
         ("POST", "/editor/systems"),
         ("GET", "/editor/preview"),
+        ("GET", "/editor/npc-life"),
     ]:
         status, body = api.call(method, path, {} if method != "GET" else None)
         assert status == 405, (method, path)

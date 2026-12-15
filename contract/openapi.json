@@ -3485,6 +3485,139 @@
         }
       }
     },
+    "/editor/npc-life": {
+      "post": {
+        "operationId": "editor_npc_life",
+        "tags": [
+          "Editor: campanhas"
+        ],
+        "summary": "Vida que o sistema daria a um NPC",
+        "description": "Não grava nada. `max_hp` é `null` quando a fórmula de vida do sistema tem dados: o valor sai de um sorteio ao criar o estado da mesa. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NpcLifeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`campaign_invalid` (a campanha tem erros) ou `command_refused` (atributo ou recurso fora do sistema ou dos limites)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/editor/campaigns/{campaign_id}/tables": {
       "get": {
         "operationId": "editor_tables",
@@ -10953,6 +11086,39 @@
           "name"
         ],
         "title": "NpcInfo",
+        "type": "object"
+      },
+      "NpcLifeRequest": {
+        "additionalProperties": false,
+        "description": "Os atributos e os recursos de partida de um NPC, com a campanha como o editor a tem agora (JSON cru).\n\nA resposta é a vida que o sistema de regras da campanha daria a ele (``CharacterPreview``).",
+        "properties": {
+          "campaign": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "attributes": {
+            "maxProperties": 30,
+            "patternProperties": {
+              "^[A-Z][A-Z0-9_]*$": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "resources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 30,
+            "type": "object"
+          }
+        },
+        "required": [
+          "campaign",
+          "attributes",
+          "resources"
+        ],
+        "title": "NpcLifeRequest",
         "type": "object"
       },
       "NpcState": {

@@ -8,6 +8,7 @@ import pytest
 from conftest import make_storage, open_for_play
 from devaneio.engine import EngineError, preview_max_hp
 from devaneio.rules import RuleSystem
+from devaneio.schema import Campaign
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import CharacterPreviewRequest, CreateTableRequest, JoinRequest
 
@@ -29,6 +30,19 @@ def test_an_attribute_out_of_range_or_unknown_is_refused(campaign, rules):
         preview_max_hp(campaign, rules, {"FOR": 99})
     with pytest.raises(EngineError):
         preview_max_hp(campaign, rules, {"XYZ": 1})
+
+
+def test_the_preview_of_an_npc_follows_its_starting_resources(campaign_data, rules_data):
+    rules_data["max_hp"] = "6 + FOR * 2 + FE"
+    campaign_data["resources"] = [{"id": "FE", "name": "Fé", "max": 5, "default": 3}]
+    rules = RuleSystem.model_validate(rules_data)
+    campaign = Campaign.model_validate(campaign_data)
+    assert preview_max_hp(campaign, rules, {}) == 13  # FE no padrão da campanha (3)
+    assert preview_max_hp(campaign, rules, {"FOR": 3}, resources={"FE": 5}) == 17
+    with pytest.raises(EngineError, match="'FEZ' não foi declarado"):
+        preview_max_hp(campaign, rules, {}, resources={"FEZ": 1})
+    with pytest.raises(EngineError, match="FE = 9 fora de"):
+        preview_max_hp(campaign, rules, {}, resources={"FE": 9})
 
 
 @pytest.fixture

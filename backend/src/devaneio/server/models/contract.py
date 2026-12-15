@@ -39,6 +39,7 @@ from .editor import (
     EditorTableClosed,
     GenerateRequest,
     HostAccess,
+    NpcLifeRequest,
     PreviewView,
     SaveRequest,
     SystemInfo,
@@ -107,6 +108,7 @@ class ApiRequests(StrictModel):
     sheet_edit: SheetEdit
     inventory_edit: InventoryEdit
     editor_validate: ValidateRequest
+    editor_npc_life: NpcLifeRequest
     editor_generate: GenerateRequest
     editor_save: SaveRequest
     editor_llm_settings: LlmSettingsUpdate

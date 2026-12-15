@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from devaneio.engine import EngineError, preview_max_hp
 from devaneio.game import (
     DraftInvalidError,
     GameError,
@@ -40,8 +41,10 @@ from .models import (
     AuthoringFinding,
     CampaignDraft,
     CampaignView,
+    CharacterPreview,
     EditorCampaign,
     GenerateRequest,
+    NpcLifeRequest,
     PreviewView,
     RuleCycle,
     RulePhrase,
@@ -374,6 +377,20 @@ class EditorService:
             copilot_limit=contexts.copilot_limit,
             rules=rule_phrases(campaign, rules),
         )
+
+    def npc_life(self, request: NpcLifeRequest) -> CharacterPreview:
+        """A vida máxima que o sistema de regras da campanha daria a um NPC com estes atributos e recursos.
+
+        ``None`` se a fórmula sorteia. Atributo ou recurso fora do sistema é recusado como na criação do estado.
+        """
+        campaign, rules = self._valid(request.campaign)
+        try:
+            max_hp = preview_max_hp(
+                campaign, rules, request.attributes, resources=request.resources, who="npc"
+            )
+        except EngineError as exc:
+            raise ApiFailure(422, "command_refused", str(exc)) from None
+        return CharacterPreview(max_hp=max_hp)
 
     # --- caminho -----------------------------------------------------------------
 
