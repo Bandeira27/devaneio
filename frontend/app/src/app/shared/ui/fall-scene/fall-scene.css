@@ -208,28 +208,35 @@
   }
 }
 
-/* Os quadros da caveira: cai (0), bate (1) e passa pelos quadros da pose dela (`--k1` a `--k5`). */
+/* Os quadros da caveira: cai (0), bate (1) e passa pelos quadros da pose dela (`--k1` a `--k5`). Cada trecho segura o quadro (`step-end`): nunca fica entre dois. */
 @keyframes fall-skull {
   0% {
+    animation-timing-function: step-end;
     transform: translateX(0);
   }
   35% {
+    animation-timing-function: step-end;
     transform: translateX(calc(-100% / 11));
   }
   40% {
+    animation-timing-function: step-end;
     transform: translateX(calc(var(--k1) * -100% / 11));
   }
   52% {
+    animation-timing-function: step-end;
     transform: translateX(calc(var(--k2) * -100% / 11));
   }
   60% {
+    animation-timing-function: step-end;
     transform: translateX(calc(var(--k3) * -100% / 11));
   }
   72% {
+    animation-timing-function: step-end;
     transform: translateX(calc(var(--k4) * -100% / 11));
   }
   86%,
   100% {
+    animation-timing-function: step-end;
     transform: translateX(calc(var(--k5) * -100% / 11));
   }
 }

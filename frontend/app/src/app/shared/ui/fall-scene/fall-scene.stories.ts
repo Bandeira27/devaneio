@@ -83,10 +83,15 @@ interface Member {
     </div>
   `,
   styles: `
-    /* A mesa ocupa a janela inteira (a situação no topo, as ações embaixo): é assim que o celular a vê. */
+    /*
+     * A mesa ocupa a janela inteira (a situação no topo, as ações embaixo): é assim que o celular a vê. O piso de altura
+     * é o de um celular: o Storybook encolhe a janela da story à altura do painel, e sem ele a coluna da história some
+     * e a cena cai por cima do texto.
+     */
     :host {
       display: block;
       height: 100dvh;
+      min-height: 40rem;
     }
     .stage {
       container-type: inline-size;
