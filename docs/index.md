@@ -5,15 +5,17 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 
 ## Como as coisas funcionam
 
-| Assunto                                                | Texto                                            |
-| ------------------------------------------------------ | ------------------------------------------------ |
-| Ações do motor, diretor de narrativa e comandos do CLI | [`motor.md`](motor.md)                           |
-| Sistema de regras e como criar o seu                   | [`sistema-de-regras.md`](sistema-de-regras.md)   |
-| Segredos, fatos e quando o jogo os revela              | [`fatos-e-revelacoes.md`](fatos-e-revelacoes.md) |
-| A IA: o que faz, o que nunca faz, configuração         | [`llm.md`](llm.md)                               |
-| Como a prosa é gerada                                  | [`narracao.md`](narracao.md)                     |
-| API HTTP da mesa em grupo                              | [`api-http.md`](api-http.md)                     |
-| Testes ponta a ponta (navegador + servidor reais)      | [`testes-e2e.md`](testes-e2e.md)                 |
+| Assunto                                                 | Texto                                            |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| Ações do motor, diretor de narrativa e comandos do CLI  | [`motor.md`](motor.md)                           |
+| Sistema de regras e como criar o seu                    | [`sistema-de-regras.md`](sistema-de-regras.md)   |
+| Segredos, fatos e quando o jogo os revela               | [`fatos-e-revelacoes.md`](fatos-e-revelacoes.md) |
+| A IA: o que faz, o que nunca faz, configuração          | [`llm.md`](llm.md)                               |
+| Como a prosa é gerada                                   | [`narracao.md`](narracao.md)                     |
+| API HTTP da mesa em grupo                               | [`api-http.md`](api-http.md)                     |
+| Testes ponta a ponta (navegador + servidor reais)       | [`testes-e2e.md`](testes-e2e.md)                 |
+| O que o dono já autorizou e o que está fora de escopo   | [`escopo.md`](escopo.md)                         |
+| Como o trabalho se organiza no GitHub (Issues, Project) | [`fluxo-no-github.md`](fluxo-no-github.md)       |
 
 ## Por que foram feitas assim
 
