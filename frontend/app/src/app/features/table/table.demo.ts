@@ -1,0 +1,314 @@
+import type {
+  Character,
+  CampaignView,
+  ChatMessageView,
+  ConversationView,
+  EventView,
+  EventsView,
+  GameStatus,
+  PlayerStateView,
+  TableView,
+} from '@contract/api_responses';
+import { rulesView } from '../../testing/fixtures';
+import type { FakeMoment, FakeServer, FakeTable } from '../../testing/fake-backend';
+import type { StoredTable } from '../../core/session/session-entry';
+
+/**
+ * Os dados de mentira da mesa para as stories das telas (a mesa em jogo, o lobby, o desfecho, a ficha, o Livro): um
+ * grupo, uma cena e uma história pequena, ditos pelo servidor de mentira (`testing/fake-backend.ts`). Só para o catálogo.
+ */
+export const DEMO_TABLE = 'a1b2c3d4e5f60718';
+const CAMPAIGN_ID = 'sombra-do-vale';
+
+/** Quem está sentado na mesa. Você é a Mira. */
+export const CAST = {
+  host: { id: 'p1', name: 'Lia' },
+  mira: { id: 'p2', name: 'Mira' },
+  zed: { id: 'p3', name: 'Zed' },
+  ana: { id: 'p4', name: 'Ana' },
+} as const;
+
+/** A mesa guardada neste navegador: a Mira, jogando. */
+export const SEAT_PLAYER: Record<string, StoredTable> = {
+  [DEMO_TABLE]: {
+    token: 'token-de-mentira',
+    playerId: CAST.mira.id,
+    role: 'player',
+    title: 'A Sombra do Vale',
+    campaignId: CAMPAIGN_ID,
+    savedAt: 1,
+  },
+};
+
+/** Um personagem do grupo, com os atributos de sempre e a vida que a story pede. */
+export function character(
+  id: string,
+  name: string,
+  hp: number,
+  over: Partial<Character> = {},
+): Character {
+  return {
+    id,
+    name,
+    attributes: { FOR: 3, AGI: 2 },
+    hp,
+    max_hp: 10,
+    resources: {},
+    inventory: [],
+    sheet: {},
+    ...over,
+  };
+}
+
+/** O grupo: a Mira (você), o Zed e a Ana, com a vida de cada um. */
+export function party(
+  hp: { mira?: number; zed?: number; ana?: number } = {},
+): Record<string, Character> {
+  return {
+    mira: character('mira', 'Mira', hp.mira ?? 7),
+    zed: character('zed', 'Zed', hp.zed ?? 5),
+    ana: character('ana', 'Ana', hp.ana ?? 8),
+  };
+}
+
+/** O estado da partida como o jogador o vê: o turno, o grupo e o que se sabe dos NPCs. */
+export function state(
+  turn: number,
+  characters: Record<string, Character> = party(),
+): PlayerStateView {
+  return {
+    state_version: 1,
+    campaign_id: CAMPAIGN_ID,
+    turn,
+    current_location_id: 'ponte',
+    characters,
+    npcs: {
+      lobo: { alive: true, hp: 6, max_hp: 6, hostile: true, resources: {} },
+      vael: { alive: true, hp: 8, max_hp: 8, hostile: false, resources: {} },
+    },
+    beats: {},
+    revealed_facts: {},
+  };
+}
+
+/** A mesa como a Mira a vê: no turno `turn`, com quem já agiu e o estado da partida. Sem mestre de IA, a menos que a story ligue. */
+/** O aviso do mestre de IA ligado: a mesa passa a ter "Falar" e o texto livre. */
+export const WITH_AI = {
+  enabled: true,
+  description: 'um modelo local',
+  notice: null,
+  secrets: false,
+} as const;
+
+export function table(over: Partial<TableView> = {}, turn = 3): TableView {
+  return {
+    table_id: DEMO_TABLE,
+    role: 'player',
+    campaign: {
+      id: CAMPAIGN_ID,
+      title: 'A Sombra do Vale',
+      premise: 'Um culto antigo desperta sob o vale.',
+    },
+    players: [
+      { ...CAST.host, role: 'host', character_ids: [] },
+      { ...CAST.mira, role: 'player', character_ids: ['mira'] },
+      { ...CAST.zed, role: 'player', character_ids: ['zed'] },
+      { ...CAST.ana, role: 'player', character_ids: ['ana'] },
+    ],
+    turn_policy: 'one_action_per_character',
+    acted: {},
+    revision: 12,
+    status: 'active' as GameStatus,
+    phase: 'running',
+    elapsed_seconds: 1380,
+    llm: { enabled: false, description: null, notice: null, secrets: false },
+    rest_block: '',
+    you: CAST.mira.id,
+    state: state(turn),
+    ...over,
+  };
+}
+
+/** O lugar da cena: a ponte, com uma saída. */
+export const CAMPAIGN: CampaignView = {
+  id: CAMPAIGN_ID,
+  title: 'A Sombra do Vale',
+  premise: 'Um culto antigo desperta sob o vale.',
+  location: {
+    id: 'ponte',
+    name: 'A ponte de pedra',
+    description:
+      'Uma ponte estreita sobre o rio, coberta de névoa. Do outro lado, a trilha sobe para o vale.',
+    exits: [{ id: 'vale', name: 'O vale' }],
+  },
+  npcs: [
+    { id: 'vael', name: 'Irmão Vael' },
+    { id: 'lobo', name: 'Lobo cinzento' },
+  ],
+  beats: [{ id: 'chegada', title: 'Chegar à ponte' }],
+  facts: [],
+};
+
+function event(index: number, turn: number, over: Partial<EventView>): EventView {
+  return {
+    index,
+    turn,
+    kind: 'move',
+    text: '',
+    prose: '',
+    narration: null,
+    outcome: null,
+    d20: null,
+    d6: null,
+    ...over,
+  };
+}
+
+/** A história até agora: a chegada e uma briga na ponte. */
+export const HISTORY: EventView[] = [
+  event(1, 1, {
+    text: 'O grupo chega à ponte de pedra.',
+    prose: 'A névoa sobe do rio e o grupo chega à ponte de pedra, que range sob o vento.',
+  }),
+  event(2, 2, {
+    kind: 'check',
+    text: 'Mira testa Agilidade: sucesso.',
+    prose: 'Mira cruza as pedras escorregadias sem tirar os olhos da outra margem.',
+    outcome: 'success',
+    d6: [4, 5],
+  }),
+  event(3, 2, {
+    kind: 'damage',
+    text: 'O lobo cinzento morde Zed: 3 de dano.',
+    prose: 'Um lobo cinzento salta da neblina e fecha a mandíbula no braço de Zed.',
+    outcome: 'damage',
+  }),
+  event(4, 3, {
+    kind: 'check',
+    text: 'Ana ataca o lobo: acerta.',
+    prose: 'Ana gira o cajado e acerta o flanco do lobo, que recua rosnando.',
+    outcome: 'hit',
+    d6: [3, 6],
+  }),
+];
+
+/** O que o servidor entrega do fluxo ao vivo: o histórico até a revisão `revision` e, se houver, falas e chat. */
+export function events(
+  revision = 12,
+  list: EventView[] = HISTORY,
+  extra: Partial<EventsView> = {},
+): EventsView {
+  return { revision, events: list, talk: [], talk_seq: 0, chat: [], chat_seq: 0, ...extra };
+}
+
+/** A conversa do grupo, com o que dizem entre si (só para o grupo, fora do mestre). */
+export const CHAT: ChatMessageView[] = [
+  {
+    seq: 1,
+    player_id: 'p3',
+    name: 'Zed',
+    role: 'player',
+    text: 'Eu seguro a ponte, vão vocês.',
+    to: null,
+    to_name: null,
+    at: 1,
+  },
+  {
+    seq: 2,
+    player_id: 'p1',
+    name: 'Lia',
+    role: 'host',
+    text: 'Cuidado com a névoa: ela esconde os degraus.',
+    to: null,
+    to_name: null,
+    at: 2,
+  },
+];
+
+/** O que o Irmão Vael aceita conversar: dois assuntos, um deles com teste. */
+export const VAEL: ConversationView = {
+  npc_id: 'vael',
+  npc_name: 'Irmão Vael',
+  mode: 'both',
+  here: true,
+  open_topics: [
+    {
+      id: 'culto',
+      label: 'O que ele sabe do culto',
+      check: true,
+      check_skill: 'Persuadir',
+      costs_action: false,
+    },
+    {
+      id: 'ponte',
+      label: 'Quem vigia a ponte',
+      check: false,
+      check_skill: null,
+      costs_action: false,
+    },
+  ],
+  exchanges: [],
+};
+
+/** O que chega depois que a mesa abriu: o Zed derruba o lobo e o mestre fecha a cena (a revelação em andamento). */
+export function arrival(at = 2000): FakeMoment {
+  const next = event(5, 3, {
+    kind: 'damage',
+    text: 'Zed acerta o lobo: 6 de dano. O lobo cai.',
+    prose: 'Zed aproveita a brecha e crava a lança no lobo, que tomba na ponte sem um som.',
+    outcome: 'hit',
+    d6: [5, 4],
+  });
+  return {
+    at,
+    events: events(13, [...HISTORY, next], {
+      talk: [
+        {
+          seq: 1,
+          after: 5,
+          to: 'zed',
+          text: 'O silêncio volta à ponte, quebrado só pelo rio lá embaixo. A névoa começa a abrir.',
+        },
+      ],
+      talk_seq: 1,
+    }),
+    table: table({
+      revision: 13,
+      acted: { mira: 3, ana: 3, zed: 3 },
+      state: {
+        ...state(3),
+        npcs: {
+          lobo: { alive: false, hp: 0, max_hp: 6, hostile: true, resources: {} },
+          vael: { alive: true, hp: 8, max_hp: 8, hostile: false, resources: {} },
+        },
+      },
+    }),
+  };
+}
+
+/** O que a mesa tem para a tela ler: regras, campanha, histórico e, se houver, o que acontece depois. */
+export function demoTable(
+  view: TableView = table(),
+  moments: FakeMoment[] = [],
+  history: EventsView = events(),
+): FakeTable {
+  return {
+    table: view,
+    rules: rulesView(),
+    campaign: CAMPAIGN,
+    events: history,
+    moments,
+    conversations: {
+      vael: VAEL,
+      lobo: { ...VAEL, npc_id: 'lobo', npc_name: 'Lobo cinzento', open_topics: [] },
+    },
+  };
+}
+
+/** O servidor de mentira com esta mesa e a campanha no catálogo. */
+export function demoServer(data: FakeTable): FakeServer {
+  return {
+    tables: { [DEMO_TABLE]: data },
+    campaigns: [{ id: CAMPAIGN_ID, title: 'A Sombra do Vale', premise: CAMPAIGN.premise }],
+  };
+}

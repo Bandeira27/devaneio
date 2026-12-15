@@ -31,6 +31,7 @@ import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
+import * as tablePageS from '../features/table/pages/table-page/table-page.stories';
 import type { StoryRecipe } from './story';
 
 /** Todos os arquivos de stories (tools/stories-list.spec.ts falha se um `*.stories.ts` novo não estiver aqui). */
@@ -65,6 +66,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/select/select.stories.ts': selectS,
   'shared/ui/list-editor/list-editor.stories.ts': listEditorS,
   'layout/sidebar/sidebar.stories.ts': sidebarS,
+  'features/table/pages/table-page/table-page.stories.ts': tablePageS,
 };
 
 /** Um componente novo por receita: o template e os imports vêm da story, então o decorador é aplicado em tempo de execução (JIT). */
@@ -97,9 +99,24 @@ describe('catálogo de componentes (stories)', () => {
     expect(recipe, 'a story precisa ser feita com story() para poder ser testada').toBeDefined();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
+      const { providers, ready } = recipe as StoryRecipe;
+      if (providers) {
+        TestBed.configureTestingModule({ providers });
+      }
       const fixture = TestBed.createComponent(hostOf(recipe as StoryRecipe));
-      await fixture.whenStable();
-      expect((fixture.nativeElement as HTMLElement).children.length).toBeGreaterThan(0);
+      const root = fixture.nativeElement as HTMLElement;
+      if (ready) {
+        // A tela de verdade fala com a mesa de mentira e a conexão ao vivo nunca termina: em vez de esperar a
+        // estabilidade, espera pelo que só existe com a tela pronta.
+        for (let tries = 0; tries < 100 && !root.querySelector(ready); tries++) {
+          fixture.detectChanges();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        expect(root.querySelector(ready), `a tela não chegou a ${ready}`).not.toBeNull();
+      } else {
+        await fixture.whenStable();
+      }
+      expect(root.children.length).toBeGreaterThan(0);
       expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
