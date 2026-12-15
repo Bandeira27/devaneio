@@ -56,20 +56,15 @@ jobs:
 
   # Protótipo de design: o Storybook do app Angular, publicado no GitHub Pages (https://bandeira27.github.io/devaneio/)
   # a cada push na main, só depois do check passar. Os caminhos do build são relativos, então funcionam sob /devaneio/.
+  # Dois jobs: gerar e subir o artefato, e só depois publicá-lo. Separados, a publicação não corre contra o upload
+  # (num só job o deploy chegou a procurar o artefato antes de ele aparecer) e uma falha da publicação se refaz sozinha,
+  # sem repetir o build nem duplicar o artefato.
   storybook:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -91,6 +86,19 @@ jobs:
         with:
           path: frontend/app/storybook-static
 
+  pages:
+    needs: storybook
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - name: Publicar no GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5.0.1
