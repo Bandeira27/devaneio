@@ -1,6 +1,115 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "description": "Uma ação própria: quem pode usá-la, o que ela pede e os passos.\n\n``role``: ``action`` gasta a ação principal do jogador; ``host`` é só do anfitrião. ``llm`` diz se o mestre de IA\npode propô-la. ``param`` é o alvo que quem usa escolhe, e os passos o citam como ``param``.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "role": {
+          "default": "action",
+          "enum": [
+            "action",
+            "host"
+          ],
+          "type": "string"
+        },
+        "llm": {
+          "default": false,
+          "type": "boolean"
+        },
+        "param": {
+          "anyOf": [
+            {
+              "enum": [
+                "npc",
+                "character",
+                "location"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "steps": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "check": "#/$defs/CheckStep",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "move": "#/$defs/MoveStep",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              },
+              {
+                "$ref": "#/$defs/MoveStep"
+              },
+              {
+                "$ref": "#/$defs/CheckStep"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "steps"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
     "AtLocation": {
       "additionalProperties": false,
       "description": "Vale quando o grupo está num local.",
@@ -109,7 +218,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -151,7 +261,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -221,6 +332,135 @@
       "title": "CheckPassed",
       "type": "object"
     },
+    "CheckStep": {
+      "additionalProperties": false,
+      "description": "Teste de habilidade de quem usa a ação; ``on_pass`` roda se passar, ``on_fail`` se falhar.",
+      "properties": {
+        "effect": {
+          "const": "check",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "difficulty": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "on_pass": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "move": "#/$defs/MoveStep",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              },
+              {
+                "$ref": "#/$defs/MoveStep"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "on_fail": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "move": "#/$defs/MoveStep",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              },
+              {
+                "$ref": "#/$defs/MoveStep"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "effect",
+        "skill",
+        "difficulty"
+      ],
+      "title": "CheckStep",
+      "type": "object"
+    },
     "Combat": {
       "additionalProperties": false,
       "description": "Regras de combate: dificuldade dos ataques, arma padrão e se caído age.",
@@ -288,7 +528,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -374,7 +615,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -422,7 +664,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -481,6 +724,33 @@
         "value"
       ],
       "title": "Modifier",
+      "type": "object"
+    },
+    "MoveStep": {
+      "additionalProperties": false,
+      "description": "O grupo vai a um local ligado ao atual, como o comando ``ir``; sem ``to_location_id``, ao local escolhido.",
+      "properties": {
+        "effect": {
+          "const": "move",
+          "type": "string"
+        },
+        "to_location_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "effect"
+      ],
+      "title": "MoveStep",
       "type": "object"
     },
     "NpcDown": {
@@ -1402,7 +1672,8 @@
             "actor",
             "each_character",
             "npc",
-            "npcs_here"
+            "npcs_here",
+            "param"
           ],
           "type": "string"
         },
@@ -1588,6 +1859,14 @@
         "$ref": "#/$defs/Rule"
       },
       "maxItems": 200,
+      "type": "array"
+    },
+    "actions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "maxItems": 100,
       "type": "array"
     },
     "outcomes": {

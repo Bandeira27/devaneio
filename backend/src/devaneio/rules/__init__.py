@@ -19,7 +19,7 @@ from .extends import (
 )
 from .issue import Issue, IssueKind, ItemKind, ItemRef
 from .phrases import Phrases
-from .resources import all_rules, declared_resources
+from .resources import all_actions, all_rules, declared_resources
 from .rule_graph import Cycle
 from .schema import (
     Attribute,
@@ -71,6 +71,7 @@ __all__ = [
     "RulesIntegrityError",
     "Skill",
     "Weapon",
+    "all_actions",
     "all_rules",
     "builtin_rules_dict",
     "builtin_rules_json",

@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
+from .action import MAX_ACTIONS, Action
 from .common import Id, StrictModel
 from .condition_types import (
     MAX_CONDITION_DEPTH,
@@ -145,6 +146,8 @@ class Campaign(StrictModel):
     lore: list[LoreEntry] = Field(default=[], max_length=MAX_LORE_PAGES)
     # Regras que citam o mundo desta campanha; somam-se às do sistema (que valem para toda campanha dele).
     rules: list[Rule] = Field(default=[], max_length=MAX_RULES)
+    # Ações próprias que citam o mundo desta campanha; somam-se às do sistema.
+    actions: list[Action] = Field(default=[], max_length=MAX_ACTIONS)
     # Campos que o jogador preenche na ficha, além de atributos e recursos; campanha antiga sem eles segue válida.
     sheet: list[SheetField] = Field(default=[], max_length=MAX_SHEET_FIELDS)
     # O que todo personagem leva ao nascer (armas pelo id do sistema; o resto é texto livre).

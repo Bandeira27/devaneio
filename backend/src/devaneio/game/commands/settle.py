@@ -14,15 +14,16 @@ from ..session import Session
 
 
 def settle(
-    session: Session, state: GameState, *, since: int, story: bool
+    session: Session, state: GameState, *, since: int, story: bool, spent_events: int = 0
 ) -> tuple[GameState, list[str]]:
     """O estado depois de regras, marcos e fatos, a partir dos eventos do log desde ``since``.
 
     ``story`` diz se marcos e fatos correm mesmo sem regra ter mudado nada: no ``fim`` não correm (o
     diretor já fez a passada dele e o turno virou), salvo se uma regra mudar o estado. Assim uma
-    campanha sem regras joga exatamente como antes.
+    campanha sem regras joga exatamente como antes. ``spent_events`` é o que a própria ação já gerou de eventos e
+    conta no orçamento das regras.
     """
-    budget = RuleBudget()
+    budget = RuleBudget(events=spent_events)
     texts: list[str] = []
     cursor = since
     while True:

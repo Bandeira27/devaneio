@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, model_validator
 
+from devaneio.schema.action import MAX_ACTIONS, Action
 from devaneio.schema.common import AttrId, Id, StrictModel
 from devaneio.schema.resources import Resource
 from devaneio.schema.rule import MAX_RULES, Rule
@@ -153,6 +154,8 @@ class RuleSystem(StrictModel):
     # Regras gerais do sistema ("estresse sobe ao fim do turno"); não citam locais, NPCs, marcos nem
     # fatos, que só a campanha tem. As da campanha rodam depois destas.
     rules: list[Rule] = Field(default=[], max_length=MAX_RULES)
+    # Verbos próprios do sistema (``usar <ação>``), montados com as primitivas do motor; os da campanha somam-se a estes.
+    actions: list[Action] = Field(default=[], max_length=MAX_ACTIONS)
     outcomes: Outcomes
     combat: Combat
     dispositions: Dispositions

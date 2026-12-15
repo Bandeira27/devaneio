@@ -181,8 +181,9 @@ for _combinator in (RuleAnyOf, RuleAllOf, RuleNot):
 
 # --- efeitos: primitivas do motor com argumentos, nunca código ---------------------------
 
-# Em quem o efeito age: quem o evento afeta, cada personagem, um NPC pelo id, os NPCs do local.
-Target = Literal["actor", "each_character", "npc", "npcs_here"]
+# Em quem o efeito age: quem o evento afeta, cada personagem, um NPC pelo id, os NPCs do local e, só nas ações
+# próprias, o alvo que quem usa escolheu (``param``).
+Target = Literal["actor", "each_character", "npc", "npcs_here", "param"]
 
 
 class _Targeted(StrictModel):

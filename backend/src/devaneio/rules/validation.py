@@ -8,8 +8,11 @@ from importlib import resources
 from typing import Any, NamedTuple, Protocol
 
 from devaneio.schema import (
+    Action,
     Campaign,
+    CheckStep,
     GameState,
+    MoveStep,
     Npc,
     Resource,
     ResourceAtLeast,
@@ -21,6 +24,7 @@ from devaneio.schema import (
     walk_conditions,
 )
 
+from .action_check import action_errors, action_issues, walk_steps
 from .expression import ExpressionError, identifiers, parse
 from .issue import Issue
 from .resources import all_rules, declared_resources
@@ -56,6 +60,8 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     errors += _duplicates("rules", (x.id for x in rules.rules))
     errors += rule_errors(rules.rules, "sistema", _known(rules, list(rules.resources), None))
     errors += cycle_errors(rules.rules, {r.id: r for r in rules.resources})
+    errors += _duplicates("actions", (x.id for x in rules.actions))
+    errors += action_errors(rules.actions, "sistema", _known(rules, list(rules.resources), None))
 
     skill_ids = {x.id for x in rules.skills}
     for weapon in rules.weapons:
@@ -106,6 +112,7 @@ def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterat
     """
     if campaign is not None:
         yield from _rule_formulas(campaign.rules, "campanha")
+        yield from _action_formulas(campaign.actions, "campanha")
         return
     for skill in rules.skills:
         yield f"skill '{skill.id}'", skill.formula
@@ -114,6 +121,7 @@ def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterat
     yield "max_hp", rules.max_hp
     yield "rest.heal", rules.rest.heal
     yield from _rule_formulas(rules.rules, "sistema")
+    yield from _action_formulas(rules.actions, "sistema")
 
 
 def _rule_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[str, str]]:
@@ -128,6 +136,22 @@ def _located_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[int, 
             formula = effect_formula(effect)
             if formula is not None:
                 yield position, index, f"regra '{rule.id}' ({where}), efeito {index + 1}", formula
+
+
+def _action_formulas(actions: Iterable[Action], where: str) -> Iterator[tuple[str, str]]:
+    for _, _, label, formula in _located_action_formulas(actions, where):
+        yield label, formula
+
+
+def _located_action_formulas(
+    actions: Iterable[Action], where: str
+) -> Iterator[tuple[int, int, str, str]]:
+    """As fórmulas dos passos: ``(posição da ação, posição do passo de nível alto, lugar, texto)``, posições de 0."""
+    for position, action in enumerate(actions):
+        for top, number, step in walk_steps(action):
+            formula = effect_formula(step) if not isinstance(step, (CheckStep, MoveStep)) else None
+            if formula is not None:
+                yield position, top, f"ação '{action.id}' ({where}), passo {number}", formula
 
 
 def _formula_errors(
@@ -162,6 +186,7 @@ def _formula_errors(
 def _known(rules: RuleSystem, resources: list[Resource], world: World | None) -> Known:
     return Known(
         skills=frozenset(s.id for s in rules.skills),
+        difficulties=frozenset(d.id for d in rules.difficulties),
         resources={r.id: r for r in resources},
         world=world,
     )
@@ -250,6 +275,13 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
     errors += _collisions(
         "rules", (x.id for x in campaign.rules), {x.id for x in rules.rules}, "uma regra do sistema"
     )
+    errors += _duplicates("actions", (x.id for x in campaign.actions))
+    errors += _collisions(
+        "actions",
+        (x.id for x in campaign.actions),
+        {x.id for x in rules.actions},
+        "uma ação do sistema",
+    )
     flush()
     index_of: dict[str, int] = {}
     for position, rule in enumerate(campaign.rules):
@@ -261,6 +293,18 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
         issues.extend(
             Issue(
                 f"rules.{position}.do.{effect}", message, detail=message.removeprefix(f"{label}: ")
+            )
+            for message in found
+        )
+    for position, step, label, formula in _located_action_formulas(campaign.actions, "campanha"):
+        found = _formula_errors(
+            [(label, formula)], rules.attributes, declared_resources(rules, campaign)
+        )
+        issues.extend(
+            Issue(
+                f"actions.{position}.steps.{step}",
+                message,
+                detail=message.removeprefix(f"{label}: "),
             )
             for message in found
         )
@@ -294,6 +338,19 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
                 path if issue.effect is None else f"{path}.do.{issue.effect}",
                 issue.message,
                 detail=issue.message.removeprefix(place),
+            )
+        )
+    action_index = {action.id: position for position, action in enumerate(campaign.actions)}
+    action_known = _known(rules, declared_resources(rules, campaign), world)
+    for found_issue in action_issues(campaign.actions, "campanha", action_known):
+        path = f"actions.{action_index[found_issue.action_id]}"
+        place = f"ação '{found_issue.action_id}' (campanha)"
+        message = found_issue.message
+        issues.append(
+            Issue(
+                path if found_issue.step is None else f"{path}.steps.{found_issue.step}",
+                message,
+                detail=message.removeprefix(f"{place}: ").removeprefix(f"{place}, "),
             )
         )
     for cycle in cycle_issues(

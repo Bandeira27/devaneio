@@ -41,6 +41,13 @@ log antes do `talk`), e a resposta é a fala do tópico se passou ou a de falha 
 `reply` e, havendo teste, `outcome`; as regras do autor o escutam pelo gatilho `talk`. `talk_free` registra a conversa sem tópico (só texto e histórico; nenhuma regra a escuta). `open_topics` diz o que o NPC aceita agora, e `conversation` lê o histórico (as trocas com o NPC, por personagem ou do grupo todo) dos eventos `talk`, sem estado próprio.
 No jogo, `falar <npc> [<tópico>]` (sem tópico, lista); na mesa, é um comando do jogador que não gasta a ação do turno.
 
+## Ações próprias do autor
+
+`use_action` (`engine/custom_action.py`) roda os passos de uma `Action` (o desenho está em [`desenho-acoes.md`](desenho-acoes.md)):
+registra `action_used` (`action_id`, `actor_*`, `target_*`), depois cada passo em ordem, com os efeitos de `effects.py`, o teste
+de `resolve_check` (ramos `on_pass`/`on_fail`) e o movimento de `move`. Um passo recusado recusa a ação inteira; um efeito que não
+se aplica é pulado. No jogo, `usar [<ação> [<alvo>]]` (sem argumentos, lista); os eventos da ação contam no orçamento das regras.
+
 ## O que o grupo conheceu
 
 `note_known` (`engine/known.py`) guarda no estado os locais e os NPCs que o grupo já viu (`known_locations` e `known_npcs`, id para o

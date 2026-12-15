@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from devaneio.schema import Campaign
 
 from .commands import GameOverError, execute, parse_line, resolve_actor
+from .commands.use import find_action
 from .session import Session
 
 # Gastam a ação principal do personagem no turno. ``ir`` move o grupo todo e ``atacar`` aceita personagem alheio.
@@ -34,7 +35,11 @@ def spent_action(session: Session, line: str, *, actor: str | None = None) -> st
     if not line.strip():
         return None
     named, name, args = parse_line(line)
-    if name not in ACTION_COMMANDS and not (
+    if name == "usar":
+        action = find_action(session, args[0]) if args else None
+        if action is None or action.role != "action":
+            return None
+    elif name not in ACTION_COMMANDS and not (
         name == "falar" and talk_costs_action(session.campaign, args)
     ):
         return None

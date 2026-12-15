@@ -32,6 +32,7 @@ HOST_ONLY = frozenset(
         "fatos",
         "revelar",
         "log",
+        "usar",  # até a política ler o papel de cada ação própria, só o anfitrião as usa
     }
 )
 PLAYER_READ = frozenset(READ_ONLY) - {"marcos", "fatos", "log"}

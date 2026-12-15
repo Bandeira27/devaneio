@@ -1,5 +1,6 @@
 """Esquema de dados: campanha (estática) e estado de jogo (mutável)."""
 
+from .action import MAX_ACTION_STEPS, MAX_ACTIONS, Action, CheckStep, MoveStep, Step
 from .campaign import (
     MAX_CONDITION_DEPTH,
     MAX_LORE_PAGES,
@@ -78,6 +79,8 @@ from .talk import MAX_TOPICS, NpcTalk, Topic, TopicCheck
 __all__ = [
     "EVENTS_WITH_ACTOR",
     "ID_REGEX",
+    "MAX_ACTIONS",
+    "MAX_ACTION_STEPS",
     "MAX_CONDITION_DEPTH",
     "MAX_FIELD_OPTIONS",
     "MAX_KIT_ITEMS",
@@ -86,6 +89,7 @@ __all__ = [
     "MAX_SHEET_FIELDS",
     "MAX_TEXT_LENGTH",
     "MAX_TOPICS",
+    "Action",
     "AllOf",
     "AnyOf",
     "AtLocation",
@@ -100,6 +104,7 @@ __all__ = [
     "ChangeResource",
     "Character",
     "CheckPassed",
+    "CheckStep",
     "Condition",
     "ConditionList",
     "CycleAck",
@@ -114,6 +119,7 @@ __all__ = [
     "ItemEffect",
     "Location",
     "LoreEntry",
+    "MoveStep",
     "Not",
     "Npc",
     "NpcDown",
@@ -146,6 +152,7 @@ __all__ = [
     "SetResource",
     "SheetField",
     "SheetKind",
+    "Step",
     "StrictModel",
     "Target",
     "Topic",

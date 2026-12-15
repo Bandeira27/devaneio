@@ -555,6 +555,7 @@ export const HOST_CAMPAIGN: Campaign = {
   start_location_id: 'vila',
   resources: [],
   rules: [],
+  actions: [],
   sheet: [],
   starting_kit: [],
   test_skills: [],

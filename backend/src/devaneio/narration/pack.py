@@ -33,6 +33,7 @@ EVENT_VARIABLES: dict[str, tuple[str, ...]] = {
     "rule_limit": ("regra",),
     "rule_skipped": ("regra", "marco"),
     "talk": ("ator", "npc", "assunto", "fala", "cena"),
+    "action_used": ("ator", "acao", "alvo"),
 }
 
 

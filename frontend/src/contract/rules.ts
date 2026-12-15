@@ -32,6 +32,10 @@ export interface RuleSystem {
    * @maxItems 200
    */
   rules?: Rule[];
+  /**
+   * @maxItems 100
+   */
+  actions?: Action[];
   outcomes: Outcomes;
   combat: Combat;
   dispositions: Dispositions;
@@ -375,7 +379,7 @@ export interface RuleNot {
  * Soma ``by`` (fórmula, com os números de cada alvo) ao recurso, parando no limite.
  */
 export interface ChangeResource {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "change_resource";
   resource: string;
@@ -385,7 +389,7 @@ export interface ChangeResource {
  * Põe o recurso em ``to`` (fórmula), preso aos limites dele.
  */
 export interface SetResource {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "set_resource";
   resource: string;
@@ -395,7 +399,7 @@ export interface SetResource {
  * Dano de ``amount`` (fórmula; zero ou menos não fere).
  */
 export interface DamageEffect {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "damage";
   amount: string;
@@ -405,7 +409,7 @@ export interface DamageEffect {
  * Cura de ``amount`` (fórmula; zero ou menos não cura).
  */
 export interface HealEffect {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "heal";
   amount: string;
@@ -415,7 +419,7 @@ export interface HealEffect {
  * Soma ``by`` (fórmula) à disposição dos NPCs alvo (personagens não têm disposição).
  */
 export interface ChangeDisposition {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "change_disposition";
   by: string;
@@ -424,7 +428,7 @@ export interface ChangeDisposition {
  * Dá ou tira um item dos personagens alvo (NPC não tem inventário).
  */
 export interface ItemEffect {
-  target: "actor" | "each_character" | "npc" | "npcs_here";
+  target: "actor" | "each_character" | "npc" | "npcs_here" | "param";
   npc_id?: string | null;
   effect: "give_item" | "take_item";
   item: string;
@@ -455,6 +459,86 @@ export interface CycleAck {
    */
   cycle: [string, ...string[]];
   reason: string;
+}
+/**
+ * Uma ação própria: quem pode usá-la, o que ela pede e os passos.
+ *
+ * ``role``: ``action`` gasta a ação principal do jogador; ``host`` é só do anfitrião. ``llm`` diz se o mestre de IA
+ * pode propô-la. ``param`` é o alvo que quem usa escolhe, e os passos o citam como ``param``.
+ */
+export interface Action {
+  id: string;
+  name: string;
+  description?: string;
+  role?: "action" | "host";
+  llm?: boolean;
+  param?: ("npc" | "character" | "location") | null;
+  /**
+   * @minItems 1
+   */
+  steps: [
+    (
+      | ChangeResource
+      | SetResource
+      | DamageEffect
+      | HealEffect
+      | ChangeDisposition
+      | ItemEffect
+      | RevealFact
+      | BeatEffect
+      | MoveStep
+      | CheckStep
+    ),
+    ...(
+      | ChangeResource
+      | SetResource
+      | DamageEffect
+      | HealEffect
+      | ChangeDisposition
+      | ItemEffect
+      | RevealFact
+      | BeatEffect
+      | MoveStep
+      | CheckStep
+    )[]
+  ];
+}
+/**
+ * O grupo vai a um local ligado ao atual, como o comando ``ir``; sem ``to_location_id``, ao local escolhido.
+ */
+export interface MoveStep {
+  effect: "move";
+  to_location_id?: string | null;
+}
+/**
+ * Teste de habilidade de quem usa a ação; ``on_pass`` roda se passar, ``on_fail`` se falhar.
+ */
+export interface CheckStep {
+  effect: "check";
+  skill: string;
+  difficulty: string;
+  on_pass?: (
+    | ChangeResource
+    | SetResource
+    | DamageEffect
+    | HealEffect
+    | ChangeDisposition
+    | ItemEffect
+    | RevealFact
+    | BeatEffect
+    | MoveStep
+  )[];
+  on_fail?: (
+    | ChangeResource
+    | SetResource
+    | DamageEffect
+    | HealEffect
+    | ChangeDisposition
+    | ItemEffect
+    | RevealFact
+    | BeatEffect
+    | MoveStep
+  )[];
 }
 /**
  * Os graus de resultado de um teste, por margem.

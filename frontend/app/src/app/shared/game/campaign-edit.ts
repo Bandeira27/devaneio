@@ -38,6 +38,7 @@ export function emptyCampaign(id: string, title: string): Campaign {
     start_location_id: 'inicio',
     resources: [],
     rules: [],
+    actions: [],
     sheet: [],
     starting_kit: [],
     test_skills: [],

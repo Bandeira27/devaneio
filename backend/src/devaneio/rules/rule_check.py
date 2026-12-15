@@ -21,6 +21,7 @@ from devaneio.schema import (
     ChangeResource,
     CheckPassed,
     DamageEffect,
+    Effect,
     HealEffect,
     ItemEffect,
     NpcDown,
@@ -47,6 +48,23 @@ _NO_ACTOR = (
 _TARGETED = (ChangeResource, SetResource, DamageEffect, HealEffect, ChangeDisposition, ItemEffect)
 
 
+# Quem recebe o efeito, quando o alvo diz: um personagem ou um NPC (``actor`` depende do evento).
+_HOLDER = {"each_character": "character", "npc": "npc", "npcs_here": "npc"}
+
+
+def holder_errors(effect: Effect, where: str, holder: str) -> list[str]:
+    """O que quem recebe (``character`` ou ``npc``) não pode receber: humor é do NPC, inventário é do personagem."""
+    if isinstance(effect, ChangeDisposition) and holder == "character":
+        return [
+            f"{where}: personagem não tem humor; o alvo de “Mudar o humor de um NPC” precisa ser um NPC"
+        ]
+    if isinstance(effect, ItemEffect) and holder == "npc":
+        return [
+            f"{where}: NPC não tem inventário; o alvo de “Dar ou tirar um item” precisa ser um personagem"
+        ]
+    return []
+
+
 @dataclass(frozen=True)
 class Known:
     """O que uma regra pode citar. ``world`` é ``None`` nas regras do sistema (sem campanha)."""
@@ -54,6 +72,7 @@ class Known:
     skills: frozenset[str]
     resources: Mapping[str, Resource]
     world: World | None
+    difficulties: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -105,7 +124,7 @@ def rule_issues(rules: Iterable[Rule], where: str, known: Known) -> list[RuleIss
 def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
     errors: list[str] = []
     effect_of: dict[int, int] = {}  # posição do erro na lista -> efeito que o causou
-    cite = _Citations(where, known, errors)
+    cite = Citations(where, known, errors)
     has_actor = rule.on.event in EVENTS_WITH_ACTOR
     trigger = rule.on
     if isinstance(trigger, OnMove):
@@ -155,16 +174,9 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
             cite.npc(effect.npc_id)
             if effect.target == "actor" and not has_actor:
                 errors.append(f"{where}: {_NO_ACTOR}")
-        if isinstance(effect, ChangeDisposition) and effect.target == "each_character":
-            errors.append(
-                f"{where}: personagem não tem humor; o alvo de “Mudar o humor de um NPC” "
-                "precisa ser um NPC"
-            )
-        if isinstance(effect, ItemEffect) and effect.target in ("npc", "npcs_here"):
-            errors.append(
-                f"{where}: NPC não tem inventário; o alvo de “Dar ou tirar um item” "
-                "precisa ser um personagem"
-            )
+        holder = _HOLDER.get(effect.target) if isinstance(effect, _TARGETED) else None
+        if holder is not None:
+            errors += holder_errors(effect, where, holder)
         effect_of.update((position, number) for position in range(first, len(errors)))
     # a mesma falta citada duas vezes aparece uma
     return [
@@ -175,33 +187,38 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
 
 
 @dataclass
-class _Citations:
-    """Confere cada id citado por uma regra e anota a falta, em português."""
+class Citations:
+    """Confere cada id citado por uma regra (ou ação própria, em ``owner``) e anota a falta, em português."""
 
     where: str
     known: Known
     errors: list[str]
+    owner: str = "regra"
 
     def _world(self, what: str, wanted: str | None, ids: frozenset[str] | None) -> None:
         if wanted is None:
             return
         if ids is None:
             self.errors.append(
-                f"{self.where}: regra do sistema não pode citar o {what} '{wanted}', que é da campanha"
+                f"{self.where}: {self.owner} do sistema não pode citar o {what} '{wanted}', que é da campanha"
             )
         elif wanted not in ids:
             self.errors.append(f"{self.where}: {what} '{wanted}' não existe")
 
     def location(self, wanted: str | None) -> None:
+        """O local existe na campanha."""
         self._world("local", wanted, self.known.world.locations if self.known.world else None)
 
     def npc(self, wanted: str | None) -> None:
+        """O NPC existe na campanha."""
         self._world("npc", wanted, self.known.world.npcs if self.known.world else None)
 
     def beat(self, wanted: str | None) -> None:
+        """O marco existe na campanha."""
         self._world("marco", wanted, self.known.world.beats if self.known.world else None)
 
     def fact(self, wanted: str | None) -> None:
+        """O fato existe na campanha."""
         self._world("fato", wanted, self.known.world.facts if self.known.world else None)
 
     def talk(self, trigger: OnTalk) -> None:
@@ -232,10 +249,12 @@ class _Citations:
             )
 
     def skill(self, wanted: str | None) -> None:
+        """A habilidade existe no sistema."""
         if wanted is not None and wanted not in self.known.skills:
             self.errors.append(f"{self.where}: habilidade '{wanted}' não existe")
 
     def resource(self, wanted: str) -> None:
+        """O recurso existe (do sistema ou da campanha)."""
         if wanted not in self.known.resources:
             self.errors.append(f"{self.where}: recurso '{wanted}' não existe")
 

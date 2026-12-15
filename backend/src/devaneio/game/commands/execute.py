@@ -26,6 +26,7 @@ from .errors import READ_ONLY, CommandError, GameOverError
 from .parsing import parse_line, split_actor
 from .resources import cmd_change_resource, cmd_set_resource
 from .settle import settle
+from .use import cmd_use
 from .view import cmd_beats, cmd_facts, cmd_help, cmd_log, cmd_look, cmd_sheet
 
 Handler = Callable[[Session, "str | None", list[str]], "tuple[GameState, str]"]
@@ -50,6 +51,7 @@ COMMANDS: dict[str, Handler] = {
     "revelar": cmd_reveal,
     "log": cmd_log,
     "fim": cmd_end_turn,
+    "usar": cmd_use,
 }
 
 
@@ -81,8 +83,14 @@ def execute(session: Session, line: str) -> tuple[Session, str]:
         # Na sala de espera a história ainda não começou: criar personagem não dispara nada.
         # No "fim", o diretor já passou pelos marcos; eles só correm de novo se uma regra mudar algo.
         if new_state is not session.state and not waiting:
+            since = len(session.state.events)
             new_state, story_texts = settle(
-                session, new_state, since=len(session.state.events), story=name != "fim"
+                session,
+                new_state,
+                since=since,
+                story=name != "fim",
+                # Os eventos de uma ação própria já gastaram do orçamento das regras (200 por ação do jogador).
+                spent_events=len(new_state.events) - since if name == "usar" else 0,
             )
             text = "\n".join([text, *story_texts])
     except EngineError as exc:

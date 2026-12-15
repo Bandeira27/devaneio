@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from devaneio.rng import Rng
-from devaneio.rules import RuleSystem, declared_resources
+from devaneio.rules import RuleSystem, all_actions, declared_resources
 from devaneio.schema import Campaign, Event, GameState, Location, Resource
 
 from .grammar import Grammar, GrammarError
@@ -168,6 +168,17 @@ class Narrator:
                 "assunto": str(d.get("said", "")),
                 "fala": reply,
                 "cena": scene,
+            }
+        if kind == "action_used":
+            action = next(
+                (a for a in all_actions(self.rules, self.campaign) if a.id == d.get("action_id")),
+                None,
+            )
+            target = self._name(state, d.get("target_kind"), d.get("target_id"))
+            return "", {
+                "ator": self._name(state, "character", d.get("actor_id")) or "O anfitrião",
+                "acao": action.name if action else str(d.get("action_id", "")),
+                "alvo": f" em {target}" if target else "",
             }
         if kind == "rule_limit":
             return "", {"regra": str(d.get("rule_id", ""))}

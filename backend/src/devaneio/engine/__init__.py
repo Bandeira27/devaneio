@@ -6,6 +6,7 @@ from .characters import AddCharacterResult, add_character, preview_max_hp
 from .checks import OUTCOME_LABELS, CheckResult, classify_outcome, npc_check, resolve_check
 from .conditions import HIT, holds
 from .conversation import Exchange, conversation
+from .custom_action import ActionResult, use_action
 from .damage import INCAPACITATED_SUFFIX, DamageResult, TargetKind, apply_damage, deal_damage
 from .director import (
     DirectorResult,
@@ -40,6 +41,7 @@ __all__ = [
     "MAX_STEPS",
     "OUTCOME_LABELS",
     "PARTICIPANT_KEYS",
+    "ActionResult",
     "AddCharacterResult",
     "BeatResult",
     "CheckResult",
@@ -107,4 +109,5 @@ __all__ = [
     "talk",
     "talk_free",
     "tension",
+    "use_action",
 ]

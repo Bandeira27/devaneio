@@ -11,6 +11,7 @@ Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um)
   testar <habilidade> <dificuldade> [modificador] [alvo]
   atacar <arma> <alvo> [modificador]     teste da habilidade da arma (precisa estar no inventário); acerto fere
   falar <npc> [<tópico>]                 conversa com um NPC daqui; sem tópico, lista os que ele aceita
+  usar [<ação> [<alvo>]]                 ação própria do sistema ou da campanha; sem argumentos, lista as que existem
   ferir <alvo> <quantia> ["fonte"]       dano fixo (armadilha, queda...)
   curar <alvo> <quantia> ["fonte"]       cura fixa (poção, magia); levanta quem estava caído
   mudar <alvo> <RECURSO> <+N|-N>         soma ou subtrai num recurso (estresse, mana...), até o limite

@@ -11,7 +11,8 @@ primitiva nova. Decisões tomadas com o dono em 2026-12-15. Os números da trava
 garante que os ids não se repetem). Cada ação tem:
 
 - `id`, `name` e `description`;
-- `role`: `read`, `action` (gasta a ação principal do turno) ou `host`;
+- `role`: `action` (gasta a ação principal do turno) ou `host`. Um papel `read` (ação que só mostra algo) pediria uma
+  primitiva nova, "mostrar", e fica para quando ela existir;
 - `llm`: se o LLM pode propô-la (`host` com `llm: true` é erro de autoria);
 - `param`: opcional, o alvo que quem usa escolhe (um NPC, um personagem ou um local);
 - `steps`: até 16 passos, o mesmo teto dos efeitos de uma regra.
@@ -19,8 +20,10 @@ garante que os ids não se repetem). Cada ação tem:
 Os passos reaproveitam os efeitos das regras (`damage`, `heal`, `change_resource`, `set_resource`, itens, `reveal_fact` e
 efeitos de marco), com o alvo novo `param`, e ganham dois passos:
 
-- `check`: teste de habilidade, com as listas `then` e `else` conforme passou ou falhou;
-- `move`: vai a um local **ligado ao atual**, como o comando `ir`. Teleporte seria primitiva nova.
+- `check`: teste de habilidade, com as listas `on_pass` e `on_fail` conforme passou ou falhou (os ramos não têm `check` dentro, e o teto de 16 conta
+  os passos deles);
+- `move`: vai a um local **ligado ao atual**, como o comando `ir` (`to_location_id` vazio vai ao local escolhido, com
+  `param: location`). Teleporte seria primitiva nova.
 
 Não há laço, nem ação que chama ação. A ação só nasce de um comando, nunca de um evento, então fica fora do grafo de
 ciclos das regras.
@@ -28,7 +31,7 @@ ciclos das regras.
 ## Execução
 
 - **Motor:** uma função pura, como as outras (estado e `Rng` entram; estado novo e eventos saem). Reaproveita a aplicação
-  de efeitos que o interpretador de regras já usa (`_apply`), extraída para um módulo compartilhado, e emite o evento
+  de efeitos que o interpretador de regras já usa (`apply_effect_lean`), extraída para `engine/effects.py`, e emite o evento
   `action_used` (`kind` novo: regenera `contract/` e ganha chave no pacote de narração).
 - **Regras depois:** o `settle` roda as regras sobre os eventos da ação, como em qualquer comando.
 - **Orçamento:** os eventos da própria ação entram como já gastos no `RuleBudget`, em vez de dar mais 200 às regras. Uma
@@ -57,7 +60,9 @@ Em português, antes de gravar, no estilo de `rules/rule_check.py`:
 - todo id citado existe (habilidade, dificuldade, recurso, NPC, local, fato, marco);
 - `param` declarado quando um passo usa o alvo;
 - `host` não combina com `llm: true`;
-- recurso que só o anfitrião vê não vaza por ação que os jogadores usam (a conferência que as regras já fazem);
+- `param` coerente com os efeitos: item não vai a NPC, humor não vai a personagem, local não é alvo de efeito;
+- `host` não tem personagem: sem alvo `actor` e sem `check`;
+- um passo `move` sem local exige `param: location`.
 - `move` só entre locais ligados.
 
 A frase em português de cada ação (`rules/phrases.py`) é a que o editor mostra, por exemplo: "Lançar feitiço: testa Saber
