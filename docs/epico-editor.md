@@ -37,7 +37,7 @@ Cada uma é útil sozinha e termina com `scripts/check` verde. A ordem importa: 
 o que se edita.
 
 0. **Chão firme** (antes de tudo): teste curto de geração TypeScript com `$ref` recursivo (a fatia 3 depende dele), e o
-   `architecture-guardian` relê o desenho na hora de começar. Se o teste falhar, o desenho das condições muda.
+   a revisão de arquitetura relê o desenho na hora de começar. Se o teste falhar, o desenho das condições muda.
 1. **Recursos.** Recurso com mínimo, máximo e padrão, em personagem e NPC; `change_resource` e `set_resource` por comando
    do anfitrião; uso em fórmulas; visibilidade por papel. Inclui `extends`, a colisão de nomes com atributos e o
    `iter_formulas`. Já dá estresse.

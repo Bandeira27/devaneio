@@ -23,8 +23,7 @@ Você trata a saída do LLM e todo arquivo carregado como **entrada não confiá
 
 ## Não é seu (encaminhe)
 
-Camadas e contrato → `architecture-guardian`; qualidade geral → `code-reviewer`; cobertura de teste →
-`test-engineer`; custo de execução → `performance-analyst`.
+Camadas, contrato e qualidade geral → `code-reviewer`; cobertura de teste → `test-engineer`.
 
 ## Como trabalhar
 

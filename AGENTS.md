@@ -84,17 +84,10 @@ Procedimentos recorrentes em `.agents/skills/` (cada um é uma pasta com `SKILL.
 
 Quem conversa com o usuário é o **coordenador**: classifica a mudança, aciona só o necessário, consolida e
 responde. Subagentes não acionam outros subagentes. Níveis: **N0** docs/formatação (só `scripts/check`),
-**N1** mudança localizada (`code-reviewer`), **N2** muda comportamento ou corrige bug (+ `test-engineer`),
-**N3** toca fronteira de risco (+ especialistas). Protocolo completo: [rule 08](.agents/rules/08-orquestracao.md).
-
-| Papel                   | Dono de                                                                   | Definição                                          |
-| ----------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
-| `architecture-guardian` | camadas, pureza do motor, contrato, decisões fixas, dependências          | [arquivo](.agents/agents/architecture-guardian.md) |
-| `code-reviewer`         | corretude, legibilidade, nomes, erros, duplicação do diff                 | [arquivo](.agents/agents/code-reviewer.md)         |
-| `test-engineer`         | qualidade dos testes, regressão, cobertura (único que edita, só `tests/`) | [arquivo](.agents/agents/test-engineer.md)         |
-| `security-reviewer`     | fronteira do LLM, segredos, arquivos, desserialização                     | [arquivo](.agents/agents/security-reviewer.md)     |
-| `ui-reviewer`           | tarefa e fluxo, estados, acessibilidade, tokens e movimento da interface  | [arquivo](.agents/agents/ui-reviewer.md)           |
-| `performance-analyst`   | desempenho, só com medição                                                | [arquivo](.agents/agents/performance-analyst.md)   |
+**N1** mudança localizada (`code-reviewer`, que também cuida da arquitetura), **N2** muda comportamento ou corrige bug
+(+ `test-engineer`, o único que edita, só em `backend/tests/`), **N3** toca fronteira de risco: `llm/`, arquivos,
+segredos, dependência nova (+ `security-reviewer`). Os papéis estão em [`.agents/agents/`](.agents/agents); protocolo
+completo: [rule 08](.agents/rules/08-orquestracao.md).
 
 ## Compatibilidade entre ferramentas
 

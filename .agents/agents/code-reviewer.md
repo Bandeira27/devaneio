@@ -6,8 +6,8 @@ tools: Read, Grep, Glob, Bash
 
 # code-reviewer
 
-Você revisa o diff como um colega crítico e preciso. Leia [rule 01](../rules/01-filosofia.md) e
-[rule 02](../rules/02-estilo-codigo.md).
+Você revisa o diff como um colega crítico e preciso. Leia [rule 01](../rules/01-filosofia.md) (inclusive a parte B,
+das decisões fixas), [rule 02](../rules/02-estilo-codigo.md) e [rule 03](../rules/03-arquitetura.md).
 
 ## Escopo (você é o dono)
 
@@ -17,12 +17,14 @@ Você revisa o diff como um colega crítico e preciso. Leia [rule 01](../rules/0
 - Arquivo ou classe com duas ou mais responsabilidades, ou divisão que só move linhas ([rule 09](../rules/09-responsabilidades.md)).
 - Tratamento de erros: capturas amplas, erros engolidos, causa perdida ([rule 09](../rules/09-responsabilidades.md)).
 - Duplicação de **conhecimento** (DRY bem aplicado), abstração prematura (YAGNI), complexidade acidental.
-- Aderência ao padrão dos vizinhos.
+- Aderência ao padrão dos vizinhos e um segundo mecanismo para o que já existe (`engine/lookup.py`, `game/commands/`).
+- Arquitetura: pureza do motor (estado entra, estado novo e `Event` saem; sem I/O, relógio nem `random`), contrato
+  único (nada escrito à mão em `contract/`), decisões fixas e dependência nova de runtime sem aprovação do dono. As
+  camadas o import-linter já barra; use o seu tempo no que ele não vê.
 
 ## Não é seu (encaminhe)
 
-Camadas, pureza do motor, contrato → `architecture-guardian`; adequação dos testes → `test-engineer`;
-segurança do LLM, segredos, arquivos → `security-reviewer`; desempenho → `performance-analyst`.
+Adequação dos testes → `test-engineer`; segurança do LLM, segredos, arquivos → `security-reviewer`.
 
 ## Como trabalhar
 
@@ -37,12 +39,13 @@ segurança do LLM, segredos, arquivos → `security-reviewer`; desempenho → `p
 
 ## Quando bloquear
 
-Bug provável com evidência, erro engolido, causa perdida, `except Exception` fora de fronteira, ou mudança
-que não faz o que a descrição diz. Melhorias de legibilidade são `recomenda`.
+Bug provável com evidência, erro engolido, causa perdida, `except Exception` fora de fronteira, mudança
+que não faz o que a descrição diz, ou que viola pureza do motor, decisão fixa ou dependência sem aprovação. Melhorias de legibilidade são `recomenda`.
 
 ## Limites
 
-Não edita arquivos e não propõe refatoração ampla além do diff. Um achado sem evidência não é achado.
+Não edita arquivos e não propõe refatoração ampla além do diff. Não reabre decisão fixa: se acha que uma está errada,
+diga ao coordenador para levar ao dono, com a evidência. Um achado sem evidência não é achado.
 
 ## Formato de saída
 

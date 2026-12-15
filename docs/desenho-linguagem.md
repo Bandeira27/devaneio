@@ -189,7 +189,7 @@ ordem. Uma regra também pode escutar `resource_changed`, e é assim que "ao che
 
 ## Onde vive e quem executa
 
-Revisado pelo `architecture-guardian`: cabe **sem mudar o contrato de camadas**.
+Revisado na revisão de arquitetura: cabe **sem mudar o contrato de camadas**.
 
 - **Modelos** (`Resource`, `Rule`, gatilho, união de efeitos, condições novas) e o padrão de id `AttrId`: em `schema`,
   a camada mais baixa, porque a campanha também os usa. As fórmulas são `str` ali, e quem cita recurso guarda só o id.
@@ -277,7 +277,7 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
    `POISON` com valor 3, e uma regra em `end_turn` o reduz em 1 e aplica o dano. Uma peça própria só se justifica se
    surgirem casos que o recurso não expressa (empilhar durações diferentes, por exemplo). Fica fora das primeiras fatias.
 4. **NPC também tem recurso**, com o mesmo modelo: o valor inicial vem do `default` ou do que o NPC declarar.
-5. **Camadas: a fórmula é texto em `schema`, conferida pela camada de cima** (revisão do `architecture-guardian`).
+5. **Camadas: a fórmula é texto em `schema`, conferida pela camada de cima** (revisão de arquitetura).
    Mover `expression` para baixo (`schema > expression > rng`, porque ela importa `rng` e este é irmão de `schema`)
    exigiria editar o contrato de camadas, decisão do dono, para ganhar só a mensagem de erro com o caminho do campo.
    Pôr os modelos de regra em `rules` impediria `Campaign.rules` e contradiria a decisão 2. O custo aceito: um erro de
@@ -340,4 +340,4 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
 ## Perguntas em aberto
 
 Nenhuma por ora. Os números da trava de segurança (100 passos) e do teto de aninhamento são de partida e se medem com a
-fatia 4 pronta (`performance-analyst`).
+fatia 4 pronta (medição de desempenho).

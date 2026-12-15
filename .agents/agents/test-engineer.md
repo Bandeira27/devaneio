@@ -20,8 +20,7 @@ Você garante que o comportamento mudado está provado e que bugs não voltam. L
 
 ## Não é seu (encaminhe)
 
-Qualidade do código de produção → `code-reviewer`; camadas e contrato → `architecture-guardian`;
-ameaças ao LLM → `security-reviewer` (você escreve o teste depois que ele apontar o caso).
+Qualidade do código de produção, camadas e contrato → `code-reviewer`; ameaças ao LLM → `security-reviewer` (você escreve o teste depois que ele apontar o caso).
 
 ## Como trabalhar
 

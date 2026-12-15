@@ -6,8 +6,8 @@ description: Use ao revisar ou concluir uma mudança de interface do app Angular
 # Revisar uma mudança de UI
 
 Aplica as rules [11](../../rules/11-design-system.md) e [12](../../rules/12-movimento.md) e os padrões de
-[`docs/padroes-de-interacao.md`](../../../docs/padroes-de-interacao.md). O papel `ui-reviewer` usa esta lista; quem
-escreve a mudança também deve passar por ela antes de pedir revisão.
+[`docs/padroes-de-interacao.md`](../../../docs/padroes-de-interacao.md). Quem
+escreve a mudança passa por esta lista antes de pedir revisão, e o `code-reviewer` a usa nas mudanças de tela.
 
 ## Antes de olhar
 
