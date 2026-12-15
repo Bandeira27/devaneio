@@ -50,4 +50,24 @@ consciente; a máquina só garante que ele não passe despercebido.
 ## Formatação e lint no dia a dia
 
 `cd backend && .venv/bin/ruff format . ../scripts --config pyproject.toml` aplica o formato; `ruff check --fix`
-corrige o que é seguro. Rode `scripts/check --fast` antes de commitar. Ver a skill `quality-gate`.
+corrige o que é seguro. Rode `scripts/check --fast` antes de commitar. Ambiente ausente: `cd backend && uv venv && uv pip install -e ".[dev]"` e
+`cd frontend && npm install` (e de novo `npm install` em `frontend/app` depois de um `git pull` que mexeu no
+`package.json`: dependência declarada e não instalada derruba o build do catálogo). Um `SKIP` do frontend significa que
+Prettier, tsc e contrato **não** foram verificados.
+
+## Quando um portão falha: a causa antes do sintoma
+
+| Falha                | O que fazer                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ruff check`         | corrija; `ruff check --fix` só para o que é seguro. Entenda a regra (`ruff rule S310`) antes de agir |
+| `mypy`               | ajuste o **tipo** ou a lógica (estreite `Literal`, discrimine a união); sem `Any`/`cast` para calar  |
+| `import-linter`      | o import viola as camadas ([rule 03](03-arquitetura.md)); mova o código para a camada certa          |
+| `pytest` / cobertura | conserte o código ou escreva o teste que falta; nunca baixe `fail_under`                             |
+| `contrato em dia`    | rode a skill `change-contract` e commite o regenerado                                                |
+| `supressões`         | complete código + justificativa, ou remova a supressão e corrija a causa                             |
+| `atribuição`         | remova a linha de atribuição de IA da mensagem ou do código                                          |
+| `governança`         | ajuste a estrutura de `.agents/`, links ou symlinks que o script apontou                             |
+
+Falso positivo: confirme com evidência, suprima **localmente** com código e justificativa
+(`# noqa: S310 — esquema http(s) validado em LlmConfig`). Se o padrão se repete ou a regra está errada para o projeto,
+**pare e peça ao dono**; não mexa na configuração.

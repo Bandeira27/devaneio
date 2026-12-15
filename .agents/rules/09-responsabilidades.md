@@ -48,7 +48,19 @@ Se o arquivo cresce porque a **tabela** cresce (rotas, comandos, regras de dados
    ESLint). Nada de arquivo novo que abra um import proibido.
 6. **Atualize quem cita o caminho:** docs, skills, comentários.
 
-A skill `split-module` leva por esses passos.
+Antes do passo 1, diagnostique: se o arquivo cumpre uma só responsabilidade, ou se a divisão só espalharia o que se lê
+junto, **pare** e diga por quê. Depois do passo 4, rode `scripts/check`: camadas verdes, contagem de testes igual e
+`git diff contract frontend/src/contract` vazio. Um commit `refactor:` por módulo dividido, com o motivo na mensagem.
+
+Armadilhas:
+
+- **Ciclo escondido num despachante:** a função que consulta a tabela de comandos e a tabela que referencia os
+  handlers não podem ir para arquivos diferentes. Mantenha tabela e consulta juntas.
+- **Teste que importa símbolo privado** (`_Parser`, `_tokenize`): ao mover, o caminho muda. Reexporte ou ajuste o import
+  do teste, sem mudar o que ele verifica.
+- **Contrato Pydantic:** o título do esquema vem do nome da classe, não do módulo; se `contract/` mudou, algo foi
+  renomeado sem querer.
+- **Dividir arquivo de teste:** divida por assunto, nunca apague caso; confira que a contagem de testes não caiu.
 
 ## Detalhes por linguagem
 

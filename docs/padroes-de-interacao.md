@@ -2,7 +2,7 @@
 
 Como o app do jogador se comporta, para que telas diferentes se sintam iguais. O visual está em
 [`design-system.md`](design-system.md) e o movimento em [`movimento.md`](movimento.md). Quem revisa usa a skill
-[`review-ui`](../.agents/skills/review-ui/SKILL.md).
+[`add-ui-component`](../.agents/skills/add-ui-component/SKILL.md).
 
 ## Caminho de entrada
 

@@ -78,7 +78,7 @@ Para a IA:
 | escolher contêiner, tela, aviso ou ajuda (antes de construir)                                                          | [13 escolha de padrão](.agents/rules/13-escolha-de-padrao.md)           |
 
 Procedimentos recorrentes em `.agents/skills/` (cada um é uma pasta com `SKILL.md`):
-`add-engine-action`, `add-api-route`, `change-contract`, `quality-gate`, `split-module`, `add-ui-component`, `review-ui`, `tdd`.
+`add-engine-action`, `add-api-route`, `change-contract`, `add-ui-component` (cria e revisa UI), `tdd`.
 
 ## Papéis de revisão (subagentes) e orquestração
 

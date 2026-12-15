@@ -4,7 +4,7 @@
 
 ## Telas e componentes tocados
 
-## Checklist de UI ([`review-ui`](../../.agents/skills/review-ui/SKILL.md))
+## Checklist de UI ([`add-ui-component`](../../.agents/skills/add-ui-component/SKILL.md))
 
 - [ ] `scripts/check` completo verde
 - [ ] Fluxo: caso comum curto, ação irreversível com confirmação, erros com saída

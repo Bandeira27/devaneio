@@ -23,7 +23,7 @@ Rode `scripts/check` primeiro: o que ele pega não precisa de revisor.
 | N3    | toca uma fronteira de risco: `llm/`, carga ou escrita de arquivos, `subprocess`/`urlopen`, segredos, dependência nova | N2 + `security-reviewer`          |
 
 Arquitetura (camadas, pureza do motor, contrato, decisões fixas, dependência nova) é do `code-reviewer`. Mudança de
-tela, componente ou movimento em `frontend/app` passa também pelo checklist da skill `review-ui`.
+tela, componente ou movimento em `frontend/app` passa também pelo checklist da skill `add-ui-component`.
 Máximo recomendado: **3 agentes por mudança**. Não acione todos por reflexo: custo e ruído crescem mais rápido que o valor.
 
 ## 2. Comunicação

@@ -11,7 +11,7 @@ regra), mesa pensada pela tarefa e entrada curta. O redesenho seguinte reorganiz
 transição entre telas (a página vira, cabeçalho parado, folha de espera), fundação visual (degraus de superfície, escala,
 marca, ornamento), entrada em dois painéis (contexto e tarefa) e mesa em até três painéis (cena e grupo, história, ficha
 e ações). Os textos de referência: [`design-system.md`](design-system.md),
-[`movimento.md`](movimento.md) e [`padroes-de-interacao.md`](padroes-de-interacao.md). A revisão de UI tem a skill `review-ui`. O selo de desfecho do teste (ícone, texto e tom na nota mecânica) já está no feed. O editor de campanhas está em [`desenho-editor.md`](desenho-editor.md); a barra lateral do
+[`movimento.md`](movimento.md) e [`padroes-de-interacao.md`](padroes-de-interacao.md). A revisão de UI tem o checklist da skill `add-ui-component`. O selo de desfecho do teste (ícone, texto e tom na nota mecânica) já está no feed. O editor de campanhas está em [`desenho-editor.md`](desenho-editor.md); a barra lateral do
 anfitrião está em [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md).
 
 ## Decisões
