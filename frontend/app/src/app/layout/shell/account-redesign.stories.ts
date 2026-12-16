@@ -796,7 +796,7 @@ class DemoAccountLogin {
   `,
   styles: `
     .page {
-      max-width: 44rem;
+      max-width: 60rem; /* mais larga que a leitura (40rem): são linhas de rótulo e valor, não texto corrido */
       margin-inline: auto;
     }
     .group {
