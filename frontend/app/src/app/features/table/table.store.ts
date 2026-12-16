@@ -264,6 +264,12 @@ export class TableStore implements OnDestroy {
   /** A cena do dado que está na tela agora, na vez da rolagem (`RevealQueue`); o texto dela vem quando o dado pousa. */
   readonly dice = signal<RollScene | null>(null);
 
+  /** O jogador pula a espera: o texto que falta aparece inteiro na hora e a cena do dado, se há, sai da tela. */
+  skipReveal(): void {
+    this.queue.skip();
+    this.dice.set(null);
+  }
+
   /** A cena da rolagem `key` saiu da tela (some sozinha ou foi dispensada). */
   closeDice(key: string): void {
     this.dice.update((scene) => (scene?.key === key ? null : scene));

@@ -38,6 +38,11 @@ export class ManualRevealClock implements RevealClock {
   diceMs(): number {
     return this.dice;
   }
+  /** Simula quem prefere movimento reduzido: o texto entra na hora. */
+  reduced = false;
+  skipsWait(): boolean {
+    return this.reduced;
+  }
   now(): number {
     return this.time;
   }

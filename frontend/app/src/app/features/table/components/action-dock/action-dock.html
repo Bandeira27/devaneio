@@ -47,6 +47,7 @@
   @if (waiting()) {
     <p id="dock-wait" class="dock__reason dv-note" role="status">
       A história está sendo contada. As ações voltam quando o texto terminar.
+      <button dvButton dvSize="sm" type="button" (click)="store.skipReveal()">Mostrar tudo</button>
     </p>
   }
   <div class="dock__row">

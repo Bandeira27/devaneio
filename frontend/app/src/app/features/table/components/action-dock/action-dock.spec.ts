@@ -565,4 +565,31 @@ describe('Ações da mesa', () => {
       expect(button(label)?.getAttribute('aria-disabled'), label).toBeNull();
     }
   });
+
+  it('"Mostrar tudo" pula a espera: o texto aparece inteiro e as ações voltam na hora', async () => {
+    const app = await open(
+      table({ llm: { enabled: true, description: 'm', notice: 'n', secrets: false } }),
+    );
+    await app.press('Falar');
+    await app.typeIn('textarea', 'Olho o altar.');
+    (app.sheet()?.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
+    await app.settle();
+    app.http
+      .expectOne(`/tables/${TABLE_ID}/say`)
+      .flush({ ...commandResult(), say: 'O altar range.', commands: [] });
+    await answerReread(app);
+    const dock = app.root().querySelector('dv-action-dock') as HTMLElement;
+    expect(dock.textContent).not.toContain('O altar range.');
+    await app.press('Mostrar tudo');
+    await app.settle();
+    expect(dock.textContent).toContain('O altar range.');
+    expect(dock.textContent).not.toContain('A história está sendo contada');
+    expect(dock.textContent).not.toContain('Mostrar tudo');
+    const attack = Array.from(dock.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Atacar',
+    );
+    expect(attack?.getAttribute('aria-disabled')).toBeNull();
+  });
 });

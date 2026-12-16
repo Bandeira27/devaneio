@@ -6,6 +6,7 @@ function fakeClock(step = 1000) {
   const clock: RevealClock = {
     stepMs: () => step,
     diceMs: () => 900,
+    skipsWait: () => false,
     now: () => time,
     setTimer: (fn, ms) => {
       const timer = { at: time + ms, fn, live: true };
@@ -186,6 +187,70 @@ describe('RevealQueue', () => {
       queue.dispose();
       advance(10_000);
       expect(events).toEqual([]);
+    });
+  });
+
+  describe('pular a espera', () => {
+    it('skip mostra tudo o que falta, na ordem, e a fila fica ociosa', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const shown: string[] = [];
+      queue.enqueue(10, () => shown.push('a'));
+      queue.enqueue(200, () => shown.push('b'));
+      queue.enqueue(10, () => shown.push('c'));
+      queue.skip();
+      expect(shown).toEqual(['a', 'b', 'c']);
+      expect(queue.idle()).toBe(true);
+      advance(20_000);
+      expect(shown).toEqual(['a', 'b', 'c']); // nada aparece duas vezes
+    });
+
+    it('skip pula a cena do dado: o texto entra sem o aviso da rolagem', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const events: string[] = [];
+      queue.enqueue(
+        10,
+        () => events.push('texto'),
+        () => events.push('dado'),
+      );
+      queue.skip();
+      advance(10_000);
+      expect(events).toEqual(['texto']);
+    });
+
+    it('depois do skip a fila volta a esperar o passo inicial', () => {
+      const { clock, advance } = fakeClock();
+      const queue = new RevealQueue(clock);
+      const shown: string[] = [];
+      queue.enqueue(10, () => shown.push('a'));
+      queue.skip();
+      queue.enqueue(10, () => shown.push('b'));
+      advance(999);
+      expect(shown).toEqual(['a']);
+      advance(1);
+      expect(shown).toEqual(['a', 'b']);
+    });
+
+    it('skip sem nada à espera não faz nada', () => {
+      const { clock } = fakeClock();
+      const queue = new RevealQueue(clock);
+      expect(() => queue.skip()).not.toThrow();
+      expect(queue.idle()).toBe(true);
+    });
+
+    it('com movimento reduzido o texto entra na hora, sem espera nem cena de dado', () => {
+      const { clock } = fakeClock();
+      clock.skipsWait = () => true;
+      const queue = new RevealQueue(clock);
+      const events: string[] = [];
+      queue.enqueue(
+        200,
+        () => events.push('texto'),
+        () => events.push('dado'),
+      );
+      expect(events).toEqual(['texto']);
+      expect(queue.idle()).toBe(true);
     });
   });
 });
