@@ -146,19 +146,18 @@
           }
           @if (store.mode() === 'signup' && store.needsInvite()) {
             <dv-field
-              label="Link de convite de uma mesa"
-              hint="Fora do computador do servidor, criar conta pede o link de convite de uma mesa dele. O convite não é gasto."
+              label="Código do convite de cadastro"
+              hint="Fora do computador do servidor, criar conta pede um convite de cadastro: um código que vale uma vez e vence. Peça a quem cuida do servidor."
               [error]="store.inviteError()"
             >
               <input
                 dvInput
-                id="convite-link"
+                id="convite-cadastro"
                 type="text"
-                inputmode="url"
                 autocomplete="off"
                 spellcheck="false"
-                [value]="store.inviteLink()"
-                (input)="store.inviteLink.set(fieldValue($event))"
+                [value]="store.signupCode()"
+                (input)="store.signupCode.set(fieldValue($event))"
               />
             </dv-field>
           }

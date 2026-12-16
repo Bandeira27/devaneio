@@ -56,6 +56,7 @@ from .models import (
     SaveRequest,
     SayRequest,
     SheetEdit,
+    SignupInviteCreated,
     TalkRequest,
     ValidateRequest,
 )
@@ -335,6 +336,15 @@ class Handler(AccountHandlers):
 
     def _editor_table_history(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self._editor().tables.history(match.group(1))
+
+    def _editor_signup_invite(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        self._refuse_body()
+        self._editor()  # sem editor a rota não existe (a guarda já limitou ao loopback)
+        api = self.server.account_api
+        if api is None:
+            raise ApiFailure(404, "not_found", f"rota desconhecida: {urlsplit(self.path).path}")
+        invite = api.accounts.issue_signup_invite()
+        return 201, SignupInviteCreated(code=invite.code, expires_at=invite.expires_at)
 
     def _editor_host_access(self, match: re.Match[str]) -> tuple[int, Payload]:
         self._refuse_body()

@@ -192,14 +192,13 @@ export interface LlmSettingsUpdate {
   api_key?: string | null;
 }
 /**
- * Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização.
+ * Criar conta. De fora da máquina do servidor, ``signup_code`` (um convite de cadastro, que o dono do servidor gera) é a autorização.
  */
 export interface SignupRequest {
   handle: Text;
   display_name: Text;
   password: Text;
-  table_id?: string | null;
-  invite_code?: string | null;
+  signup_code?: string | null;
 }
 /**
  * Entrar com usuário e senha.

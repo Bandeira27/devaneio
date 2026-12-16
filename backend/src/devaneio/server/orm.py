@@ -83,6 +83,18 @@ class Account(Base):
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
 
 
+class SignupInvite(Base):
+    """Um convite de cadastro: o código só existe aqui como sha256; vale uma vez (``used_at``) e vence (``expires_at``)."""
+
+    __tablename__ = "signup_invites"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    expires_at: Mapped[float] = mapped_column(Float, nullable=False)
+    used_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
 class AccountSession(Base):
     """Uma sessão de conta, uma por navegador; o token só existe aqui como sha256.
 

@@ -48,6 +48,7 @@ from .models import (
     SayRequest,
     SayResult,
     SheetEdit,
+    SignupInviteCreated,
     SystemInfo,
     TableCreated,
     TableJoined,
@@ -60,6 +61,7 @@ from .models import (
 from .route_types import (
     BAD_BODY,
     CATALOG,
+    EDITOR_ACCOUNTS,
     EDITOR_CAMPAIGNS,
     EDITOR_LLM,
     EDITOR_SYSTEMS,
@@ -636,6 +638,27 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "local",
         HostAccess,
         failures=(NOT_LOCAL, NO_TABLE, UNREADABLE),
+    ),
+    Endpoint(
+        "POST",
+        "/editor/signup-invites",
+        "_editor_signup_invite",
+        EDITOR_ACCOUNTS,
+        "Gera um convite de cadastro",
+        "local",
+        SignupInviteCreated,
+        status=201,
+        failures=(
+            NOT_LOCAL,
+            Failure(
+                409,
+                "`signup_invites_full`: já há o máximo de convites de cadastro valendo",
+            ),
+        ),
+        notes=(
+            "O código só aparece nesta resposta. Vale para um cadastro só e vence em sete dias. "
+            "Sem contas ligadas, a rota responde 404."
+        ),
     ),
     Endpoint(
         "GET",

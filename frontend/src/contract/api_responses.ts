@@ -56,6 +56,7 @@ export interface ApiResponses {
   editor_llm_settings: LlmSettingsView;
   editor_llm_test: LlmTestResult;
   account_started: AccountStarted;
+  signup_invite_created: SignupInviteCreated;
   account: AccountView;
   account_sessions: SessionView[];
   my_tables: MyTable[];
@@ -1632,6 +1633,13 @@ export interface AccountView {
   id: string;
   handle: string;
   display_name: string;
+}
+/**
+ * Um convite de cadastro novo, entregue uma única vez: o código (de uso único) e quando ele vence (segundos desde 1970).
+ */
+export interface SignupInviteCreated {
+  code: string;
+  expires_at: number;
 }
 /**
  * Um aparelho conectado: de quando, visto por último e se é o que está pedindo.

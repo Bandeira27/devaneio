@@ -24,6 +24,7 @@ from .accounts import (
     RecoveryCode,
     RenameRequest,
     SessionView,
+    SignupInviteCreated,
     SignupRequest,
     TableInviteView,
 )
@@ -161,6 +162,7 @@ class ApiResponses(StrictModel):
     editor_llm_settings: LlmSettingsView
     editor_llm_test: LlmTestResult
     account_started: AccountStarted
+    signup_invite_created: SignupInviteCreated
     account: AccountView
     account_sessions: list[SessionView]
     my_tables: list[MyTable]

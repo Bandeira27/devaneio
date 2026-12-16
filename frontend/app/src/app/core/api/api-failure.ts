@@ -43,7 +43,7 @@ export class ApiFailure extends Error {
  */
 const FRIENDLY: Readonly<Record<string, string>> = {
   network: 'Sem conexão com o servidor. Confira a rede e tente de novo.',
-  invalid_invite: 'Esse convite não vale. Peça um link novo ao anfitrião.',
+  invalid_invite: 'Esse convite não vale: confira o código ou peça um novo a quem convidou.',
   unauthorized: 'Sua sessão nesta mesa expirou. Volte ao início e entre de novo pelo convite.',
   table_not_found: 'Essa mesa não existe mais no servidor.',
   already_acted: 'Você já agiu neste turno. Espere o grupo.',
@@ -87,7 +87,9 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   bad_password: 'A senha precisa ter de 8 a 128 caracteres.',
   handle_taken: 'Esse usuário já existe. Escolha outro.',
   accounts_full: 'Este servidor não aceita mais contas.',
-  invite_required: 'Para criar conta de fora deste computador, cole o link de convite de uma mesa.',
+  invite_required:
+    'Para criar conta de fora deste computador, digite o código de convite de cadastro.',
+  signup_invites_full: 'Já há convites de cadastro demais valendo. Espere um vencer ou ser usado.',
   account_already_seated: 'Sua conta já tem outro assento nesta mesa.',
   session_not_found: 'Esse aparelho já não está conectado.',
   account_not_found: 'Não encontrei ninguém com esse usuário. Confira como ele se escreve.',

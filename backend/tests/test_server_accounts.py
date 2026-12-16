@@ -11,9 +11,12 @@ from devaneio.server import ApiFailure
 from devaneio.server.accounts import (
     ABSOLUTE_SESSION,
     IDLE_SESSION,
+    MAX_PENDING_SIGNUP_INVITES,
+    SIGNUP_INVITE_LIFETIME,
     TOUCH_EVERY,
     AccountNotFound,
     AccountService,
+    canonical_code,
 )
 from devaneio.server.passwords import Passwords
 from devaneio.server.rate_limit import AttemptLimiter
@@ -46,17 +49,12 @@ def scrypt_calls():
 
 
 @pytest.fixture
-def invites():
-    return {("mesa1", "convite")}
-
-
-@pytest.fixture
 def db(tmp_path):
     return make_storage(tmp_path / "dados", max_tables=5).database
 
 
 @pytest.fixture
-def accounts(db, clock, scrypt_calls, invites):
+def accounts(db, clock, scrypt_calls):
     def counting_scrypt(*args, **kwargs):
         scrypt_calls.append(1)
         return hashlib.scrypt(*args, **kwargs)
@@ -67,7 +65,6 @@ def accounts(db, clock, scrypt_calls, invites):
         passwords=Passwords(n=2**4, scrypt=counting_scrypt),
         clock=clock,
         token_source=lambda: f"token-{next(tokens)}",
-        invite_check=lambda table_id, code: (table_id, code) in invites,
         max_accounts=3,
     )
 
@@ -134,26 +131,77 @@ def test_the_account_cap_applies(accounts):
     assert (error.status, error.code) == (409, "accounts_full")
 
 
-def test_a_remote_signup_needs_the_invite_of_an_existing_table(accounts):
+def test_a_remote_signup_needs_a_signup_invite(accounts):
     assert failure(signup, accounts, local=False).code == "invite_required"
-    wrong = failure(signup, accounts, local=False, invite=("mesa1", "errado"))
+    wrong = failure(signup, accounts, local=False, signup_code="errado")
     assert (wrong.status, wrong.code) == (401, "invalid_invite")
-    started = signup(accounts, local=False, invite=("mesa1", "convite"))
+    invite = accounts.issue_signup_invite()
+    started = signup(accounts, local=False, signup_code=invite.code)
     assert started.account.handle == "ana"
 
 
-def test_a_local_signup_needs_no_invite(accounts):
+def test_a_signup_invite_works_once(accounts):
+    invite = accounts.issue_signup_invite()
+    signup(accounts, local=False, signup_code=invite.code)
+    again = failure(signup, accounts, "bia", local=False, signup_code=invite.code)
+    assert (again.status, again.code) == (401, "invalid_invite")
+
+
+def test_a_signup_invite_is_typed_without_caring_for_case_dashes_or_spaces(accounts):
+    invite = accounts.issue_signup_invite()
+    typed = " " + invite.code.lower().replace("-", " ") + " "
+    assert signup(accounts, local=False, signup_code=typed).account.handle == "ana"
+
+
+def test_a_signup_invite_expires(accounts, clock):
+    invite = accounts.issue_signup_invite()
+    assert invite.expires_at == clock.now + SIGNUP_INVITE_LIFETIME
+    clock.advance(SIGNUP_INVITE_LIFETIME + 1)
+    error = failure(signup, accounts, local=False, signup_code=invite.code)
+    assert (error.status, error.code) == (401, "invalid_invite")
+
+
+def test_a_refused_signup_does_not_burn_the_invite(accounts):
+    signup(accounts, "ana")
+    invite = accounts.issue_signup_invite()
+    assert failure(signup, accounts, "ana", local=False, signup_code=invite.code).code == (
+        "handle_taken"
+    )
+    assert signup(accounts, "bia", local=False, signup_code=invite.code).account.handle == "bia"
+
+
+def test_a_local_signup_needs_no_invite_and_leaves_one_unused(accounts):
+    invite = accounts.issue_signup_invite()
     assert signup(accounts, local=True).account.handle == "ana"
+    assert signup(accounts, "bia", local=False, signup_code=invite.code).account.handle == "bia"
 
 
 def test_signup_attempts_with_a_wrong_invite_are_rate_limited_per_origin(accounts):
+    invite = accounts.issue_signup_invite()
     for _ in range(5):
-        failure(signup, accounts, local=False, invite=("mesa1", "errado"), origin="8.8.8.8")
-    error = failure(signup, accounts, local=False, invite=("mesa1", "errado"), origin="8.8.8.8")
+        failure(signup, accounts, local=False, signup_code="errado", origin="8.8.8.8")
+    error = failure(signup, accounts, local=False, signup_code="errado", origin="8.8.8.8")
     assert (error.status, error.code) == (429, "rate_limited")
     assert error.retry_after is not None
-    other = signup(accounts, local=False, invite=("mesa1", "convite"), origin="7.7.7.7")
+    other = signup(accounts, local=False, signup_code=invite.code, origin="7.7.7.7")
     assert other.account.handle == "ana"
+
+
+def test_signup_invites_are_capped_while_pending(accounts, clock):
+    for _ in range(MAX_PENDING_SIGNUP_INVITES):
+        accounts.issue_signup_invite()
+    full = failure(accounts.issue_signup_invite)
+    assert (full.status, full.code) == (409, "signup_invites_full")
+    clock.advance(SIGNUP_INVITE_LIFETIME + 1)  # vencidos não contam
+    assert accounts.issue_signup_invite().code
+
+
+def test_signup_invite_codes_differ_and_the_database_keeps_only_the_hash(accounts, db):
+    first, second = accounts.issue_signup_invite(), accounts.issue_signup_invite()
+    assert first.code != second.code
+    stored = db.read(lambda session: session.execute(text("SELECT * FROM signup_invites")).all())
+    assert all(first.code not in str(row) for row in stored)
+    assert hashlib.sha256(canonical_code(first.code).encode()).hexdigest() in str(stored)
 
 
 # --- o que fica no banco --------------------------------------------------------

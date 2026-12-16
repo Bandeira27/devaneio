@@ -135,18 +135,13 @@ class AccountHandlers(BaseHTTPRequestHandler):
     def _signup(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, connection = self._account_entry()
         request = self._read_json(SignupRequest)
-        invite = (
-            (request.table_id, request.invite_code)
-            if request.table_id and request.invite_code
-            else None
-        )
         started = api.accounts.signup(
             request.handle,
             request.display_name,
             request.password,
             origin=connection.origin,
             local=connection.local,
-            invite=invite,
+            signup_code=request.signup_code,
             label=self._device(),
         )
         return 201, self._account_started(api, connection, started)

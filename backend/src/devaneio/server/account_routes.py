@@ -111,9 +111,12 @@ ACCOUNT_ENDPOINTS: tuple[Endpoint, ...] = (
             SECURE,
             Failure(
                 403,
-                "`invite_required`: de fora da máquina do servidor, criar conta pede o convite de uma mesa",
+                "`invite_required`: de fora da máquina do servidor, criar conta pede um convite de cadastro",
             ),
-            Failure(401, "`invalid_invite`: convite errado ou mesa inexistente (a mesma resposta)"),
+            Failure(
+                401,
+                "`invalid_invite`: convite de cadastro errado, já usado ou vencido (a mesma resposta)",
+            ),
             Failure(
                 422,
                 "`bad_handle`: nome de usuário fora de 3 a 24 letras minúsculas, números, hífen ou sublinhado; "

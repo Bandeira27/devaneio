@@ -139,6 +139,19 @@ MIGRATIONS: tuple[tuple[str, ...], ...] = (
         """,
         "CREATE INDEX ix_library_characters_account_id ON library_characters (account_id)",
     ),
+    (
+        # Os convites de cadastro (só o dono do servidor os gera): o código só existe como sha256, vale uma vez e
+        # vence. `used_at` nulo = ainda não usado.
+        """
+        CREATE TABLE signup_invites (
+            id TEXT NOT NULL PRIMARY KEY,
+            code_hash TEXT NOT NULL UNIQUE,
+            created_at REAL NOT NULL,
+            expires_at REAL NOT NULL,
+            used_at REAL
+        )
+        """,
+    ),
 )
 LATEST = len(MIGRATIONS)
 

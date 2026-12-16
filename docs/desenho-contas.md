@@ -26,8 +26,9 @@ o jeito de o grupo de amigos se reconhecer à mesa.
 - **Token da conta em cookie `HttpOnly`** (D2), e não no `localStorage`.
 - **Sessão** (D3): expira depois de 30 dias sem uso (a contagem recomeça a cada uso) e, de qualquer forma, 90 dias depois de
   criada.
-- **Cadastro de fora** (D4): só com o convite de uma mesa que existe, com teto de contas e limite de tentativas. Na máquina
-  do servidor, livre.
+- **Cadastro de fora** (D4): só com um **convite de cadastro**, que o dono do servidor gera na própria máquina (uso único,
+  vence em 7 dias, no máximo 20 valendo), com teto de contas e limite de tentativas. Na máquina do servidor, livre. O convite
+  de uma mesa **não** abre conta (revisto em 2026-12-16, #119).
 - **Redefinir a senha de quem perdeu o acesso** (D5): só na máquina do servidor, por comando, com o servidor parado.
   Anfitrião de mesa remoto **não** redefine a senha de ninguém: ele assumiria a conta do amigo em todas as mesas.
 - **Código de recuperação** (D6): de uso único, mostrado uma vez na criação da conta.
@@ -161,17 +162,15 @@ O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, se
   de erro é a mesma para usuário inexistente e senha errada.
 - **Teto de contas** (`MAX_ACCOUNTS`), configurável.
 
-## Convites: três coisas diferentes
+## Convites: quatro coisas diferentes
 
 - **Convite da mesa** (`invite_hash`): deixa entrar naquela mesa. Hoje não expira nem é consumido; só `host-access` o troca.
 - **Credencial de convidado** (`Player.token_hash`): prova que a pessoa é aquele assento.
-- **Autorização de cadastro**: de fora da máquina, a pessoa apresenta o convite de **uma mesa que existe**. O convite **não
-  é consumido** pelo cadastro, então o abuso é contido pelo teto de contas e pelo limite de tentativas. Um convite próprio de
-  cadastro (uso único, com validade) seria mais seguro e custaria uma tabela e rotas: não foi adotado, e pode ser se o teto
-  não bastar.
-
-Um convite que vazou, portanto, serve também para criar contas enquanto a mesa existir. Quem quer cortar isso troca o
-convite com `host-access`.
+- **Convite de cadastro** (`signup_invites`): de fora da máquina, é a única autorização para criar conta. Só o dono do
+  servidor o gera, na própria máquina (`POST /editor/signup-invites`; o código aparece uma vez e só o sha256 fica no banco).
+  Vale para **um** cadastro e vence em 7 dias; é gasto na mesma transação que cria a conta, então um cadastro recusado (nome
+  em uso, teto de contas) não o gasta. Convite errado, usado ou vencido responde o mesmo `invalid_invite` e conta para o
+  limite de tentativas da origem. Um convite de mesa que vazou **não** serve mais para criar conta.
 
 ## Reivindicar um assento
 
@@ -203,7 +202,7 @@ Rotas novas na tabela `ENDPOINTS` (`server/routes.py`), com a referência em [`a
 
 | Rota                                         | Para quê                                                                         |
 | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `POST /accounts`                             | cria a conta (convite de uma mesa, se de fora) e devolve o código de recuperação |
+| `POST /accounts`                             | cria a conta (convite de cadastro, se de fora) e devolve o código de recuperação |
 | `POST /accounts/login`, `/accounts/logout`   | entra e sai; o servidor põe e apaga o cookie                                     |
 | `GET /accounts/me`                           | a conta da sessão, ou `401`                                                      |
 | `GET /accounts/me/sessions`, `DELETE …/{id}` | os aparelhos conectados; encerrar um                                             |

@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .database import Database
-from .orm import Account, AccountSession
+from .orm import Account, AccountSession, SignupInvite
 from .passwords import LOCKED
 
 
@@ -79,19 +79,39 @@ class AccountStore:
         self._db = db
 
     def create(
-        self, account: AccountRow, session: SessionRow, *, max_accounts: int
-    ) -> Literal["ok", "taken", "full"]:
+        self,
+        account: AccountRow,
+        session: SessionRow,
+        *,
+        max_accounts: int,
+        invite_hash: str | None = None,
+    ) -> Literal["ok", "taken", "full", "bad_invite"]:
         """Grava a conta e a primeira sessão numa transação só.
 
-        ``taken`` se o nome de usuário já existe, ``full`` se o teto de contas já foi atingido. A transação de escrita
-        é exclusiva, então conferir e inserir não tem outro escritor no meio.
+        ``taken`` se o nome de usuário já existe, ``full`` se o teto de contas já foi atingido. Com ``invite_hash``, o
+        convite de cadastro é conferido e gasto na mesma transação: ``bad_invite`` se não existe, já foi usado ou
+        venceu, e um cadastro recusado por outro motivo não gasta o convite. A transação de escrita é exclusiva,
+        então conferir e inserir não tem outro escritor no meio.
         """
 
-        def work(db: Session) -> Literal["ok", "taken", "full"]:
+        def work(db: Session) -> Literal["ok", "taken", "full", "bad_invite"]:
+            invite = None
+            if invite_hash is not None:
+                invite = db.scalar(
+                    select(SignupInvite).where(SignupInvite.code_hash == invite_hash)
+                )
+                if (
+                    invite is None
+                    or invite.used_at is not None
+                    or invite.expires_at <= account.created_at
+                ):
+                    return "bad_invite"
             if (db.scalar(select(func.count()).select_from(Account)) or 0) >= max_accounts:
                 return "full"
             if db.scalar(select(Account.id).where(Account.handle == account.handle)) is not None:
                 return "taken"
+            if invite is not None:
+                invite.used_at = account.created_at
             db.add(
                 Account(
                     id=account.id,
@@ -105,6 +125,28 @@ class AccountStore:
             db.flush()  # a conta antes da sessão, por causa da chave estrangeira
             db.add(_new_session(session))
             return "ok"
+
+        return self._db.write(work)
+
+    def add_invite(
+        self, code_hash: str, now: float, expires_at: float, *, max_pending: int
+    ) -> bool:
+        """Grava um convite de cadastro; ``False`` se já há ``max_pending`` ainda válidos (usados e vencidos não contam)."""
+
+        def work(db: Session) -> bool:
+            pending = db.scalar(
+                select(func.count())
+                .select_from(SignupInvite)
+                .where(SignupInvite.used_at.is_(None), SignupInvite.expires_at > now)
+            )
+            if (pending or 0) >= max_pending:
+                return False
+            db.add(
+                SignupInvite(
+                    id=code_hash[:32], code_hash=code_hash, created_at=now, expires_at=expires_at
+                )
+            )
+            return True
 
         return self._db.write(work)
 

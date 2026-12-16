@@ -20,13 +20,19 @@ type Text = Annotated[str, Field(max_length=MAX_FIELD)]
 
 
 class SignupRequest(StrictModel):
-    """Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização."""
+    """Criar conta. De fora da máquina do servidor, ``signup_code`` (um convite de cadastro, que o dono do servidor gera) é a autorização."""
 
     handle: Text
     display_name: Text
     password: Text
-    table_id: str | None = None
-    invite_code: InviteCode | None = None
+    signup_code: InviteCode | None = None
+
+
+class SignupInviteCreated(StrictModel):
+    """Um convite de cadastro novo, entregue uma única vez: o código (de uso único) e quando ele vence (segundos desde 1970)."""
+
+    code: str
+    expires_at: float
 
 
 class LoginRequest(StrictModel):

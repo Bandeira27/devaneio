@@ -8,7 +8,6 @@ import { ConfirmSheet, type ConfirmSheetData } from '@shared/ui/confirm/confirm-
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { Toasts } from '@shared/ui/toast/toasts';
 import { firstValueFrom } from 'rxjs';
-import { parseInviteLink } from './invite-link';
 
 /** O que a pessoa está fazendo na tela de quem não tem sessão. */
 export type Mode = 'login' | 'signup' | 'recover';
@@ -47,7 +46,8 @@ export class AccountPageStore {
   readonly displayName = signal('');
   readonly password = signal('');
   readonly recoveryInput = signal('');
-  readonly inviteLink = signal('');
+  /** O código do convite de cadastro, como a pessoa o digitou. */
+  readonly signupCode = signal('');
   /** O servidor pediu um convite (cadastro de fora do computador dele): o campo aparece. */
   readonly needsInvite = signal(false);
   readonly handleError = signal('');
@@ -113,7 +113,7 @@ export class AccountPageStore {
             handle,
             display_name: this.displayName().trim(),
             password,
-            ...this.inviteOf(),
+            ...(this.signupCode().trim() === '' ? {} : { signup_code: this.signupCode().trim() }),
           });
           break;
       }
@@ -328,11 +328,6 @@ export class AccountPageStore {
     }
   }
 
-  private inviteOf(): { table_id?: string; invite_code?: string } {
-    const ref = parseInviteLink(this.inviteLink());
-    return ref === null ? {} : { table_id: ref.tableId, invite_code: ref.inviteCode };
-  }
-
   private validate(): boolean {
     const mode = this.mode();
     if (!HANDLE.test(this.handle().trim().toLowerCase())) {
@@ -349,8 +344,8 @@ export class AccountPageStore {
         mode === 'login' ? 'Escreva a sua senha.' : 'A senha precisa ter ao menos 8 caracteres.',
       );
     }
-    if (mode === 'signup' && this.needsInvite() && parseInviteLink(this.inviteLink()) === null) {
-      this.inviteError.set('Cole o link de convite inteiro, o mesmo que abre a mesa.');
+    if (mode === 'signup' && this.needsInvite() && this.signupCode().trim() === '') {
+      this.inviteError.set('Digite o código do convite de cadastro.');
     }
     return (
       this.handleError() === '' &&

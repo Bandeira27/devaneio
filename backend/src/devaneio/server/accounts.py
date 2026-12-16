@@ -29,6 +29,8 @@ IDLE_SESSION = 30 * DAY  # sem uso por tanto tempo, a sessão expira (a contagem
 ABSOLUTE_SESSION = 90 * DAY  # vale no máximo isto desde que foi criada, mesmo em uso
 TOUCH_EVERY = 3600.0  # ``last_seen_at`` só é regravado se passou tanto
 DEFAULT_MAX_ACCOUNTS = 100
+SIGNUP_INVITE_LIFETIME = 7 * 24 * 3600.0  # quanto vale um convite de cadastro
+MAX_PENDING_SIGNUP_INVITES = 20  # convites válidos ao mesmo tempo
 MAX_LABEL = 60
 HANDLE = re.compile(r"[a-z0-9_-]{3,24}\Z")
 _NO_RECOVERY = hash_secret("sem-conta")  # contra o que se compara quando o usuário não existe
@@ -45,6 +47,14 @@ class AccountInfo:
     id: str
     handle: str
     display_name: str
+
+
+@dataclass(frozen=True)
+class SignupInviteIssued:
+    """Um convite de cadastro novo: o código só aparece aqui, uma vez."""
+
+    code: str
+    expires_at: float
 
 
 @dataclass(frozen=True)
@@ -87,6 +97,11 @@ def canonical_code(code: str) -> str:
     return "".join(code.split()).replace("-", "").upper()
 
 
+def _invite_hash(code: str) -> str:
+    """O hash de um convite de cadastro digitado como a pessoa quiser (caixa, hífens e espaços não contam)."""
+    return hash_secret(canonical_code(code))
+
+
 def _info(row: AccountRow) -> AccountInfo:
     return AccountInfo(row.id, row.handle, row.display_name)
 
@@ -106,14 +121,12 @@ class AccountService:
         passwords: Passwords | None = None,
         clock: Callable[[], float],
         token_source: Callable[[], str] = lambda: secrets.token_urlsafe(32),
-        invite_check: Callable[[str, str], bool] = lambda _table, _code: False,
         max_accounts: int = DEFAULT_MAX_ACCOUNTS,
     ) -> None:
         self._store = AccountStore(db)
         self._passwords = passwords or Passwords()
         self._clock = clock
         self._token_source = token_source
-        self._invite_check = invite_check
         self._max_accounts = max_accounts
         self._limiter = AttemptLimiter(clock)
         self.friends = Friends(db, clock)
@@ -128,25 +141,22 @@ class AccountService:
         *,
         origin: str,
         local: bool,
-        invite: tuple[str, str] | None = None,
+        signup_code: str | None = None,
         label: str = "",
     ) -> Started:
         """Cria a conta e já abre a primeira sessão; o código de recuperação sai aqui, uma vez.
 
-        Na máquina do servidor (``local``) não pede nada. De fora, exige o convite de uma mesa que existe (não o
-        consome), e convite errado conta para o limite de tentativas da origem. ``409`` se o nome está em uso ou o
-        teto de contas foi atingido.
+        Na máquina do servidor (``local``) não pede nada. De fora, exige um convite de cadastro (uso único, com
+        validade, gerado por ``issue_signup_invite``): gasta-o junto com a criação da conta, e convite errado, usado
+        ou vencido conta para o limite de tentativas da origem. ``409`` se o nome está em uso ou o teto de contas foi
+        atingido.
         """
         key = ("signup", origin)
         self._limiter.check(key)
         name = _handle(handle)
         shown = _display_name(display_name)
-        if not local:
-            if invite is None:
-                raise ApiFailure(403, "invite_required", "criar conta pede o convite de uma mesa")
-            if not self._invite_check(*invite):
-                self._limiter.failed(key)
-                raise ApiFailure(401, "invalid_invite", "convite inválido")
+        if not local and signup_code is None:
+            raise ApiFailure(403, "invite_required", "criar conta pede um convite de cadastro")
         password_hash = self._passwords.hash(password)
         code = new_recovery_code()
         now = self._clock()
@@ -158,12 +168,34 @@ class AccountService:
             account,
             self._session_row(account.id, token, label, now),
             max_accounts=self._max_accounts,
+            invite_hash=None if local or signup_code is None else _invite_hash(signup_code),
         )
+        if outcome == "bad_invite":
+            self._limiter.failed(key)
+            raise ApiFailure(401, "invalid_invite", "convite inválido")
         if outcome == "taken":
             raise ApiFailure(409, "handle_taken", "esse nome de usuário já está em uso")
         if outcome == "full":
             raise ApiFailure(409, "accounts_full", "este servidor já tem o máximo de contas")
         return Started(_info(account), token, code)
+
+    def issue_signup_invite(self) -> SignupInviteIssued:
+        """Gera um convite de cadastro (só o dono do servidor chama): vale uma vez e vence em uma semana.
+
+        ``409 signup_invites_full`` se já há ``MAX_PENDING_SIGNUP_INVITES`` ainda válidos.
+        """
+        code = new_recovery_code()
+        now = self._clock()
+        expires_at = now + SIGNUP_INVITE_LIFETIME
+        if not self._store.add_invite(
+            _invite_hash(code), now, expires_at, max_pending=MAX_PENDING_SIGNUP_INVITES
+        ):
+            raise ApiFailure(
+                409,
+                "signup_invites_full",
+                f"já há {MAX_PENDING_SIGNUP_INVITES} convites de cadastro valendo; espere um vencer ou ser usado",
+            )
+        return SignupInviteIssued(code, expires_at)
 
     def login(self, handle: str, password: str, *, origin: str, label: str = "") -> Started:
         """Abre uma sessão nova com usuário e senha.

@@ -185,7 +185,6 @@ def main(argv: list[str] | None = None) -> int:
     accounts = AccountService(
         db,
         clock=time.time,
-        invite_check=service.invite_is_valid,
         max_accounts=args.max_contas,
     )
     server = make_server(

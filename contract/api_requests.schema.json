@@ -558,7 +558,7 @@
     },
     "SignupRequest": {
       "additionalProperties": false,
-      "description": "Criar conta. De fora da máquina do servidor, ``table_id`` e ``invite_code`` do convite de uma mesa valem como autorização.",
+      "description": "Criar conta. De fora da máquina do servidor, ``signup_code`` (um convite de cadastro, que o dono do servidor gera) é a autorização.",
       "properties": {
         "handle": {
           "$ref": "#/$defs/Text"
@@ -569,18 +569,7 @@
         "password": {
           "$ref": "#/$defs/Text"
         },
-        "table_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "invite_code": {
+        "signup_code": {
           "anyOf": [
             {
               "maxLength": 64,

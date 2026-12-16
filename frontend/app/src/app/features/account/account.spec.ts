@@ -209,7 +209,7 @@ describe('Conta: entrar e criar', () => {
     expect(app.root().textContent).toContain('Usuário ou senha incorretos');
   });
 
-  it('criar conta de fora do computador pede o link de convite e o manda com a mesa', async () => {
+  it('criar conta de fora do computador pede o código de convite de cadastro e o manda', async () => {
     const app = await open('anonymous');
     button(app, 'Criar conta').click();
     await app.settle();
@@ -220,8 +220,8 @@ describe('Conta: entrar e criar', () => {
     await app.settle();
     app.http.expectOne('/accounts').flush(...failure('invite_required', 403));
     await app.settle();
-    expect(app.root().textContent).toContain('cole o link de convite');
-    type(app, 'Link de convite', `https://x.example/entrar/${TABLE}/CODIGO`);
+    expect(app.root().textContent).toContain('digite o código de convite de cadastro');
+    type(app, 'Código do convite', 'AAAA-BBBB-CCCC-DDDD');
     submitFormWith(app, 'Criar conta');
     await app.settle();
     const signup = app.http.expectOne('/accounts');
@@ -229,8 +229,7 @@ describe('Conta: entrar e criar', () => {
       handle: 'ana',
       display_name: 'Ana',
       password: 'uma senha longa',
-      table_id: TABLE,
-      invite_code: 'CODIGO',
+      signup_code: 'AAAA-BBBB-CCCC-DDDD',
     });
     signup.flush({ account: ANA, recovery_code: 'AAAA-BBBB-CCCC-DDDD' });
     await app.settle();

@@ -138,8 +138,8 @@ export class AccountPage implements OnInit {
       this.focusOn('#titulo-codigo');
     } else if (this.account.signedIn()) {
       this.focusOn('#titulo-perfil');
-    } else if (this.store.needsInvite() && this.store.inviteLink() === '') {
-      this.focusOn('#convite-link');
+    } else if (this.store.needsInvite() && this.store.signupCode() === '') {
+      this.focusOn('#convite-cadastro');
     }
   }
 
