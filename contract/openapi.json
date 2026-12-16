@@ -5025,6 +5025,59 @@
         }
       }
     },
+    "/accounts/signup-policy": {
+      "get": {
+        "operationId": "signup_policy",
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Se criar conta, neste acesso, pede um convite de cadastro",
+        "description": "`requires_invite` é verdadeiro de fora da máquina do servidor e falso na própria máquina: é o que o `POST /accounts` vai exigir neste mesmo acesso. A tela usa para mostrar o campo do código logo.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupPolicy"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`https_required`: conta só em conexão segura (HTTPS por proxy declarado, ou o próprio localhost); `csrf`: falta o cabeçalho `X-Devaneio: 1` num pedido que muda algo; `origin_not_allowed`: o `Origin` não é o do próprio servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts": {
       "post": {
         "operationId": "signup",
@@ -13311,6 +13364,20 @@
           "visible_to"
         ],
         "title": "SheetFieldInfo",
+        "type": "object"
+      },
+      "SignupPolicy": {
+        "additionalProperties": false,
+        "description": "Se criar conta, neste acesso, pede um convite de cadastro (de fora da máquina do servidor, sim).",
+        "properties": {
+          "requires_invite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requires_invite"
+        ],
+        "title": "SignupPolicy",
         "type": "object"
       },
       "SignupRequest": {

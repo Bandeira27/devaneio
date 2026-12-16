@@ -209,18 +209,15 @@ describe('Conta: entrar e criar', () => {
     expect(app.root().textContent).toContain('Usuário ou senha incorretos');
   });
 
-  it('criar conta de fora do computador pede o código de convite de cadastro e o manda', async () => {
+  it('criar conta de fora do computador mostra o campo do código assim que abre e o manda', async () => {
     const app = await open('anonymous');
     button(app, 'Criar conta').click();
+    await app.settle();
+    app.http.expectOne('/accounts/signup-policy').flush({ requires_invite: true });
     await app.settle();
     type(app, 'Usuário', 'ana');
     type(app, 'Nome para mostrar', 'Ana');
     type(app, 'Senha', 'uma senha longa');
-    submitFormWith(app, 'Criar conta');
-    await app.settle();
-    app.http.expectOne('/accounts').flush(...failure('invite_required', 403));
-    await app.settle();
-    expect(app.root().textContent).toContain('digite o código de convite de cadastro');
     type(app, 'Código do convite', 'AAAA-BBBB-CCCC-DDDD');
     submitFormWith(app, 'Criar conta');
     await app.settle();
@@ -241,6 +238,33 @@ describe('Conta: entrar e criar', () => {
     button(app, 'Já guardei').click();
     await app.settle();
     expect(app.root().textContent).not.toContain('Guarde o seu código');
+  });
+
+  it('criar conta no computador do servidor não mostra o campo do código', async () => {
+    const app = await open('anonymous');
+    button(app, 'Criar conta').click();
+    await app.settle();
+    app.http.expectOne('/accounts/signup-policy').flush({ requires_invite: false });
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Código do convite');
+  });
+
+  it('se o servidor não responde a política, a recusa do cadastro ainda mostra o campo do código', async () => {
+    const app = await open('anonymous');
+    button(app, 'Criar conta').click();
+    await app.settle();
+    app.http.expectOne('/accounts/signup-policy').flush(...failure('internal', 500));
+    await app.settle();
+    expect(app.root().textContent).not.toContain('Código do convite');
+    type(app, 'Usuário', 'ana');
+    type(app, 'Nome para mostrar', 'Ana');
+    type(app, 'Senha', 'uma senha longa');
+    submitFormWith(app, 'Criar conta');
+    await app.settle();
+    app.http.expectOne('/accounts').flush(...failure('invite_required', 403));
+    await app.settle();
+    expect(app.root().textContent).toContain('digite o código de convite de cadastro');
+    expect(app.root().textContent).toContain('Código do convite');
   });
 
   it('recuperar manda usuário, código e senha nova', async () => {

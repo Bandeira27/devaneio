@@ -50,6 +50,7 @@ export class AccountPageStore {
   readonly signupCode = signal('');
   /** O servidor pediu um convite (cadastro de fora do computador dele): o campo aparece. */
   readonly needsInvite = signal(false);
+  private policyAsked = false;
   readonly handleError = signal('');
   readonly nameError = signal('');
   readonly passwordError = signal('');
@@ -89,6 +90,28 @@ export class AccountPageStore {
   setMode(mode: Mode): void {
     this.mode.set(mode);
     this.clearErrors();
+    if (mode === 'signup') {
+      void this.askSignupPolicy();
+    }
+  }
+
+  /**
+   * Pergunta ao servidor, uma vez, se criar conta neste acesso pede convite, para mostrar o campo do código antes de a
+   * pessoa errar. Se a pergunta falha, a recusa `invite_required` do cadastro continua mostrando o campo.
+   */
+  private async askSignupPolicy(): Promise<void> {
+    if (this.policyAsked) {
+      return;
+    }
+    this.policyAsked = true;
+    try {
+      const policy = await firstValueFrom(this.api.signupPolicy());
+      if (policy.requires_invite) {
+        this.needsInvite.set(true);
+      }
+    } catch {
+      this.policyAsked = false; // não deu para saber: pergunta de novo da próxima vez que abrir o cadastro
+    }
   }
 
   /** Envia o formulário do modo atual. Devolve `false` se a validação do app barrou, para a tela levar o foco ao erro. */

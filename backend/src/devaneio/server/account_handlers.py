@@ -39,6 +39,7 @@ from .models import (
     RenameRequest,
     SaveCharacterRequest,
     SessionView,
+    SignupPolicy,
     SignupRequest,
 )
 from .payload import Payload
@@ -131,6 +132,11 @@ class AccountHandlers(BaseHTTPRequestHandler):
         return device_label(self.headers.get("User-Agent"))
 
     # --- rotas de conta ----------------------------------------------------------
+
+    def _signup_policy(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        _, connection = self._account_entry()
+        self._refuse_body()
+        return 200, SignupPolicy(requires_invite=not connection.local)
 
     def _signup(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, connection = self._account_entry()

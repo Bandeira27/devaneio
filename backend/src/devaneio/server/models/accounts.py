@@ -56,6 +56,12 @@ class PasswordConfirm(StrictModel):
     password: Text
 
 
+class SignupPolicy(StrictModel):
+    """Se criar conta, neste acesso, pede um convite de cadastro (de fora da máquina do servidor, sim)."""
+
+    requires_invite: bool
+
+
 class AccountView(StrictModel):
     """A conta de quem está logado."""
 

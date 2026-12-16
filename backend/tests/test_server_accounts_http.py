@@ -255,6 +255,35 @@ def test_behind_a_declared_https_proxy_the_cookie_is_secure_and_the_signup_needs
     assert (wrong[0], wrong[1]["error"]["code"]) == (401, "invalid_invite")
 
 
+def test_the_signup_policy_says_a_local_signup_needs_no_invite(web):
+    status, body, _ = web.call("GET", "/accounts/signup-policy")
+    assert (status, body) == (200, {"requires_invite": False})
+
+
+def test_the_signup_policy_says_a_remote_signup_needs_an_invite(proxied):
+    status, body, _ = proxied.call("GET", "/accounts/signup-policy", headers=HTTPS)
+    assert (status, body) == (200, {"requires_invite": True})
+
+
+def test_the_signup_policy_follows_what_the_signup_then_demands(proxied):
+    policy = proxied.call("GET", "/accounts/signup-policy", headers=HTTPS)[1]
+    refused = signup(proxied, headers=HTTPS)
+    assert policy["requires_invite"] is True
+    assert (refused[0], refused[1]["error"]["code"]) == (403, "invite_required")
+
+
+def test_the_signup_policy_needs_no_session_and_spends_nothing(world, proxied):
+    invite = new_invite(world)
+    for _ in range(3):
+        assert proxied.call("GET", "/accounts/signup-policy", headers=HTTPS)[0] == 200
+    assert signup(proxied, headers=HTTPS, body=invite)[0] == 201
+
+
+def test_the_signup_policy_is_refused_on_an_insecure_connection(web):
+    status, body, _ = web.call("GET", "/accounts/signup-policy", headers=HTTPS)
+    assert (status, body["error"]["code"]) == (403, "https_required")
+
+
 def test_a_remote_signup_with_a_valid_invite_gets_a_secure_cookie(world, proxied):
     status, _, headers = signup(proxied, headers=HTTPS, body=new_invite(world))
     assert status == 201

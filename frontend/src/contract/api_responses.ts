@@ -56,6 +56,7 @@ export interface ApiResponses {
   editor_llm_settings: LlmSettingsView;
   editor_llm_test: LlmTestResult;
   account_started: AccountStarted;
+  signup_policy: SignupPolicy;
   account: AccountView;
   account_sessions: SessionView[];
   my_tables: MyTable[];
@@ -1632,6 +1633,12 @@ export interface AccountView {
   id: string;
   handle: string;
   display_name: string;
+}
+/**
+ * Se criar conta, neste acesso, pede um convite de cadastro (de fora da máquina do servidor, sim).
+ */
+export interface SignupPolicy {
+  requires_invite: boolean;
 }
 /**
  * Um aparelho conectado: de quando, visto por último e se é o que está pedindo.

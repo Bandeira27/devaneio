@@ -170,7 +170,7 @@ O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, se
   servidor o gera, pelo comando `devaneio convite`, que grava direto no banco (com o servidor de pé ou parado, e com `--sem-editor`); quem tem acesso à pasta de dados é o dono. Não há rota HTTP para gerar convite. O código aparece uma vez e só o sha256 fica no banco.
   Vale para **um** cadastro e vence em 7 dias; é gasto na mesma transação que cria a conta, então um cadastro recusado (nome
   em uso, teto de contas) não o gasta. Convite errado, usado ou vencido responde o mesmo `invalid_invite` e conta para o
-  limite de tentativas da origem. Um convite de mesa que vazou **não** serve mais para criar conta.
+  limite de tentativas da origem. Um convite de mesa que vazou **não** serve mais para criar conta. A tela de criar conta pergunta antes, por `GET /accounts/signup-policy`, se o acesso pede convite, e mostra o campo do código logo; se a pergunta falha, o `invite_required` do cadastro ainda mostra o campo.
 
 ## Reivindicar um assento
 
@@ -200,16 +200,17 @@ procura o `Player` com aquele `account_id`.
 
 Rotas novas na tabela `ENDPOINTS` (`server/routes.py`), com a referência em [`api-http.md`](api-http.md):
 
-| Rota                                         | Para quê                                                                         |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `POST /accounts`                             | cria a conta (convite de cadastro, se de fora) e devolve o código de recuperação |
-| `POST /accounts/login`, `/accounts/logout`   | entra e sai; o servidor põe e apaga o cookie                                     |
-| `GET /accounts/me`                           | a conta da sessão, ou `401`                                                      |
-| `GET /accounts/me/sessions`, `DELETE …/{id}` | os aparelhos conectados; encerrar um                                             |
-| `POST /accounts/me/password`                 | troca a senha (pede a atual)                                                     |
-| `POST /accounts/me/recovery`                 | regenera o código (pede a senha)                                                 |
-| `POST /accounts/recover`                     | usa o código: senha nova e código novo                                           |
-| `POST /tables/{id}/claim`                    | reivindica o assento                                                             |
+| Rota                                         | Para quê                                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /accounts/signup-policy`                | se criar conta, neste acesso, pede convite de cadastro (de fora, sim; na máquina, não) |
+| `POST /accounts`                             | cria a conta (convite de cadastro, se de fora) e devolve o código de recuperação       |
+| `POST /accounts/login`, `/accounts/logout`   | entra e sai; o servidor põe e apaga o cookie                                           |
+| `GET /accounts/me`                           | a conta da sessão, ou `401`                                                            |
+| `GET /accounts/me/sessions`, `DELETE …/{id}` | os aparelhos conectados; encerrar um                                                   |
+| `POST /accounts/me/password`                 | troca a senha (pede a atual)                                                           |
+| `POST /accounts/me/recovery`                 | regenera o código (pede a senha)                                                       |
+| `POST /accounts/recover`                     | usa o código: senha nova e código novo                                                 |
+| `POST /tables/{id}/claim`                    | reivindica o assento                                                                   |
 
 Todas exigem conexão segura. Erros: `403 https_required`, `401 invalid_credentials`, `409` (nome em uso, assento já
 reivindicado), `429` (limite de tentativas ou scrypt cheio).

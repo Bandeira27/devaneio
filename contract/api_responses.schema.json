@@ -5045,6 +5045,20 @@
       "title": "SheetFieldInfo",
       "type": "object"
     },
+    "SignupPolicy": {
+      "additionalProperties": false,
+      "description": "Se criar conta, neste acesso, pede um convite de cadastro (de fora da máquina do servidor, sim).",
+      "properties": {
+        "requires_invite": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "requires_invite"
+      ],
+      "title": "SignupPolicy",
+      "type": "object"
+    },
     "SkillInfo": {
       "additionalProperties": false,
       "description": "Uma habilidade, com a fórmula.",
@@ -5765,6 +5779,9 @@
     "account_started": {
       "$ref": "#/$defs/AccountStarted"
     },
+    "signup_policy": {
+      "$ref": "#/$defs/SignupPolicy"
+    },
     "account": {
       "$ref": "#/$defs/AccountView"
     },
@@ -5847,6 +5864,7 @@
     "editor_llm_settings",
     "editor_llm_test",
     "account_started",
+    "signup_policy",
     "account",
     "account_sessions",
     "my_tables",

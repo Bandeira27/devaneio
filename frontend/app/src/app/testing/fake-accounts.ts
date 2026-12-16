@@ -29,6 +29,8 @@ export interface FakeAccounts {
   fits?: Record<string, LibraryFit>;
   /** Recusa entrar, criar a conta e recuperar o acesso com esta mensagem (um 401 do servidor). */
   refuse?: string;
+  /** Criar conta neste acesso pede convite de cadastro (de fora da máquina do servidor). */
+  requiresInvite?: boolean;
   /** O código de recuperação que criar a conta devolve, e que a tela mostra uma vez. */
   recoveryCode?: string;
 }
@@ -61,6 +63,9 @@ export function accountsRoute(
       default:
         return signed.in ? reply(account) : fail(401, 'Sem sessão.');
     }
+  }
+  if (url === '/accounts/signup-policy' && method === 'GET') {
+    return reply({ requires_invite: accounts?.requiresInvite ?? false });
   }
   if (method === 'POST' && ['/accounts', '/accounts/login', '/accounts/recover'].includes(url)) {
     if (accounts?.refuse) {

@@ -34,6 +34,7 @@ import type {
   RulesView,
   PreviewView,
   SessionView,
+  SignupPolicy,
   SayResult,
   SystemInfo,
   TableCreated,
@@ -112,6 +113,11 @@ export class ApiClient {
 
   logout(): Observable<Done> {
     return this.http.post<Done>('/accounts/logout', null);
+  }
+
+  /** Se criar conta, neste acesso, pede um convite de cadastro (de fora da máquina do servidor, sim). */
+  signupPolicy(): Observable<SignupPolicy> {
+    return this.http.get<SignupPolicy>('/accounts/signup-policy');
   }
 
   /** A conta de quem está logado; `401` sem sessão, `403 https_required` em conexão insegura, `404` sem contas no servidor. */

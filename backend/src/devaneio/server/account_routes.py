@@ -27,6 +27,7 @@ from .models import (
     RenameRequest,
     SaveCharacterRequest,
     SessionView,
+    SignupPolicy,
     SignupRequest,
     TableInviteView,
     TableView,
@@ -95,6 +96,20 @@ ACCOUNT_ENDPOINTS: tuple[Endpoint, ...] = (
             Failure(404, "`invite_not_found`: não há convite pendente para essa conta"),
         ),
         notes="Responde com os convites pendentes que sobraram.",
+    ),
+    Endpoint(
+        "GET",
+        "/accounts/signup-policy",
+        "_signup_policy",
+        ACCOUNT,
+        "Se criar conta, neste acesso, pede um convite de cadastro",
+        "public",
+        SignupPolicy,
+        failures=(SECURE,),
+        notes=(
+            "`requires_invite` é verdadeiro de fora da máquina do servidor e falso na própria máquina: é o que o "
+            "`POST /accounts` vai exigir neste mesmo acesso. A tela usa para mostrar o campo do código logo."
+        ),
     ),
     Endpoint(
         "POST",
