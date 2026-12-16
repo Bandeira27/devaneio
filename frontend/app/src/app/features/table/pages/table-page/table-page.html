@@ -146,6 +146,7 @@
               <h2 class="dv-visually-hidden">A história</h2>
               <dv-feed-list
                 [loaded]="store.liveStatus() !== 'connecting'"
+                [openAtTop]="store.finished()"
                 [items]="store.feedItems()"
                 [scene]="store.dice()"
                 (sceneClosed)="store.closeDice($event)"

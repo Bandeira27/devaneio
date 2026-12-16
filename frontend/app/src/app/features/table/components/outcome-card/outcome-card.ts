@@ -36,8 +36,9 @@ const COPY: Record<OutcomeKind, { title: string; lead: string }> = {
  * jogo) e os próximos passos. Vitória e derrota mandam sobre "encerrada". Só o anfitrião vê "Jogar de novo", que leva ao
  * caminho de criar uma mesa nova da mesma campanha. Não aparece enquanto a partida está em andamento.
  *
- * O cartão mora no alto da mesa e o feed rola até o fim da história, então ele ficaria fora da vista: quando o desfecho
- * existe e o texto terminou de aparecer, a tela volta a ele, uma vez (suave, e direta com movimento reduzido).
+ * O cartão mora no alto da mesa e o feed rola até o fim da história enquanto ela é contada, então ele ficaria fora da
+ * vista: quando o desfecho existe e o texto terminou de aparecer, a tela volta a ele, uma vez (suave, e direta com
+ * movimento reduzido). Numa mesa que já abre terminada o feed nem rola (`openAtTop`): o cartão já está à vista.
  */
 @Component({
   selector: 'dv-outcome-card',

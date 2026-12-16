@@ -35,6 +35,11 @@ export class FeedList {
   /** A carga inicial já chegou: o que vem depois é novidade (anima e é anunciado). */
   readonly loaded = input(false);
   /**
+   * A carga inicial abre no alto, não no fim da história: a partida terminou e o cartão de desfecho, que mora no alto da
+   * mesa, é o que se vê primeiro. Sem isso a rolagem ao fim vence a do cartão (no celular ele ficava fora da tela).
+   */
+  readonly openAtTop = input(false);
+  /**
    * A cena do dado que está na tela agora (`null` sem rolagem). Quem decide quando ela vem é a fila da mesa
    * (`RevealQueue`): ela começa na vez da rolagem, e o texto do resultado só entra quando o dado pousa.
    */
@@ -69,7 +74,9 @@ export class FeedList {
         return;
       }
       if (first || this.initial === null) {
-        this.scrollToEnd(false); // a carga inicial abre no fim da história, sem animar
+        if (!this.openAtTop()) {
+          this.scrollToEnd(false); // a carga inicial abre no fim da história, sem animar
+        }
       } else {
         this.follow(items);
       }

@@ -98,6 +98,10 @@ export class TableStore implements OnDestroy {
   readonly status = computed(() => this.table()?.status ?? 'active');
   /** A fase da mesa; sem a mesa lida ainda, a que não trava nada. */
   readonly phase = computed(() => this.table()?.phase ?? 'running');
+  /** A história terminou (vitória, derrota ou encerrada pelo anfitrião): o desfecho é o que se vê primeiro. */
+  readonly finished = computed(
+    () => this.status() === 'won' || this.status() === 'lost' || this.phase() === 'ended',
+  );
   /** O relógio de jogo como o servidor o contou na última leitura, e quando ela chegou. */
   readonly playClock = computed(() => ({
     seconds: this.table()?.elapsed_seconds ?? 0,

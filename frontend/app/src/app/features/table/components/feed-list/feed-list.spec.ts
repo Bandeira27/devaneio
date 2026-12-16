@@ -24,6 +24,7 @@ function event(index: number): FeedItem {
   template: `<dv-feed-list
     [items]="items()"
     [loaded]="loaded()"
+    [openAtTop]="openAtTop()"
     [scene]="scene()"
     (sceneClosed)="closed.update((keys) => [...keys, $event])"
   />`,
@@ -31,6 +32,7 @@ function event(index: number): FeedItem {
 class Host {
   readonly items = signal<FeedItem[]>([event(0)]);
   readonly loaded = signal(false);
+  readonly openAtTop = signal(false);
   readonly scene = signal<RollScene | null>(null);
   readonly closed = signal<string[]>([]);
 }
@@ -61,6 +63,25 @@ describe('FeedList', () => {
     scrolled.mockClear();
     return { fixture, host: fixture.componentInstance, root: fixture.nativeElement as HTMLElement };
   }
+
+  describe('a abertura', () => {
+    async function open(openAtTop: boolean) {
+      const fixture = TestBed.createComponent(Host);
+      fixture.componentInstance.openAtTop.set(openAtTop);
+      await fixture.whenStable();
+      await Promise.resolve();
+    }
+
+    it('abre no fim da história', async () => {
+      await open(false);
+      expect(scrolled).toHaveBeenCalledWith({ block: 'end', behavior: 'auto' });
+    });
+
+    it('com a partida terminada abre no alto, onde mora o cartão de desfecho', async () => {
+      await open(true);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
+  });
 
   it('a carga inicial entra sem animar', async () => {
     const { root } = await loaded();
