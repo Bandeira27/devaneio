@@ -36,6 +36,8 @@ class LlmSettingsView(StrictModel):
     key_set: bool
     # Modelo e servidor do LLM em uso, sem credencial (para o aviso de privacidade).
     description: str | None
+    # O LLM em uso (da tela ou do ambiente) manda a chave por http:// fora desta máquina: ela viaja sem criptografia.
+    key_in_clear: bool
 
 
 class LlmSettingsUpdate(StrictModel):

@@ -115,6 +115,7 @@ class SettingsStore:
             timeout=float(screen[KEY_TIMEOUT]) if KEY_TIMEOUT in screen else None,
             key_set=self._read_key() is not None,
             description=config.description if config is not None else None,
+            key_in_clear=config is not None and config.key_in_clear,
         )
 
     # --- mudanças ----------------------------------------------------------------

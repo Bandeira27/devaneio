@@ -32,6 +32,7 @@ const configured = server({
     timeout: 90,
     key_set: true,
     description: 'nemotron-3.5-lightning-30b-a3b em localhost',
+    key_in_clear: false,
   },
 });
 /** Configurado pela tela, com chave guardada: os campos preenchidos e os botões de remover. */
@@ -47,11 +48,28 @@ const environment = server({
     timeout: null,
     key_set: false,
     description: 'um modelo definido pelo ambiente do servidor',
+    key_in_clear: false,
   },
 });
 /** Quem hospeda já definiu o LLM por variável de ambiente: a tela avisa e deixa configurar por cima. */
 export const PeloAmbiente: StoryObj = screen(environment, URL, FORM, DESKTOP);
 export const PeloAmbienteCelular: StoryObj = screen(environment, URL, FORM, CELULAR);
+
+const inClear = server({
+  view: {
+    source: 'screen',
+    disabled: false,
+    base_url: 'http://llm.example.com/v1',
+    model: 'nemotron-3.5-lightning-30b-a3b',
+    timeout: 120,
+    key_set: true,
+    description: 'nemotron-3.5-lightning-30b-a3b em llm.example.com',
+    key_in_clear: true,
+  },
+});
+/** A chave iria por http:// para outro computador: a tela avisa que ela viaja sem criptografia. */
+export const ChaveSemCriptografia: StoryObj = screen(inClear, URL, FORM, DESKTOP);
+export const ChaveSemCriptografiaCelular: StoryObj = screen(inClear, URL, FORM, CELULAR);
 
 const disabled = server({ view: { ...LLM_NONE, disabled: true } });
 /** O servidor foi iniciado com o LLM desligado: o aviso diz que nada aqui vale até religar. */

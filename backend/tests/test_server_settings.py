@@ -304,6 +304,33 @@ def test_llm_settings_round_trip_and_the_key_never_comes_back(world):
     assert "api_key" not in view
 
 
+def test_the_view_flags_a_key_that_would_travel_in_the_clear(world):
+    api, _service, _store = world
+    assert api.call("GET", "/editor/settings/llm")[1]["key_in_clear"] is False
+    remote = update(base_url="http://llm.example.com/v1")
+    status, view, raw = api.call("PUT", "/editor/settings/llm", remote.model_dump())
+    assert (status, view["key_in_clear"]) == (200, True)
+    assert KEY.encode() not in raw
+    assert api.call("GET", "/editor/settings/llm")[1]["key_in_clear"] is True
+    secure = update(base_url="https://llm.example.com/v1")
+    assert api.call("PUT", "/editor/settings/llm", secure.model_dump())[1]["key_in_clear"] is False
+    local = update(base_url="http://localhost:11434/v1")
+    assert api.call("PUT", "/editor/settings/llm", local.model_dump())[1]["key_in_clear"] is False
+
+
+def test_the_view_flags_an_environment_that_would_send_the_key_in_the_clear(db, data_dir):
+    store = make_store(db, data_dir, environment=ENV)  # http://ambiente.example com chave
+    assert store.view().key_in_clear is True
+    secure = LlmConfig(base_url="https://ambiente.example/v1", model="m", api_key="chave")
+    assert make_store(db, data_dir, environment=secure).view().key_in_clear is False
+
+
+def test_a_screen_config_hides_the_environment_warning(db, data_dir):
+    store = make_store(db, data_dir, environment=ENV)
+    store.save(update(base_url="https://llm.example.com/v1"))
+    assert store.view().key_in_clear is False  # vale o que a tela guardou, não o ambiente
+
+
 def test_saving_in_the_screen_turns_the_llm_on_without_restarting(world):
     api, service, _store = world
     assert service.llm is None
@@ -575,3 +602,47 @@ def test_sem_llm_does_not_even_read_an_invalid_environment(tmp_path, monkeypatch
     assert entry.main([*args, "--sem-llm"]) == 0
     assert entry.main(args) == 1  # sem a opção, o ambiente inválido continua sendo erro
     assert "DEVANEIO_LLM_BASE_URL inválida" in capsys.readouterr().err
+
+
+def test_server_start_warns_about_a_key_in_the_clear_from_the_environment(
+    tmp_path, monkeypatch, capsys
+):
+    root = tmp_path / "campanhas"
+    root.mkdir()
+    (root / "sombra-do-vale.json").write_text(
+        CAMPAIGN_PATH.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+
+    class Quiet:
+        server_address = ("127.0.0.1", 0)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    monkeypatch.setattr(entry, "make_server", lambda *_args, **_kwargs: Quiet())
+    monkeypatch.setenv("DEVANEIO_LLM_MODEL", "m")
+    monkeypatch.setenv("DEVANEIO_LLM_API_KEY", KEY)
+    args = [
+        "--campanhas",
+        str(root),
+        "--dados",
+        str(tmp_path / "d"),
+        "--sem-navegador",
+        "--porta",
+        "0",
+    ]
+    monkeypatch.setenv("DEVANEIO_LLM_BASE_URL", "http://llm.example.com/v1")
+    assert entry.main(args) == 0
+    err = capsys.readouterr().err
+    assert "llm.example.com" in err
+    assert "sem criptografia" in err
+    assert KEY not in err
+    monkeypatch.setenv("DEVANEIO_LLM_BASE_URL", "https://llm.example.com/v1")
+    assert entry.main(args) == 0
+    assert "sem criptografia" not in capsys.readouterr().err
+    monkeypatch.setenv("DEVANEIO_LLM_BASE_URL", "http://localhost:11434/v1")
+    assert entry.main(args) == 0
+    assert "sem criptografia" not in capsys.readouterr().err

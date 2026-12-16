@@ -282,13 +282,20 @@ export function parseTimeout(raw: string): number | null {
   return /^\d+([.,]\d+)?$/.test(text) ? Number(text.replace(',', '.')) : null;
 }
 
-/** O endereço aponta para fora deste computador? Endereço que não se lê vale como "não sei": sem aviso. */
+/**
+ * O endereço aponta para fora deste computador? Endereço que não se lê vale como "não sei": sem aviso.
+ * Mesma regra de `_is_this_machine` em `backend/src/devaneio/llm/config.py`: `localhost`, `*.localhost` e o
+ * loopback (127.0.0.0/8 e `::1`) são deste computador. Mudou lá, mude aqui.
+ */
 export function isRemote(value: string): boolean {
   try {
-    const host = new URL(value).hostname;
-    return (
-      !['localhost', '127.0.0.1', '[::1]', '::1'].includes(host) && !host.endsWith('.localhost')
-    );
+    const host = new URL(value).hostname.toLowerCase().replace(/\.$/, '');
+    const loopback =
+      /^127(\.\d{1,3}){3}$/.test(host) ||
+      /^\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\]$/.test(host) || // 127.x.x.x escrito em IPv6
+      host === '[::1]' ||
+      host === '::1';
+    return !(loopback || host === 'localhost' || host.endsWith('.localhost'));
   } catch {
     return false;
   }

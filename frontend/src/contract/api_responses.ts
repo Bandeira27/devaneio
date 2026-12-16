@@ -1611,6 +1611,7 @@ export interface LlmSettingsView {
   timeout: number | null;
   key_set: boolean;
   description: string | null;
+  key_in_clear: boolean;
 }
 /**
  * O resultado de uma chamada curta ao LLM: `message` é sempre uma frase fixa, nunca o texto do servidor.

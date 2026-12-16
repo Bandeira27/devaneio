@@ -13,6 +13,7 @@ const NONE: LlmSettingsView = {
   timeout: null,
   key_set: false,
   description: null,
+  key_in_clear: false,
 };
 const SAVED: LlmSettingsView = {
   source: 'screen',
@@ -22,6 +23,7 @@ const SAVED: LlmSettingsView = {
   timeout: 120,
   key_set: true,
   description: 'qwen3 em localhost:11434',
+  key_in_clear: false,
 };
 
 type App = Awaited<ReturnType<typeof setup>>;
@@ -97,8 +99,19 @@ describe('Configuração do LLM', () => {
       ...NONE,
       source: 'environment',
       description: 'm em ambiente.example',
+      key_in_clear: false,
     });
     expect(env.root().textContent).toContain('(variáveis de ambiente): m em ambiente.example');
+  });
+
+  it('avisa quando a chave vai sem criptografia', async () => {
+    const app = await open({ ...SAVED, key_in_clear: true });
+    expect(app.root().textContent).toContain('A chave de acesso vai sem criptografia');
+  });
+
+  it('não avisa de criptografia quando a chave não corre esse risco', async () => {
+    const app = await open(SAVED);
+    expect(app.root().textContent).not.toContain('sem criptografia');
   });
 
   it('avisa do --sem-llm', async () => {
@@ -247,6 +260,12 @@ describe('Configuração do LLM', () => {
     expect(app.root().textContent).toContain('não é deste computador');
     expect(isRemote('http://127.0.0.1:8080')).toBe(false);
     expect(isRemote('http://[::1]:8080')).toBe(false);
+    expect(isRemote('http://127.1.2.3:8080')).toBe(false);
+    expect(isRemote('http://[::ffff:127.0.0.1]:8080')).toBe(false);
+    expect(isRemote('http://[::ffff:8.8.8.8]:8080')).toBe(true);
+    expect(isRemote('http://localhost.:8080')).toBe(false);
+    expect(isRemote('http://LOCALHOST:8080')).toBe(false);
+    expect(isRemote('http://localhost.example.com')).toBe(true);
     expect(isRemote('lixo')).toBe(false);
   });
 

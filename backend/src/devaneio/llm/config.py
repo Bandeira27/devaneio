@@ -6,6 +6,7 @@ A chave nunca é gravada em arquivo de partida, campanha ou repositório, e não
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
@@ -16,6 +17,23 @@ ENV_BASE_URL = "DEVANEIO_LLM_BASE_URL"
 ENV_MODEL = "DEVANEIO_LLM_MODEL"
 ENV_API_KEY = "DEVANEIO_LLM_API_KEY"
 ENV_TIMEOUT = "DEVANEIO_LLM_TIMEOUT"
+
+
+def _is_this_machine(hostname: str) -> bool:
+    """``localhost``, ``*.localhost`` ou um endereço de loopback (127.0.0.0/8, ::1).
+
+    A tela repete esta regra em ``isRemote`` (``llm-settings.store.ts``): mudou aqui, mude lá.
+    """
+    host = hostname.lower().rstrip(".")
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped  # ::ffff:127.0.0.1 é o loopback IPv4 escrito em IPv6
+    return address.is_loopback
 
 
 @dataclass(frozen=True)
@@ -31,8 +49,35 @@ class LlmConfig:
     def host(self) -> str:
         """``host[:porta]`` sem usuário e senha da URL: aparece em mensagens e avisos."""
         parsed = urlparse(self.base_url)
+        name = parsed.hostname or ""
+        if ":" in name:  # IPv6: os colchetes separam o endereço da porta
+            name = f"[{name}]"
         port = f":{parsed.port}" if parsed.port else ""
-        return f"{parsed.hostname or ''}{port}"
+        return f"{name}{port}"
+
+    @property
+    def key_in_clear(self) -> bool:
+        """A chave viajaria sem criptografia: endereço ``http://`` fora da própria máquina, com chave definida.
+
+        ``localhost`` (e ``*.localhost``) e o loopback não contam, para não atrapalhar um Ollama local. Sem chave não
+        há o que expor, e o texto da partida sozinho já é coberto pelo aviso de privacidade.
+        """
+        parsed = urlparse(self.base_url)
+        return (
+            self.api_key is not None
+            and parsed.scheme.lower() == "http"
+            and not _is_this_machine(parsed.hostname or "")
+        )
+
+    @property
+    def clear_key_warning(self) -> str | None:
+        """O aviso em português para quem configurou, ou ``None``. Cita o servidor, nunca a chave."""
+        if not self.key_in_clear:
+            return None
+        return (
+            f"a chave do LLM vai sem criptografia para {self.host}, porque o endereço é http:// fora desta máquina; "
+            "use https:// ou um servidor na própria máquina."
+        )
 
     @property
     def description(self) -> str:

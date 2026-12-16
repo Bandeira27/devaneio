@@ -10968,6 +10968,9 @@
                 "type": "null"
               }
             ]
+          },
+          "key_in_clear": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -10977,7 +10980,8 @@
           "model",
           "timeout",
           "key_set",
-          "description"
+          "description",
+          "key_in_clear"
         ],
         "title": "LlmSettingsView",
         "type": "object"

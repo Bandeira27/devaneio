@@ -144,3 +144,21 @@ def test_malformed_config_is_a_clean_error(tmp_path):
     result = play(save, "sair\n", {"DEVANEIO_LLM_BASE_URL": "ftp://x", "DEVANEIO_LLM_MODEL": "m"})
     assert result.returncode == 1
     assert "DEVANEIO_LLM_BASE_URL inválida" in result.stderr
+
+
+def test_a_key_that_would_travel_in_the_clear_is_warned_at_the_start(tmp_path):
+    save = make_save(tmp_path)
+    remote = {
+        "DEVANEIO_LLM_BASE_URL": "http://llm.example.com/v1",
+        "DEVANEIO_LLM_MODEL": "m",
+        "DEVANEIO_LLM_API_KEY": KEY,
+    }
+    result = play(save, "sair\n", remote)
+    assert "sem criptografia" in result.stderr
+    assert "llm.example.com" in result.stderr
+    assert KEY not in result.stderr + result.stdout
+    secure = play(save, "sair\n", {**remote, "DEVANEIO_LLM_BASE_URL": "https://llm.example.com/v1"})
+    assert "sem criptografia" not in secure.stderr
+    with FakeLlmServer(respond) as server:  # http em 127.0.0.1 com chave: a máquina de quem joga
+        local = play(save, "sair\n", llm_env(server))
+    assert "sem criptografia" not in local.stderr

@@ -47,6 +47,13 @@
         <p class="dv-note">Em uso: {{ store.view()?.description }}.</p>
       }
 
+      @if (store.view()?.key_in_clear) {
+        <dv-notice kind="warn">
+          A chave de acesso vai sem criptografia: o endereço em uso é <code>http://</code> e não é
+          deste computador. Use um endereço <code>https://</code> ou um servidor deste computador.
+        </dv-notice>
+      }
+
       <section class="dv-card dv-stack" aria-labelledby="titulo-privacidade">
         <h2 class="dv-section" id="titulo-privacidade">Para onde vão os dados</h2>
         <p>

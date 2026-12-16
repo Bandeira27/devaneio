@@ -42,6 +42,7 @@ export const LLM_OFF: LlmSettingsView = {
   timeout: null,
   key_set: false,
   description: null,
+  key_in_clear: false,
 };
 export const LLM_ON: LlmSettingsView = {
   source: 'screen',
@@ -51,6 +52,7 @@ export const LLM_ON: LlmSettingsView = {
   timeout: 90,
   key_set: false,
   description: 'modelo-local em http://localhost:11434/v1',
+  key_in_clear: false,
 };
 
 export const OK: ValidationReport = {

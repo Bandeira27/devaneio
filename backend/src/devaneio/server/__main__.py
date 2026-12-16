@@ -209,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
             "proxy. Deixe-o em 127.0.0.1 (o padrão) para só o proxy chegar nele.",
             file=sys.stderr,
         )
+    llm = settings.effective()
+    if llm is not None and llm.clear_key_warning is not None:
+        print(f"aviso: {llm.clear_key_warning}", file=sys.stderr)
     url = browser_url(args.host, port)
     # Escutando só num endereço da rede, `localhost` nem conecta: o editor não está ao alcance e não se promete.
     editor_reachable = (

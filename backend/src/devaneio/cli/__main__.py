@@ -76,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.sem_llm:
             config = LlmConfig.from_env(os.environ)
             if config is not None:
+                if config.clear_key_warning is not None:
+                    print(f"aviso: {config.clear_key_warning}", file=sys.stderr)
                 session = replace(session, llm=connect_llm(config))
         return _play(session)
     except FileNotFoundError as exc:

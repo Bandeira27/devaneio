@@ -49,6 +49,10 @@ OpenAI chat/completions, por exemplo `http://localhost:11434/v1` do Ollama), o m
   de ambiente abaixo, por inteiras; sem nenhuma, LLM desligado. A chave do ambiente nunca é enviada a um endereço
   escolhido na tela. `--sem-llm` desliga tudo.
 - **O endereço** não pode ter usuário e senha, parâmetros nem âncora (a chave vai no campo próprio).
+- **Chave sem criptografia:** com chave definida e endereço `http://` fora da própria máquina (`localhost`, `*.localhost` e
+  loopback não contam, para não atrapalhar o Ollama), a chave e o texto da partida viajam em claro. Nada é recusado, mas
+  há aviso: na tela de configuração (`key_in_clear`), na partida do servidor e no `jogar` do terminal (stderr). Vale para a
+  configuração da tela e para a do ambiente.
 
 Por variáveis de ambiente, ainda valem (úteis em scripts e no CLI, que não usa o banco):
 

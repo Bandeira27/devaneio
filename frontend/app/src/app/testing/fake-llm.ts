@@ -25,6 +25,7 @@ export const LLM_NONE: LlmSettingsView = {
   timeout: null,
   key_set: false,
   description: null,
+  key_in_clear: false,
 };
 
 /** Responde as rotas de configuração do LLM; `current` guarda o que a tela gravou, para ela mostrar de volta. */
