@@ -137,7 +137,7 @@ está no JSDoc de cada um.
 
 **Folhas:** todas têm a mesma forma: cabeçalho (título igual ao rótulo do botão que a abriu e fechar por ícone), corpo e
 rodapé `.dv-sheet__foot` com a ação primária à direita. No celular sobem do pé; na tela larga (≥ 64rem) viram um
-diálogo centralizado de até `--dv-measure-dialog`. Ações que gastam a vez (`Ir`, `Atacar`) pedem a confirmação dentro
+diálogo centrado na horizontal e preso perto do topo, de até `--dv-measure-dialog`. Ações que gastam a vez (`Ir`, `Atacar`) pedem a confirmação dentro
 da própria folha. Escolhas curtas (habilidade, dificuldade, alvo, arma, modificador) usam `dv-choice`; botões em envio
 usam `dvLoading` e mantêm o rótulo.
 

@@ -121,7 +121,7 @@ confirmação: não se escolhe e depois se confirma.
 
 Cabeçalho (título + fechar por ícone, discreto), corpo, rodapé com **a secundária (Voltar, Cancelar) à esquerda e a
 primária à direita** (`space-between`; um botão sozinho vai à direita). No celular sobe do pé; na tela larga é um
-diálogo centralizado. Esc, toque no fundo e o botão de fechar saem sem escolher. O foco vai ao primeiro campo e volta
+diálogo centrado na horizontal e preso perto do topo (a lista de cima não pula quando a altura muda). Esc, toque no fundo e o botão de fechar saem sem escolher. O foco vai ao primeiro campo e volta
 a quem abriu. Muitas opções: o rodapé fica fixo e o corpo rola.
 
 ## Mensagens de erro

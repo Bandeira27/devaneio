@@ -142,6 +142,20 @@ describe('Sheet', () => {
     expect(await result).toBe('ir floresta');
   });
 
+  it('em tela larga o diálogo fica preso pelo topo, para a lista não pular quando a altura muda', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // o jsdom não tem `matchMedia`
+    try {
+      void TestBed.inject(Sheet).open(Content, { label: 'x', data: 'y' });
+      await tick();
+      expect(panel()?.classList.contains('dv-sheet--dialog')).toBe(true);
+      const wrapper = panel()?.closest('.cdk-global-overlay-wrapper') as HTMLElement;
+      expect(wrapper.style.alignItems).toBe('flex-start'); // não `center`: crescer não o recentraliza
+      expect(panel()?.style.marginTop).not.toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('com `side: start` é uma gaveta da esquerda, não a folha do pé nem o diálogo', async () => {
     const result = TestBed.inject(Sheet).open<string>(Content, {
       label: 'Navegação principal',

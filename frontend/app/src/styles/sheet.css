@@ -135,7 +135,7 @@
   }
 }
 
-/* Na tela larga a folha vira um diálogo no meio (continuidade com a folha: pergunta 3 da rule 12). O deslocamento é
+/* Na tela larga a folha vira um diálogo preso perto do topo (continuidade com a folha: pergunta 3 da rule 12). O deslocamento é
    o token de movimento, que some com movimento reduzido. */
 .cdk-overlay-pane.dv-sheet--dialog {
   width: min(100vw - 2 * var(--dv-space-4), var(--dv-measure-dialog));

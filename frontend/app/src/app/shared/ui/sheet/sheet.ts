@@ -23,6 +23,9 @@ export interface SheetOptions {
   side?: 'start';
 }
 
+/** Onde o diálogo (tela larga) começa, a partir do topo. Somado ao `--dv-sheet-max-height` (85dvh) cabe na tela. */
+const DIALOG_TOP = '8dvh';
+
 /**
  * Folha que sobe do pé da tela no celular e vira diálogo centralizado na tela larga; com `side: 'start'` é uma gaveta
  * que entra pela esquerda, na altura da tela, em qualquer largura. É um diálogo modal do CDK, com
@@ -40,7 +43,7 @@ export class Sheet {
 
   open<R = void>(component: Type<unknown>, options: SheetOptions): Promise<R | undefined> {
     const side = options.side === 'start';
-    const dialog = !side && isWide(); // tela larga: diálogo no meio
+    const dialog = !side && isWide(); // tela larga: diálogo no alto, centrado na horizontal
     const ref = this.dialog.open<R>(component, {
       ariaLabel: options.label,
       data: options.data,
@@ -57,7 +60,7 @@ export class Sheet {
       positionStrategy: side
         ? createGlobalPositionStrategy(this.injector).left('0').top('0')
         : dialog
-          ? createGlobalPositionStrategy(this.injector).centerHorizontally().centerVertically()
+          ? createGlobalPositionStrategy(this.injector).top(DIALOG_TOP).centerHorizontally() // preso pelo topo: se a altura muda, a lista de cima não pula
           : createGlobalPositionStrategy(this.injector).bottom('0').centerHorizontally(),
       providers: (dialogRef) => [
         { provide: SheetRef, useValue: { close: (result?: R) => this.leave(dialogRef, result) } },
