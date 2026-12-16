@@ -15,14 +15,14 @@ const meta: Meta = { title: 'Telas/Conta/Conta' };
 export default meta;
 
 const URL = { url: '/conta' };
-const FORM = 'form[aria-labelledby="titulo-form"]';
+const FORM = 'form[aria-labelledby="titulo-conta"]';
 const anonymous = accountServer({ state: 'anonymous' });
 
-/** Sem sessão: o formulário de entrar, com a troca para criar conta e o "Esqueci a senha". */
+/** Sem sessão: só o login, com "Esqueci a senha" junto da senha e o texto para criar conta embaixo. */
 export const Entrar: StoryObj = screen(anonymous, URL, FORM, DESKTOP);
 export const EntrarCelular: StoryObj = screen(anonymous, URL, FORM, CELULAR);
 
-/** A aba "Criar conta": usuário, nome para mostrar e senha, com as dicas de cada campo. */
+/** Criar conta: a mesma tela com outro formulário (usuário, nome para mostrar e senha, com as dicas de cada campo). */
 export const CriarConta: StoryObj = screen(anonymous, URL, FORM, DESKTOP, tapping('Criar conta'));
 export const CriarContaCelular: StoryObj = screen(
   anonymous,
@@ -97,7 +97,7 @@ export const FalhouCelular: StoryObj = screen(down, URL, '.dv-lede', CELULAR);
 // Conta aberta
 const SIGNED = '#titulo-perfil';
 const full = accountServer(ACCOUNT_FULL);
-/** Logada: o perfil, o convite, as mesas, a biblioteca, os amigos e os aparelhos da conta. */
+/** Logada: `/conta` vai ao perfil, a primeira seção; a barra lateral lista as outras e o cabeçalho tem o menu da conta. */
 export const Conectada: StoryObj = screen(full, URL, SIGNED, DESKTOP);
 export const ConectadaCelular: StoryObj = screen(full, URL, SIGNED, CELULAR);
 
@@ -126,3 +126,19 @@ const signUp = inOrder(
 /** Acabou de criar a conta: o código de recuperação aparece uma vez, até a pessoa dizer que o guardou. */
 export const CodigoDeRecuperacao: StoryObj = screen(issuing, URL, FORM, DESKTOP, signUp);
 export const CodigoDeRecuperacaoCelular: StoryObj = screen(issuing, URL, FORM, CELULAR, signUp);
+
+// Seções da conta (a barra lateral e o menu do cabeçalho levam a cada uma)
+const section = (name: string) => ({ url: `/conta/${name}` });
+const TITLE = '#titulo-conta';
+/** Minhas mesas: as mesas da conta e as de convidado que podem passar para ela. */
+export const MinhasMesas: StoryObj = screen(full, section('mesas'), TITLE, DESKTOP);
+export const MinhasMesasCelular: StoryObj = screen(full, section('mesas'), TITLE, CELULAR);
+/** Amigos: o pedido por usuário, os pedidos recebidos e a lista. */
+export const Amigos: StoryObj = screen(full, section('amigos'), TITLE, DESKTOP);
+export const AmigosCelular: StoryObj = screen(full, section('amigos'), TITLE, CELULAR);
+/** Convites: os convites diretos para mesas. */
+export const Convites: StoryObj = screen(full, section('convites'), TITLE, DESKTOP);
+export const ConvitesCelular: StoryObj = screen(full, section('convites'), TITLE, CELULAR);
+/** Meus personagens: as cópias guardadas. */
+export const Personagens: StoryObj = screen(full, section('personagens'), TITLE, DESKTOP);
+export const PersonagensCelular: StoryObj = screen(full, section('personagens'), TITLE, CELULAR);

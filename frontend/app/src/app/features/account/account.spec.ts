@@ -34,16 +34,25 @@ function flushLists(
 ): void {
   app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
   app.http.expectOne('/accounts/me/tables').flush(tables);
-  app.http.expectOne('/accounts/me/friends').flush(friends);
-  app.http.expectOne('/accounts/me/invites').flush(invites);
-  app.http.expectOne('/accounts/me/characters').flush(characters);
+  // Cada seção da conta lê só a sua lista: a que não está na tela não faz o pedido.
+  const bySection: [string, object][] = [
+    ['/accounts/me/friends', friends],
+    ['/accounts/me/invites', invites],
+    ['/accounts/me/characters', characters],
+  ];
+  for (const [url, body] of bySection) {
+    for (const request of app.http.match(url)) {
+      request.flush(body);
+    }
+  }
 }
 
-/** Abre `/conta` e responde a `GET /accounts/me`. */
+/** Abre `/conta` (ou `/conta/<seção>`, com a conta aberta) e responde a `GET /accounts/me`. */
 async function open(
   me: 'signed' | 'anonymous' | 'insecure' | 'unavailable' | 'failed',
+  section = 'perfil',
 ): Promise<App> {
-  const app = await setup('/conta');
+  const app = await setup(me === 'signed' ? `/conta/${section}` : '/conta');
   const request = app.http.expectOne('/accounts/me');
   if (me === 'signed') {
     request.flush(ANA);
@@ -134,12 +143,31 @@ describe('Conta: estados', () => {
     expect(app.root().textContent).toContain('Conectado');
   });
 
-  it('sem sessão mostra entrar, com criar conta e recuperar como outros caminhos', async () => {
+  it('sem sessão mostra só o login, com criar conta e recuperar como texto de saída, sem abas', async () => {
     const app = await open('anonymous');
-    expect(app.root().querySelector('h1')?.textContent).toContain('Conta');
-    expect(app.root().querySelector('#titulo-form')?.textContent).toContain('Entrar');
-    expect(button(app, 'Criar conta').getAttribute('aria-pressed')).toBe('false');
+    expect(app.root().querySelector('h1')?.textContent).toContain('Entrar');
+    expect(app.root().querySelector('[role="group"][aria-label]')).toBeNull();
+    expect(app.root().querySelector('[aria-pressed]')).toBeNull();
+    expect(app.root().textContent).toContain('Ainda não tem conta?');
+    expect(button(app, 'Criar conta')).toBeTruthy();
     expect(button(app, 'Esqueci a senha')).toBeTruthy();
+  });
+
+  it('criar conta e entrar são a mesma tela, com o texto de volta', async () => {
+    const app = await open('anonymous');
+    button(app, 'Criar conta').click();
+    await app.settle();
+    expect(app.root().querySelector('h1')?.textContent).toContain('Criar conta');
+    expect(app.root().textContent).toContain('Já tem conta?');
+    button(app, 'Entrar').click();
+    await app.settle();
+    expect(app.root().querySelector('h1')?.textContent).toContain('Entrar');
+  });
+
+  it('com a conta aberta, /conta vai ao perfil', async () => {
+    const app = await open('signed');
+    expect(app.router.url).toBe('/conta/perfil');
+    expect(app.root().querySelector('h1')?.textContent).toContain('Perfil');
   });
 });
 
@@ -223,7 +251,7 @@ describe('Conta: entrar e criar', () => {
     type(app, 'Usuário', 'ana');
     type(app, 'Código de recuperação', 'AAAA-BBBB-CCCC-DDDD');
     type(app, 'Senha nova', 'nova senha longa');
-    submitFormWith(app, 'Recuperar o acesso');
+    submitFormWith(app, 'Definir senha e entrar');
     await app.settle();
     const recover = app.http.expectOne('/accounts/recover');
     expect(recover.request.body).toEqual({
@@ -304,7 +332,7 @@ describe('Conta: quem está logado', () => {
     await app.settle();
     app.http.expectOne('/accounts/logout').flush({ ok: true });
     await app.settle();
-    expect(app.root().querySelector('#titulo-form')?.textContent).toContain('Entrar');
+    expect(app.root().querySelector('h1')?.textContent).toContain('Entrar');
   });
 });
 
@@ -321,13 +349,13 @@ describe('Conta: minhas mesas e perfil', () => {
   };
 
   it('sem mesas na conta explica como elas chegam aqui', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'mesas');
     expect(app.root().querySelector('#titulo-minhas-mesas')?.textContent).toContain('(0)');
     expect(app.root().textContent).toContain('Nenhuma mesa na sua conta');
   });
 
   it('lista as mesas da conta e abrir guarda a mesa sem token e vai para ela', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/mesas');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     flushLists(app, [MINE]);
@@ -348,13 +376,10 @@ describe('Conta: minhas mesas e perfil', () => {
   });
 
   it('a lista que falha mostra o erro e deixa tentar de novo', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/mesas');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
-    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
-    app.http.expectOne('/accounts/me/invites').flush([]);
-    app.http.expectOne('/accounts/me/characters').flush([]);
     app.http.expectOne('/accounts/me/tables').flush(...failure('internal', 500));
     await app.settle();
     expect(app.root().textContent).toContain('O servidor falhou');
@@ -366,7 +391,7 @@ describe('Conta: minhas mesas e perfil', () => {
   });
 
   it('troca o nome para mostrar e confere o campo com o nome de hoje', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'perfil');
     expect(field(app, 'Nome para mostrar').value).toBe('Ana');
     type(app, 'Nome para mostrar', '  Ana Maria ');
     submitFormWith(app, 'Salvar o nome');
@@ -380,7 +405,7 @@ describe('Conta: minhas mesas e perfil', () => {
   });
 
   it('nome vazio não vai ao servidor', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'perfil');
     type(app, 'Nome para mostrar', '   ');
     submitFormWith(app, 'Salvar o nome');
     await app.settle();
@@ -391,7 +416,7 @@ describe('Conta: minhas mesas e perfil', () => {
 
 describe('Conta: trocar de conta na mesma página', () => {
   it('sair e entrar de novo não mostra as mesas da conta anterior enquanto carrega', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'perfil');
     button(app, 'Sair deste aparelho').click();
     await app.settle();
     app.http.expectOne('/accounts/logout').flush({ ok: true });
@@ -403,6 +428,8 @@ describe('Conta: trocar de conta na mesma página', () => {
     app.http
       .expectOne('/accounts/login')
       .flush({ account: { ...ANA, handle: 'bia' }, recovery_code: null });
+    await app.settle();
+    await app.router.navigateByUrl('/conta/mesas');
     await app.settle();
     expect(app.root().textContent).not.toContain('Nenhuma mesa na sua conta'); // ainda carregando
     expect(app.root().textContent).toContain('Lendo as suas mesas');
@@ -420,7 +447,7 @@ describe('Conta: guardar assentos de convidado', () => {
   };
 
   it('lista só as mesas com token de convidado e guarda na conta sem token local', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/mesas');
     app.session.save(TABLE, entry);
     app.session.save('b'.repeat(16), { ...entry, token: null, title: 'Já na conta' });
     app.http.expectOne('/accounts/me').flush(ANA);
@@ -443,7 +470,7 @@ describe('Conta: guardar assentos de convidado', () => {
   });
 
   it('cancelar a folha não guarda nada nem chama o servidor', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/mesas');
     app.session.save(TABLE, entry);
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
@@ -461,7 +488,7 @@ describe('Conta: guardar assentos de convidado', () => {
   });
 
   it('se o servidor recusa, o assento continua com o convidado e a tela explica', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/mesas');
     app.session.save(TABLE, entry);
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
@@ -478,7 +505,7 @@ describe('Conta: guardar assentos de convidado', () => {
 
 describe('Conta: amigos', () => {
   async function withFriends(friends: object): Promise<App> {
-    const app = await setup('/conta');
+    const app = await setup('/conta/amigos');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     flushLists(app, [], friends);
@@ -487,7 +514,7 @@ describe('Conta: amigos', () => {
   }
 
   it('sem amigos explica como chegar a eles e mostra o campo de pedido', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'amigos');
     expect(app.root().querySelector('#titulo-amigos')?.textContent).toContain('(0)');
     expect(app.root().textContent).toContain('Você ainda não tem amigos aqui');
     expect(field(app, 'Pedir amizade pelo usuário').value).toBe('');
@@ -508,7 +535,7 @@ describe('Conta: amigos', () => {
   });
 
   it('pede amizade pelo usuário em minúsculas e mostra a lista que o servidor devolve', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'amigos');
     type(app, 'Pedir amizade pelo usuário', '  CAIO ');
     submitFormWith(app, 'Pedir amizade');
     await app.settle();
@@ -522,7 +549,7 @@ describe('Conta: amigos', () => {
   });
 
   it('usuário vazio não vai ao servidor e o erro do servidor aparece no campo', async () => {
-    const app = await open('signed');
+    const app = await open('signed', 'amigos');
     submitFormWith(app, 'Pedir amizade');
     await app.settle();
     expect(app.root().textContent).toContain('Escreva o usuário da pessoa');
@@ -614,13 +641,11 @@ describe('Conta: amigos', () => {
   });
 
   it('a leitura que falha deixa tentar de novo', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/amigos');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/tables').flush([]);
-    app.http.expectOne('/accounts/me/invites').flush([]);
-    app.http.expectOne('/accounts/me/characters').flush([]);
     app.http.expectOne('/accounts/me/friends').flush(...failure('internal', 500));
     await app.settle();
     button(app, 'Tentar de novo').click();
@@ -641,7 +666,7 @@ describe('Conta: convites para mesas', () => {
   };
 
   async function withInvites(invites: unknown[]): Promise<App> {
-    const app = await setup('/conta');
+    const app = await setup('/conta/convites');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     flushLists(app, [], NO_FRIENDS, invites);
@@ -649,9 +674,10 @@ describe('Conta: convites para mesas', () => {
     return app;
   }
 
-  it('sem convites a seção nem aparece', async () => {
-    const app = await open('signed');
-    expect(app.root().querySelector('#titulo-convites')).toBeNull();
+  it('sem convites a seção diz como eles chegam', async () => {
+    const app = await open('signed', 'convites');
+    expect(app.root().querySelector('#titulo-convites')).not.toBeNull();
+    expect(app.root().textContent).toContain('Nenhum convite por enquanto');
   });
 
   it('mostra o convite com título, anfitrião e quantos já estão', async () => {
@@ -720,9 +746,10 @@ describe('Conta: convites para mesas', () => {
     await app.settle();
     app.http.expectOne('/accounts/me/invites').flush([]);
     await app.settle();
-    expect(app.root().querySelector('#titulo-convites')).toBeNull();
-    // A seção sumiu com o último convite: o foco vai ao título da seção seguinte, não ao corpo da página.
-    expect(document.activeElement?.id).toBe('titulo-minhas-mesas');
+    // Com o último convite a seção fica, vazia: o foco vai ao título dela, não ao corpo da página.
+    expect(app.root().querySelector('#titulo-convites')).not.toBeNull();
+    expect(app.root().textContent).toContain('Nenhum convite por enquanto');
+    expect(document.activeElement?.id).toBe('titulo-convites');
   });
 
   it('convite que sumiu mostra o motivo e relê a lista', async () => {
@@ -752,7 +779,7 @@ describe('Conta: meus personagens (biblioteca)', () => {
   };
 
   async function withLibrary(characters: unknown[]): Promise<App> {
-    const app = await setup('/conta');
+    const app = await setup('/conta/personagens');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     flushLists(app, [], NO_FRIENDS, [], characters);
@@ -832,13 +859,11 @@ describe('Conta: meus personagens (biblioteca)', () => {
   });
 
   it('a leitura que falha deixa tentar de novo', async () => {
-    const app = await setup('/conta');
+    const app = await setup('/conta/personagens');
     app.http.expectOne('/accounts/me').flush(ANA);
     await app.settle();
     app.http.expectOne('/accounts/me/sessions').flush(SESSIONS);
     app.http.expectOne('/accounts/me/tables').flush([]);
-    app.http.expectOne('/accounts/me/friends').flush(NO_FRIENDS);
-    app.http.expectOne('/accounts/me/invites').flush([]);
     app.http.expectOne('/accounts/me/characters').flush(...failure('internal', 500));
     await app.settle();
     button(app, 'Tentar de novo').click();

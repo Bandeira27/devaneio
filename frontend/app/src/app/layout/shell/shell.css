@@ -91,6 +91,11 @@
   outline: none;
 }
 
+/* A conta fica na ponta direita do cabeçalho. */
+.shell__account {
+  margin-inline-start: auto;
+}
+
 .shell__brand {
   display: inline-flex;
   align-items: center;

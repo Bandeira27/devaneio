@@ -1,3 +1,4 @@
+import { ACCOUNT_SECTIONS, type AccountSectionId } from '@core/account/account-sections';
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import type { StoredRole } from '@core/session/session-store';
 import type { IconName } from '@shared/ui/icon/icon';
@@ -53,9 +54,12 @@ export interface SidebarInput {
   latestTable: { tableId: string; title: string } | null;
   /** O papel de quem olha na mesa, ou `null` se este navegador não guarda a mesa. */
   tableRole: (tableId: string) => StoredRole | null;
+  /** Há uma conta aberta? Só ela tem as seções da conta; quem não entrou vê o início de sempre dentro de `/conta`. */
+  accountSignedIn?: boolean;
 }
 
 const CAMPAIGN_PATH = /^\/c\/([^/]+)/;
+const ACCOUNT_PATH = /^\/conta(?:\/|$)/;
 const TABLE_PATH = /^\/mesa\/([a-f0-9]{16})(?:\/|$)/;
 
 /** Monta o que a barra lateral mostra para quem está neste endereço, com o que o navegador e o servidor permitem a essa pessoa. */
@@ -108,8 +112,41 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
   };
 }
 
-/** O início da barra. "Continuar" some dentro da própria mesa: o grupo "Mesa atual" já leva a ela. */
+/** O ícone de cada seção da conta na barra. */
+const ACCOUNT_ICONS: Record<AccountSectionId, IconName> = {
+  perfil: 'person',
+  mesas: 'table',
+  amigos: 'talk',
+  convites: 'mail',
+  personagens: 'sheet',
+};
+
+/**
+ * O início da barra. Dentro da conta (com uma conta aberta) ele vira o grupo "Conta": a saída para as campanhas e as
+ * seções, como o grupo da mesa aberta. "Continuar" some dentro da própria mesa: o grupo "Mesa atual" já leva a ela.
+ */
 function startGroup(input: SidebarInput, openTableId: string | null): SidebarGroup {
+  if (input.accountSignedIn === true && ACCOUNT_PATH.test(pathOf(input.url))) {
+    return {
+      title: 'Conta',
+      items: [
+        {
+          id: 'account:back',
+          label: 'Voltar às campanhas',
+          icon: 'back',
+          link: ['/'],
+          exact: true,
+        },
+        ...ACCOUNT_SECTIONS.map((section): SidebarItem => ({
+          id: `account:${section.id}`,
+          label: section.label,
+          icon: ACCOUNT_ICONS[section.id],
+          link: ['/conta', section.id],
+          exact: false,
+        })),
+      ],
+    };
+  }
   const items: SidebarItem[] = [
     { id: 'start:campaigns', label: 'Campanhas', icon: 'book', link: ['/'], exact: true },
   ];
@@ -122,13 +159,6 @@ function startGroup(input: SidebarInput, openTableId: string | null): SidebarGro
       exact: false,
     });
   }
-  items.push({
-    id: 'start:account',
-    label: 'Conta',
-    icon: 'person',
-    link: ['/conta'],
-    exact: false,
-  });
   return { title: 'Início', items };
 }
 

@@ -6,11 +6,15 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  computed,
+  effect,
   inject,
+  input,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccountStore } from '@core/account/account-store';
+import { ACCOUNT_SECTIONS, accountSectionOf } from '@core/account/account-sections';
 import { whenOf } from '@shared/game/when';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
@@ -29,14 +33,25 @@ import { LibrarySection } from '../../components/library-section/library-section
 import { FriendsSection } from '../../components/friends-section/friends-section';
 import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.store';
 
+/** A frase sob o título de cada seção da conta. */
+const LEDES: Record<(typeof ACCOUNT_SECTIONS)[number]['id'], string> = {
+  perfil: 'O que os outros veem de você e como você entra neste servidor.',
+  mesas: 'As mesas guardadas na conta abrem de qualquer navegador.',
+  amigos: 'Quem você chama para a mesa sem mandar link.',
+  convites: 'Amigos que chamaram você para uma mesa.',
+  personagens: 'As cópias guardadas, para levar a uma mesa nova.',
+};
+
 /**
- * A conta: entrar, criar conta e recuperar o acesso (quem não tem sessão); aparelhos conectados, senha, código de
- * recuperação e assentos de convidado para guardar na conta (quem tem). É uma rota, não uma folha: é uma tarefa à parte
- * da mesa, que a pessoa faz de cabeça no que está fazendo (rule 13, perguntas 1 e 2).
+ * A conta, em `/conta` e `/conta/:section`. Sem sessão, é a entrada: o login, e o cadastro e a recuperação como a mesma
+ * tela com outro formulário (texto de troca embaixo, "Esqueci a senha" junto da senha), sem abas. Com sessão, é a conta
+ * em seções (perfil, minhas mesas, amigos, convites, meus personagens), navegadas pela barra lateral e pelo menu do
+ * cabeçalho; `/conta` sem seção vai ao perfil. É uma rota, não uma folha: é uma tarefa à parte da mesa (rule 13,
+ * perguntas 1 e 2).
  *
  * Estados: carregando; conexão insegura (aviso de atenção, sem formulário: o servidor só aceita contas em HTTPS ou em
  * localhost); sem contas neste servidor; sem sessão; logado. Foco: erro de validação leva o foco ao primeiro campo
- * inválido; ao trocar de modo o foco vai ao título do formulário; o código de recuperação recebe o foco ao aparecer.
+ * inválido; ao trocar de formulário o foco vai ao título da tela; o código de recuperação recebe o foco ao aparecer.
  * Teclado: tudo é nativo (campos, botões, `Enter` envia). Em tela estreita os blocos empilham.
  */
 @Component({
@@ -74,19 +89,46 @@ export class AccountPage implements OnInit {
   private readonly injector = inject(Injector);
   private destroyed = false;
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
-  private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
 
-  protected readonly modes: readonly { mode: Mode; label: string }[] = [
-    { mode: 'login', label: 'Entrar' },
-    { mode: 'signup', label: 'Criar conta' },
-  ];
+  /** A seção do endereço (`/conta/:section`), ligada pela rota; vazia em `/conta`. */
+  readonly section = input<string>();
+  protected readonly current = computed(() => accountSectionOf(this.section()) ?? 'perfil');
+
+  /** O título da tela: a seção, quem está entrando, ou só "Conta" nos estados em que não há o que fazer. */
+  protected readonly heading = computed(() => {
+    switch (this.account.state()) {
+      case 'signed':
+        return ACCOUNT_SECTIONS.find((section) => section.id === this.current())?.label ?? 'Conta';
+      case 'anonymous':
+        return { login: 'Entrar', signup: 'Criar conta', recover: 'Recuperar o acesso' }[
+          this.store.mode()
+        ];
+      default:
+        return 'Conta';
+    }
+  });
+  protected readonly lede = computed(() => {
+    if (this.account.state() === 'signed') {
+      return LEDES[this.current()];
+    }
+    if (this.account.state() === 'anonymous' && this.store.mode() === 'recover') {
+      return 'Use o código de recuperação que você guardou ao criar a conta. Ele vale uma vez. Sem ele, quem hospeda o servidor pode redefinir a sua senha pelo computador dele.';
+    }
+    return 'Com uma conta você entra nas suas mesas de qualquer navegador. Quem prefere continua jogando como convidado, só com o link do convite.';
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    // `/conta` (ou uma seção que não existe), com a conta aberta, é o perfil.
+    effect(() => {
+      if (this.account.signedIn() && accountSectionOf(this.section()) === null) {
+        void this.router.navigate(['/conta', 'perfil'], { replaceUrl: true });
+      }
+    });
   }
 
   ngOnInit(): Promise<void> {
-    return this.reload();
+    return this.reload(false);
   }
 
   protected async submit(): Promise<void> {
@@ -101,8 +143,9 @@ export class AccountPage implements OnInit {
     }
   }
 
-  protected async reload(): Promise<void> {
-    await this.account.load();
+  /** Relê a conta e, com ela aberta, as listas. `force` pergunta de novo ao servidor mesmo que o cabeçalho já tenha perguntado. */
+  protected async reload(force = true): Promise<void> {
+    await (force ? this.account.load() : this.account.ensure());
     if (this.account.signedIn()) {
       this.store.startRename();
       await Promise.all([this.store.loadSessions(), this.store.loadTables()]);
@@ -143,7 +186,7 @@ export class AccountPage implements OnInit {
 
   protected setMode(mode: Mode): void {
     this.store.setMode(mode);
-    afterNextRender(() => this.formTitle()?.nativeElement.focus(), { injector: this.injector });
+    this.focusOn('#titulo-conta');
   }
 
   protected async renewCode(): Promise<void> {

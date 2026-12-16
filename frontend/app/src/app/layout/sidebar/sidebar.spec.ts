@@ -67,7 +67,6 @@ describe('DvSidebar', () => {
     const { root } = await render();
     expect(labels(root)).toEqual([
       'Campanhas',
-      'Conta',
       'A Sombra do Vale',
       'Mar de Cinzas',
       'Nova campanha',

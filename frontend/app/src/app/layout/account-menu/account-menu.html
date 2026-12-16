@@ -1,0 +1,83 @@
+@switch (account.state()) {
+  @case ('signed') {
+    <button
+      #trigger
+      type="button"
+      class="acct"
+      aria-haspopup="menu"
+      aria-controls="menu-conta"
+      [attr.aria-expanded]="open()"
+      (click)="toggle(false)"
+      (keydown)="onTriggerKey($event)"
+    >
+      <span class="avatar"><dv-icon name="person" size="md" /></span>
+      <span class="who">
+        <span class="who__name">{{ name() }}</span>
+        <span class="who__handle">&#64;{{ handle() }}</span>
+      </span>
+      <dv-icon name="down" size="sm" />
+    </button>
+    @if (open()) {
+      <div
+        class="menu"
+        id="menu-conta"
+        role="menu"
+        tabindex="-1"
+        aria-label="Conta"
+        (keydown)="onMenuKey($event)"
+      >
+        <div class="menu__head">
+          <span class="who__name">{{ name() }}</span>
+          <span class="who__handle">&#64;{{ handle() }}</span>
+        </div>
+        @for (item of items; track item.section) {
+          <a
+            class="menu__item"
+            role="menuitem"
+            [routerLink]="['/conta', item.section]"
+            (click)="open.set(false)"
+          >
+            <dv-icon [name]="item.icon" size="sm" />{{ item.label }}
+          </a>
+        }
+        <div class="menu__sep" role="separator"></div>
+        <button
+          type="button"
+          class="menu__item menu__item--out"
+          role="menuitem"
+          (click)="signOut()"
+        >
+          <dv-icon name="back" size="sm" />Sair
+        </button>
+      </div>
+    }
+  }
+  @case ('anonymous') {
+    <a dvButton routerLink="/conta"><dv-icon name="person" size="sm" />Entrar</a>
+  }
+  @case ('failed') {
+    <a dvButton routerLink="/conta"><dv-icon name="person" size="sm" />Entrar</a>
+  }
+  @case ('insecure') {
+    <ng-container [ngTemplateOutlet]="unusableTpl" />
+  }
+  @case ('unavailable') {
+    <ng-container [ngTemplateOutlet]="unusableTpl" />
+  }
+}
+
+<ng-template #unusableTpl>
+  <button
+    #trigger
+    type="button"
+    class="off"
+    aria-controls="aviso-conta"
+    [attr.aria-expanded]="open()"
+    (click)="toggle(false)"
+  >
+    <dv-icon name="warn" size="sm" />Sem conta aqui
+  </button>
+  @if (open()) {
+    <p class="menu menu--note dv-note" id="aviso-conta">{{ explanation() }}</p>
+  }
+</ng-template>

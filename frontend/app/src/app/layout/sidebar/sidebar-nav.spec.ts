@@ -30,7 +30,7 @@ describe('a barra lateral: o início', () => {
   });
 
   it('oferece continuar a mesa mais recente, só se houver', () => {
-    expect(labels(build().start.items)).toEqual(['Campanhas', 'Conta']);
+    expect(labels(build().start.items)).toEqual(['Campanhas']);
     const model = build({ latestTable: { tableId: TABLE, title: 'Noite no Vale' } });
     expect(model.start.items[1]).toMatchObject({
       label: 'Continuar: Noite no Vale',
@@ -39,17 +39,42 @@ describe('a barra lateral: o início', () => {
   });
 });
 
+describe('a barra lateral: a conta', () => {
+  it('com a conta aberta, dentro de /conta o início vira o grupo Conta, com as seções', () => {
+    const model = build({ url: '/conta/amigos', accountSignedIn: true });
+    expect(model.start.title).toBe('Conta');
+    expect(labels(model.start.items)).toEqual([
+      'Voltar às campanhas',
+      'Perfil',
+      'Minhas mesas',
+      'Amigos',
+      'Convites',
+      'Meus personagens',
+    ]);
+    expect(model.start.items[3]?.link).toEqual(['/conta', 'amigos']);
+    expect(model.campaigns).toHaveLength(2); // a lista de campanhas continua embaixo
+  });
+
+  it('sem a conta aberta, /conta mostra o início de sempre', () => {
+    expect(build({ url: '/conta', accountSignedIn: false }).start.title).toBe('Início');
+  });
+
+  it('fora de /conta o início não muda, mesmo com a conta aberta', () => {
+    const model = build({ url: '/', accountSignedIn: true });
+    expect(model.start.title).toBe('Início');
+    expect(labels(model.start.items)).toEqual(['Campanhas']);
+  });
+});
+
 describe('a barra lateral: continuar dentro da mesa', () => {
   it('não repete o atalho da mesa que já está aberta', () => {
     const latestTable = { tableId: TABLE, title: 'Noite no Vale' };
     expect(labels(build({ url: `/mesa/${TABLE}`, latestTable }).start.items)).toEqual([
       'Campanhas',
-      'Conta',
     ]);
     expect(labels(build({ url: `/mesa/${OTHER}`, latestTable }).start.items)).toEqual([
       'Campanhas',
       'Continuar: Noite no Vale',
-      'Conta',
     ]);
   });
 });

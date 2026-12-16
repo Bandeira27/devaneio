@@ -90,7 +90,7 @@ frontend/app/src/
     core/        singletons sem UI: api (HttpClient + interceptor de Bearer + ApiError), session, live (long-poll)
     shared/      ui/ (componentes dv-* sobre o CDK), game/ (lógica pura: commands, feed, rules, cena, nomes, convite...)
     features/    home/  campaign/  join/  invite/  character/  table/  editor/   (home/ lista as campanhas em cards; campaign/ é a visão geral e as mesas de uma campanha; table/host/ é a barra lateral do anfitrião; editor/ é o roteiro)
-    layout/      shell/ (a barra, o cabeçalho e a página)  sidebar/ (a barra lateral: modelo, estado e componente)  campaign-shell/ (o quadro de uma campanha)
+    layout/      shell/ (a barra, o cabeçalho e a página)  account-menu/ (a conta no cabeçalho)  sidebar/ (a barra lateral: modelo, estado e componente)  campaign-shell/ (o quadro de uma campanha)
 ```
 
 `features` e `layout` usam `shared` e `core`; `shared` e `core` não dependem de `features`, de `layout` nem um do outro;

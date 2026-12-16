@@ -19,7 +19,7 @@ import { DvRecord } from '@shared/ui/record/record';
 import { InvitesStore } from './invites.store';
 
 /**
- * Convites diretos para mesas, em `/conta`: só aparece quando há convite (ou quando a leitura falha, com "tentar de
+ * Convites diretos para mesas, na seção Convites de `/conta` (vazia, diz como eles chegam; se a leitura falha, "tentar de
  * novo"). Entrar leva à mesa; recusar tira a linha e devolve o foco ao título (ou a quem vem depois, se a seção some).
  * Nome repetido na mesa abre um campo na própria linha, com o foco nele. Cada botão nomeia a mesa para o leitor de tela.
  */

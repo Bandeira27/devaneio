@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AccountStore } from '@core/account/account-store';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { DvBrand } from '@shared/ui/brand/brand';
 import { DvButton } from '@shared/ui/button/button';
@@ -21,6 +22,7 @@ import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvState } from '@shared/ui/state/state';
 import { DvToastRegion } from '@shared/ui/toast/toast-region';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
+import { AccountMenu } from '../account-menu/account-menu';
 import { DvSidebar } from '../sidebar/sidebar';
 import { SidebarContent } from '../sidebar/sidebar-content';
 import { SidebarSheet } from '../sidebar/sidebar-sheet';
@@ -43,6 +45,7 @@ import { OPENING_TEXT, RoutePending } from './route-pending';
   imports: [
     RouterLink,
     RouterOutlet,
+    AccountMenu,
     DvBrand,
     DvButton,
     DvIcon,
@@ -79,6 +82,8 @@ export class Shell {
   constructor() {
     // A barra lista as campanhas em todas as telas: pergunta ao servidor uma vez, para quem ainda não perguntou.
     void inject(CampaignCatalog).ensure();
+    // O menu da conta, no cabeçalho, também vale em todas as telas.
+    void inject(AccountStore).ensure();
     // No celular, "abrir" é abrir a gaveta; ela avisa quando fecha (Esc, toque no fundo ou um destino escolhido).
     effect(() => {
       if (this.sidebar.mobileOpen()) {

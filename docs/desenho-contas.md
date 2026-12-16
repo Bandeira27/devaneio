@@ -225,13 +225,28 @@ hashes de senha: o arquivo já é `0600` e o desenho o diz.
 
 O padrão de cada tela segue a [rule 13](../.agents/rules/13-escolha-de-padrao.md). A construir na fatia 1:
 
-- **Padrão escolhido (rule 13): rota própria `/conta`, item "Conta" no grupo Início da barra lateral.** É uma tarefa à parte da
+- **Padrão escolhido (rule 13): rota própria `/conta`, com o menu da conta no cabeçalho.** É uma tarefa à parte da
   mesa e repetida (entrar, ver aparelhos, trocar senha), com formulários longos: não cabe numa folha. Alternativas
   descartadas: folha (formulários demais para uma decisão única) e barra lateral (a pessoa não precisa da conta enquanto joga).
   A lista de aparelhos e a de assentos usam `dv-record`; "Guardar na conta" confirma numa folha, porque mata o acesso de
   convidado do assento (não se desfaz sozinho). **Adiado:** oferecer "guardar este personagem na sua conta" na própria tela de
-  convite; hoje a opção está em `/conta`, e quem entra já logado ganha o assento da conta direto.
-- **Entrar e criar conta:** uma tela, com os dois caminhos. Quem chega por um convite vê o convite primeiro e a conta como
+  convite; hoje a opção está em `/conta`, e quem entra já logado ganha o assento da conta direto. **Revisto em 2026-12-15
+  (#117):** o item "Conta" saiu do início da barra, e a conta passou a ser o menu da ponta direita do cabeçalho e uma tela
+  em seções (abaixo).
+- **Menu da conta no cabeçalho (#117).** À direita do cabeçalho: sem conta, "Entrar" (leva a `/conta`); com conta, o avatar
+  genérico, o nome para mostrar e o usuário (no celular só o avatar), que abrem um menu com Minha conta, Amigos, Convites,
+  Meus personagens e, em separado, Sair. Em endereço sem HTTPS ou num servidor sem contas o botão vira "Sem conta aqui" e
+  abre a explicação num painel (nunca uma faixa fixa em toda tela). O menu é a porta; o conteúdo mora na tela. Teclado:
+  Enter, Espaço ou seta para baixo abrem; setas, Home e End andam pelos itens; Esc fecha e devolve o foco; clicar fora
+  fecha. É o padrão "menu de três ou mais ações" da rule 13, feito sob medida em `layout/account-menu` (o `dv-action-menu`
+  genérico segue "a criar"; a conta é o primeiro uso e ainda não pediu outro).
+- **A conta em seções (#117).** `/conta/:seção` é uma tela só (uma rota, `accountMatcher`): Perfil (nome, senha, aparelhos,
+  código de recuperação), Minhas mesas (inclui guardar assentos de convidado), Amigos, Convites e Meus personagens.
+  `/conta` com a conta aberta vai ao perfil. A navegação é pela barra lateral: dentro de `/conta`, com a conta aberta, o
+  grupo Início vira o grupo "Conta" (voltar às campanhas e as cinco seções) e a lista de campanhas continua embaixo, como o
+  grupo da mesa aberta. Convites vazios dizem como eles chegam, em vez de a seção sumir. Protótipo validado:
+  `Telas/Conta/Redesenho` no Storybook (#118).
+- **Entrar e criar conta:** uma tela só. É o login, com "Esqueci a senha" junto da senha e o texto "Ainda não tem conta? Criar conta" embaixo (no cadastro, "Já tem conta? Entrar"); criar conta e recuperar o acesso são a mesma tela com outro formulário, sem abas (#117). Quem chega por um convite vê o convite primeiro e a conta como
   opção ("guardar este personagem na sua conta"), nunca como barreira.
 - **Conexão insegura:** `dv-notice` de tom `warn`, porque muda a decisão agora (a conta não funciona), com a saída para o
   guia. Os campos ficam desabilitados.
@@ -323,7 +338,7 @@ created_at)`, chave `(table_id, account_id)` (um por mesa e conta), todas com `O
     que ainda não estão na mesa (botão "Convidar" por linha) e os convites pendentes (botão "Cancelar convite"). Quem não
     tem conta ou não tem amigos vê uma frase que explica o caminho (criar conta, pedir amizade); o link continua em cima,
     sempre.
-  - _Convidado:_ em `/conta`, uma seção "Convites para mesas" acima de "Minhas mesas", só quando há convites, com "Entrar" e
+  - _Convidado:_ em `/conta/convites`, a seção "Convites para mesas" (vazia, diz como eles chegam), com "Entrar" e
     "Recusar" por linha (padrão `dv-record`). Entrar leva à mesa; foco devolvido ao título da seção quando uma linha some.
   - Sem aviso fora da página: a pessoa vê o convite ao abrir a conta (mesma regra dos pedidos de amizade).
 - **Em duas fatias:** **3b-1** servidor (tabela, regras, rotas, testes, contrato, documentação da API) e **3b-2** telas

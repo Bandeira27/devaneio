@@ -1,6 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { AccountStore } from '@core/account/account-store';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { SessionStore } from '@core/session/session-store';
 import { filter, map } from 'rxjs';
@@ -14,6 +15,7 @@ import { buildSidebar } from './sidebar-nav';
 export class SidebarContent {
   private readonly catalog = inject(CampaignCatalog);
   private readonly sessions = inject(SessionStore);
+  private readonly account = inject(AccountStore);
   private readonly router = inject(Router);
   /** O endereço da página, atualizado a cada navegação. */
   private readonly url = toSignal(
@@ -32,6 +34,7 @@ export class SidebarContent {
       editorAvailable: this.catalog.editorAvailable(),
       latestTable: latest ? { tableId: latest.tableId, title: latest.title } : null,
       tableRole: (tableId) => this.sessions.get(tableId)?.role ?? null,
+      accountSignedIn: this.account.signedIn(),
     });
   });
 }

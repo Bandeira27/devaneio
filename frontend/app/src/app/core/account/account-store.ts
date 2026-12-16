@@ -27,6 +27,17 @@ export class AccountStore {
   readonly recoveryCode = signal<string | null>(null);
   readonly signedIn = computed(() => this.state() === 'signed');
 
+  private loading: Promise<void> | null = null;
+
+  /** Pergunta ao servidor só se ainda não perguntou (o cabeçalho e a tela de conta pedem ao mesmo tempo). */
+  ensure(): Promise<void> {
+    if (this.state() !== 'unknown') {
+      return Promise.resolve();
+    }
+    this.loading ??= this.load().finally(() => (this.loading = null));
+    return this.loading;
+  }
+
   /** Pergunta ao servidor quem está logado e atualiza o estado. */
   async load(): Promise<void> {
     try {

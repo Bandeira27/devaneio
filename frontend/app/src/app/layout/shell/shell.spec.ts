@@ -32,6 +32,11 @@ describe('Shell', () => {
     expect(brand?.getAttribute('href')).toBe('/');
   });
 
+  it('tem o menu da conta no cabeçalho', async () => {
+    const root = await render();
+    expect(root.querySelector('header dv-account-menu')).not.toBeNull();
+  });
+
   it('tem um marco de conteúdo principal com o roteador dentro', async () => {
     const root = await render();
     const main = root.querySelector('main#conteudo');

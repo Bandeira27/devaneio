@@ -1,0 +1,126 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.acct,
+.off {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-touch);
+  padding: 0 var(--dv-space-2);
+  border: var(--dv-border-width) solid transparent;
+  background: transparent;
+  color: var(--dv-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.off {
+  color: var(--dv-text-muted);
+  font-family: var(--dv-font-note);
+  font-size: var(--dv-text-note);
+}
+
+@media (hover: hover) {
+  .acct:hover,
+  .off:hover {
+    border-color: var(--dv-border-control);
+    background: var(--dv-surface-hover);
+  }
+}
+
+.acct[aria-expanded='true'],
+.off[aria-expanded='true'] {
+  border-color: var(--dv-border-control);
+  background: var(--dv-surface-hover);
+}
+
+/* O avatar genérico: a foto de perfil fica para depois; o quadrado de bronze evita um vazio ao lado do nome. */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--dv-border-width-strong) solid var(--dv-bronze);
+  background: var(--dv-surface-2);
+  color: var(--dv-text-muted);
+}
+
+.who {
+  display: none;
+  text-align: start;
+  line-height: 1.25;
+}
+
+@media (min-width: 40rem) {
+  .who {
+    display: grid;
+  }
+}
+
+.who__name,
+.who__handle {
+  display: block;
+}
+
+.who__handle {
+  color: var(--dv-text-muted);
+  font-family: var(--dv-font-note);
+  font-size: var(--dv-text-note);
+}
+
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--dv-space-2));
+  z-index: var(--dv-z-float);
+  display: grid;
+  min-width: 16rem;
+  max-width: calc(100vw - 2 * var(--dv-gutter));
+  border: var(--dv-border-width-strong) solid var(--dv-bronze);
+  background: var(--dv-surface-1);
+  box-shadow: var(--dv-shadow-float);
+}
+
+.menu--note {
+  width: 20rem;
+  margin: 0;
+  padding: var(--dv-space-3) var(--dv-space-4);
+}
+
+.menu__head {
+  display: grid;
+  padding: var(--dv-space-3) var(--dv-space-4);
+  border-bottom: var(--dv-border-width) solid var(--dv-line);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-3);
+  min-height: var(--dv-touch);
+  padding: 0 var(--dv-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--dv-text);
+  font: inherit;
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .menu__item:hover {
+    background: var(--dv-surface-hover);
+  }
+}
+
+.menu__item--out {
+  color: var(--dv-danger);
+}
+
+.menu__sep {
+  border-top: var(--dv-border-width) solid var(--dv-line);
+}
