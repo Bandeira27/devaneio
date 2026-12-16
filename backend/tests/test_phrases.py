@@ -709,6 +709,29 @@ def test_an_action_says_who_pays_and_who_is_hit(phrases):
     )
 
 
+def test_the_chosen_target_takes_the_contracted_preposition(phrases):
+    """ "de o alvo escolhido" não existe em português: é "do alvo escolhido"."""
+    mood = {"effect": "change_disposition", "target": "param", "by": "-1"}
+    assert phrases.effect(TypeAdapter(Effect).validate_python(mood)) == (
+        "o humor do alvo escolhido com o grupo piora em 1"
+    )
+    resource = {"effect": "set_resource", "target": "param", "resource": "STRESS", "to": "0"}
+    assert phrases.effect(TypeAdapter(Effect).validate_python(resource)) == (
+        "o recurso Estresse do alvo escolhido passa a 0"
+    )
+    action = _action(mood, param="npc")
+    assert phrases.action(action) == (
+        "Lançar feitiço (alvo: um NPC daqui): o humor do alvo escolhido com o grupo piora em 1."
+    )
+
+
+def test_who_uses_the_action_keeps_its_own_preposition(phrases):
+    resource = _action(
+        {"effect": "set_resource", "target": "actor", "resource": "STRESS", "to": "0"}
+    )
+    assert phrases.action(resource) == ("Lançar feitiço: o recurso Estresse de quem usa passa a 0.")
+
+
 def test_a_check_step_says_what_follows_each_result(phrases):
     check = {
         "effect": "check",

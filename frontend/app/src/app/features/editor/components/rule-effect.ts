@@ -4,6 +4,7 @@ import {
   effectKind,
   type ActionScope,
   magnitude,
+  ofWho,
   signOf,
   targetChoices,
   targetProblem,
@@ -46,7 +47,7 @@ export class RuleEffect {
     const inAction = this.scope() !== null;
     return targetChoices(this.effect(), this.actor(), this.campaign(), this.scope()).map((t) => ({
       value: t.value,
-      label: of ? (t.value === 'actor' && !inAction ? 'dessa pessoa' : `de ${t.label}`) : t.label,
+      label: of ? ofWho(t.label) : t.label,
       disabled: t.reason !== '',
       hint: t.reason || (t.value === 'actor' && !inAction ? 'Quem o evento afetou' : undefined),
     }));

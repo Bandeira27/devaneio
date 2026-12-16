@@ -13,6 +13,7 @@ import {
   newCondition,
   newEffect,
   newTrigger,
+  ofWho,
   signOf,
   targetChoices,
   targetProblem,
@@ -218,5 +219,16 @@ describe('regras na campanha', () => {
     expect(magnitude('-(a) + (b)')).toBe('-(a) + (b)');
     expect(signOf('-((FOR + 1) * 2)')).toBe(-1);
     expect(magnitude('-((FOR + 1) * 2)')).toBe('(FOR + 1) * 2');
+  });
+});
+
+describe('ofWho', () => {
+  it('contrai a preposição como o português pede', () => {
+    expect(ofWho('o alvo escolhido')).toBe('do alvo escolhido');
+    expect(ofWho('a pessoa')).toBe('da pessoa');
+    expect(ofWho('essa pessoa')).toBe('dessa pessoa');
+    expect(ofWho('quem usa')).toBe('de quem usa');
+    expect(ofWho('cada personagem')).toBe('de cada personagem');
+    expect(ofWho('Bram')).toBe('de Bram');
   });
 });

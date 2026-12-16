@@ -460,8 +460,11 @@ def _constant(text: str) -> int | None:
 
 
 def _of(who: str) -> str:
-    """A preposição diante de quem: "dessa pessoa", "de cada personagem", "de Bram"."""
-    return "dessa" + who[len("essa") :] if who.startswith("essa ") else f"de {who}"
+    """A preposição diante de quem: "dessa pessoa", "do alvo escolhido", "de cada personagem", "de Bram"."""
+    for article, contracted in (("essa ", "dessa "), ("o ", "do "), ("a ", "da ")):
+        if who.startswith(article):
+            return contracted + who[len(article) :]
+    return f"de {who}"
 
 
 def _join(parts: Sequence[str]) -> str:

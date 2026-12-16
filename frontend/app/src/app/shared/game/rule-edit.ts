@@ -383,6 +383,23 @@ export function targetChoices(
   ].map((c) => ({ ...c, reason: reason(c.value) }));
 }
 
+/**
+ * A preposição diante de quem: "dessa pessoa", "do alvo escolhido", "de cada personagem", "de Bram". Mesma regra de
+ * `_of` em `backend/src/devaneio/rules/phrases.py`: mudou lá, mude aqui.
+ */
+export function ofWho(who: string): string {
+  for (const [article, contracted] of [
+    ['essa ', 'dessa '],
+    ['o ', 'do '],
+    ['a ', 'da '],
+  ] as const) {
+    if (who.startsWith(article)) {
+      return contracted + who.slice(article.length);
+    }
+  }
+  return `de ${who}`;
+}
+
 /** O motivo de o alvo atual não valer (o gatilho mudou, por exemplo), ou `''`. */
 export function targetProblem(
   effect: Effect,
