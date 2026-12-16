@@ -92,10 +92,13 @@ export class UseSheet {
     if (action === null) {
       return 'Usar';
     }
-    if (action.param === 'location') {
-      return `${action.name} para ${this.targetName()}`;
+    const target = this.targetName();
+    if (action.param === null || target === '') {
+      return action.name; // sem alvo a escolher, ou sem ninguém para ser o alvo: o botão não termina em "em" solto
     }
-    return action.param === null ? action.name : `${action.name} em ${this.targetName()}`;
+    return action.param === 'location'
+      ? `${action.name}: ${target}`
+      : `${action.name} em ${target}`;
   });
 
   protected readonly command = computed(() => {

@@ -37,6 +37,13 @@ const PUNISH: ActionInfo = {
   role: 'host',
   param: null,
 };
+const RUN: ActionInfo = {
+  id: 'correr',
+  name: 'Correr para um lugar',
+  description: '',
+  role: 'action',
+  param: 'location',
+};
 const WORLD = {
   npcs: [
     { id: 'ferreiro', name: 'Bram' },
@@ -94,6 +101,17 @@ describe('UseSheet', () => {
     const { el } = mount({ actions: [SPELL], ...WORLD, npcs: [] });
     expect(el.textContent).toContain('Não há ninguém aqui para ser o alvo.');
     expect(primary(el).getAttribute('aria-disabled')).toBe('true');
+    expect(primary(el).textContent?.trim()).toBe('Lançar feitiço'); // sem "em" solto no fim
+  });
+
+  it('sem saídas o botão de mover não termina em "para" solto', () => {
+    const { el } = mount({ actions: [RUN], ...WORLD, exits: [] });
+    expect(primary(el).textContent?.trim()).toBe('Correr para um lugar');
+  });
+
+  it('o botão de mover diz o destino depois de dois-pontos', () => {
+    const { el } = mount({ actions: [RUN], ...WORLD });
+    expect(primary(el).textContent?.trim()).toBe('Correr para um lugar: Floresta');
   });
 
   it('sem ações só avisa e oferece Fechar', () => {
