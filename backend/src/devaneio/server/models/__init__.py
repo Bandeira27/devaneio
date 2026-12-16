@@ -23,7 +23,6 @@ from .accounts import (
     RecoveryCode,
     RenameRequest,
     SessionView,
-    SignupInviteCreated,
     SignupRequest,
     TableInviteView,
 )
@@ -226,7 +225,6 @@ __all__ = [
     "SayResult",
     "SessionView",
     "SheetEdit",
-    "SignupInviteCreated",
     "SignupRequest",
     "SkillInfo",
     "SystemInfo",

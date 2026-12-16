@@ -28,13 +28,6 @@ class SignupRequest(StrictModel):
     signup_code: InviteCode | None = None
 
 
-class SignupInviteCreated(StrictModel):
-    """Um convite de cadastro novo, entregue uma única vez: o código (de uso único) e quando ele vence (segundos desde 1970)."""
-
-    code: str
-    expires_at: float
-
-
 class LoginRequest(StrictModel):
     """Entrar com usuário e senha."""
 

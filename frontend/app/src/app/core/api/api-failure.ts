@@ -89,7 +89,6 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   accounts_full: 'Este servidor não aceita mais contas.',
   invite_required:
     'Para criar conta de fora deste computador, digite o código de convite de cadastro.',
-  signup_invites_full: 'Já há convites de cadastro demais valendo. Espere um vencer ou ser usado.',
   account_already_seated: 'Sua conta já tem outro assento nesta mesa.',
   session_not_found: 'Esse aparelho já não está conectado.',
   account_not_found: 'Não encontrei ninguém com esse usuário. Confira como ele se escreve.',

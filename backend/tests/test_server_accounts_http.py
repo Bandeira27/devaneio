@@ -12,7 +12,6 @@ import pytest
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
 from devaneio.server import Catalog, TableService
 from devaneio.server.accounts import IDLE_SESSION, TOUCH_EVERY, AccountService
-from devaneio.server.editor import EditorService
 from devaneio.server.http import make_server
 from devaneio.server.models import CreateTableRequest
 from devaneio.server.passwords import Passwords
@@ -88,17 +87,9 @@ def world(tmp_path, clock):
     return tables, accounts
 
 
-def serve(world, *, trust_proxy=False, editor=False):
+def serve(world, *, trust_proxy=False):
     tables, accounts = world
-    server = make_server(
-        "127.0.0.1",
-        0,
-        tables,
-        None,
-        EditorService(tables.catalog, tables.storage) if editor else None,
-        accounts=accounts,
-        trust_proxy=trust_proxy,
-    )
+    server = make_server("127.0.0.1", 0, tables, accounts=accounts, trust_proxy=trust_proxy)
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
     thread.start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
@@ -107,26 +98,6 @@ def serve(world, *, trust_proxy=False, editor=False):
 @pytest.fixture
 def web(world):
     server, url = serve(world)
-    try:
-        yield Web(url)
-    finally:
-        server.shutdown()
-
-
-@pytest.fixture
-def owner(world):
-    """O servidor com o editor ligado, chamado da própria máquina."""
-    server, url = serve(world, editor=True)
-    try:
-        yield Web(url)
-    finally:
-        server.shutdown()
-
-
-@pytest.fixture
-def owner_proxied(world):
-    """O servidor com o editor ligado, atrás de um proxy declarado."""
-    server, url = serve(world, trust_proxy=True, editor=True)
     try:
         yield Web(url)
     finally:
@@ -663,19 +634,11 @@ def test_the_library_needs_a_session(web):
 # --- o convite de cadastro: só o dono do servidor gera --------------------------------------
 
 
-def test_the_owner_issues_a_signup_invite_on_this_machine_and_it_opens_one_signup(owner, proxied):
-    status, body, _ = owner.call("POST", "/editor/signup-invites")
-    assert status == 201
-    assert set(body) == {"code", "expires_at"}
-    first = signup(proxied, headers=HTTPS, body={"signup_code": body["code"]})
-    assert first[0] == 201
-    again = signup(proxied, "bia", headers=HTTPS, body={"signup_code": body["code"]})
+def test_a_signup_invite_opens_one_signup_over_http(world, proxied):
+    body = new_invite(world)
+    assert signup(proxied, headers=HTTPS, body=body)[0] == 201
+    again = signup(proxied, "bia", headers=HTTPS, body=body)
     assert (again[0], again[1]["error"]["code"]) == (401, "invalid_invite")
-
-
-def test_the_signup_invite_route_is_not_there_through_a_proxy(owner_proxied):
-    status, body, _ = owner_proxied.call("POST", "/editor/signup-invites", headers=HTTPS)
-    assert (status, body["error"]["code"]) == (404, "not_found")
 
 
 def test_a_table_invite_no_longer_opens_a_signup(world, proxied):

@@ -41,10 +41,6 @@
     {
       "name": "Editor: mestre de IA",
       "description": "Configurar o LLM do servidor. Só atende a própria máquina."
-    },
-    {
-      "name": "Editor: contas",
-      "description": "Quem pode criar conta neste servidor. Só atende a própria máquina."
     }
   ],
   "paths": {
@@ -4128,79 +4124,6 @@
           },
           "409": {
             "description": "`table_unreadable`: a mesa não pôde ser lida",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "`internal`: erro interno",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/editor/signup-invites": {
-      "post": {
-        "operationId": "editor_signup_invite",
-        "tags": [
-          "Editor: contas"
-        ],
-        "summary": "Gera um convite de cadastro",
-        "description": "O código só aparece nesta resposta. Vale para um cadastro só e vence em sete dias. Sem contas ligadas, a rota responde 404. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Criado.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignupInviteCreated"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`signup_invites_full`: já há o máximo de convites de cadastro valendo",
             "content": {
               "application/json": {
                 "schema": {
@@ -13388,24 +13311,6 @@
           "visible_to"
         ],
         "title": "SheetFieldInfo",
-        "type": "object"
-      },
-      "SignupInviteCreated": {
-        "additionalProperties": false,
-        "description": "Um convite de cadastro novo, entregue uma única vez: o código (de uso único) e quando ele vence (segundos desde 1970).",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "expires_at": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "code",
-          "expires_at"
-        ],
-        "title": "SignupInviteCreated",
         "type": "object"
       },
       "SignupRequest": {

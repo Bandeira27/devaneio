@@ -5045,24 +5045,6 @@
       "title": "SheetFieldInfo",
       "type": "object"
     },
-    "SignupInviteCreated": {
-      "additionalProperties": false,
-      "description": "Um convite de cadastro novo, entregue uma única vez: o código (de uso único) e quando ele vence (segundos desde 1970).",
-      "properties": {
-        "code": {
-          "type": "string"
-        },
-        "expires_at": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "code",
-        "expires_at"
-      ],
-      "title": "SignupInviteCreated",
-      "type": "object"
-    },
     "SkillInfo": {
       "additionalProperties": false,
       "description": "Uma habilidade, com a fórmula.",
@@ -5783,9 +5765,6 @@
     "account_started": {
       "$ref": "#/$defs/AccountStarted"
     },
-    "signup_invite_created": {
-      "$ref": "#/$defs/SignupInviteCreated"
-    },
     "account": {
       "$ref": "#/$defs/AccountView"
     },
@@ -5868,7 +5847,6 @@
     "editor_llm_settings",
     "editor_llm_test",
     "account_started",
-    "signup_invite_created",
     "account",
     "account_sessions",
     "my_tables",

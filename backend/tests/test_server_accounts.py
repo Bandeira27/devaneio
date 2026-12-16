@@ -16,6 +16,7 @@ from devaneio.server.accounts import (
     TOUCH_EVERY,
     AccountNotFound,
     AccountService,
+    SignupInvitesFull,
     canonical_code,
 )
 from devaneio.server.passwords import Passwords
@@ -190,8 +191,8 @@ def test_signup_attempts_with_a_wrong_invite_are_rate_limited_per_origin(account
 def test_signup_invites_are_capped_while_pending(accounts, clock):
     for _ in range(MAX_PENDING_SIGNUP_INVITES):
         accounts.issue_signup_invite()
-    full = failure(accounts.issue_signup_invite)
-    assert (full.status, full.code) == (409, "signup_invites_full")
+    with pytest.raises(SignupInvitesFull):
+        accounts.issue_signup_invite()
     clock.advance(SIGNUP_INVITE_LIFETIME + 1)  # vencidos não contam
     assert accounts.issue_signup_invite().code
 

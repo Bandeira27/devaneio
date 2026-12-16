@@ -3,20 +3,16 @@
 ``devaneio importar`` (partidas JSON de antes do banco para dentro), ``devaneio exportar`` (uma mesa para fora, no
 formato do CLI), ``devaneio backup`` (uma cópia consistente do banco) e ``devaneio conta`` (redefinir a senha de uma
 conta). Todas pegam o mesmo ``flock`` do servidor: um banco, um processo. Nenhuma toca na chave do LLM.
-A exceção é ``devaneio convite``, que fala com o servidor **de pé**, só por ``127.0.0.1``, pela rota local que gera um
-convite de cadastro.
+A exceção é ``devaneio convite``, que não pega a trava: grava uma linha no banco com o servidor de pé ou parado.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sqlite3
 import sys
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
@@ -24,13 +20,13 @@ from pathlib import Path
 
 from devaneio.game import GameError, build_save
 
-from .accounts import AccountNotFound, AccountService
+from .accounts import AccountNotFound, AccountService, SignupInvitesFull
 from .catalog import Catalog, CatalogError
 from .database import DB_NAME, Database, acquire_instance_lock
 from .errors import ApiFailure, DatabaseError
 from .files import prepare_data_dir
 from .folders import resolve_folders
-from .migrations import migrate
+from .migrations import LATEST, migrate, schema_version
 from .records import TableRecords
 from .storage import TABLE_ID, Storage
 from .transfer import import_saves
@@ -77,11 +73,14 @@ def _parser(name: str, description: str) -> argparse.ArgumentParser:
 
 @contextmanager
 def _opened(
-    data_dir: Path, *, max_tables: int = sys.maxsize, migrate_db: bool = True
+    data_dir: Path, *, max_tables: int = sys.maxsize, migrate_db: bool = True, lock: bool = True
 ) -> Iterator[tuple[Database, Storage]]:
-    """O banco aberto com a trava do servidor (recusa se ele está de pé); fecha tudo ao sair."""
+    """O banco aberto com a trava do servidor (recusa se ele está de pé); fecha tudo ao sair.
+
+    Com ``lock=False`` não pega a trava: só para quem grava uma linha com o servidor de pé (``invite_main``), sem migrar.
+    """
     data_dir = prepare_data_dir(data_dir)
-    lock = acquire_instance_lock(data_dir)
+    lock_handle = acquire_instance_lock(data_dir) if lock else None
     db = Database(data_dir / DB_NAME)
     try:
         if migrate_db:
@@ -89,8 +88,8 @@ def _opened(
         yield db, Storage(db, max_tables=max_tables)
     finally:
         db.close()
-        if lock is not None:
-            lock.close()
+        if lock_handle is not None:
+            lock_handle.close()
 
 
 def import_main(argv: list[str]) -> int:
@@ -242,47 +241,41 @@ def account_main(argv: list[str]) -> int:
 
 
 def invite_main(argv: list[str]) -> int:
-    """``devaneio convite``: gera um convite de cadastro no servidor que está de pé e imprime o código; devolve o código de saída."""
-    parser = argparse.ArgumentParser(
-        prog="devaneio convite",
-        description="Gera um convite de cadastro (uso único, vale 7 dias) no servidor que está rodando nesta máquina "
-        "e imprime o código. Quem o recebe digita o código na tela de criar conta.",
+    """``devaneio convite``: gera um convite de cadastro direto no banco e imprime o código; devolve o código de saída.
+
+    Funciona com o servidor de pé ou parado (não pega a trava da pasta de dados): quem tem acesso à pasta é o dono.
+    """
+    parser = _parser(
+        "convite",
+        "Gera um convite de cadastro (uso único, vale 7 dias) e imprime o código. Funciona com o servidor rodando. "
+        "Quem recebe o código o digita na tela de criar conta.",
     )
-    parser.add_argument("--porta", type=int, default=8765, help="a porta do servidor (padrão 8765)")
     args = parser.parse_args(argv)
-    origin = f"http://127.0.0.1:{args.porta}"
-    # O mesmo pedido que o navegador do dono faria: o servidor só atende a rota local com Host e Origin locais.
-    request = urllib.request.Request(  # noqa: S310 — só http para 127.0.0.1 (a porta é o único dado vindo de fora)
-        f"{origin}/editor/signup-invites",
-        data=b"",
-        method="POST",
-        headers={"Origin": origin, "X-Devaneio": "1"},
-    )
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 — idem
-            invite = json.load(response)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 409:
-            print(
-                "erro: já há convites de cadastro demais valendo; espere um vencer ou ser usado.",
-                file=sys.stderr,
-            )
-        else:
-            print(
-                f"erro: o servidor recusou ({exc.code}). Ele precisa estar com o editor ligado (sem --sem-editor) e "
-                "com as contas ligadas.",
-                file=sys.stderr,
-            )
-        return 1
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+        _, data_dir, _ = resolve_folders(args, Path.cwd())
+        if not (data_dir / DB_NAME).is_file():
+            print(f"erro: não há banco em {data_dir}", file=sys.stderr)
+            return 1
+        with _opened(data_dir, migrate_db=False, lock=False) as (db, _):
+            if schema_version(db) < LATEST:
+                print(
+                    "erro: o banco é de uma versão mais antiga; suba o servidor uma vez para atualizá-lo e tente de novo.",
+                    file=sys.stderr,
+                )
+                return 1
+            invite = AccountService(db, clock=time.time).issue_signup_invite()
+    except SignupInvitesFull:
         print(
-            f"erro: não consegui falar com o servidor em {origin} ({exc}). Ele está rodando? A porta é a mesma?",
+            "erro: já há convites de cadastro demais valendo; espere um vencer ou ser usado.",
             file=sys.stderr,
         )
         return 1
-    expires = datetime.fromtimestamp(invite["expires_at"]).strftime("%d/%m/%Y %H:%M")
+    except (ValueError, DatabaseError, OSError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    expires = datetime.fromtimestamp(invite.expires_at).strftime("%d/%m/%Y %H:%M")
     print("Convite de cadastro criado. Vale para uma conta só, por 7 dias.")
-    print(f"Código: {invite['code']}")
+    print(f"Código: {invite.code}")
     print(f"Vence em {expires}.")
     return 0
 

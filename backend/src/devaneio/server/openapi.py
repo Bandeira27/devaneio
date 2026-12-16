@@ -44,7 +44,6 @@ _TAGS = {
     "Editor: mesas": "Arquivar, restaurar e acompanhar as mesas de uma campanha. Só atende a própria máquina.",
     "Editor: sistemas de regras": "Os sistemas de regras disponíveis. Só atende a própria máquina.",
     "Editor: mestre de IA": "Configurar o LLM do servidor. Só atende a própria máquina.",
-    "Editor: contas": "Quem pode criar conta neste servidor. Só atende a própria máquina.",
 }
 _ACCESS_NOTES = {
     "public": "",

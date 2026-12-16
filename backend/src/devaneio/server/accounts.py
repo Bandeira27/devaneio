@@ -36,6 +36,10 @@ HANDLE = re.compile(r"[a-z0-9_-]{3,24}\Z")
 _NO_RECOVERY = hash_secret("sem-conta")  # contra o que se compara quando o usuário não existe
 
 
+class SignupInvitesFull(Exception):
+    """Já há ``MAX_PENDING_SIGNUP_INVITES`` convites de cadastro valendo (só o comando do dono gera convite)."""
+
+
 class AccountNotFound(Exception):
     """Não há conta com esse nome de usuário (só a redefinição do dono da máquina fala disso)."""
 
@@ -182,7 +186,7 @@ class AccountService:
     def issue_signup_invite(self) -> SignupInviteIssued:
         """Gera um convite de cadastro (só o dono do servidor chama): vale uma vez e vence em uma semana.
 
-        ``409 signup_invites_full`` se já há ``MAX_PENDING_SIGNUP_INVITES`` ainda válidos.
+        ``SignupInvitesFull`` se já há ``MAX_PENDING_SIGNUP_INVITES`` ainda válidos.
         """
         code = new_recovery_code()
         now = self._clock()
@@ -190,11 +194,7 @@ class AccountService:
         if not self._store.add_invite(
             _invite_hash(code), now, expires_at, max_pending=MAX_PENDING_SIGNUP_INVITES
         ):
-            raise ApiFailure(
-                409,
-                "signup_invites_full",
-                f"já há {MAX_PENDING_SIGNUP_INVITES} convites de cadastro valendo; espere um vencer ou ser usado",
-            )
+            raise SignupInvitesFull
         return SignupInviteIssued(code, expires_at)
 
     def login(self, handle: str, password: str, *, origin: str, label: str = "") -> Started:

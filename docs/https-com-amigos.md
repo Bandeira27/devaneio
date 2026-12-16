@@ -87,7 +87,7 @@ dados.
 ## Convidar um amigo para criar conta
 
 De fora da máquina do servidor, criar conta pede um convite de cadastro (o link de uma mesa não basta). Com o servidor
-rodando, na própria máquina, rode `devaneio convite` (`--porta N` se não for a 8765). Ele imprime um código de uso único,
+rodando ou parado, na própria máquina, rode `devaneio convite` (`--dados DIR`, se a pasta de dados não for a padrão). Funciona com `--sem-editor`. Ele imprime um código de uso único,
 que vale 7 dias; o amigo o digita na tela de criar conta. Pode haver até 20 convites valendo ao mesmo tempo.
 
 ## Se perder a senha
