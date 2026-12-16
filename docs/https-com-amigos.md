@@ -84,6 +84,12 @@ pedido remoto parecer local, e um que não manda cabeçalhos de encaminhamento p
 Para editar campanhas, pare o servidor e suba de novo só em `localhost`, sem `--proxy-https`: é um servidor por pasta de
 dados.
 
+## Convidar um amigo para criar conta
+
+De fora da máquina do servidor, criar conta pede um convite de cadastro (o link de uma mesa não basta). Com o servidor
+rodando, na própria máquina, rode `devaneio convite` (`--porta N` se não for a 8765). Ele imprime um código de uso único,
+que vale 7 dias; o amigo o digita na tela de criar conta. Pode haver até 20 convites valendo ao mesmo tempo.
+
 ## Se perder a senha
 
 Quem perdeu a senha e o código de recuperação pede ao dono da máquina, que para o servidor e roda

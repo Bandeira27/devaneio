@@ -167,7 +167,7 @@ O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, se
 - **Convite da mesa** (`invite_hash`): deixa entrar naquela mesa. Hoje não expira nem é consumido; só `host-access` o troca.
 - **Credencial de convidado** (`Player.token_hash`): prova que a pessoa é aquele assento.
 - **Convite de cadastro** (`signup_invites`): de fora da máquina, é a única autorização para criar conta. Só o dono do
-  servidor o gera, na própria máquina (`POST /editor/signup-invites`; o código aparece uma vez e só o sha256 fica no banco).
+  servidor o gera, na própria máquina (`POST /editor/signup-invites`, ou o comando `devaneio convite`, que fala com o servidor de pé; o código aparece uma vez e só o sha256 fica no banco).
   Vale para **um** cadastro e vence em 7 dias; é gasto na mesma transação que cria a conta, então um cadastro recusado (nome
   em uso, teto de contas) não o gasta. Convite errado, usado ou vencido responde o mesmo `invalid_invite` e conta para o
   limite de tentativas da origem. Um convite de mesa que vazou **não** serve mais para criar conta.

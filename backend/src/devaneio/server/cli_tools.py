@@ -3,17 +3,23 @@
 ``devaneio importar`` (partidas JSON de antes do banco para dentro), ``devaneio exportar`` (uma mesa para fora, no
 formato do CLI), ``devaneio backup`` (uma cópia consistente do banco) e ``devaneio conta`` (redefinir a senha de uma
 conta). Todas pegam o mesmo ``flock`` do servidor: um banco, um processo. Nenhuma toca na chave do LLM.
+A exceção é ``devaneio convite``, que fala com o servidor **de pé**, só por ``127.0.0.1``, pela rota local que gera um
+convite de cadastro.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sqlite3
 import sys
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 from devaneio.game import GameError, build_save
@@ -235,6 +241,52 @@ def account_main(argv: list[str]) -> int:
     return 0
 
 
+def invite_main(argv: list[str]) -> int:
+    """``devaneio convite``: gera um convite de cadastro no servidor que está de pé e imprime o código; devolve o código de saída."""
+    parser = argparse.ArgumentParser(
+        prog="devaneio convite",
+        description="Gera um convite de cadastro (uso único, vale 7 dias) no servidor que está rodando nesta máquina "
+        "e imprime o código. Quem o recebe digita o código na tela de criar conta.",
+    )
+    parser.add_argument("--porta", type=int, default=8765, help="a porta do servidor (padrão 8765)")
+    args = parser.parse_args(argv)
+    origin = f"http://127.0.0.1:{args.porta}"
+    # O mesmo pedido que o navegador do dono faria: o servidor só atende a rota local com Host e Origin locais.
+    request = urllib.request.Request(  # noqa: S310 — só http para 127.0.0.1 (a porta é o único dado vindo de fora)
+        f"{origin}/editor/signup-invites",
+        data=b"",
+        method="POST",
+        headers={"Origin": origin, "X-Devaneio": "1"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 — idem
+            invite = json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 409:
+            print(
+                "erro: já há convites de cadastro demais valendo; espere um vencer ou ser usado.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"erro: o servidor recusou ({exc.code}). Ele precisa estar com o editor ligado (sem --sem-editor) e "
+                "com as contas ligadas.",
+                file=sys.stderr,
+            )
+        return 1
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        print(
+            f"erro: não consegui falar com o servidor em {origin} ({exc}). Ele está rodando? A porta é a mesma?",
+            file=sys.stderr,
+        )
+        return 1
+    expires = datetime.fromtimestamp(invite["expires_at"]).strftime("%d/%m/%Y %H:%M")
+    print("Convite de cadastro criado. Vale para uma conta só, por 7 dias.")
+    print(f"Código: {invite['code']}")
+    print(f"Vence em {expires}.")
+    return 0
+
+
 def _write_new(path: Path, text: str) -> None:
     """Grava um arquivo novo só do dono; ``FileExistsError`` se já existe (nunca sobrescreve)."""
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -247,4 +299,5 @@ TOOLS: dict[str, Callable[[list[str]], int]] = {
     "importar": import_main,
     "exportar": export_main,
     "backup": backup_main,
+    "convite": invite_main,
 }
