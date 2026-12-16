@@ -24,7 +24,7 @@ const asHost = { url: URL, seats: seatHost() };
 const won = server('won', 'mira');
 /**
  * O grupo venceu: o cartão fecha a partida com turnos, marcos e tempo; quem joga só vê o Livro e a volta às mesas. No celular
- * a página abre rolada para o fim da história e o cartão fica acima da tela (bug #106).
+ * a página abre com o cartão à vista (o feed não rola ao fim numa mesa terminada, #106).
  */
 export const VitoriaJogador: StoryObj = screen(won, asPlayer, READY, DESKTOP);
 export const VitoriaJogadorCelular: StoryObj = screen(won, asPlayer, READY, CELULAR);
