@@ -29,11 +29,15 @@ interface DrawerData {
   selector: 'dv-demo-drawer-sheet',
   imports: [DvSheetHead, DvSheetFoot, DvButton, DvField, DvInput],
   styles: `
+    /* A alça mora na faixa de cima do cabeçalho (que é preso): fica à vista também quando a folha rola. */
     .handle {
       display: block;
+      position: sticky;
+      top: calc(-1 * (var(--dv-space-4) - var(--dv-space-1)));
+      z-index: calc(var(--dv-z-sticky) + 1);
       width: calc(var(--dv-pixel) * 24);
       height: calc(var(--dv-pixel) * 4);
-      margin: 0 auto var(--dv-space-3);
+      margin: calc(-1 * (var(--dv-space-4) - var(--dv-space-1))) auto calc(var(--dv-pixel) * -4);
       background: var(--dv-border-control);
     }
   `,
@@ -81,7 +85,7 @@ class DemoDrawerSheet {
   protected readonly title = this.data.kind === 'form' ? 'Falar' : 'Ir para';
 }
 
-/** Abre a folha de exemplo e, conforme o estado, congela o arrasto ou reserva o espaço do teclado. */
+/** Abre a folha de exemplo, deixa-a arrastável pela alça e pelo cabeçalho e, conforme o estado, a desloca ou reserva o espaço do teclado. */
 @Component({
   selector: 'dv-demo-drawer-open',
   styles: `
@@ -116,13 +120,14 @@ class DemoDrawerOpen implements AfterViewInit {
     setTimeout(() => this.freeze(), 0);
   }
 
-  /** Congela o estado na folha já aberta: arrastada para baixo (fundo mais claro) ou acima do teclado. */
+  /** Ajusta a folha já aberta: arrastável sempre; deslocada (estado "arrastando") ou acima do teclado, conforme a story. */
   private freeze(): void {
     const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane.dv-sheet');
     const backdrop = document.querySelector<HTMLElement>('.dv-sheet-backdrop');
     if (pane === null) {
       return;
     }
+    makeDraggable(pane, backdrop);
     if (this.stage() === 'drag') {
       pane.style.transform = 'translateY(22dvh)';
       if (backdrop !== null) {
@@ -134,6 +139,85 @@ class DemoDrawerOpen implements AfterViewInit {
       pane.style.maxHeight = 'calc(100dvh - 36dvh - 4dvh)';
     }
   }
+}
+
+/** A distância (fração da altura) e a velocidade (px por ms) a partir das quais soltar a folha a fecha. */
+const CLOSE_DISTANCE = 0.35;
+const CLOSE_SPEED = 0.5;
+
+/**
+ * Protótipo do gesto: a folha acompanha o dedo ao arrastar pela alça ou pelo cabeçalho, e o fundo clareia na proporção.
+ * Ao soltar, fecha se passou de {@link CLOSE_DISTANCE} da altura ou se foi solta rápido ({@link CLOSE_SPEED}); senão volta
+ * ao lugar. Com movimento reduzido, não anima. Só existe nesta story: a implementação real entra na #129.
+ */
+function makeDraggable(pane: HTMLElement, backdrop: HTMLElement | null): void {
+  const reduced =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let startY = 0;
+  let base = 0;
+  let last = { y: 0, t: 0, speed: 0 };
+  let dragging = false;
+
+  const place = (offset: number): void => {
+    pane.style.transform = `translateY(${offset}px)`;
+    if (backdrop !== null) {
+      backdrop.style.opacity = String(1 - Math.min(1, offset / pane.offsetHeight) * 0.8);
+    }
+  };
+
+  pane.addEventListener('pointerdown', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('.dv-sheet__close') !== null) {
+      return;
+    }
+    if (target.closest('.handle, .dv-sheet__head') === null) {
+      return;
+    }
+    dragging = true;
+    startY = event.clientY;
+    base = new DOMMatrix(getComputedStyle(pane).transform).m42;
+    last = { y: event.clientY, t: event.timeStamp, speed: 0 };
+    pane.style.animation = 'none'; // a animação de entrada, com preenchimento, brigaria com o dedo
+    pane.style.transition = 'none';
+    pane.style.touchAction = 'none';
+    pane.setPointerCapture(event.pointerId);
+  });
+
+  pane.addEventListener('pointermove', (event) => {
+    if (!dragging) {
+      return;
+    }
+    const elapsed = event.timeStamp - last.t;
+    if (elapsed > 0) {
+      last = { y: event.clientY, t: event.timeStamp, speed: (event.clientY - last.y) / elapsed };
+    }
+    place(Math.max(0, base + event.clientY - startY));
+  });
+
+  const release = (event: PointerEvent): void => {
+    if (!dragging) {
+      return;
+    }
+    dragging = false;
+    const offset = Math.max(0, base + event.clientY - startY);
+    if (offset > pane.offsetHeight * CLOSE_DISTANCE || last.speed > CLOSE_SPEED) {
+      pane.style.animation = ''; // devolve a saída animada da folha (ela parte de onde o dedo largou)
+      pane.querySelector<HTMLElement>('.dv-sheet__close')?.click(); // fecha pelo caminho de sempre, com a saída animada
+      return;
+    }
+    pane.style.transition = reduced
+      ? 'none'
+      : 'transform var(--dv-duration-base) var(--dv-ease-standard)';
+    place(0);
+    if (backdrop !== null) {
+      backdrop.style.transition = reduced
+        ? 'none'
+        : 'opacity var(--dv-duration-base) var(--dv-ease-standard)';
+      backdrop.style.opacity = '1';
+    }
+  };
+  pane.addEventListener('pointerup', release);
+  pane.addEventListener('pointercancel', release);
 }
 
 const meta: Meta = {
@@ -169,7 +253,11 @@ export const LongaDesktop: StoryObj = {
   globals: DESKTOP,
 };
 
-/** Arrastando no celular (folha longa, para ver o que sobra na tela): a folha desce com o dedo e o fundo clareia na proporção (estado congelado). */
+/**
+ * Arrastando no celular (folha longa, para ver o que sobra na tela): já abre deslocada, com o fundo mais claro. Arraste a
+ * alça ou o cabeçalho: a folha segue o dedo e, ao soltar, fecha (passou de um terço da altura, ou foi solta rápido) ou volta.
+ * O arrasto vale em todas as stories de celular; "Recarregar a story" reabre a folha.
+ */
 export const ArrastandoCelular: StoryObj = {
   ...story([DemoDrawerOpen], open('long', 'drag')),
   globals: CELULAR,
