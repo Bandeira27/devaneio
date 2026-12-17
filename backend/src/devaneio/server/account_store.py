@@ -150,6 +150,15 @@ class AccountStore:
 
         return self._db.write(work)
 
+    def invite_is_open(self, invite_hash: str, now: float) -> bool:
+        """O convite de cadastro existe, não foi usado e não venceu? Só leitura: quem gasta é ``create``."""
+
+        def work(db: Session) -> bool:
+            invite = db.scalar(select(SignupInvite).where(SignupInvite.code_hash == invite_hash))
+            return invite is not None and invite.used_at is None and invite.expires_at > now
+
+        return self._db.read(work)
+
     def by_handle(self, handle: str) -> AccountRow | None:
         """A conta de um nome de usuário (já em minúsculas), ou ``None``."""
 

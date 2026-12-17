@@ -154,7 +154,7 @@ todos" **pedem a senha de novo**: token roubado dá acesso à sessão, não a po
 
 O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, sem controle, esgotaria a memória.
 
-- **Limite de tentativas antes do scrypt**, por par (usuário, origem), com espera crescente. **Não** bloqueia a conta
+- **Convite de cadastro conferido antes do scrypt** (só leitura; o gasto continua atômico na criação da conta), então código ruim não custa CPU. **Limite de tentativas antes do scrypt**, por par (usuário, origem), com espera crescente. **Não** bloqueia a conta
   inteira: isso deixaria qualquer um trancar a conta do outro. Atrás do proxy, a origem só vem de `X-Forwarded-For` com a
   opção de proxy ligada e o par em loopback; sem isso todos parecem a mesma origem (limitação a documentar).
 - **Semáforo global de scrypt** (dois cálculos ao mesmo tempo). Cheio, o pedido recebe `429`.

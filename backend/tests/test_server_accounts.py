@@ -141,6 +141,18 @@ def test_a_remote_signup_needs_a_signup_invite(accounts):
     assert started.account.handle == "ana"
 
 
+def test_a_bad_signup_invite_is_refused_before_any_password_hashing(accounts, clock, scrypt_calls):
+    used = accounts.issue_signup_invite()
+    signup(accounts, local=False, signup_code=used.code)
+    expired = accounts.issue_signup_invite()
+    clock.advance(SIGNUP_INVITE_LIFETIME + 1)
+    scrypt_calls.clear()
+    for code in ("errado", used.code, expired.code):
+        error = failure(signup, accounts, "bia", local=False, signup_code=code)
+        assert (error.status, error.code) == (401, "invalid_invite")
+    assert scrypt_calls == []  # recusar não gasta CPU de scrypt
+
+
 def test_a_signup_invite_works_once(accounts):
     invite = accounts.issue_signup_invite()
     signup(accounts, local=False, signup_code=invite.code)

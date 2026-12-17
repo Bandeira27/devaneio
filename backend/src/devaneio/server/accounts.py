@@ -161,9 +161,14 @@ class AccountService:
         shown = _display_name(display_name)
         if not local and signup_code is None:
             raise ApiFailure(403, "invite_required", "criar conta pede um convite de cadastro")
+        now = self._clock()
+        invite_hash = None if local or signup_code is None else _invite_hash(signup_code)
+        # Convite ruim é recusado antes do scrypt, que é o passo caro: quem chuta códigos não gasta a CPU do servidor.
+        if invite_hash is not None and not self._store.invite_is_open(invite_hash, now):
+            self._limiter.failed(key)
+            raise ApiFailure(401, "invalid_invite", "convite inválido")
         password_hash = self._passwords.hash(password)
         code = new_recovery_code()
-        now = self._clock()
         account = AccountRow(
             str(uuid.uuid4()), name, shown, password_hash, hash_secret(canonical_code(code)), now
         )
@@ -172,7 +177,7 @@ class AccountService:
             account,
             self._session_row(account.id, token, label, now),
             max_accounts=self._max_accounts,
-            invite_hash=None if local or signup_code is None else _invite_hash(signup_code),
+            invite_hash=invite_hash,
         )
         if outcome == "bad_invite":
             self._limiter.failed(key)
