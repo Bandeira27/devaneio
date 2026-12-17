@@ -257,12 +257,16 @@ def test_the_backup_does_not_migrate_the_database(tmp_path, capsys):
     copy.close()
 
 
-def test_the_backup_cannot_run_while_the_server_holds_the_database(world, capsys):
-    tmp_path, _, _ = world
-    held = acquire_instance_lock(tmp_path / "dados")
+def test_the_backup_runs_while_the_server_holds_the_database(world, capsys):
+    tmp_path, table_id, _ = world
+    held = acquire_instance_lock(tmp_path / "dados")  # o servidor de pé, com o banco aberto
     try:
-        assert backup_main([str(tmp_path / "copia.db"), "--dados", str(tmp_path / "dados")]) == 1
+        destination = tmp_path / "copia.db"
+        assert backup_main([str(destination), "--dados", str(tmp_path / "dados")]) == 0
     finally:
         held.close()
-    assert "um banco, um servidor" in capsys.readouterr().err
-    assert not (tmp_path / "copia.db").exists()
+    assert "um banco, um servidor" not in capsys.readouterr().err
+    opened = Database(destination)
+    assert make_storage_from(opened).exists(table_id, scope="archived") is False
+    assert make_storage_from(opened).exists(table_id, scope="active")
+    opened.close()

@@ -59,6 +59,7 @@ O volume `devaneio-dados` sobrevive à troca.
 - **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --campanhas /app/campaigns --dados /dados`.
 - **Redefinir senha** (exige o servidor parado, que segura o banco): pare o contêiner e rode
   `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest conta --campanhas /app/campaigns --dados /dados redefinir <usuário>`.
-- **Backup**: o `devaneio backup` recusa com o servidor de pé. Com o servidor no ar, o backup é do SQLite
-  (`.backup`), não de cópia do arquivo; isso é do módulo do servidor (#125). A chave do LLM do ambiente não entra no
-  banco nem no backup.
+- **Backup**, com o servidor no ar: `podman exec devaneio devaneio backup --dados /dados /dados/backup-AAAA-MM-DD.db`
+  (cópia consistente pela API de backup do SQLite; nunca `cp` do arquivo, que ignora o `-wal`). O destino não pode já existir
+  nem ser um arquivo do banco; agendar, manter 14 dias e levar a cópia para fora do notebook é do módulo do servidor (#125). A
+  chave do LLM do ambiente não entra no banco nem no backup.

@@ -77,7 +77,7 @@ def _opened(
 ) -> Iterator[tuple[Database, Storage]]:
     """O banco aberto com a trava do servidor (recusa se ele está de pé); fecha tudo ao sair.
 
-    Com ``lock=False`` não pega a trava: só para quem grava uma linha com o servidor de pé (``invite_main``), sem migrar.
+    Com ``lock=False`` não pega a trava: só para quem lê ou grava com o servidor de pé (``invite_main``, ``backup_main``), sem migrar.
     """
     data_dir = prepare_data_dir(data_dir)
     lock_handle = acquire_instance_lock(data_dir) if lock else None
@@ -183,10 +183,10 @@ def export_main(argv: list[str]) -> int:
 
 
 def backup_main(argv: list[str]) -> int:
-    """``devaneio backup``: copia o banco inteiro (mesas ativas e arquivadas) para um arquivo; devolve o código de saída."""
+    """``devaneio backup``: copia o banco inteiro (mesas ativas e arquivadas) para um arquivo, com o servidor parado ou no ar; devolve o código de saída."""
     parser = _parser(
         "backup",
-        "Copia o banco do servidor para um arquivo, de forma consistente. A cópia só do seu usuário (0600), com os "
+        "Copia o banco do servidor para um arquivo, de forma consistente, com o servidor parado ou no ar. A cópia só do seu usuário (0600), com os "
         "hashes de token e de convite e SEM a chave do LLM (que fica à parte, em llm.key).",
     )
     parser.add_argument("destino", type=Path, help="o arquivo da cópia (não pode existir)")
@@ -200,7 +200,8 @@ def backup_main(argv: list[str]) -> int:
         if destination.parent == data_dir.resolve() and destination.name.startswith(DB_NAME):
             print("erro: o destino não pode ser um arquivo do próprio banco", file=sys.stderr)
             return 1
-        with _opened(data_dir, migrate_db=False) as (db, _):
+        # Sem a trava: a API de backup do SQLite dá uma cópia consistente mesmo com o servidor gravando.
+        with _opened(data_dir, migrate_db=False, lock=False) as (db, _):
             db.backup_to(destination, exclusive=True)
     except FileExistsError:
         print(f"erro: {args.destino} já existe; escolha outro destino", file=sys.stderr)

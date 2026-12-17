@@ -138,6 +138,6 @@ A tabela `tables` guarda uma mesa por linha: `id`, `campaign_path` (relativo à 
   leva a mesa inteira e o arquivo volta ao banco por `devaneio importar` (o nome `<id>.json` é como a mesa é reconhecida).
 - **`devaneio backup <destino>`** usa a API de backup do SQLite: uma cópia consistente do banco inteiro (arquivadas incluídas), `0600`,
   sem a chave do LLM (que fica em `llm.key`, fora do banco). Recusa um destino que já existe, não cria banco onde não há e **não migra**:
-  a cópia é fiel ao esquema que está lá.
-- As três ferramentas (`importar`, `exportar`, `backup`) pegam o mesmo `flock` do servidor e recusam rodar com ele de pé: um banco, um
-  processo. Vivem em `server/cli_tools.py`; as pastas padrão, em `server/folders.py`.
+  a cópia é fiel ao esquema que está lá. **Roda com o servidor de pé**: não pega o `flock`, porque a API de backup dá uma cópia
+  consistente mesmo com gravações em andamento (inclui o que ainda está no WAL).
+- `importar` e `exportar` pegam o mesmo `flock` do servidor e recusam rodar com ele de pé: um banco, um processo. Vivem em `server/cli_tools.py`; as pastas padrão, em `server/folders.py`.

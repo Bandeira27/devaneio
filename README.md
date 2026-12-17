@@ -68,7 +68,7 @@ As mesas ficam num banco SQLite na pasta de dados (`mesas/devaneio.db` por padr�
 de antes do banco (arquivos `<id>.json` em `mesas/`), pare o servidor e rode `./devaneio importar`: ele traz cada uma com o mesmo
 convite e os mesmos tokens e não mexe nos arquivos originais. Ao subir, o servidor avisa se há arquivos esperando e lista os que não podem ser importados, com o motivo. O jogo solo no terminal segue com o arquivo de partida.
 
-Com o servidor parado, `./devaneio exportar <id>` grava uma mesa como partida do terminal (sem os hashes de token e de convite, a menos que você peça `--com-mesa`) e `./devaneio backup <arquivo>` faz uma cópia consistente do banco, sem a chave do LLM. Na página Mesas, **Arquivar** tira uma mesa do jogo sem apagar o histórico: dá para ver o histórico, restaurar ou apagar de vez.
+`./devaneio backup <arquivo>` faz uma cópia consistente do banco, sem a chave do LLM, também com o servidor no ar. Com o servidor parado, `./devaneio exportar <id>` grava uma mesa como partida do terminal (sem os hashes de token e de convite, a menos que você peça `--com-mesa`). Na página Mesas, **Arquivar** tira uma mesa do jogo sem apagar o histórico: dá para ver o histórico, restaurar ou apagar de vez.
 
 Crie a mesa, escolha a campanha e copie o link do convite. Para os amigos entrarem pela mesma rede, suba com
 `./devaneio --host 0.0.0.0` e troque `localhost` no link pelo endereço do seu computador na rede (algo como `192.168.0.5:8765`).
