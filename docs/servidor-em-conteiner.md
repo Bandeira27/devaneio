@@ -1,0 +1,64 @@
+# Servidor em contêiner
+
+A imagem do servidor (`Containerfile` na raiz) leva o app Angular já construído, as campanhas e o servidor, e roda como
+usuário comum. Serve ao servidor de casa descrito no épico "Devaneio na web" (#75). Os comandos usam `podman`; o `docker`
+aceita os mesmos.
+
+## O que há na imagem
+
+- `/app/web`: o app construído. `/app/campaigns`: as campanhas **da hora da construção**; mudar uma campanha pede uma
+  imagem nova.
+- `/dados`: a pasta de dados (banco SQLite). É a única pasta que o servidor grava, e é um volume. Pertence ao usuário
+  `devaneio` (uid 10001), porque o servidor recusa uma pasta de outro dono.
+- Fora da imagem, pelo `.dockerignore`: `.git`, testes, `mesas/`, bancos, `.env` e chaves.
+- O comando padrão é `devaneio --proxy-https --sem-editor --sem-navegador --dados /dados --campanhas /app/campaigns --web /app/web`,
+  com o servidor em `127.0.0.1:8765` (o padrão). Atrás de proxy, veja [`https-com-amigos.md`](https-com-amigos.md).
+
+## Construir e subir
+
+```bash
+podman build -t localhost/devaneio:latest .
+podman run -d --name devaneio --init --network host \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+  --env-file /caminho/do/arquivo.env -v devaneio-dados:/dados \
+  localhost/devaneio:latest
+```
+
+- `--network host` deixa o servidor em `127.0.0.1` da máquina, onde o proxy (por exemplo `tailscale serve`) o alcança.
+  Com `-p`, o servidor dentro do contêiner não ouviria de fora.
+- `--init` é obrigatório: o servidor só trata `SIGINT` (`STOPSIGNAL` da imagem), e o processo 1 de um contêiner ignora
+  sinais sem tratador. Com `--init`, `podman stop` fecha o banco e sai na hora, sem esperar o `SIGKILL`.
+- O arquivo `.env` guarda a chave do LLM e fica **fora do Git**: `DEVANEIO_LLM_BASE_URL` (use `https`),
+  `DEVANEIO_LLM_MODEL`, `DEVANEIO_LLM_API_KEY` e, se quiser, `DEVANEIO_LLM_TIMEOUT`. Com `--sem-editor` a tela de
+  configuração não abre, então o ambiente é o único caminho. Ver [`llm.md`](llm.md).
+
+## Saúde
+
+`GET /health` responde `200 {"status":"ok"}` quando o servidor atende e o banco abre (ver
+[`api-http.md`](api-http.md)). A imagem não traz `curl`; o `python` dela basta para o `healthcheck`:
+
+```bash
+python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=3).status == 200 else 1)"
+```
+
+## Atualizar
+
+Troque a imagem **entre sessões** e avise os amigos antes: a partida e o chat ficam no banco, mas a narração do LLM e o
+mural da mesa vivem em memória e somem.
+
+```bash
+git pull
+podman build -t localhost/devaneio:latest .
+podman stop devaneio && podman rm devaneio   # e suba de novo com o mesmo `podman run`
+```
+
+O volume `devaneio-dados` sobrevive à troca.
+
+## Tarefas do dono
+
+- **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --dados /dados`.
+- **Redefinir senha** (exige o servidor parado, que segura o banco): pare o contêiner e rode
+  `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest conta --dados /dados redefinir <usuário>`.
+- **Backup**: o `devaneio backup` recusa com o servidor de pé. Com o servidor no ar, o backup é do SQLite
+  (`.backup`), não de cópia do arquivo; isso é do módulo do servidor (#125). A chave do LLM do ambiente não entra no
+  banco nem no backup.

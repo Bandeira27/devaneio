@@ -39,6 +39,7 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 | Desfecho da partida: resultado, resumo e próximos passos    | [`desenho-desfecho.md`](desenho-desfecho.md)                               |
 | Contas de usuário: entrar de qualquer navegador, sessão     | [`desenho-contas.md`](desenho-contas.md)                                   |
 | Jogar com amigos por HTTPS (proxy e túnel)                  | [`https-com-amigos.md`](https-com-amigos.md)                               |
+| Servidor em contêiner (imagem, subir, atualizar, tarefas)   | [`servidor-em-conteiner.md`](servidor-em-conteiner.md)                     |
 | Barra lateral global de navegação (menus e construção)      | [`desenho-barra-lateral.md`](desenho-barra-lateral.md)                     |
 | O app do jogador (visual, arquitetura, segurança)           | [`desenho-ui.md`](desenho-ui.md)                                           |
 | Visual, componentes e catálogo do app                       | [`design-system.md`](design-system.md)                                     |
