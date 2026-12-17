@@ -2,7 +2,7 @@
 
 ``say`` (texto livre dos jogadores) e ``copilot`` (consultas do anfitrião) custam chamadas ao LLM de quem
 roda o servidor e usam o mesmo esqueleto: recusar se o intervalo não passou, recusar se já há uma em curso
-e contar o pedido (mesmo que o LLM depois falhe). Cada tipo tem a sua vaga, e quem chama devolve a vaga
+recusar se o teto diário do servidor já foi gasto e contar o pedido (mesmo que o LLM depois falhe). Cada tipo tem a sua vaga, e quem chama devolve a vaga
 num ``finally`` com ``storage.leave_slot``.
 """
 
@@ -52,6 +52,10 @@ COPILOT = LlmSlot(
 )
 
 
+BUDGET_CODE = "llm_budget_exhausted"
+BUDGET_TEXT = "o mestre já atendeu o máximo de pedidos de hoje; o jogo segue pelos comandos e ele volta amanhã"
+
+
 def require_llm(source: Callable[[], LlmConfig | None]) -> LlmConfig:
     """O LLM em uso agora; sem ele (nunca configurado, ou removido no meio do caminho), 409 ``llm_disabled``."""
     config = source()
@@ -71,4 +75,7 @@ def reserve(storage: Storage, table_id: str, slot: LlmSlot, key: str, cooldown: 
         raise ApiFailure(429, slot.rate_code, slot.rate_text.format(seconds=math.ceil(left)))
     if not storage.enter_slot(table_id, slot.kind):
         raise ApiFailure(409, slot.busy_code, slot.busy_text)
+    if not storage.llm_budget.try_spend():
+        storage.leave_slot(table_id, slot.kind)
+        raise ApiFailure(429, BUDGET_CODE, BUDGET_TEXT)
     storage.mark_slot(table_id, slot.kind, key)  # conta mesmo se o LLM falhar

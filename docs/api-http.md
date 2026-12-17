@@ -159,6 +159,10 @@ ações (só conversa) nada é gravado e a ação não é gasta.
   de texto livre por vez por mesa (`409 say_busy`) e um **intervalo mínimo por jogador** entre dois textos livres
   (`429 say_rate_limited`; 5 s por padrão, `--intervalo-say` muda), porque cada um custa chamadas ao LLM de quem roda o
   servidor. O intervalo conta mesmo se a proposta vier vazia ou o LLM falhar; recusa da mesa antes do LLM não conta.
+  Há também um **teto diário de pedidos ao mestre no servidor inteiro** (`--teto-llm-dia N`, 0 = sem teto, o padrão): texto livre,
+  conversa com NPC e copiloto gastam do mesmo teto, e ao estourar a resposta é `429 llm_budget_exhausted` (o jogo segue pelos
+  comandos; o contador é do dia local e zera ao reiniciar). Acima de `--max-conexoes` (128 por padrão, 0 = sem teto) o servidor
+  responde `503` com `Retry-After`.
 - **Narração:** o LLM escreve um parágrafo para o lote de eventos, guardado **só em memória** (os últimos 200 por
   mesa): vem em `EventView.narration` no primeiro evento do lote que os jogadores veem (nos outros é `null`), igual
   para todos, e some ao reiniciar o servidor. `EventView.prose` é sempre a narração da gramática do próprio evento,

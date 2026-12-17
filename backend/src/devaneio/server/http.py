@@ -6,17 +6,19 @@ exceção não prevista vira ``500`` genérico com traceback no stderr, nunca no
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import socket
 import sys
+import threading
 import time
 import traceback
 from collections.abc import Callable
 from datetime import datetime
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from typing import ClassVar, TypeVar
+from typing import Any, ClassVar, TypeVar
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, ValidationError
@@ -72,7 +74,11 @@ APIDOCS_DIR = (
 )  # a página de referência da API (Scalar) e o seu OpenAPI
 DOCS = "/docs"
 MAX_WAIT = 30  # segundos de long-poll
+DEFAULT_MAX_CONNECTIONS = (
+    128  # conexões simultâneas (uma thread cada); o dono muda com --max-conexoes
+)
 JSON = "application/json"
+OVER_CAPACITY = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
 M = TypeVar("M", bound=BaseModel)
 
 type Route = tuple[
@@ -94,10 +100,14 @@ class ApiServer(ThreadingHTTPServer):
         *,
         accounts: AccountService | None = None,
         trust_proxy: bool = False,
+        max_connections: int = 0,
     ) -> None:
         if ":" in address[0]:
             self.address_family = socket.AF_INET6  # --host ::1
         super().__init__(address, Handler)
+        self._max_connections = max_connections  # 0: sem teto
+        self._open_connections = 0
+        self._connections_lock = threading.Lock()
         # Só esta máquina alcança o servidor? ``is_loopback`` conhece "localhost"; ``peer_is_local``, o 127.0.0.0/8 inteiro.
         self.local_only = is_loopback(address[0]) or peer_is_local(address[0])
         self.service = service
@@ -116,6 +126,37 @@ class ApiServer(ThreadingHTTPServer):
             None if accounts is None else DirectInvites(service, accounts, time.time)
         )
         self.library = None if accounts is None else Library(service, time.time)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        """Atende a conexão numa thread, ou, com o teto de conexões já cheio, recusa com 503 e fecha."""
+        if not self._admit():
+            with contextlib.suppress(OSError):  # o cliente pode já ter ido embora
+                request.sendall(OVER_CAPACITY)
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        """Atende a conexão e, ao terminar, devolve a vaga dela."""
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._release()
+
+    def _admit(self) -> bool:
+        with self._connections_lock:
+            if self._max_connections and self._open_connections >= self._max_connections:
+                return False
+            self._open_connections += 1
+            return True
+
+    def _release(self) -> None:
+        with self._connections_lock:
+            self._open_connections -= 1
 
 
 class Handler(AccountHandlers):
@@ -654,8 +695,15 @@ def make_server(
     *,
     accounts: AccountService | None = None,
     trust_proxy: bool = False,
+    max_connections: int = 0,
 ) -> ApiServer:
-    """Cria o servidor HTTP, sem iniciá-lo."""
+    """Cria o servidor HTTP, sem iniciá-lo. ``max_connections`` é o teto de conexões simultâneas (0: sem teto)."""
     return ApiServer(
-        (host, port), service, static, editor, accounts=accounts, trust_proxy=trust_proxy
+        (host, port),
+        service,
+        static,
+        editor,
+        accounts=accounts,
+        trust_proxy=trust_proxy,
+        max_connections=max_connections,
     )

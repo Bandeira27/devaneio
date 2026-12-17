@@ -103,7 +103,9 @@ A fala e a prosa do LLM (`Proposal.say`, `clean_narration`) passam por `llm/text
 formatação, bidi nem invisíveis; qualquer espaço vira um espaço): chegam à tela de outros jogadores.
 O custo do LLM do anfitrião é limitado por um intervalo mínimo por jogador entre textos livres (`429`, 5 s por
 padrão, `--intervalo-say`; conta mesmo com proposta vazia ou falha do LLM, e não conta recusa da mesa antes do
-LLM) e por um `say` por vez por mesa. A narração fica em memória no primeiro evento visível do lote; a fala vai ao mural
+LLM) e por um `say` por vez por mesa. O dono do servidor também fixa um teto diário de pedidos ao mestre, somando os três tipos
+(`--teto-llm-dia`, `429 llm_budget_exhausted`; só ele decide, porque a chave e a cota são dele, e o contador zera ao reiniciar) e um teto de
+conexões simultâneas (`--max-conexoes`, 128 por padrão, `503`). A narração fica em memória no primeiro evento visível do lote; a fala vai ao mural
 em memória (`EventsView.talk`, 50 por mesa) para todos, com ou sem evento novo, e acorda o long-poll. Riscos aceitos: um jogador pode segurar o único
 slot de `say` por até ~3 min (timeout × 2 tentativas + narração), e uma tentativa perdida por `409 stale_revision`
 também custa chamadas ao LLM.

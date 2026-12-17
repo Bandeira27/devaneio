@@ -32,7 +32,7 @@ from .editor import EditorService
 from .errors import DatabaseError
 from .files import prepare_data_dir
 from .folders import resolve_folders
-from .http import make_server
+from .http import DEFAULT_MAX_CONNECTIONS, make_server
 from .migrations import migrate
 from .reload import RELOAD_FLAG, watch_and_restart
 from .settings_store import SettingsStore
@@ -108,6 +108,21 @@ def main(argv: list[str] | None = None) -> int:
         help="segundos mínimos entre duas consultas ao copiloto do anfitrião (custo do LLM)",
     )
     parser.add_argument(
+        "--teto-llm-dia",
+        type=int,
+        default=0,
+        help=(
+            "máximo de pedidos ao mestre (texto livre, conversa com NPC e copiloto) por dia no servidor inteiro; "
+            "ao estourar, o jogo segue pelos comandos até o dia seguinte. 0: sem teto (padrão)"
+        ),
+    )
+    parser.add_argument(
+        "--max-conexoes",
+        type=int,
+        default=DEFAULT_MAX_CONNECTIONS,
+        help="máximo de conexões simultâneas (cada uma ocupa uma thread; as esperas de mudança contam); acima, 503. 0: sem teto",
+    )
+    parser.add_argument(
         "--segredos-no-llm",
         action="store_true",
         help="envia os segredos dos NPCs ao LLM da mesa (a fala dele chega a todos os jogadores)",
@@ -170,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
         help="desenvolvimento: reinicia o servidor quando o código Python muda (precisa do extra dev)",
     )
     args = parser.parse_args(arguments)
+    if args.teto_llm_dia < 0 or args.max_conexoes < 0:
+        parser.error("--teto-llm-dia e --max-conexoes não podem ser negativos")
     if args.backup_guardar < 1 or (args.backup_dir is not None and args.backup_cada <= 0):
         parser.error("--backup-guardar precisa ser >= 1 e --backup-cada, > 0")
     if args.recarregar:
@@ -185,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         db = Database(data_dir / DB_NAME)
         migrate(db)
         settings = SettingsStore(db, data_dir, environment=environment, disabled=args.sem_llm)
-        storage = Storage(db, max_tables=args.max_mesas)
+        storage = Storage(db, max_tables=args.max_mesas, llm_daily_limit=args.teto_llm_dia)
     except (
         ValueError,
         CatalogError,
@@ -219,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
         editor,
         accounts=accounts,
         trust_proxy=args.proxy_https,
+        max_connections=args.max_conexoes,
     )
     port = server.server_address[1]
     if args.host not in ("127.0.0.1", "localhost", "::1"):

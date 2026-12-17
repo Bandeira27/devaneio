@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from .database import Database
 from .errors import ApiFailure
+from .llm_budget import LlmBudget
 from .orm import GameTable
 from .presentation import Presentation
 
@@ -106,6 +107,7 @@ class Storage:
         max_tables: int,
         clock: Callable[[], float] = time.monotonic,
         wall_clock: Callable[[], float] = time.time,
+        llm_daily_limit: int = 0,
     ) -> None:
         self._db = db
         self._clock = clock  # injetável: os testes do intervalo do texto livre não esperam
@@ -113,6 +115,9 @@ class Storage:
             wall_clock  # semente dos números do mural de falas e carimbo das gravações
         )
         self.max_tables = max_tables
+        self.llm_budget = LlmBudget(
+            llm_daily_limit, wall_clock
+        )  # o teto de pedidos ao mestre por dia, de todas as mesas
         self._tables: dict[str, _Table] = {}
         self._registry = threading.Lock()
 

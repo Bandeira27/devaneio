@@ -333,7 +333,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
                 409,
                 "`llm_disabled` (sem LLM), `say_busy` (já há uma chamada) ou `say_stale` (a mesa andou e a ação não vale mais)",
             ),
-            Failure(429, "`say_rate_limited`: intervalo mínimo entre textos"),
+            Failure(
+                429,
+                "`say_rate_limited` (intervalo mínimo entre textos) ou `llm_budget_exhausted` (teto diário do servidor)",
+            ),
             Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
         ),
     ),
@@ -362,7 +365,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
                 409,
                 "`llm_disabled` (sem LLM), `talk_busy` (já há uma conversa), `already_acted` (o tópico gasta a ação) ou `talk_stale` (o motor não aceita mais a conversa)",
             ),
-            Failure(429, "`talk_rate_limited`: intervalo mínimo entre conversas"),
+            Failure(
+                429,
+                "`talk_rate_limited` (intervalo mínimo entre conversas) ou `llm_budget_exhausted` (teto diário do servidor)",
+            ),
             Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
         ),
         notes="Só em NPC que conversa livremente (`free` ou `both`). Duas chamadas ao LLM fora do lock da mesa; ao final o motor revalida a conversa no estado de então e só a recusa (`talk_stale`) se ela já não vale. Num tópico com teste a fala do autor é a que vale. Gasta a ação do turno só se o tópico escolhido tem `costs_action`.",
@@ -448,7 +454,9 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             Failure(403, "`forbidden`: só o anfitrião"),
             Failure(409, "`llm_disabled` ou `copilot_busy`"),
             Failure(422, "`context_too_large`: a campanha não cabe no contexto"),
-            Failure(429, "`copilot_rate_limited`"),
+            Failure(
+                429, "`copilot_rate_limited` ou `llm_budget_exhausted` (teto diário do servidor)"
+            ),
             Failure(502, "`llm_unavailable`: o servidor de LLM falhou"),
         ),
         notes="A resposta volta só a quem perguntou e não altera nada.",

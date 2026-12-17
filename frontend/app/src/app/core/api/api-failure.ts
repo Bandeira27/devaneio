@@ -67,6 +67,8 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   say_busy: 'O mestre ainda está respondendo. Espere um instante.',
   copilot_busy: 'O copiloto ainda está respondendo. Espere um instante.',
   copilot_rate_limited: 'O copiloto precisa de um instante antes da próxima pergunta.',
+  llm_budget_exhausted:
+    'O mestre já atendeu o máximo de pedidos de hoje. O jogo segue pelos comandos, e ele volta amanhã.',
   llm_unavailable: 'O mestre de IA não respondeu. Tente de novo.',
   context_too_large: 'A campanha é grande demais para o copiloto responder.',
   campaign_not_found: 'Essa campanha não está mais no servidor. Escolha outra.',

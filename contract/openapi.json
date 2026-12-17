@@ -1728,7 +1728,7 @@
             }
           },
           "429": {
-            "description": "`say_rate_limited`: intervalo mínimo entre textos",
+            "description": "`say_rate_limited` (intervalo mínimo entre textos) ou `llm_budget_exhausted` (teto diário do servidor)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1916,7 +1916,7 @@
             }
           },
           "429": {
-            "description": "`talk_rate_limited`: intervalo mínimo entre conversas",
+            "description": "`talk_rate_limited` (intervalo mínimo entre conversas) ou `llm_budget_exhausted` (teto diário do servidor)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2650,7 +2650,7 @@
             }
           },
           "429": {
-            "description": "`copilot_rate_limited`",
+            "description": "`copilot_rate_limited` ou `llm_budget_exhausted` (teto diário do servidor)",
             "content": {
               "application/json": {
                 "schema": {
