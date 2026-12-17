@@ -21,6 +21,7 @@ const MY_TABLES: MyTable[] = [
     player_id: 'p-mira',
     player_name: 'Mira',
     phase: 'running',
+    ending: null,
     updated_at: WHEN,
   },
   {
@@ -31,6 +32,7 @@ const MY_TABLES: MyTable[] = [
     player_id: 'p-lia',
     player_name: 'Lia',
     phase: 'paused',
+    ending: null,
     updated_at: WHEN - 432_000,
   },
 ];

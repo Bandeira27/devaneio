@@ -1,5 +1,6 @@
 """Ciclo de vida da mesa: sala de espera, em andamento, pausada e encerrada."""
 
+import json
 from dataclasses import replace
 
 import pytest
@@ -182,3 +183,69 @@ def test_a_game_without_a_table_is_left_alone(tmp_path):
     solo, _ = execute(solo, 'entrar ana "Ana"')
     solo, _ = execute(solo, "ferir ana 99")
     assert finish_if_over(solo, now=1.0) is solo
+
+
+# --- o desfecho que a mesa guarda ao encerrar ---------------------------------------------
+
+
+def win(session):
+    beats = dict.fromkeys(session.state.beats, BeatStatus.DONE)
+    return replace(session, state=session.state.model_copy(update={"beats": beats}))
+
+
+def test_a_table_saved_before_the_ending_existed_has_none():
+    assert TableMeta(invite_hash="y" * 64).ending is None
+
+
+def test_a_table_that_ends_by_itself_after_a_defeat_keeps_the_defeat(tmp_path):
+    session, _ = running_session(tmp_path)
+    ended = finish_if_over(lose(session), now=160.0)
+    assert ended.table is not None
+    assert ended.table.ending == "lost"
+
+
+def test_a_table_that_ends_by_itself_after_a_victory_keeps_the_victory(tmp_path):
+    session, _ = running_session(tmp_path)
+    ended = finish_if_over(win(session), now=160.0)
+    assert ended.table is not None
+    assert ended.table.ending == "won"
+
+
+def test_the_host_ending_a_story_that_was_still_open_leaves_no_ending(tmp_path):
+    session, table = running_session(tmp_path)
+    _, new_table = change_phase(session, table, "end", now=150.0)
+    assert (new_table.phase, new_table.ending) == ("ended", None)
+
+
+def test_the_host_ending_a_story_that_was_already_lost_keeps_the_defeat(tmp_path):
+    session, table = running_session(tmp_path)
+    _, new_table = change_phase(lose(session), table, "end", now=150.0)
+    assert new_table.ending == "lost"
+
+
+def test_a_table_still_in_play_has_no_ending(tmp_path):
+    session, table = running_session(tmp_path)
+    _, paused = change_phase(session, table, "pause", now=130.0)
+    assert paused.ending is None
+
+
+def test_a_table_saved_as_json_without_the_ending_loads_with_none(tmp_path):
+    session, _ = running_session(tmp_path)
+    stored = json.loads(session.table.model_dump_json())
+    del stored["ending"]
+    assert TableMeta.model_validate_json(json.dumps(stored)).ending is None
+
+
+def test_pausing_and_resuming_do_not_invent_an_ending_before_the_end(tmp_path):
+    session, table = running_session(tmp_path)
+    session, paused = change_phase(session, table, "pause", now=130.0)
+    session, resumed = change_phase(session, paused, "resume", now=140.0)
+    _, ended = change_phase(session, resumed, "end", now=150.0)
+    assert (paused.ending, resumed.ending, ended.ending) == (None, None, None)
+
+
+def test_the_ending_is_read_from_the_state_at_the_moment_of_the_end(tmp_path):
+    session, table = running_session(tmp_path)
+    session, paused = change_phase(lose(session), table, "pause", now=130.0)
+    _, ended = change_phase(session, paused, "end", now=150.0)
+    assert (paused.ending, ended.ending) == (None, "lost")

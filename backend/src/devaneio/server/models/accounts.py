@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from devaneio.game import Phase, Role
+from devaneio.game import Ending, Phase, Role
 from devaneio.schema import Id, StrictModel
 
 from .requests import InviteCode, PlayerName
@@ -113,6 +113,7 @@ class MyTable(StrictModel):
     player_id: Id
     player_name: str
     phase: Phase
+    ending: Ending | None
     updated_at: float
 
 

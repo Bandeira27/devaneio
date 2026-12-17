@@ -56,7 +56,7 @@ from .session import (
     start_game,
 )
 from .solo import ACTION_COMMANDS, close_turn_if_all_acted, spent_action, talk_costs_action
-from .table import Phase, Player, Role, TableMeta
+from .table import Ending, Phase, Player, Role, TableMeta
 from .talk_llm import TalkProposal, ensure_talk, propose_talk, run_talk
 
 __all__ = [
@@ -71,6 +71,7 @@ __all__ = [
     "CopilotContextTooLarge",
     "Draft",
     "DraftInvalidError",
+    "Ending",
     "Finding",
     "FreeformResult",
     "GameError",

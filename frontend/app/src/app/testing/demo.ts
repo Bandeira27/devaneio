@@ -732,10 +732,18 @@ export const SEATS_TWO: Record<string, StoredTable> = {
 
 /** As mesas que o servidor tem da campanha: a da Mira e uma terceira que este navegador não tem como abrir. */
 export const SERVER_TABLES: EditorTable[] = [
-  { table_id: DEMO_TABLE, phase: 'running', host_name: 'Lia', players: 4, updated_at: WHEN },
+  {
+    table_id: DEMO_TABLE,
+    phase: 'running',
+    ending: null,
+    host_name: 'Lia',
+    players: 4,
+    updated_at: WHEN,
+  },
   {
     table_id: 'c3d4e5f607182930',
     phase: 'paused',
+    ending: null,
     host_name: 'Otto',
     players: 3,
     updated_at: WHEN - 432_000,
@@ -747,6 +755,7 @@ export const ARCHIVED: ArchivedTable[] = [
   {
     table_id: 'd4e5f60718293041',
     phase: 'ended',
+    ending: null,
     host_name: 'Lia',
     players: 4,
     updated_at: WHEN - 2_000_000,
@@ -755,6 +764,7 @@ export const ARCHIVED: ArchivedTable[] = [
   {
     table_id: 'e5f6071829304152',
     phase: 'running',
+    ending: null,
     host_name: 'Otto',
     players: 2,
     updated_at: WHEN - 3_000_000,

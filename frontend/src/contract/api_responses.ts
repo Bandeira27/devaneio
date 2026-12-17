@@ -1446,11 +1446,14 @@ export interface EditorCampaign {
 /**
  * Uma mesa que usa uma campanha, como o editor a lista (sem nenhum segredo: nem token, nem convite).
  *
- * ``updated_at`` é a última gravação da mesa, em segundos de época.
+ * ``updated_at`` é a última gravação da mesa, em segundos de época. ``ending`` é o desfecho (vitória ou derrota) de
+ * uma mesa encerrada; vazio enquanto ela está aberta, se o anfitrião encerrou com a história em curso e nas mesas
+ * encerradas antes de o servidor guardá-lo.
  */
 export interface EditorTable {
   table_id: string;
   phase: "lobby" | "running" | "paused" | "ended";
+  ending: ("won" | "lost") | null;
   host_name: string;
   players: number;
   updated_at: number;
@@ -1463,6 +1466,7 @@ export interface EditorTable {
 export interface ArchivedTable {
   table_id: string;
   phase: "lobby" | "running" | "paused" | "ended";
+  ending: ("won" | "lost") | null;
   host_name: string;
   players: number;
   updated_at: number;
@@ -1672,6 +1676,7 @@ export interface MyTable {
   player_id: string;
   player_name: string;
   phase: "lobby" | "running" | "paused" | "ended";
+  ending: ("won" | "lost") | null;
   updated_at: number;
 }
 /**

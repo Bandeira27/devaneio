@@ -411,3 +411,63 @@ def test_the_table_routes_do_not_exist_without_the_editor(setup):
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --- o desfecho da mesa encerrada ---------------------------------------------------------
+
+
+def lose_the_story(service, created):
+    """O único personagem (a anfitriã) cai: derrota, e a mesa se encerra sozinha."""
+    open_for_play(service, created.table_id)
+    for line in ('entrar ana "Ana"', "ferir ana 99"):
+        revision = service.get_table(created.table_id, created.host_token).revision
+        service.run_command(
+            created.table_id, created.host_token, CommandRequest(line=line, revision=revision)
+        )
+
+
+def test_the_list_says_how_a_finished_story_ended_and_nothing_while_it_runs(api, setup):
+    _, _, service = setup
+    playing = make_table(service, host="Bia")
+    open_for_play(service, playing.table_id)
+    lost = make_table(service, host="Ana")
+    lose_the_story(service, lost)
+    rows = {
+        row["host_name"]: row for row in api.call("GET", f"/editor/campaigns/{SOMBRA}/tables")[1]
+    }
+    assert (rows["Bia"]["phase"], rows["Bia"]["ending"]) == ("running", None)
+    assert (rows["Ana"]["phase"], rows["Ana"]["ending"]) == ("ended", "lost")
+
+
+def test_the_archived_list_keeps_the_ending(api, setup):
+    _, _, service = setup
+    created = make_table(service)
+    lose_the_story(service, created)
+    archive(api, created)
+    [row] = api.call("GET", f"/editor/campaigns/{SOMBRA}/archived-tables")[1]
+    assert (row["phase"], row["ending"]) == ("ended", "lost")
+
+
+def test_restoring_an_archived_table_keeps_its_ending(api, setup):
+    _, _, service = setup
+    created = make_table(service)
+    lose_the_story(service, created)
+    archive(api, created)
+    status, row = api.call(
+        "POST", f"/editor/archived-tables/{created.table_id}/restore", headers=origin(api)
+    )
+    assert (status, row["phase"], row["ending"]) == (200, "ended", "lost")
+    [listed] = api.call("GET", f"/editor/campaigns/{SOMBRA}/tables")[1]
+    assert listed["ending"] == "lost"
+
+
+def test_a_table_ended_before_the_ending_existed_is_listed_without_it(api, setup):
+    _, _, service = setup
+    created = make_table(service)
+    open_for_play(service, created.table_id)
+    meta = json.loads(service.storage.read(created.table_id).meta)
+    meta.pop("ending")
+    meta["phase"] = "ended"
+    corrupt(service, created.table_id, meta=json.dumps(meta))
+    [row] = api.call("GET", f"/editor/campaigns/{SOMBRA}/tables")[1]
+    assert (row["phase"], row["ending"]) == ("ended", None)

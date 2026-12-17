@@ -422,6 +422,7 @@ describe('Endereços antigos do editor', () => {
 const SERVER_TABLE: EditorTable = {
   table_id: TABLE_ID,
   phase: 'running',
+  ending: null,
   host_name: 'Ana',
   players: 2,
   updated_at: Date.now() / 1000,
@@ -548,6 +549,7 @@ describe('Campanha: mesas arquivadas', () => {
   const ARCHIVED: ArchivedTable = {
     table_id: 'aaaaaaaaaaaaaaaa',
     phase: 'running',
+    ending: null,
     host_name: 'Ana',
     players: 2,
     updated_at: 1_700_000_000,
@@ -737,6 +739,7 @@ describe('Campanha: mesas arquivadas', () => {
         {
           table_id: ARCHIVED.table_id,
           phase: 'running',
+          ending: null,
           host_name: 'Ana',
           players: 2,
           updated_at: 1_700_000_500,
@@ -762,6 +765,7 @@ describe('Campanha: mesas arquivadas', () => {
         {
           table_id: 'bbbbbbbbbbbbbbbb',
           phase: 'lobby',
+          ending: null,
           host_name: 'Bia',
           players: 1,
           updated_at: 1,

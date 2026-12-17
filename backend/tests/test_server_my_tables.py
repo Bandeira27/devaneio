@@ -9,7 +9,7 @@ from sqlalchemy import text
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
 from devaneio.server import Catalog, TableService
 from devaneio.server.errors import ApiFailure
-from devaneio.server.models import CreateTableRequest, JoinRequest, LifecycleRequest
+from devaneio.server.models import CommandRequest, CreateTableRequest, JoinRequest, LifecycleRequest
 from devaneio.server.my_tables import MyTables
 
 TOKENS = count(1)
@@ -225,3 +225,72 @@ def test_simultaneous_creations_of_one_account_respect_the_limit(storage):
     for thread in threads:
         thread.join()
     assert sorted(results) == ["account_table_limit"] * 4 + ["ok"] * 2
+
+
+# --- o desfecho da mesa encerrada ---------------------------------------------------------
+
+
+def hosted_by_ana(service):
+    """Uma mesa em andamento cujo anfitrião (Ana, com um personagem) tem conta; devolve a mesa e quem joga as linhas."""
+    table = service.create_table(
+        CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+        account_id="conta-ana",
+    )
+    open_for_play(service, table.table_id)
+
+    def play(line):
+        revision = service.get_table(table.table_id, table.host_token).revision
+        return service.run_command(
+            table.table_id, table.host_token, CommandRequest(line=line, revision=revision)
+        )
+
+    play('entrar ana "Ana"')
+    return table, play
+
+
+def test_a_table_still_in_play_shows_no_ending(service):
+    hosted_by_ana(service)
+    (mine,) = service.my_tables("conta-ana")
+    assert (mine.phase, mine.ending) == ("running", None)
+
+
+def test_a_lost_story_shows_the_defeat_in_the_list(service):
+    _, play = hosted_by_ana(service)
+    play("ferir ana 99")  # o único personagem cai: derrota, e a mesa se encerra sozinha
+    (mine,) = service.my_tables("conta-ana")
+    assert (mine.phase, mine.ending) == ("ended", "lost")
+
+
+def test_a_won_story_shows_the_victory_in_the_list(service):
+    _, play = hosted_by_ana(service)
+    for line in (
+        "ir floresta",
+        "marco concluir chegada",
+        "ir ruinas",
+        "marco concluir pista",
+        "ferir sacerdote 99",  # o último marco é derrotar o sacerdote
+    ):
+        play(line)
+    (mine,) = service.my_tables("conta-ana")
+    assert (mine.phase, mine.ending) == ("ended", "won")
+
+
+def test_a_table_the_host_ended_with_the_story_open_shows_no_ending(service):
+    table, _ = hosted_by_ana(service)
+    revision = service.get_table(table.table_id, table.host_token).revision
+    service.set_phase(
+        table.table_id, table.host_token, LifecycleRequest(action="end", revision=revision)
+    )
+    (mine,) = service.my_tables("conta-ana")
+    assert (mine.phase, mine.ending) == ("ended", None)
+
+
+def test_pausing_and_resuming_keep_the_list_without_an_ending(service):
+    table, _ = hosted_by_ana(service)
+    for action in ("pause", "resume"):
+        revision = service.get_table(table.table_id, table.host_token).revision
+        service.set_phase(
+            table.table_id, table.host_token, LifecycleRequest(action=action, revision=revision)
+        )
+        (mine,) = service.my_tables("conta-ana")
+        assert mine.ending is None

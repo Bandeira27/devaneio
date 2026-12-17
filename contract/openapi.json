@@ -8298,6 +8298,20 @@
             ],
             "type": "string"
           },
+          "ending": {
+            "anyOf": [
+              {
+                "enum": [
+                  "won",
+                  "lost"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "host_name": {
             "type": "string"
           },
@@ -8314,6 +8328,7 @@
         "required": [
           "table_id",
           "phase",
+          "ending",
           "host_name",
           "players",
           "updated_at",
@@ -9883,7 +9898,7 @@
       },
       "EditorTable": {
         "additionalProperties": false,
-        "description": "Uma mesa que usa uma campanha, como o editor a lista (sem nenhum segredo: nem token, nem convite).\n\n``updated_at`` é a última gravação da mesa, em segundos de época.",
+        "description": "Uma mesa que usa uma campanha, como o editor a lista (sem nenhum segredo: nem token, nem convite).\n\n``updated_at`` é a última gravação da mesa, em segundos de época. ``ending`` é o desfecho (vitória ou derrota) de\numa mesa encerrada; vazio enquanto ela está aberta, se o anfitrião encerrou com a história em curso e nas mesas\nencerradas antes de o servidor guardá-lo.",
         "properties": {
           "table_id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -9898,6 +9913,20 @@
             ],
             "type": "string"
           },
+          "ending": {
+            "anyOf": [
+              {
+                "enum": [
+                  "won",
+                  "lost"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "host_name": {
             "type": "string"
           },
@@ -9911,6 +9940,7 @@
         "required": [
           "table_id",
           "phase",
+          "ending",
           "host_name",
           "players",
           "updated_at"
@@ -11346,6 +11376,20 @@
             ],
             "type": "string"
           },
+          "ending": {
+            "anyOf": [
+              {
+                "enum": [
+                  "won",
+                  "lost"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updated_at": {
             "type": "number"
           }
@@ -11358,6 +11402,7 @@
           "player_id",
           "player_name",
           "phase",
+          "ending",
           "updated_at"
         ],
         "title": "MyTable",

@@ -13,7 +13,7 @@ from dataclasses import replace
 
 from pydantic import ValidationError
 
-from devaneio.game import Phase, TableMeta
+from devaneio.game import Ending, Phase, TableMeta
 from devaneio.schema import GameState
 
 from .auth import hash_secret, new_invite, new_token
@@ -31,14 +31,14 @@ from .records import TableRecords
 from .storage import Storage
 
 
-def _who(meta: str) -> tuple[Phase, str, int] | None:
-    """A fase, o nome do anfitrião e quantos jogadores tem uma mesa, a partir da ``TableMeta`` em JSON; nada se ela não lê."""
+def _who(meta: str) -> tuple[Phase, Ending | None, str, int] | None:
+    """A fase, o desfecho, o nome do anfitrião e quantos jogadores tem uma mesa, a partir da ``TableMeta`` em JSON; nada se ela não lê."""
     try:
         table = TableMeta.model_validate_json(meta)
     except ValidationError:
         return None
     host = next((p for p in table.players.values() if p.role == "host"), None)
-    return table.phase, host.name if host else "", len(table.players)
+    return table.phase, table.ending, host.name if host else "", len(table.players)
 
 
 def _not_found() -> ApiFailure:
@@ -71,11 +71,12 @@ class EditorTables:
         for summary in self.storage.summaries(self.catalog.relative(campaign_path)):
             who = _who(summary.meta)
             if who is not None:
-                phase, host_name, players = who
+                phase, ending, host_name, players = who
                 rows.append(
                     EditorTable(
                         table_id=summary.table_id,
                         phase=phase,
+                        ending=ending,
                         host_name=host_name,
                         players=players,
                         updated_at=summary.updated_at,
@@ -108,11 +109,12 @@ class EditorTables:
         ):
             who = _who(summary.meta)
             if who is not None:
-                phase, host_name, players = who
+                phase, ending, host_name, players = who
                 rows.append(
                     ArchivedTable(
                         table_id=summary.table_id,
                         phase=phase,
+                        ending=ending,
                         host_name=host_name,
                         players=players,
                         updated_at=summary.updated_at,
@@ -149,10 +151,11 @@ class EditorTables:
         who = _who(record.meta) if record is not None else None
         if who is None:  # a mesa já foi restaurada; só não dá para descrevê-la
             raise ApiFailure(409, "table_unreadable", "não consegui ler essa mesa")
-        phase, host_name, players = who
+        phase, ending, host_name, players = who
         return EditorTable(
             table_id=table_id,
             phase=phase,
+            ending=ending,
             host_name=host_name,
             players=players,
             updated_at=self.storage.updated_at(table_id),

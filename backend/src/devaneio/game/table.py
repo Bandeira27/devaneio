@@ -18,8 +18,10 @@ from devaneio.schema import Id, StrictModel
 
 Role = Literal["host", "player"]
 # A fase da mesa: sala de espera, em andamento, pausada ou encerrada. Eixo à parte do desfecho da história
-# (``GameStatus``: ativa, vitória, derrota), que é derivado do estado e não é gravado.
+# (``GameStatus``: ativa, vitória, derrota), que é derivado do estado.
 Phase = Literal["lobby", "running", "paused", "ended"]
+# O desfecho que a mesa guarda ao se encerrar, para as listas o mostrarem sem ler o estado da partida.
+Ending = Literal["won", "lost"]
 
 
 class Player(StrictModel):
@@ -44,6 +46,9 @@ class TableMeta(StrictModel):
     acted: dict[Id, int] = Field(default_factory=dict)
     # Ciclo de vida. O padrão é "em andamento": mesas gravadas antes da sala de espera continuam como estavam.
     phase: Phase = "running"
+    # Só existe com a fase "ended": vitória ou derrota, e nada se o anfitrião encerrou com a história ainda aberta.
+    # Mesas encerradas antes de este campo existir também ficam sem ele (o estado não é lido para descobrir).
+    ending: Ending | None = None
     # Relógio de jogo (segundos de época do servidor): quando começou, quanto já rodou e desde quando está rodando.
     # A pausa não conta; ``resumed_at`` só existe enquanto a fase é "running".
     started_at: float | None = None

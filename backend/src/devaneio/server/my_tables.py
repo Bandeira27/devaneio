@@ -53,6 +53,7 @@ class MyTables:
                         player_id=player_id,
                         player_name=player.name,
                         phase=meta.phase,
+                        ending=meta.ending,
                         updated_at=record.updated_at,
                     )
                 )

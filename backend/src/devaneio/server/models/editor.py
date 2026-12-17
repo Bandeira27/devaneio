@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints
 
-from devaneio.game import Phase
+from devaneio.game import Ending, Phase
 from devaneio.llm.campaign_draft import MAX_IDEA_CHARS
 from devaneio.schema import AttrId, Campaign, Id, StrictModel
 
@@ -172,11 +172,14 @@ class PreviewView(StrictModel):
 class EditorTable(StrictModel):
     """Uma mesa que usa uma campanha, como o editor a lista (sem nenhum segredo: nem token, nem convite).
 
-    ``updated_at`` é a última gravação da mesa, em segundos de época.
+    ``updated_at`` é a última gravação da mesa, em segundos de época. ``ending`` é o desfecho (vitória ou derrota) de
+    uma mesa encerrada; vazio enquanto ela está aberta, se o anfitrião encerrou com a história em curso e nas mesas
+    encerradas antes de o servidor guardá-lo.
     """
 
     table_id: Id
     phase: Phase
+    ending: Ending | None
     host_name: str
     players: int
     updated_at: float
@@ -196,6 +199,7 @@ class ArchivedTable(StrictModel):
 
     table_id: Id
     phase: Phase
+    ending: Ending | None
     host_name: str
     players: int
     updated_at: float

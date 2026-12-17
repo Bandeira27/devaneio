@@ -13,11 +13,11 @@ from dataclasses import replace
 from typing import Literal
 
 from devaneio.engine import GameStatus, advance_beats, game_status, reveal_facts
-from devaneio.schema import Event
+from devaneio.schema import Event, GameState
 
 from .errors import GameError
 from .session import Session
-from .table import Phase, TableMeta
+from .table import Ending, Phase, TableMeta
 
 # ``finish`` é do servidor, não do anfitrião: a história acabou (vitória ou derrota) e a mesa se encerra sozinha.
 Action = Literal["start", "pause", "resume", "end", "finish"]
@@ -86,8 +86,21 @@ def change_phase(
     if action == "start":
         state, _ = advance_beats(state, session.campaign)
         state, _ = reveal_facts(state, session.campaign)
-    updated = _clock(table, action, now).model_copy(update={"phase": target})
+    ending = (
+        _ending_of(state) if target == "ended" else None
+    )  # "ended" não tem saída: só o encerramento o define
+    updated = _clock(table, action, now).model_copy(update={"phase": target, "ending": ending})
     return replace(session, state=state, table=updated), updated
+
+
+def _ending_of(state: GameState) -> Ending | None:
+    """O desfecho da história no momento em que a mesa se encerra; nada se ela ainda estava aberta."""
+    status = game_status(state)
+    if status is GameStatus.WON:
+        return "won"
+    if status is GameStatus.LOST:
+        return "lost"
+    return None
 
 
 def _clock(table: TableMeta, action: Action, now: float) -> TableMeta:

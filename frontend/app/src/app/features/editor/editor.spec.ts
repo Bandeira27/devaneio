@@ -667,6 +667,7 @@ describe('Editor de campanhas: edição', () => {
 const TABLE: EditorTable = {
   table_id: '0123456789abcdef',
   phase: 'running',
+  ending: null,
   host_name: 'Ana',
   players: 2,
   updated_at: Date.now() / 1000,
