@@ -44,6 +44,7 @@ import * as editorActionsS from '../features/editor/sections/actions.stories';
 import * as tableActionsS from '../features/table/components/sheets/actions.stories';
 import * as campaignS from '../features/campaign/campaign.stories';
 import * as tablesS from '../features/campaign/tables.stories';
+import * as tablesStatusS from '../features/campaign/tables-status.stories';
 import * as newTableS from '../features/campaign/new-table.stories';
 import * as homeS from '../features/home/pages/home-page/home.stories';
 import * as inviteS from '../features/invite/pages/invite-page/invite.stories';
@@ -102,6 +103,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'features/table/components/sheets/actions.stories.ts': tableActionsS,
   'features/campaign/campaign.stories.ts': campaignS,
   'features/campaign/tables.stories.ts': tablesS,
+  'features/campaign/tables-status.stories.ts': tablesStatusS,
   'features/campaign/new-table.stories.ts': newTableS,
   'features/home/pages/home-page/home.stories.ts': homeS,
   'features/invite/pages/invite-page/invite.stories.ts': inviteS,
