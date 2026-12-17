@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SHEET_DATA, Sheet, SheetRef } from './sheet';
+import { DvSheetHead } from './sheet-head';
 
 @Component({
   template: `
@@ -12,6 +13,17 @@ import { SHEET_DATA, Sheet, SheetRef } from './sheet';
 class Content {
   protected readonly data = inject(SHEET_DATA) as string;
   protected readonly ref = inject<SheetRef<string>>(SheetRef);
+}
+
+@Component({ imports: [DvSheetHead], template: '<dv-sheet-head title="Ir para" />' })
+class WithHead {}
+
+/** Um gesto do dedo na alça, com o relógio andando (senão o gesto pareceria instantâneo). */
+function pointer(target: Element, type: string, y: number, time: number): void {
+  const event = new MouseEvent(type, { clientY: y, bubbles: true });
+  Object.defineProperty(event, 'pointerId', { value: 1 });
+  Object.defineProperty(event, 'timeStamp', { value: time });
+  target.dispatchEvent(event);
 }
 
 describe('Sheet', () => {
@@ -170,5 +182,49 @@ describe('Sheet', () => {
     );
     (panel()?.querySelector('#b') as HTMLButtonElement).click();
     expect(await result).toBeUndefined();
+  });
+
+  describe('arrastar para fechar (a folha do pé da tela, como um drawer)', () => {
+    const drag = (handle: Element, to: number): void => {
+      pointer(handle, 'pointerdown', 100, 100);
+      pointer(handle, 'pointermove', to, 300);
+      pointer(handle, 'pointerup', to, 500);
+    };
+
+    it('arrastar a alça bem para baixo fecha a folha, sem resultado', async () => {
+      const result = TestBed.inject(Sheet).open(WithHead, { label: 'x' });
+      await tick();
+      drag(panel()?.querySelector('.dv-sheet__handle') as Element, 700);
+      expect(await result).toBeUndefined();
+    });
+
+    it('arrastar pelo cabeçalho também fecha', async () => {
+      const result = TestBed.inject(Sheet).open(WithHead, { label: 'x' });
+      await tick();
+      drag(panel()?.querySelector('h2') as Element, 700);
+      expect(await result).toBeUndefined();
+    });
+
+    it('em tela larga (diálogo) não há arrasto', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      try {
+        void TestBed.inject(Sheet).open(WithHead, { label: 'x' });
+        await tick();
+        pointer(panel()?.querySelector('.dv-sheet__handle') as Element, 'pointerdown', 100, 100);
+        pointer(panel() as Element, 'pointermove', 700, 300);
+        expect(panel()?.style.transform).toBe('');
+        expect(panel()?.classList.contains('dv-sheet--dragging')).toBe(false);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('a gaveta lateral não arrasta', async () => {
+      void TestBed.inject(Sheet).open(WithHead, { label: 'x', side: 'start' });
+      await tick();
+      pointer(panel()?.querySelector('.dv-sheet__handle') as Element, 'pointerdown', 100, 100);
+      pointer(panel() as Element, 'pointermove', 700, 300);
+      expect(panel()?.style.transform).toBe('');
+    });
   });
 });

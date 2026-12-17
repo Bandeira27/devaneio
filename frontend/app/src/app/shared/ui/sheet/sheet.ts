@@ -3,6 +3,7 @@ import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { Injectable, InjectionToken, Injector, Type, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { isWide } from '../wide';
+import { attachDrag } from './sheet-drag';
 
 /** Dados que quem abre a folha passa ao componente dela. */
 export const SHEET_DATA = DIALOG_DATA as InjectionToken<unknown>;
@@ -29,8 +30,8 @@ const DIALOG_TOP = '8dvh';
 /**
  * Folha que sobe do pé da tela no celular e vira diálogo centralizado na tela larga; com `side: 'start'` é uma gaveta
  * que entra pela esquerda, na altura da tela, em qualquer largura. É um diálogo modal do CDK, com
- * foco preso e devolvido a quem abriu. O visual e o
- * movimento estão em `styles/sheet.css`. Resolve com o resultado, ou `undefined` se foi fechada sem escolher.
+ * foco preso e devolvido a quem abriu. A folha do pé também se arrasta para baixo para fechar (`sheet-drag.ts`).
+ * O visual e o movimento estão em `styles/sheet.css`. Resolve com o resultado, ou `undefined` se foi fechada sem escolher.
  *
  * O CDK remove o painel assim que fecha, então o fechamento é feito aqui: `Esc`, clique no fundo e `SheetRef.close`
  * marcam a folha como saindo, esperam a animação de saída (sem esperar nada se o movimento está reduzido ou não há
@@ -72,6 +73,12 @@ export class Sheet {
       }
     });
     ref.backdropClick.subscribe(() => this.leave(ref, undefined));
+    if (!side && !dialog) {
+      // A folha do pé da tela é um drawer: o dedo a agarra pela alça ou pelo cabeçalho e a arrasta para baixo.
+      attachDrag(ref.overlayRef.overlayElement, ref.overlayRef.backdropElement, () =>
+        this.leave(ref, undefined),
+      );
+    }
     return firstValueFrom(ref.closed, { defaultValue: undefined });
   }
 

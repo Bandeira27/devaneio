@@ -132,11 +132,11 @@ está no JSDoc de cada um.
 | `dv-sidebar` (`layout/sidebar`)          | a barra de navegação: marca, início, campanhas (a ativa abre as partes), mesa atual e configuração; aberta (15rem) ou só ícones; hospedada pelo shell                                                                                |
 | `dv-ornament`                            | filete com losango: abre tela e separa capítulos (decoração)                                                                                                                                                                         |
 | `dv-icon`                                | conjunto fechado de ícones decorativos                                                                                                                                                                                               |
-| `Sheet`, `dv-sheet-head`                 | folha modal que sobe do pé, com saída animada                                                                                                                                                                                        |
+| `Sheet`, `dv-sheet-head`                 | folha modal que sobe do pé, com saída animada; no celular tem alça e se arrasta para baixo para fechar (`sheet-drag.ts`)                                                                                                             |
 | `dv-confirm-sheet`                       | folha de confirmar o que não tem volta (revelar, fim do turno, remover, descartar alterações)                                                                                                                                        |
 
 **Folhas:** todas têm a mesma forma: cabeçalho (título igual ao rótulo do botão que a abriu e fechar por ícone), corpo e
-rodapé `.dv-sheet__foot` com a ação primária à direita. No celular sobem do pé; na tela larga (≥ 64rem) viram um
+rodapé `.dv-sheet__foot` com a ação primária à direita. No celular sobem do pé, com a alça (duas barras no topo do cabeçalho) e se arrastam para baixo, pela alça ou pelo cabeçalho, para fechar: passou de um terço da altura, ou soltou rápido, fecha; senão volta ao lugar. Fechar por ×, Esc e fundo continua valendo, e o arrasto é só um atalho a mais; na tela larga (≥ 64rem) viram um
 diálogo centrado na horizontal e preso perto do topo, de até `--dv-measure-dialog`. Ações que gastam a vez (`Ir`, `Atacar`) pedem a confirmação dentro
 da própria folha. Escolhas curtas (habilidade, dificuldade, alvo, arma, modificador) usam `dv-choice`; botões em envio
 usam `dvLoading` e mantêm o rótulo.

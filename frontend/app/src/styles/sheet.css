@@ -57,6 +57,79 @@
   }
 }
 
+/* A alça do drawer (shared/ui/sheet/sheet-head): só na folha do pé da tela, que se arrasta para baixo para fechar.
+   Duas barras claras, como uma pegada, na faixa de cima do cabeçalho (preso): continua à vista quando a folha rola. Não
+   ocupa espaço: sobe para dentro do respiro do cabeçalho. No diálogo largo e na gaveta lateral não há alça. */
+.dv-sheet__handle {
+  display: block;
+  position: sticky;
+  top: calc(-1 * (var(--dv-space-4) - var(--dv-space-1)));
+  z-index: var(
+    --dv-z-float
+  ); /* acima do cabeçalho preso; só ordena dentro da folha, que é um contexto de empilhamento próprio */
+  width: calc(var(--dv-pixel) * 28);
+  height: calc(var(--dv-pixel) * 9);
+  margin: calc(-1 * (var(--dv-space-4) - var(--dv-space-2))) auto calc(var(--dv-pixel) * -9);
+  cursor: grab;
+  touch-action: none; /* o dedo na alça arrasta a folha, não rola a página */
+}
+
+.dv-sheet__handle::before,
+.dv-sheet__handle::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--dv-pixel) * 3);
+  background: var(--dv-text);
+}
+
+.dv-sheet__handle::before {
+  top: 0;
+}
+
+.dv-sheet__handle::after {
+  bottom: 0;
+}
+
+.dv-sheet--dialog .dv-sheet__handle,
+.dv-sheet--side .dv-sheet__handle {
+  display: none;
+}
+
+/* O cabeçalho também agarra a folha. */
+.dv-sheet__head {
+  touch-action: none;
+}
+
+/* Arrastando: o movimento é do dedo, sem animação nem a de entrada (que, com preenchimento, brigaria com ele). Ao soltar,
+   a folha volta suave com os tokens de movimento, que o movimento reduzido já encurta. */
+.cdk-overlay-pane.dv-sheet.dv-sheet--dragged:not(.dv-sheet--leaving) {
+  animation: none;
+}
+
+.dv-sheet--dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+/* O arrasto com o mouse não seleciona o texto que passa por baixo. */
+.dv-sheet--dragging,
+.dv-sheet--dragging * {
+  user-select: none;
+}
+
+.dv-sheet--settling {
+  transition: transform var(--dv-duration-base) var(--dv-ease-standard);
+}
+
+.cdk-overlay-backdrop.dv-sheet-backdrop--dragging {
+  transition: none;
+}
+
+.cdk-overlay-backdrop.dv-sheet-backdrop--settling {
+  transition-duration: var(--dv-duration-base);
+}
+
 /* O cabeçalho fica preso no topo quando a folha rola: o título e o × nunca somem. O padding da folha passa para ele
    (margem negativa), para o conteúdo que sobe não aparecer na faixa de cima. */
 .dv-sheet__head {

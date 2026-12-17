@@ -19,4 +19,15 @@ describe('DvSheetHead', () => {
     button.click();
     expect(close).toHaveBeenCalledWith();
   });
+
+  it('tem a alça de arrastar, escondida do leitor de tela (fechar já tem botão, Esc e fundo)', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: SheetRef, useValue: { close: vi.fn() } }],
+    });
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const handle = (fixture.nativeElement as HTMLElement).querySelector('.dv-sheet__handle');
+    expect(handle).not.toBeNull();
+    expect(handle?.getAttribute('aria-hidden')).toBe('true');
+  });
 });
