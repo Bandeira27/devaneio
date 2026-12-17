@@ -47,6 +47,7 @@ from .models import (
     CreateTableRequest,
     ErrorResponse,
     GenerateRequest,
+    HealthView,
     InventoryEdit,
     InvitePreviewRequest,
     JoinRequest,
@@ -129,6 +130,10 @@ class Handler(AccountHandlers):
     _body_read = False  # o corpo do pedido já foi lido? (senão, recusar exige fechar a conexão)
 
     # --- rotas -------------------------------------------------------------------
+
+    def _health(self, _match: re.Match[str]) -> tuple[int, Payload]:
+        self.server.service.storage.check_database()
+        return 200, HealthView(status="ok")
 
     def _campaigns(self, _match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self.server.service.list_campaigns()

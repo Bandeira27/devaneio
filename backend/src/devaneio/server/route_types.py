@@ -105,6 +105,7 @@ BAD_PASSWORD = Failure(
 
 ACCOUNT = "Conta"
 CATALOG = "Catálogo"
+SERVER = "Servidor"
 TABLE = "Mesa"
 PLAY = "Jogo"
 HOST = "Anfitrião"

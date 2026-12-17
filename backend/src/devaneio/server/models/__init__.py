@@ -68,6 +68,7 @@ from .editor import (
     ValidationIssue,
     ValidationReport,
 )
+from .health import HealthView
 from .library import FitRequest, LibraryCharacterView, LibraryEdit, LibraryFit, SaveCharacterRequest
 from .requests import (
     MAX_CHAT,
@@ -184,6 +185,7 @@ __all__ = [
     "FriendView",
     "FriendsList",
     "GenerateRequest",
+    "HealthView",
     "HostAccess",
     "InventoryEdit",
     "InvitePreview",

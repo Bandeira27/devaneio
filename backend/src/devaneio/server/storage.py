@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
-from sqlalchemy import ColumnElement, delete, func, select, true, update
+from sqlalchemy import ColumnElement, delete, func, select, text, true, update
 from sqlalchemy.orm import Session
 
 from .database import Database
@@ -122,6 +122,10 @@ class Storage:
         return self._db
 
     # --- o banco -----------------------------------------------------------------
+
+    def check_database(self) -> None:
+        """Confirma que o banco abre e responde (uma leitura mínima); falha como qualquer leitura (503 se ocupado)."""
+        self._db.read(lambda session: session.execute(text("SELECT 1")))
 
     def exists(self, table_id: str, *, scope: Scope = "active") -> bool:
         """A mesa existe? Por padrão só conta a ativa (a que se joga); ``scope`` pede a arquivada ou qualquer uma.

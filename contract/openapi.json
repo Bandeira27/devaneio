@@ -11,6 +11,10 @@
       "description": "Conta de usuário: entrar de qualquer navegador, aparelhos, senha e recuperação. Só em conexão segura."
     },
     {
+      "name": "Servidor",
+      "description": "Se o servidor está de pé, para quem o supervisiona."
+    },
+    {
       "name": "Catálogo",
       "description": "As campanhas que o servidor oferece."
     },
@@ -44,6 +48,49 @@
     }
   ],
   "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Servidor"
+        ],
+        "summary": "Confere que o servidor atende e o banco abre",
+        "description": "Sem conta e sem dado do servidor na resposta; não chama o LLM. Serve ao `healthcheck` do contêiner. Com o banco ocupado ou fechado responde `503`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthView"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns": {
       "get": {
         "operationId": "campaigns",
@@ -10518,6 +10565,21 @@
           "source"
         ],
         "title": "HealEffect",
+        "type": "object"
+      },
+      "HealthView": {
+        "additionalProperties": false,
+        "description": "O servidor atende e o banco abre.",
+        "properties": {
+          "status": {
+            "const": "ok",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthView",
         "type": "object"
       },
       "HostAccess": {

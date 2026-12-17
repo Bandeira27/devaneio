@@ -2570,6 +2570,21 @@
       "title": "HealEffect",
       "type": "object"
     },
+    "HealthView": {
+      "additionalProperties": false,
+      "description": "O servidor atende e o banco abre.",
+      "properties": {
+        "status": {
+          "const": "ok",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "HealthView",
+      "type": "object"
+    },
     "HostAccess": {
       "additionalProperties": false,
       "description": "O acesso novo do anfitrião, entregue uma única vez: o token e o convite novos (os antigos deixam de valer).",
@@ -5672,6 +5687,9 @@
   "additionalProperties": false,
   "description": "Todas as respostas, reunidas só para gerar o contrato.",
   "properties": {
+    "health": {
+      "$ref": "#/$defs/HealthView"
+    },
     "campaigns": {
       "items": {
         "$ref": "#/$defs/CampaignSummary"
@@ -5836,6 +5854,7 @@
     }
   },
   "required": [
+    "health",
     "campaigns",
     "table",
     "table_created",

@@ -32,6 +32,7 @@ from .models import (
     EditorTableClosed,
     EventsView,
     GenerateRequest,
+    HealthView,
     HostAccess,
     InventoryEdit,
     InvitePreview,
@@ -73,6 +74,7 @@ from .route_types import (
     NO_TABLE,
     NOT_LOCAL,
     PLAY,
+    SERVER,
     STALE,
     TABLE,
     UNREADABLE,
@@ -84,6 +86,19 @@ from .route_types import (
 )
 
 ENDPOINTS: tuple[Endpoint, ...] = (
+    Endpoint(
+        "GET",
+        "/health",
+        "_health",
+        SERVER,
+        "Confere que o servidor atende e o banco abre",
+        "public",
+        HealthView,
+        notes=(
+            "Sem conta e sem dado do servidor na resposta; não chama o LLM. Serve ao `healthcheck` do contêiner. "
+            "Com o banco ocupado ou fechado responde `503`."
+        ),
+    ),
     Endpoint(
         "GET",
         "/campaigns",

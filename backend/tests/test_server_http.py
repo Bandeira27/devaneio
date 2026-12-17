@@ -16,6 +16,7 @@ from devaneio.llm import LlmConfig
 from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.__main__ import main
 from devaneio.server.accounts import AccountService
+from devaneio.server.database import StorageBusy
 from devaneio.server.http import ApiServer, make_server
 from fakes import FakeLlmServer
 
@@ -1062,3 +1063,20 @@ def test_main_warns_when_the_proxy_option_comes_with_a_network_listener(
     args = main_args(tmp_path, "--porta", "0", "--proxy-https", "--host", "0.0.0.0")  # noqa: S104 — teste do aviso
     assert main(args) == 0
     assert "sem passar pelo proxy" in capsys.readouterr().err
+
+
+def test_health_answers_without_account_and_without_leaking(client):
+    status, body, headers = client.call("GET", "/health")
+    assert status == 200
+    assert body == {"status": "ok"}
+    assert headers["Cache-Control"] == "no-store"
+
+
+def test_health_is_503_when_the_database_does_not_answer(client, service, monkeypatch):
+    def stuck(_work):
+        raise StorageBusy
+
+    monkeypatch.setattr(service.storage.database, "read", stuck)
+    status, body, _ = client.call("GET", "/health")
+    assert status == 503
+    assert body["error"]["code"] == "busy"

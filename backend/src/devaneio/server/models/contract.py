@@ -47,6 +47,7 @@ from .editor import (
     ValidateRequest,
     ValidationReport,
 )
+from .health import HealthView
 from .library import FitRequest, LibraryCharacterView, LibraryEdit, LibraryFit, SaveCharacterRequest
 from .requests import (
     CharacterPreviewRequest,
@@ -130,6 +131,7 @@ class ApiRequests(StrictModel):
 class ApiResponses(StrictModel):
     """Todas as respostas, reunidas só para gerar o contrato."""
 
+    health: HealthView
     campaigns: list[CampaignSummary]
     table: TableView
     table_created: TableCreated

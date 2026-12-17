@@ -36,6 +36,7 @@ _PATH_PARAMS = {
 }
 _TAGS = {
     "Conta": "Conta de usuário: entrar de qualquer navegador, aparelhos, senha e recuperação. Só em conexão segura.",
+    "Servidor": "Se o servidor está de pé, para quem o supervisiona.",
     "Catálogo": "As campanhas que o servidor oferece.",
     "Mesa": "Criar, entrar e ler a mesa.",
     "Jogo": "Jogar: comandos, texto livre, eventos e chat.",

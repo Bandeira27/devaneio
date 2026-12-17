@@ -24,6 +24,7 @@ export type BeatStatus = "pending" | "active" | "done" | "failed";
  * Todas as respostas, reunidas só para gerar o contrato.
  */
 export interface ApiResponses {
+  health: HealthView;
   campaigns: CampaignSummary[];
   table: TableView;
   table_created: TableCreated;
@@ -68,6 +69,12 @@ export interface ApiResponses {
   recovery_code: RecoveryCode;
   done: Done;
   error: ErrorResponse;
+}
+/**
+ * O servidor atende e o banco abre.
+ */
+export interface HealthView {
+  status: "ok";
 }
 /**
  * Uma campanha do catálogo: id, título e premissa.
