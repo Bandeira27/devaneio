@@ -4,6 +4,7 @@ import type { StoryObj } from '@storybook/angular-vite';
 import * as connectionBadge from '../features/table/components/connection-badge/connection-badge.stories';
 import * as tokens from '../design/tokens.stories';
 import * as motion from '../design/movimento.stories';
+import * as midirS from '../design/midir.stories';
 import * as brandS from '../shared/ui/brand/brand.stories';
 import * as diceSceneS from '../shared/ui/dice-scene/dice-scene.stories';
 import * as fallSceneS from '../shared/ui/fall-scene/fall-scene.stories';
@@ -59,6 +60,7 @@ import type { StoryRecipe } from './story';
 
 /** Todos os arquivos de stories (tools/stories-list.spec.ts falha se um `*.stories.ts` novo não estiver aqui). */
 const FILES: Record<string, Record<string, unknown>> = {
+  'design/midir.stories.ts': midirS,
   'design/movimento.stories.ts': motion,
   'design/tokens.stories.ts': tokens,
   'features/table/components/connection-badge/connection-badge.stories.ts': connectionBadge,
