@@ -27,6 +27,7 @@ import * as playClockS from '../shared/ui/play-clock/play-clock.stories';
 import * as notice from '../shared/ui/notice/notice.stories';
 import * as pips from '../shared/ui/pips/pips.stories';
 import * as sheet from '../shared/ui/sheet/sheet.stories';
+import * as sheetDrawer from '../shared/ui/sheet/sheet-drawer.stories';
 import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
@@ -82,6 +83,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/notice/notice.stories.ts': notice,
   'shared/ui/pips/pips.stories.ts': pips,
   'shared/ui/sheet/sheet.stories.ts': sheet,
+  'shared/ui/sheet/sheet-drawer.stories.ts': sheetDrawer,
   'shared/ui/stepper/stepper.stories.ts': stepper,
   'shared/ui/select/select.stories.ts': selectS,
   'shared/ui/list-editor/list-editor.stories.ts': listEditorS,
