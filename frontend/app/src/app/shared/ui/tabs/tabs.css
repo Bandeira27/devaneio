@@ -1,0 +1,54 @@
+:host {
+  display: block;
+}
+
+.tablist {
+  display: flex;
+  gap: var(--dv-space-1);
+  border-bottom: var(--dv-border-width-strong) solid var(--dv-bronze-low);
+}
+
+/* As tabs dividem a largura e o texto quebra: em 320 px três rótulos não cabem em uma linha cada. */
+.tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--dv-touch);
+  padding: 0 var(--dv-space-2);
+  border: 0;
+  border-bottom: var(--dv-border-width-strong) solid transparent;
+  margin-bottom: calc(-1 * var(--dv-border-width-strong));
+  background: transparent;
+  color: var(--dv-text-muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (min-width: 40rem) {
+  .tab {
+    flex: 0 1 auto;
+    padding: 0 var(--dv-space-4);
+  }
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--dv-surface-hover);
+    color: var(--dv-text);
+  }
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--dv-bronze);
+  color: var(--dv-text);
+}
+
+.tab__count {
+  color: var(--dv-text-muted);
+  font-family: var(--dv-font-note);
+  font-size: var(--dv-text-note);
+}
+
+.panel {
+  padding-top: var(--dv-space-4);
+}

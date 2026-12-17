@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,7 @@ import {
   effect,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ArchivedTable, EditorTable } from '@contract/api_responses';
@@ -20,13 +22,22 @@ import {
   tableName,
   tablePhase,
 } from '@shared/game/server-tables';
+import {
+  TABLE_TABS,
+  TABLE_TAB_LABELS,
+  defaultTab,
+  tabOfPhase,
+  type TableTab,
+} from '@shared/game/table-status';
 import { whenText } from '@shared/game/when';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement } from '@shared/ui/focus';
 import { DvNotice } from '@shared/ui/notice/notice';
+import { DvTabs, type TabItem } from '@shared/ui/tabs/tabs';
 import { Toasts } from '@shared/ui/toast/toasts';
 import { DvRecord } from '@shared/ui/record/record';
+import { queryTab } from '@shared/game/query-tab';
 import { CampaignStore } from '../../campaign.store';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
 
@@ -34,10 +45,15 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
  * As mesas de uma campanha, como o servidor as conhece quando este aparelho o enxerga (continuar, abrir, esquecer neste
  * navegador com desfazer num toast, arquivar, ou assumir o lugar de anfitrião de uma que este navegador não conhece) e levar a criar uma mesa nova (a tela
  * própria, `NewTablePage`).
+ *
+ * Com o servidor à vista, a lista se divide em tabs por status (Em jogo, Encerradas, Arquivadas), cada uma com a
+ * contagem; a tab fica na URL (`?aba=encerradas`) e abre em Em jogo, ou em Encerradas se não há nenhuma em jogo. Sem o
+ * servidor não há fase para dividir, e a lista é uma só. Estados: tab vazia com texto, sem mesa nenhuma com a explicação
+ * do que é uma mesa. Depois de arquivar, restaurar ou apagar, o foco vai à tab escolhida, porque a linha sai da lista.
  */
 @Component({
   selector: 'dv-campaign-tables-page',
-  imports: [DvBadge, DvIcon, RouterLink, DvButton, DvNotice, DvRecord],
+  imports: [DvBadge, DvIcon, NgTemplateOutlet, RouterLink, DvButton, DvNotice, DvRecord, DvTabs],
   providers: [CampaignStore],
   templateUrl: './tables-page.html',
   styleUrl: './tables-page.css',
@@ -76,6 +92,37 @@ export class TablesPage {
     repeatedNames(this.store.archivedList().map((table) => tableName(table))),
   );
 
+  /** A tab escolhida, que mora na URL; sem `?aba=` vale a de partida. */
+  protected readonly tab = queryTab(
+    signal(TABLE_TABS).asReadonly(),
+    computed(() => defaultTab(this.store.counts())),
+  );
+  /** As mesas da tab aberta, quando ela é Em jogo ou Encerradas (as arquivadas têm a lista delas). */
+  protected readonly openGroup = computed(() => {
+    const tab = this.tab.value();
+    return this.store.byTab()[tab === 'ended' ? 'ended' : 'live'];
+  });
+  protected readonly tabItems = computed<TabItem[]>(() => {
+    const counts = this.store.counts();
+    return TABLE_TABS.map((id) => ({
+      id,
+      label: TABLE_TAB_LABELS[id],
+      count: counts[id],
+    }));
+  });
+  protected readonly total = computed(() => {
+    const counts = this.store.counts();
+    return counts.live + counts.ended + counts.archived;
+  });
+  protected readonly emptyText = computed(() => {
+    const texts: Record<TableTab, string> = {
+      live: 'Nenhuma mesa em jogo. Crie uma ou abra uma das encerradas.',
+      ended: 'Nenhuma mesa encerrada ainda.',
+      archived: 'Nenhuma mesa arquivada.',
+    };
+    return texts[this.tab.value()];
+  });
+
   constructor() {
     effect(() => this.store.campaignId.set(this.campaignId()));
     inject(DestroyRef).onDestroy(() => {
@@ -83,6 +130,14 @@ export class TablesPage {
         this.toasts.close(this.forgetToast, 'dismissed');
       }
     });
+  }
+
+  /** A tab que a pessoa escolheu (a URL guarda o nome dela). */
+  protected pick(id: string): void {
+    const tab = TABLE_TABS.find((candidate) => candidate === id);
+    if (tab !== undefined) {
+      this.tab.set(tab);
+    }
   }
 
   /**
@@ -106,19 +161,23 @@ export class TablesPage {
     });
   }
 
-  /** Arquiva a mesa; a linha vai para “Mesas arquivadas”, então o foco vai à ação dela lá (ou ao título). */
+  /** Arquiva a mesa; a linha sai da lista, então o foco vai à tab escolhida. */
   protected async archive(tableId: string): Promise<void> {
     if (await this.store.archive(tableId)) {
-      this.focusLater(`[data-table-id="${tableId}"] .saved__history`, 'h1');
+      this.focusLater(SELECTED_TAB, SELECTED_TAB);
     }
   }
 
-  /** Restaura uma mesa arquivada; ela reaparece na lista de cima, então o foco vai à ação dela (ou ao título). */
+  /** Restaura uma mesa arquivada; ela reaparece na aba da fase dela (a página vai para lá), então o foco vai à ação dela (ou ao título). */
   protected async restoreArchived(tableId: string): Promise<void> {
     if (await this.store.restoreArchived(tableId)) {
+      const restored = this.store.serverTable(tableId);
+      if (restored !== null) {
+        await this.tab.set(tabOfPhase(restored.phase)); // a aba Arquivadas esvazia: a mesa vai para a aba da fase dela
+      }
       this.focusLater(
         `[data-table-id="${tableId}"] .saved__link, [data-table-id="${tableId}"] .saved__assume`,
-        'h1',
+        SELECTED_TAB,
       );
     }
   }
@@ -126,7 +185,7 @@ export class TablesPage {
   /** Apaga de vez uma mesa arquivada (depois de confirmar); o foco vai à próxima arquivada, ou ao título. */
   protected async purge(table: ArchivedTable): Promise<void> {
     if (await this.store.purge(table)) {
-      this.focusLater('.saved__history', 'h1');
+      this.focusLater('.saved__history', SELECTED_TAB);
     }
   }
 
@@ -155,6 +214,9 @@ export class TablesPage {
     );
   }
 }
+
+/** A tab escolhida, para onde o foco vai quando a linha que o tinha sai da lista. */
+const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
 
 /** Os nomes que se repetem em `names`. */
 function repeatedNames(names: readonly string[]): Set<string> {

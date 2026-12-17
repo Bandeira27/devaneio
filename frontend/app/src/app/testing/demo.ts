@@ -730,7 +730,7 @@ export const SEATS_TWO: Record<string, StoredTable> = {
   },
 };
 
-/** As mesas que o servidor tem da campanha: a da Mira e uma terceira que este navegador não tem como abrir. */
+/** As mesas que o servidor tem da campanha: a da Mira, uma pausada e duas encerradas (vencida e perdida) que este navegador não tem como abrir. */
 export const SERVER_TABLES: EditorTable[] = [
   {
     table_id: DEMO_TABLE,
@@ -748,6 +748,22 @@ export const SERVER_TABLES: EditorTable[] = [
     players: 3,
     updated_at: WHEN - 432_000,
   },
+  {
+    table_id: 'f607182930415263',
+    phase: 'ended',
+    ending: 'won',
+    host_name: 'Lia',
+    players: 4,
+    updated_at: WHEN - 1_000_000,
+  },
+  {
+    table_id: '0718293041526374',
+    phase: 'ended',
+    ending: 'lost',
+    host_name: 'Otto',
+    players: 3,
+    updated_at: WHEN - 1_200_000,
+  },
 ];
 
 /** As arquivadas: uma terminada e uma que o anfitrião largou no meio. */
@@ -755,7 +771,7 @@ export const ARCHIVED: ArchivedTable[] = [
   {
     table_id: 'd4e5f60718293041',
     phase: 'ended',
-    ending: null,
+    ending: 'won',
     host_name: 'Lia',
     players: 4,
     updated_at: WHEN - 2_000_000,

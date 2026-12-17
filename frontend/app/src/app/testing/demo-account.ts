@@ -35,6 +35,28 @@ const MY_TABLES: MyTable[] = [
     ending: null,
     updated_at: WHEN - 432_000,
   },
+  {
+    table_id: 'c3d4e5f607182930',
+    campaign_id: 'sombra-do-vale',
+    title: 'A Sombra do Vale',
+    role: 'host',
+    player_id: 'p-lia-2',
+    player_name: 'Lia',
+    phase: 'ended',
+    ending: 'won',
+    updated_at: WHEN - 1_000_000,
+  },
+  {
+    table_id: 'd4e5f60718293041',
+    campaign_id: 'torre-de-sal',
+    title: 'A Torre de Sal',
+    role: 'player',
+    player_id: 'p-mira-2',
+    player_name: 'Mira',
+    phase: 'ended',
+    ending: 'lost',
+    updated_at: WHEN - 2_000_000,
+  },
 ];
 
 const MY_SESSIONS: SessionView[] = [

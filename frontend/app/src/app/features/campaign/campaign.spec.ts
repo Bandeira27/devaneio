@@ -559,7 +559,7 @@ describe('Campanha: mesas arquivadas', () => {
 
   /** Abre as mesas da campanha com o editor ligado e uma mesa arquivada no servidor. */
   async function openArchived() {
-    const app = await setup('/c/sombra-do-vale/mesas');
+    const app = await setup('/c/sombra-do-vale/mesas?aba=arquivadas');
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await answerTables(app, [], [ARCHIVED]);
@@ -575,7 +575,7 @@ describe('Campanha: mesas arquivadas', () => {
   it('lista as arquivadas à parte, com o vocabulário do jogo e sem ids', async () => {
     const app = await openArchived();
     const text = app.root().textContent ?? '';
-    expect(text).toContain('Mesas arquivadas');
+    expect(text).toContain('Arquivadas');
     expect(text).toContain('Mesa de Ana');
     expect(text).toContain('em jogo');
     expect(text).toContain('2 jogadores · jogada pela última vez');
@@ -625,7 +625,7 @@ describe('Campanha: mesas arquivadas', () => {
     );
     await app.settle();
     expect(app.root().textContent).toContain('não combina mais com a campanha');
-    expect(app.root().textContent).toContain('Mesas arquivadas');
+    expect(app.root().textContent).toContain('Arquivadas');
   });
 
   it('apagar de vez confirma antes; cancelar não manda nada', async () => {
@@ -750,13 +750,13 @@ describe('Campanha: mesas arquivadas', () => {
     const text = app.root().textContent ?? '';
     expect(text).toContain('Mesa restaurada.');
     expect(text).toContain('Assumir como anfitrião'); // reaparece na lista de cima (o navegador não tem o acesso)
-    expect(text).not.toContain('Mesas arquivadas');
+    expect(app.router.url).not.toContain('arquivadas');
     expect(app.root().querySelector('[role="status"]')?.textContent).toContain('Mesa restaurada.');
     expect(document.activeElement?.classList.contains('saved__assume')).toBe(true);
   });
 
   it('um erro do servidor aparece uma só vez, mesmo com mesas ativas e arquivadas na tela', async () => {
-    const app = await setup('/c/sombra-do-vale/mesas');
+    const app = await setup('/c/sombra-do-vale/mesas?aba=arquivadas');
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await answerTables(
@@ -796,5 +796,129 @@ describe('Campanha: mesas arquivadas', () => {
       .flush({ table_id: ARCHIVED.table_id });
     await answerTables(app, [], []);
     expect(app.root().textContent).toContain('Mesa apagada de vez.');
+  });
+});
+
+describe('Campanha: as mesas em tabs por status', () => {
+  const NOW = Date.now() / 1000;
+  const row = (id: string, host: string, over: Partial<EditorTable> = {}): EditorTable => ({
+    table_id: id,
+    phase: 'running',
+    ending: null,
+    host_name: host,
+    players: 2,
+    updated_at: NOW,
+    ...over,
+  });
+  const LIVE = row('1111111111111111', 'Ana');
+  const PAUSED = row('2222222222222222', 'Bia', { phase: 'paused' });
+  const WON = row('3333333333333333', 'Caio', { phase: 'ended', ending: 'won' });
+  const LOST = row('4444444444444444', 'Dora', { phase: 'ended', ending: 'lost' });
+  const OLD = row('5555555555555555', 'Eli', { phase: 'ended' });
+  const ARCHIVED: ArchivedTable = {
+    table_id: 'aaaaaaaaaaaaaaaa',
+    phase: 'ended',
+    ending: 'won',
+    host_name: 'Fê',
+    players: 3,
+    updated_at: NOW - 86_400 * 30,
+    archived_at: NOW - 86_400,
+  };
+
+  async function open(url: string, rows: EditorTable[], archived: ArchivedTable[] = []) {
+    const app = await setup(url);
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
+    await answerTables(app, rows, archived);
+    return app;
+  }
+
+  const tabs = (app: App) =>
+    Array.from(app.root().querySelectorAll('[role=tab]')).map((t) =>
+      (t.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+  const seals = (app: App) =>
+    Array.from(app.root().querySelectorAll('dv-record dv-badge:first-of-type')).map((b) =>
+      (b.textContent ?? '').trim(),
+    );
+
+  it('com o servidor, as mesas se dividem em Em jogo, Encerradas e Arquivadas, com a contagem', async () => {
+    const app = await open('/c/sombra-do-vale/mesas', [LIVE, PAUSED, WON, LOST, OLD], [ARCHIVED]);
+    expect(tabs(app)).toEqual(['Em jogo 2', 'Encerradas 3', 'Arquivadas 1']);
+  });
+
+  it('abre em Em jogo, com o selo da fase de cada mesa', async () => {
+    const app = await open('/c/sombra-do-vale/mesas', [LIVE, PAUSED, WON]);
+    expect(seals(app)).toEqual(['em jogo', 'pausada']);
+    expect(app.root().querySelector('[role=tab][aria-selected=true]')?.textContent).toContain(
+      'Em jogo',
+    );
+  });
+
+  it('abre em Encerradas quando nenhuma mesa está em jogo, e o selo diz vencida, perdida ou só encerrada', async () => {
+    const app = await open('/c/sombra-do-vale/mesas', [WON, LOST, OLD]);
+    expect(app.root().querySelector('[role=tab][aria-selected=true]')?.textContent).toContain(
+      'Encerradas',
+    );
+    expect(seals(app).sort()).toEqual(['encerrada', 'perdida', 'vencida']);
+  });
+
+  it('?aba=arquivadas abre as arquivadas, com histórico, restaurar e apagar de vez', async () => {
+    const app = await open('/c/sombra-do-vale/mesas?aba=arquivadas', [LIVE], [ARCHIVED]);
+    const text = app.root().textContent ?? '';
+    expect(text).toContain('Mesa de Fê');
+    expect(text).toContain('vencida');
+    expect(text).toContain('arquivada');
+    expect(app.root().querySelector('.saved__restore')).not.toBeNull();
+    expect(app.root().querySelector('.saved__history')).not.toBeNull();
+    expect(text).not.toContain('Mesa de Ana');
+  });
+
+  it('clicar numa tab troca a lista e põe a tab na URL', async () => {
+    const app = await open('/c/sombra-do-vale/mesas', [LIVE, WON]);
+    (app.root().querySelectorAll('[role=tab]')[1] as HTMLButtonElement).click();
+    await app.settle();
+    expect(app.router.url).toContain('aba=encerradas');
+    expect(app.root().textContent).toContain('Mesa de Caio');
+    expect(app.root().textContent).not.toContain('Mesa de Ana');
+  });
+
+  it('uma tab vazia explica, em vez de ficar em branco', async () => {
+    const app = await open('/c/sombra-do-vale/mesas?aba=encerradas', [LIVE]);
+    expect(app.root().textContent).toContain('Nenhuma mesa encerrada ainda');
+  });
+
+  it('a mesa guardada neste navegador ganha o selo da fase que o servidor diz', async () => {
+    const app = await setup('/c/sombra-do-vale/mesas?aba=encerradas');
+    app.session.save(WON.table_id, {
+      token: 'a',
+      playerId: 'p1',
+      role: 'host',
+      title: 'A Sombra do Vale',
+      campaignId: 'sombra-do-vale',
+      savedAt: Date.now(),
+    });
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
+    await answerTables(app, [WON, LIVE]);
+    expect(seals(app)).toEqual(['vencida']); // a guardada, que é da tab Encerradas; a do Ana é só do servidor
+    expect(app.root().querySelector('.saved__link')).not.toBeNull();
+  });
+
+  it('sem o servidor, a lista segue sem tabs (não há fase para dividir)', async () => {
+    const app = await setup('/c/sombra-do-vale/mesas');
+    app.session.save(TABLE_ID, {
+      token: 'a',
+      playerId: 'p1',
+      role: 'host',
+      title: 'A Sombra do Vale',
+      campaignId: 'sombra-do-vale',
+      savedAt: Date.now(),
+    });
+    app.http.expectOne('/campaigns').flush(CAMPAIGNS);
+    app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
+    await answerTables(app, null);
+    expect(app.root().querySelector('[role=tablist]')).toBeNull();
+    expect(app.root().querySelector('.saved__link')).not.toBeNull();
   });
 });

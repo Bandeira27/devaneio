@@ -1,23 +1,13 @@
 import type { ArchivedTable, EditorTable } from '@contract/api_responses';
+import { sealOf, type TableSeal } from './table-status';
 import { whenOf, whenText } from './when';
-
-const PHASE = {
-  lobby: 'na sala de espera',
-  running: 'em jogo',
-  paused: 'pausada',
-  ended: 'encerrada',
-} as const;
 
 const playersOf = (table: EditorTable | ArchivedTable): string =>
   `${table.players} ${table.players === 1 ? 'jogador' : 'jogadores'}`;
 
-/** O selo da fase da mesa: o texto e o tom (em jogo é o que está vivo; encerrada, o que já acabou). */
-export function tablePhase(table: EditorTable | ArchivedTable): {
-  label: string;
-  tone: 'info' | 'ok' | 'warn' | 'neutral';
-} {
-  const tones = { lobby: 'info', running: 'ok', paused: 'warn', ended: 'neutral' } as const;
-  return { label: PHASE[table.phase], tone: tones[table.phase] };
+/** O selo da mesa: a fase e, encerrada com desfecho, vencida ou perdida (ver `sealOf`). */
+export function tablePhase(table: EditorTable | ArchivedTable): TableSeal {
+  return sealOf(table);
 }
 
 /** Jogadores e quando, sem a fase (que vira selo): "2 jogadores · ontem". Com `exact`, o dia e a hora ("14 de nov., 21:05"). */
@@ -39,14 +29,14 @@ export function tableName(table: EditorTable | ArchivedTable): string {
 
 /** O resto da linha da mesa, que tem tamanho previsível: "em jogo · 2 jogadores · ontem". */
 export function tableDetails(table: EditorTable, now: number): string {
-  return `${PHASE[table.phase]} · ${playersOf(table)} · ${whenOf(table.updated_at * 1000, now)}`;
+  return `${sealOf(table).label} · ${playersOf(table)} · ${whenOf(table.updated_at * 1000, now)}`;
 }
 
 /** O resto da linha da mesa arquivada: "em jogo · 2 jogadores · jogada pela última vez ontem · arquivada ontem". */
 export function archivedDetails(table: ArchivedTable, now: number): string {
   const archived = whenOf(table.archived_at * 1000, now);
   const played = whenOf(table.updated_at * 1000, now);
-  return `${PHASE[table.phase]} · ${playersOf(table)} · jogada pela última vez ${played} · arquivada ${archived}`;
+  return `${sealOf(table).label} · ${playersOf(table)} · jogada pela última vez ${played} · arquivada ${archived}`;
 }
 
 /** A mesa em uma linha, no vocabulário do jogo: "Mesa de Ana · em jogo · 2 jogadores · ontem". */

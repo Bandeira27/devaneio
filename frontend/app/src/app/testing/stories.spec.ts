@@ -31,6 +31,7 @@ import * as sheetDrawer from '../shared/ui/sheet/sheet-drawer.stories';
 import * as stepper from '../shared/ui/stepper/stepper.stories';
 import * as selectS from '../shared/ui/select/select.stories';
 import * as listEditorS from '../shared/ui/list-editor/list-editor.stories';
+import * as tabsS from '../shared/ui/tabs/tabs.stories';
 import * as sidebarS from '../layout/sidebar/sidebar.stories';
 import * as accountS from '../features/account/pages/account-page/account.stories';
 import * as accountRedesignS from '../layout/shell/account-redesign.stories';
@@ -88,6 +89,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/stepper/stepper.stories.ts': stepper,
   'shared/ui/select/select.stories.ts': selectS,
   'shared/ui/list-editor/list-editor.stories.ts': listEditorS,
+  'shared/ui/tabs/tabs.stories.ts': tabsS,
   'layout/sidebar/sidebar.stories.ts': sidebarS,
   'features/table/pages/table-page/lobby.stories.ts': lobbyS,
   'features/table/pages/table-page/outcome.stories.ts': outcomeS,

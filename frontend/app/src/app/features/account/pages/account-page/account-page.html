@@ -373,26 +373,7 @@
                   abriu como convidado, e ela aparece aqui em qualquer navegador.
                 </p>
               } @else {
-                <ul class="dv-records" role="list">
-                  @for (table of tables; track table.table_id + table.player_id) {
-                    <dv-record [name]="table.title">
-                      <dv-badge dvRecordMeta [tone]="table.role === 'host' ? 'info' : 'neutral'">{{
-                        table.role === 'host' ? 'anfitrião' : 'jogador'
-                      }}</dv-badge>
-                      <span dvRecordMeta class="dv-note">como {{ table.player_name }}</span>
-                      <button
-                        dvRecordActions
-                        dvButton="primary"
-                        dvSize="sm"
-                        type="button"
-                        [attr.aria-label]="'Abrir a mesa ' + table.title"
-                        (click)="open(table)"
-                      >
-                        <dv-icon name="go" size="sm" />Abrir
-                      </button>
-                    </dv-record>
-                  }
-                </ul>
+                <dv-my-tables [tables]="tables" (opened)="open($event)" />
               }
             } @else {
               <dv-state kind="loading">Lendo as suas mesas…</dv-state>

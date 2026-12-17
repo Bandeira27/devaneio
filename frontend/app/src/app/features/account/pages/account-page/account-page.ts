@@ -30,6 +30,7 @@ import { DvState } from '@shared/ui/state/state';
 import type { MyTable, SessionView } from '@contract/api_responses';
 import { InvitesSection } from '../../components/invites-section/invites-section';
 import { LibrarySection } from '../../components/library-section/library-section';
+import { MyTablesSection } from '../../components/my-tables-section/my-tables-section';
 import { FriendsSection } from '../../components/friends-section/friends-section';
 import { AccountPageStore, type GuestSeat, type Mode } from '../../account-page.store';
 
@@ -71,6 +72,7 @@ const LEDES: Record<(typeof ACCOUNT_SECTIONS)[number]['id'], string> = {
     FriendsSection,
     LibrarySection,
     InvitesSection,
+    MyTablesSection,
   ],
   providers: [AccountPageStore],
   templateUrl: './account-page.html',

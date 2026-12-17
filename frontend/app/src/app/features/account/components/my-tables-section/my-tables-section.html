@@ -1,0 +1,46 @@
+@if (searchable()) {
+  <dv-field label="Buscar por campanha">
+    <input
+      dvInput
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="query()"
+      (input)="query.set(fieldValue($event))"
+    />
+  </dv-field>
+}
+<dv-tabs
+  label="Mesas da conta por situação"
+  [tabs]="tabItems()"
+  [value]="tab.value()"
+  (valueChange)="pick($event)"
+>
+  @if (rows().length > 0) {
+    <ul class="dv-records" role="list">
+      @for (table of rows(); track table.table_id + table.player_id) {
+        <dv-record [name]="table.title">
+          <dv-badge dvRecordMeta [tone]="seal(table).tone" [icon]="seal(table).icon">{{
+            seal(table).label
+          }}</dv-badge>
+          <dv-badge dvRecordMeta [tone]="table.role === 'host' ? 'info' : 'neutral'">{{
+            table.role === 'host' ? 'anfitrião' : 'jogador'
+          }}</dv-badge>
+          <span dvRecordMeta class="dv-note">como {{ table.player_name }} · {{ when(table) }}</span>
+          <button
+            dvRecordActions
+            dvButton="primary"
+            dvSize="sm"
+            type="button"
+            [attr.aria-label]="'Abrir a mesa ' + table.title"
+            (click)="opened.emit(table)"
+          >
+            <dv-icon name="go" size="sm" />Abrir
+          </button>
+        </dv-record>
+      }
+    </ul>
+  } @else {
+    <p class="dv-note">{{ emptyText() }}</p>
+  }
+</dv-tabs>

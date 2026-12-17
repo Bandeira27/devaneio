@@ -14,6 +14,7 @@ import {
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { Toasts } from '@shared/ui/toast/toasts';
+import { tabOfPhase, type TableTab } from '@shared/game/table-status';
 import { HistorySheet } from './components/history-sheet/history-sheet';
 
 /** Uma mesa guardada neste aparelho, com o id dela. */
@@ -68,6 +69,56 @@ export class CampaignStore {
     return (this.serverList() ?? []).filter((table) => !known.has(table.table_id));
   });
 
+  /** O que o servidor diz da mesa de um navegador (fase, desfecho, jogadores), por id; vazio sem o servidor. */
+  private readonly serverById = computed(
+    () => new Map((this.serverList() ?? []).map((table) => [table.table_id, table])),
+  );
+
+  /** A mesa do servidor por trás de uma guardada neste navegador, ou `null` sem o servidor. */
+  serverTable(tableId: string): EditorTable | null {
+    return this.serverById().get(tableId) ?? null;
+  }
+
+  /**
+   * Se a lista se divide em tabs: só com o servidor à vista (sem ele não há fase) e com alguma mesa para dividir; sem
+   * mesa nenhuma a página explica o que é uma mesa.
+   */
+  readonly tabbed = computed(
+    () =>
+      this.serverList() !== null &&
+      this.tables().length + this.serverOnly().length + this.archivedList().length > 0,
+  );
+
+  /** As mesas de cada tab (Em jogo e Encerradas): as guardadas neste navegador e as que só o servidor tem. */
+  readonly byTab = computed<
+    Record<'live' | 'ended', { saved: SavedTable[]; serverOnly: EditorTable[] }>
+  >(() => {
+    const inTab = (tab: TableTab, tableId: string): boolean => {
+      const info = this.serverTable(tableId);
+      return info !== null && tabOfPhase(info.phase) === tab;
+    };
+    return {
+      live: {
+        saved: this.tables().filter((t) => inTab('live', t.tableId)),
+        serverOnly: this.serverOnly().filter((t) => tabOfPhase(t.phase) === 'live'),
+      },
+      ended: {
+        saved: this.tables().filter((t) => inTab('ended', t.tableId)),
+        serverOnly: this.serverOnly().filter((t) => tabOfPhase(t.phase) === 'ended'),
+      },
+    };
+  });
+
+  /** Quantas mesas cada tab tem. */
+  readonly counts = computed(() => {
+    const groups = this.byTab();
+    return {
+      live: groups.live.saved.length + groups.live.serverOnly.length,
+      ended: groups.ended.saved.length + groups.ended.serverOnly.length,
+      archived: this.archivedList().length,
+    };
+  });
+
   private readonly tableActions = new TableActionRunner();
   /** O que deu errado ao arquivar, restaurar ou apagar uma mesa, ou ao assumir o lugar de anfitrião. */
   readonly serverError = this.tableActions.error;
@@ -110,9 +161,7 @@ export class CampaignStore {
       this.tableActions.run(tableId, async () => {
         await this.serverTables.archive(tableId);
         await this.loadServer();
-        this.confirm(
-          'Mesa arquivada. Ela está em “Mesas arquivadas”, de onde dá para restaurá-la.',
-        );
+        this.confirm('Mesa arquivada. Ela está na aba Arquivadas, de onde dá para restaurá-la.');
       })
     );
   }

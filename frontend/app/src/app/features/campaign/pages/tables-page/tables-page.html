@@ -10,108 +10,78 @@
     </a>
   </header>
 
-  @if (store.tables().length > 0 || store.serverOnly().length > 0) {
+  @if (store.tabbed()) {
+    <section class="dv-stack" aria-labelledby="titulo-guardadas">
+      <h2 class="dv-visually-hidden" id="titulo-guardadas">Mesas desta campanha ({{ total() }})</h2>
+      <dv-tabs
+        label="Mesas por situação"
+        [tabs]="tabItems()"
+        [value]="tab.value()"
+        (valueChange)="pick($event)"
+      >
+        @if (tab.value() === 'archived') {
+          @if (store.archivedList().length > 0) {
+            <p class="dv-note">
+              Saíram do jogo, mas o histórico ficou guardado. Restaurar traz a mesa de volta para a
+              lista, com os mesmos jogadores; a campanha volta a ficar travada para regravar. O
+              anfitrião reabre por “Assumir como anfitrião”.
+            </p>
+            <ul class="dv-records" role="list">
+              @for (table of store.archivedList(); track table.table_id) {
+                <ng-container
+                  [ngTemplateOutlet]="archivedRow"
+                  [ngTemplateOutletContext]="{ $implicit: table }"
+                />
+              }
+            </ul>
+          } @else {
+            <p class="dv-note">{{ emptyText() }}</p>
+          }
+        } @else {
+          @let group = openGroup();
+          @if (group.saved.length + group.serverOnly.length > 0) {
+            <ul class="dv-records" role="list">
+              @for (table of group.saved; track table.tableId; let first = $first) {
+                <ng-container
+                  [ngTemplateOutlet]="savedRow"
+                  [ngTemplateOutletContext]="{
+                    $implicit: table,
+                    primary: first && tab.value() === 'live',
+                  }"
+                />
+              }
+              @for (table of group.serverOnly; track table.table_id) {
+                <ng-container
+                  [ngTemplateOutlet]="serverOnlyRow"
+                  [ngTemplateOutletContext]="{ $implicit: table }"
+                />
+              }
+            </ul>
+            @if (group.serverOnly.length > 0) {
+              <p class="dv-note">
+                “Sem acesso aqui” quer dizer que a mesa existe no servidor, mas este navegador não
+                tem o acesso dela: assuma como anfitrião para abri-la, ou arquive.
+              </p>
+            }
+          } @else {
+            <p class="dv-note">{{ emptyText() }}</p>
+          }
+        }
+      </dv-tabs>
+    </section>
+  } @else if (store.tables().length > 0) {
     <section class="dv-stack" aria-labelledby="titulo-guardadas">
       <h2 class="dv-visually-hidden" id="titulo-guardadas">
-        Mesas desta campanha
-        @if (store.tables().length + store.serverOnly().length > 0) {
-          ({{ store.tables().length + store.serverOnly().length }})
-        }
+        Mesas desta campanha ({{ store.tables().length }})
       </h2>
       <ul class="dv-records" role="list">
         @for (table of store.tables(); track table.tableId; let first = $first) {
-          <dv-record
-            class="saved__item"
-            [name]="table.title"
-            [attr.data-table-id]="table.tableId"
-            animate.leave="dv-leave"
-          >
-            <dv-badge dvRecordMeta [tone]="table.role === 'host' ? 'info' : 'neutral'">{{
-              table.role === 'host' ? 'anfitrião' : 'jogador'
-            }}</dv-badge>
-            <span dvRecordMeta class="dv-note">{{
-              when(table.savedAt, repeated().has(table.title))
-            }}</span>
-            <a
-              dvRecordActions
-              class="saved__link"
-              [dvButton]="first ? 'primary' : ''"
-              [routerLink]="['/mesa', table.tableId]"
-              [attr.aria-label]="(first ? 'Continuar a mesa ' : 'Abrir a mesa ') + table.title"
-              >{{ first ? 'Continuar' : 'Abrir' }}</a
-            >
-            <button
-              dvRecordActions
-              dvButton
-              dvSize="sm"
-              type="button"
-              class="saved__forget"
-              (click)="forget(table.tableId)"
-              [attr.aria-label]="'Esquecer a mesa ' + table.title"
-            >
-              <dv-icon name="undo" size="sm" />Esquecer neste navegador
-            </button>
-            @if (store.serverList() !== null) {
-              <button
-                dvRecordActions
-                dvButton
-                dvSize="sm"
-                type="button"
-                class="saved__archive"
-                [dvBlocked]="store.serverBusy() !== null"
-                [dvLoading]="store.serverBusy() === table.tableId"
-                (click)="archive(table.tableId)"
-                [attr.aria-label]="'Arquivar a mesa ' + table.title"
-              >
-                <dv-icon name="down" size="sm" />Arquivar
-              </button>
-            }
-          </dv-record>
-        }
-        @for (table of store.serverOnly(); track table.table_id) {
-          <dv-record
-            class="saved__item"
-            [name]="name(table)"
-            [attr.data-table-id]="table.table_id"
-            animate.leave="dv-leave"
-          >
-            <dv-badge dvRecordMeta [tone]="phase(table).tone">{{ phase(table).label }}</dv-badge>
-            <dv-badge dvRecordMeta tone="warn" icon="warn">sem acesso aqui</dv-badge>
-            <span dvRecordMeta class="dv-note">{{ meta(table, repeated().has(name(table))) }}</span>
-            <button
-              dvRecordActions
-              dvButton
-              dvSize="sm"
-              type="button"
-              class="saved__assume"
-              [dvBlocked]="store.serverBusy() !== null"
-              [attr.aria-label]="'Assumir como anfitrião: ' + line(table)"
-              (click)="store.assume(table.table_id)"
-            >
-              <dv-icon name="person" size="sm" />Assumir como anfitrião
-            </button>
-            <button
-              dvRecordActions
-              dvButton
-              dvSize="sm"
-              type="button"
-              class="saved__archive"
-              [dvBlocked]="store.serverBusy() !== null"
-              [dvLoading]="store.serverBusy() === table.table_id"
-              [attr.aria-label]="'Arquivar: ' + line(table)"
-              (click)="archive(table.table_id)"
-            >
-              <dv-icon name="down" size="sm" />Arquivar
-            </button>
-          </dv-record>
+          <ng-container
+            [ngTemplateOutlet]="savedRow"
+            [ngTemplateOutletContext]="{ $implicit: table, primary: first }"
+          />
         }
       </ul>
-      @if (store.serverOnly().length > 0) {
-        <p class="dv-note">
-          “Sem acesso aqui” quer dizer que a mesa existe no servidor, mas este navegador não tem o
-          acesso dela: assuma como anfitrião para abri-la, ou arquive.
-        </p>
-      }
     </section>
   } @else {
     <p class="dv-lede" id="sem-mesas">
@@ -120,70 +90,159 @@
     </p>
   }
 
-  @if (store.archivedList().length > 0) {
-    <section class="dv-stack" aria-labelledby="titulo-arquivadas">
-      <h2 class="dv-section" id="titulo-arquivadas">
-        Mesas arquivadas ({{ store.archivedList().length }})
-      </h2>
-      <p class="dv-note">
-        Saíram do jogo, mas o histórico ficou guardado. Restaurar traz a mesa de volta para a lista,
-        com os mesmos jogadores; a campanha volta a ficar travada para regravar. O anfitrião reabre
-        por “Assumir como anfitrião”.
-      </p>
-      <ul class="dv-records" role="list">
-        @for (table of store.archivedList(); track table.table_id) {
-          <dv-record
-            class="saved__item"
-            [name]="name(table)"
-            [attr.data-table-id]="table.table_id"
-            animate.leave="dv-leave"
-          >
-            <dv-badge dvRecordMeta [tone]="phase(table).tone">{{ phase(table).label }}</dv-badge>
-            <span dvRecordMeta class="dv-note">{{
-              archivedMeta(table, repeatedArchived().has(name(table)))
-            }}</span>
-            <button
-              dvRecordActions
-              dvButton
-              dvSize="sm"
-              type="button"
-              class="saved__history"
-              [attr.aria-label]="'Ver o histórico: ' + archivedLine(table)"
-              (click)="store.showHistory(table)"
-            >
-              <dv-icon name="scroll" size="sm" />Ver histórico
-            </button>
-            <button
-              dvRecordActions
-              dvButton="primary"
-              dvSize="sm"
-              type="button"
-              class="saved__restore"
-              [dvBlocked]="store.serverBusy() !== null"
-              [dvLoading]="store.serverBusy() === table.table_id"
-              [attr.aria-label]="'Restaurar: ' + archivedLine(table)"
-              (click)="restoreArchived(table.table_id)"
-            >
-              <dv-icon name="up" size="sm" />Restaurar
-            </button>
-            <button
-              dvRecordActions
-              dvButton="danger"
-              dvSize="sm"
-              type="button"
-              [dvBlocked]="store.serverBusy() !== null"
-              [attr.aria-label]="'Apagar de vez: ' + archivedLine(table)"
-              (click)="purge(table)"
-            >
-              <dv-icon name="trash" size="sm" />Apagar de vez
-            </button>
-          </dv-record>
-        }
-      </ul>
-    </section>
-  }
-
   @if (store.serverError()) {
     <dv-notice kind="error">{{ store.serverError() }}</dv-notice>
   }
 </div>
+
+<!-- Uma mesa guardada neste navegador: abre, esquece (com desfazer) e, com o servidor à vista, arquiva. -->
+<ng-template #savedRow let-table let-primary="primary">
+  @let info = store.serverTable(table.tableId);
+  <dv-record
+    class="saved__item"
+    [name]="table.title"
+    [attr.data-table-id]="table.tableId"
+    animate.leave="dv-leave"
+  >
+    @if (info) {
+      <dv-badge dvRecordMeta [tone]="phase(info).tone" [icon]="phase(info).icon">{{
+        phase(info).label
+      }}</dv-badge>
+    }
+    <dv-badge dvRecordMeta [tone]="table.role === 'host' ? 'info' : 'neutral'">{{
+      table.role === 'host' ? 'anfitrião' : 'jogador'
+    }}</dv-badge>
+    <span dvRecordMeta class="dv-note">{{
+      info
+        ? meta(info, repeated().has(table.title))
+        : when(table.savedAt, repeated().has(table.title))
+    }}</span>
+    <a
+      dvRecordActions
+      class="saved__link"
+      [dvButton]="primary ? 'primary' : ''"
+      [routerLink]="['/mesa', table.tableId]"
+      [attr.aria-label]="(primary ? 'Continuar a mesa ' : 'Abrir a mesa ') + table.title"
+      >{{ primary ? 'Continuar' : 'Abrir' }}</a
+    >
+    <button
+      dvRecordActions
+      dvButton
+      dvSize="sm"
+      type="button"
+      class="saved__forget"
+      (click)="forget(table.tableId)"
+      [attr.aria-label]="'Esquecer a mesa ' + table.title"
+    >
+      <dv-icon name="undo" size="sm" />Esquecer neste navegador
+    </button>
+    @if (store.serverList() !== null) {
+      <button
+        dvRecordActions
+        dvButton
+        dvSize="sm"
+        type="button"
+        class="saved__archive"
+        [dvBlocked]="store.serverBusy() !== null"
+        [dvLoading]="store.serverBusy() === table.tableId"
+        (click)="archive(table.tableId)"
+        [attr.aria-label]="'Arquivar a mesa ' + table.title"
+      >
+        <dv-icon name="down" size="sm" />Arquivar
+      </button>
+    }
+  </dv-record>
+</ng-template>
+
+<!-- Uma mesa que só o servidor conhece: sem o acesso dela neste navegador, só dá para assumir ou arquivar. -->
+<ng-template #serverOnlyRow let-table>
+  <dv-record
+    class="saved__item"
+    [name]="name(table)"
+    [attr.data-table-id]="table.table_id"
+    animate.leave="dv-leave"
+  >
+    <dv-badge dvRecordMeta [tone]="phase(table).tone" [icon]="phase(table).icon">{{
+      phase(table).label
+    }}</dv-badge>
+    <dv-badge dvRecordMeta tone="warn" icon="warn">sem acesso aqui</dv-badge>
+    <span dvRecordMeta class="dv-note">{{ meta(table, repeated().has(name(table))) }}</span>
+    <button
+      dvRecordActions
+      dvButton
+      dvSize="sm"
+      type="button"
+      class="saved__assume"
+      [dvBlocked]="store.serverBusy() !== null"
+      [attr.aria-label]="'Assumir como anfitrião: ' + line(table)"
+      (click)="store.assume(table.table_id)"
+    >
+      <dv-icon name="person" size="sm" />Assumir como anfitrião
+    </button>
+    <button
+      dvRecordActions
+      dvButton
+      dvSize="sm"
+      type="button"
+      class="saved__archive"
+      [dvBlocked]="store.serverBusy() !== null"
+      [dvLoading]="store.serverBusy() === table.table_id"
+      [attr.aria-label]="'Arquivar: ' + line(table)"
+      (click)="archive(table.table_id)"
+    >
+      <dv-icon name="down" size="sm" />Arquivar
+    </button>
+  </dv-record>
+</ng-template>
+
+<!-- Uma mesa arquivada: sai do jogo, mas o histórico fica; dá para ver, restaurar ou apagar de vez. -->
+<ng-template #archivedRow let-table>
+  <dv-record
+    class="saved__item"
+    [name]="name(table)"
+    [attr.data-table-id]="table.table_id"
+    animate.leave="dv-leave"
+  >
+    <dv-badge dvRecordMeta [tone]="phase(table).tone" [icon]="phase(table).icon">{{
+      phase(table).label
+    }}</dv-badge>
+    <span dvRecordMeta class="dv-note">{{
+      archivedMeta(table, repeatedArchived().has(name(table)))
+    }}</span>
+    <button
+      dvRecordActions
+      dvButton
+      dvSize="sm"
+      type="button"
+      class="saved__history"
+      [attr.aria-label]="'Ver o histórico: ' + archivedLine(table)"
+      (click)="store.showHistory(table)"
+    >
+      <dv-icon name="scroll" size="sm" />Ver histórico
+    </button>
+    <button
+      dvRecordActions
+      dvButton="primary"
+      dvSize="sm"
+      type="button"
+      class="saved__restore"
+      [dvBlocked]="store.serverBusy() !== null"
+      [dvLoading]="store.serverBusy() === table.table_id"
+      [attr.aria-label]="'Restaurar: ' + archivedLine(table)"
+      (click)="restoreArchived(table.table_id)"
+    >
+      <dv-icon name="up" size="sm" />Restaurar
+    </button>
+    <button
+      dvRecordActions
+      dvButton="danger"
+      dvSize="sm"
+      type="button"
+      [dvBlocked]="store.serverBusy() !== null"
+      [attr.aria-label]="'Apagar de vez: ' + archivedLine(table)"
+      (click)="purge(table)"
+    >
+      <dv-icon name="trash" size="sm" />Apagar de vez
+    </button>
+  </dv-record>
+</ng-template>

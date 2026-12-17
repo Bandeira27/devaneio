@@ -27,16 +27,44 @@ export const GuardadasCelular: StoryObj = screen(
 );
 
 const author = authorServer();
-/** No computador do servidor: além das guardadas, as que existem só lá ("sem acesso aqui") e as arquivadas. */
+/** No computador do servidor, a lista se divide em tabs por status. Em jogo: as guardadas (com o selo da fase) e as que existem só lá ("sem acesso aqui"). */
 export const ComServidor: StoryObj = screen(
   author,
   { url: URL, seats: SEATS_TWO },
-  '.saved__restore',
+  '.saved__item',
   DESKTOP,
 );
 export const ComServidorCelular: StoryObj = screen(
   author,
   { url: URL, seats: SEATS_TWO },
+  '.saved__item',
+  CELULAR,
+);
+
+/** A tab Encerradas: a vencida e a perdida trocam "encerrada" pelo desfecho. */
+export const Encerradas: StoryObj = screen(
+  author,
+  { url: `${URL}?aba=encerradas`, seats: SEATS_TWO },
+  '.saved__item',
+  DESKTOP,
+);
+export const EncerradasCelular: StoryObj = screen(
+  author,
+  { url: `${URL}?aba=encerradas`, seats: SEATS_TWO },
+  '.saved__item',
+  CELULAR,
+);
+
+/** A tab Arquivadas: ver o histórico, restaurar ou apagar de vez. */
+export const Arquivadas: StoryObj = screen(
+  author,
+  { url: `${URL}?aba=arquivadas`, seats: SEATS_TWO },
+  '.saved__restore',
+  DESKTOP,
+);
+export const ArquivadasCelular: StoryObj = screen(
+  author,
+  { url: `${URL}?aba=arquivadas`, seats: SEATS_TWO },
   '.saved__restore',
   CELULAR,
 );
@@ -44,30 +72,30 @@ export const ComServidorCelular: StoryObj = screen(
 /** O histórico de uma mesa arquivada, na folha, do início ao último turno. */
 export const Historico: StoryObj = screen(
   author,
-  { url: URL, seats: SEATS_TWO },
+  { url: `${URL}?aba=arquivadas`, seats: SEATS_TWO },
   '.saved__restore',
   DESKTOP,
   tapping('Ver histórico'),
 );
 export const HistoricoCelular: StoryObj = screen(
   author,
-  { url: URL, seats: SEATS_TWO },
+  { url: `${URL}?aba=arquivadas`, seats: SEATS_TWO },
   '.saved__restore',
   CELULAR,
   tapping('Ver histórico'),
 );
 
 const onlyArchived = authorServer({ editorTables: {} });
-/** Só arquivadas: nada em jogo, e a lista de arquivadas explica o que restaurar faz. */
+/** Só arquivadas: nada em jogo nem encerrado, e a tab Arquivadas explica o que restaurar faz. */
 export const SoArquivadas: StoryObj = screen(
   onlyArchived,
-  { url: URL },
+  { url: `${URL}?aba=arquivadas` },
   '.saved__restore',
   DESKTOP,
 );
 export const SoArquivadasCelular: StoryObj = screen(
   onlyArchived,
-  { url: URL },
+  { url: `${URL}?aba=arquivadas` },
   '.saved__restore',
   CELULAR,
 );
