@@ -29,16 +29,34 @@ interface DrawerData {
   selector: 'dv-demo-drawer-sheet',
   imports: [DvSheetHead, DvSheetFoot, DvButton, DvField, DvInput],
   styles: `
-    /* A alça mora na faixa de cima do cabeçalho (que é preso): fica à vista também quando a folha rola. */
+    /* A alça mora na faixa de cima do cabeçalho (que é preso): fica à vista também quando a folha rola. Duas barras
+       paralelas, como uma pegada, e o ponteiro de mão que agarra; o cabeçalho inteiro também arrasta. */
     .handle {
       display: block;
       position: sticky;
       top: calc(-1 * (var(--dv-space-4) - var(--dv-space-1)));
       z-index: calc(var(--dv-z-sticky) + 1);
-      width: calc(var(--dv-pixel) * 24);
-      height: calc(var(--dv-pixel) * 4);
-      margin: calc(-1 * (var(--dv-space-4) - var(--dv-space-1))) auto calc(var(--dv-pixel) * -4);
-      background: var(--dv-border-control);
+      width: calc(var(--dv-pixel) * 28);
+      height: calc(var(--dv-pixel) * 9);
+      margin: calc(-1 * (var(--dv-space-4) - var(--dv-space-2))) auto calc(var(--dv-pixel) * -9);
+      cursor: grab;
+    }
+    .handle:active {
+      cursor: grabbing;
+    }
+    .handle::before,
+    .handle::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      height: calc(var(--dv-pixel) * 3);
+      background: var(--dv-text);
+    }
+    .handle::before {
+      top: 0;
+    }
+    .handle::after {
+      bottom: 0;
     }
   `,
   template: `
