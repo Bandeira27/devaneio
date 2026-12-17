@@ -37,4 +37,4 @@ EXPOSE 8765
 # O servidor só trata SIGINT: com SIGTERM o processo morreria sem fechar o banco. Rode com --init.
 STOPSIGNAL SIGINT
 ENTRYPOINT ["devaneio"]
-CMD ["--proxy-https", "--sem-editor", "--sem-navegador", "--dados", "/dados", "--campanhas", "/app/campaigns", "--web", "/app/web"]
+CMD ["--proxy-https", "--sem-editor", "--sem-navegador", "--dados", "/dados", "--backup-dir", "/dados/backups", "--campanhas", "/app/campaigns", "--web", "/app/web"]

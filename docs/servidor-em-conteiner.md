@@ -11,7 +11,7 @@ aceita os mesmos.
 - `/dados`: a pasta de dados (banco SQLite). É a única pasta que o servidor grava, e é um volume. Pertence ao usuário
   `devaneio` (uid 10001), porque o servidor recusa uma pasta de outro dono.
 - Fora da imagem, pelo `.dockerignore`: `.git`, testes, `mesas/`, bancos, `.env` e chaves.
-- O comando padrão é `devaneio --proxy-https --sem-editor --sem-navegador --dados /dados --campanhas /app/campaigns --web /app/web`,
+- O comando padrão é `devaneio --proxy-https --sem-editor --sem-navegador --dados /dados --backup-dir /dados/backups --campanhas /app/campaigns --web /app/web`,
   com o servidor em `127.0.0.1:8765` (o padrão). Atrás de proxy, veja [`https-com-amigos.md`](https-com-amigos.md).
 
 ## Construir e subir
@@ -59,7 +59,11 @@ O volume `devaneio-dados` sobrevive à troca.
 - **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --campanhas /app/campaigns --dados /dados`.
 - **Redefinir senha** (exige o servidor parado, que segura o banco): pare o contêiner e rode
   `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest conta --campanhas /app/campaigns --dados /dados redefinir <usuário>`.
-- **Backup**, com o servidor no ar: `podman exec devaneio devaneio backup --dados /dados /dados/backup-AAAA-MM-DD.db`
-  (cópia consistente pela API de backup do SQLite; nunca `cp` do arquivo, que ignora o `-wal`). O destino não pode já existir
-  nem ser um arquivo do banco; agendar, manter 14 dias e levar a cópia para fora do notebook é do módulo do servidor (#125). A
-  chave do LLM do ambiente não entra no banco nem no backup.
+- **Backup automático**: o comando padrão já traz `--backup-dir /dados/backups`. O servidor grava `backup-<data UTC>.db` ao subir
+  (se a última cópia tem mais de um dia) e depois a cada dia, e guarda as 14 mais novas (`--backup-cada` em segundos e
+  `--backup-guardar` mudam isso). Só apaga arquivos com o nome das próprias cópias. Falha vira um aviso no log e nova tentativa
+  na hora seguinte. **A pasta está no mesmo disco do banco**: não protege contra perder o notebook. A cópia para fora, cifrada
+  (o backup leva hashes de senha), é do módulo do servidor (#125) e pode ler `/dados/backups`. A chave do LLM não entra no
+  banco nem no backup.
+- **Backup avulso**, com o servidor no ar: `podman exec devaneio devaneio backup --dados /dados /dados/backup-manual.db`
+  (cópia consistente pela API de backup do SQLite; nunca `cp` do arquivo, que ignora o `-wal`; o destino não pode já existir).

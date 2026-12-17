@@ -23,6 +23,7 @@ from devaneio.game import LlmConfig, LlmError
 from .accesslog import use_color
 from .accounts import DEFAULT_MAX_ACCOUNTS, AccountService
 from .app import COPILOT_COOLDOWN, MAX_TABLES_PER_ACCOUNT, SAY_COOLDOWN, TableService
+from .auto_backup import DEFAULT_EVERY, DEFAULT_KEEP, BackupRoutine
 from .banner import banner
 from .catalog import Catalog, CatalogError
 from .cli_tools import TOOLS, warn_about_old_saves
@@ -140,6 +141,27 @@ def main(argv: list[str] | None = None) -> int:
         help="limite de contas de usuário neste servidor",
     )
     parser.add_argument(
+        "--backup-dir",
+        type=Path,
+        default=None,
+        help=(
+            "liga o backup automático do banco nesta pasta (uma cópia por dia, sem a chave do LLM; "
+            "leva hashes de senha, então guarde com cuidado). Desligado por padrão"
+        ),
+    )
+    parser.add_argument(
+        "--backup-cada",
+        type=seconds,
+        default=DEFAULT_EVERY,
+        help="segundos entre duas cópias do backup automático; padrão: um dia",
+    )
+    parser.add_argument(
+        "--backup-guardar",
+        type=int,
+        default=DEFAULT_KEEP,
+        help="quantas cópias mais novas o backup automático mantém; padrão: 14",
+    )
+    parser.add_argument(
         "--sem-navegador", action="store_true", help="não abre o navegador ao subir"
     )
     parser.add_argument(
@@ -148,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         help="desenvolvimento: reinicia o servidor quando o código Python muda (precisa do extra dev)",
     )
     args = parser.parse_args(arguments)
+    if args.backup_guardar < 1 or (args.backup_dir is not None and args.backup_cada <= 0):
+        parser.error("--backup-guardar precisa ser >= 1 e --backup-cada, > 0")
     if args.recarregar:
         return watch_and_restart(arguments)
 
@@ -239,12 +263,23 @@ def main(argv: list[str] | None = None) -> int:
         )
     if static is not None and not args.sem_navegador:
         webbrowser.open(url)
+    routine = None
+    if args.backup_dir is not None:
+        routine = BackupRoutine(
+            db, args.backup_dir, every=args.backup_cada, keep=args.backup_guardar
+        )
+        routine.start()
+        print(
+            f"Backup automático em {args.backup_dir} (guarda as {args.backup_guardar} mais novas)."
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nEncerrando.")
     finally:
         server.server_close()
+        if routine is not None:
+            routine.stop()
         db.close()
         if instance_lock is not None:
             instance_lock.close()

@@ -140,4 +140,7 @@ A tabela `tables` guarda uma mesa por linha: `id`, `campaign_path` (relativo à 
   sem a chave do LLM (que fica em `llm.key`, fora do banco). Recusa um destino que já existe, não cria banco onde não há e **não migra**:
   a cópia é fiel ao esquema que está lá. **Roda com o servidor de pé**: não pega o `flock`, porque a API de backup dá uma cópia
   consistente mesmo com gravações em andamento (inclui o que ainda está no WAL).
+- **Backup automático** (`--backup-dir`, `server/auto_backup.py`): uma thread de fundo chama a mesma cópia ao subir e a cada hora
+  confere se já passou o intervalo (`--backup-cada`, um dia); mantém as `--backup-guardar` (14) mais novas. A hora da última cópia vem do
+  nome do arquivo, então reiniciar não repete a cópia. Desligado por padrão; a imagem do contêiner o liga em `/dados/backups`.
 - `importar` e `exportar` pegam o mesmo `flock` do servidor e recusam rodar com ele de pé: um banco, um processo. Vivem em `server/cli_tools.py`; as pastas padrão, em `server/folders.py`.
