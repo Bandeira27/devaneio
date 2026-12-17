@@ -22,7 +22,9 @@
         >
           <dv-icon name="panel" />
         </button>
-        <a class="shell__brand" routerLink="/" aria-label="Devaneio, início"><dv-brand /></a>
+        <a class="shell__brand" routerLink="/" aria-label="Devaneio, início"
+          ><dv-brand [compact]="tight()"
+        /></a>
         <dv-account-menu class="shell__account" />
       </div>
     </header>

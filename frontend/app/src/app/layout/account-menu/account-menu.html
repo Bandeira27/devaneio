@@ -72,10 +72,11 @@
     type="button"
     class="off"
     aria-controls="aviso-conta"
+    aria-label="Sem conta aqui"
     [attr.aria-expanded]="open()"
     (click)="toggle(false)"
   >
-    <dv-icon name="warn" size="sm" />Sem conta aqui
+    <dv-icon name="warn" size="md" /><span class="off__label">Sem conta aqui</span>
   </button>
   @if (open()) {
     <p class="menu menu--note dv-note" id="aviso-conta">{{ explanation() }}</p>

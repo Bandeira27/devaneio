@@ -18,6 +18,7 @@ import { DvBrand } from '@shared/ui/brand/brand';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement, isFocusFree } from '@shared/ui/focus';
 import { DvIcon } from '@shared/ui/icon/icon';
+import { mediaMatches } from '@shared/ui/media';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvState } from '@shared/ui/state/state';
 import { DvToastRegion } from '@shared/ui/toast/toast-region';
@@ -73,6 +74,8 @@ export class Shell {
   protected readonly toggleLabel = computed(() =>
     this.expanded() ? 'Recolher a barra lateral' : 'Abrir a barra lateral',
   );
+  /** Janela de 22rem (352 px) ou menos: a marca fica só com o selo, para sobrar largura à conta, na ponta direita. */
+  protected readonly tight = mediaMatches('(max-width: 22rem)');
   private sheetOpen = false;
   protected readonly openingText = OPENING_TEXT;
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');

@@ -128,6 +128,8 @@ describe('AccountMenu', () => {
     const { root, settle } = await render((store) => store.state.set('insecure'));
     const button = root.querySelector('button.off') as HTMLButtonElement;
     expect(button.textContent).toContain('Sem conta aqui');
+    // No celular o texto some da vista; o nome acessível fica.
+    expect(button.getAttribute('aria-label')).toBe('Sem conta aqui');
     expect(root.querySelector('#aviso-conta')).toBeNull();
     button.click();
     await settle();

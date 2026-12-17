@@ -23,6 +23,17 @@
   font-size: var(--dv-text-note);
 }
 
+/* No celular o botão é só o ícone: o texto ocupava mais que a marca e espremia o que está à direita (o nome acessível está no `aria-label`). */
+.off__label {
+  display: none;
+}
+
+@media (min-width: 30rem) {
+  .off__label {
+    display: inline;
+  }
+}
+
 @media (hover: hover) {
   .acct:hover,
   .off:hover {
