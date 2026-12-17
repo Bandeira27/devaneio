@@ -253,10 +253,13 @@ const LONG_ACCOUNT: Row[] = [
                   <button dvRecordActions dvButton dvSize="sm" type="button">
                     <dv-icon name="scroll" size="sm" />Ver histórico
                   </button>
+                }
+                @if (active() === 'archived') {
                   <button dvRecordActions dvButton="primary" dvSize="sm" type="button">
                     <dv-icon name="up" size="sm" />Restaurar
                   </button>
-                } @else {
+                }
+                @if (active() !== 'archived') {
                   <a
                     dvRecordActions
                     [dvButton]="screen() === 'campaign' && row.primary ? 'primary' : ''"
