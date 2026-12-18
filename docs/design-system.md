@@ -48,6 +48,13 @@ fundo do tom, texto do botão de acento em repouso, `hover` e pressionado, texto
 de foco e texto desabilitado ≥ 3:1. O que desbota é medido **por papel** sobre a superfície 0, que é onde o feed mora.
 `--dv-line` e as camadas `--dv-frame-*` são decoração e ficam abaixo disso de propósito: nada essencial depende delas.
 
+### A exceção do favicon
+
+O favicon (`frontend/app/public/favicon.svg`) roda fora da página e não enxerga `var(--dv-...)`, então é o único lugar com
+cor fixa (hexadecimal). O lint de estilo não varre `public/`; quem guarda a exceção é `tools/favicon.spec.ts`: o desenho
+tem de ser o de `dv-midir` e cada cor, o valor atual do token que ela tinha. Mudou um token ou o desenho da Midir: o teste
+falha até o `favicon.svg` ser gerado de novo. O `favicon.ico` de reserva (16, 32 e 48 px) foi gerado uma vez a partir do SVG, com ferramenta de conversão fora do projeto; se o desenho mudar, gere-o de novo.
+
 ## Elevação
 
 O app é plano. Quem **repousa** se separa por superfície (0 a 3) e pela **moldura em pixel**, desenhada **só em CSS, sem imagem**:
