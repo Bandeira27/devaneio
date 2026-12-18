@@ -3,6 +3,7 @@ import type { Npc } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { outside, rangeLabel } from '@shared/game/resource-text';
 import { DvButton } from '@shared/ui/button/button';
+import { DvChoice, type ChoiceOption } from '@shared/ui/choice/choice';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue, integerOf } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
@@ -30,12 +31,13 @@ interface StartingResource {
 
 /**
  * Os NPCs: quem são, onde começam, de que facção, como tratam o grupo (disposição), a arma, o valor inicial dos
- * recursos, a conversa e as notas privadas.
+ * recursos, a cena de morte, a conversa e as notas privadas.
  */
 @Component({
   selector: 'dv-npcs-section',
   imports: [
     DvButton,
+    DvChoice,
     DvField,
     DvInput,
     DvListEditor,
@@ -54,6 +56,14 @@ interface StartingResource {
 export class NpcsSection {
   protected readonly store = inject(EditorStore);
   protected readonly fieldValue = fieldValue;
+  protected readonly deathOptions: readonly ChoiceOption[] = [
+    { value: 'plain', label: 'Só o texto', detail: 'Cai e morre no feed, sem cena.' },
+    {
+      value: 'skull',
+      label: 'Com caveira',
+      detail: 'A mesa vê uma caveira cair quando ele morre.',
+    },
+  ];
   protected readonly nameOf = (npc: Npc): string => npc.name || npc.id;
   protected readonly locations = computed<SelectOption[]>(() => [
     NONE,

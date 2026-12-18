@@ -63,6 +63,12 @@
           [error]="store.errorAt('npcs.' + i + '.weapon_id')"
           (valueChange)="patch(i, npc, { weapon_id: $event === '' ? null : $event })"
         />
+        <dv-choice
+          legend="Cena de morte"
+          [options]="deathOptions"
+          [value]="npc.death_mark ? 'skull' : 'plain'"
+          (valueChange)="patch(i, npc, { death_mark: $event === 'skull' })"
+        />
         <dv-npc-attributes [npc]="npc" (attributesChange)="patch(i, npc, { attributes: $event })" />
         @if (resources().length > 0) {
           <fieldset class="starts">
