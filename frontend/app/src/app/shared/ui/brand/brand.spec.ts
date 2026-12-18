@@ -20,10 +20,11 @@ describe('DvBrand', () => {
     };
   }
 
-  it('o nome é o que se lê; o selo é decoração escondida do leitor de tela', async () => {
+  it('o nome é o que se lê; o ícone da Midir é decoração escondida do leitor de tela', async () => {
     const { el } = await render();
     expect(el.querySelector('.word')?.textContent).toBe('Devaneio');
-    expect(el.querySelector('.seal')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('dv-midir')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('dv-midir')?.classList.contains('midir--icon')).toBe(true);
   });
 
   it('o tamanho vira classe e muda com a entrada', async () => {
@@ -34,7 +35,7 @@ describe('DvBrand', () => {
     expect(el.classList.contains('brand--lg')).toBe(true);
   });
 
-  it('compacta: só o selo à vista, e o nome segue no texto', async () => {
+  it('compacta: só o ícone à vista, e o nome segue no texto', async () => {
     const { el } = await render();
     expect(el.classList.contains('brand--compact')).toBe(false);
     const compact = TestBed.createComponent(CompactHost);

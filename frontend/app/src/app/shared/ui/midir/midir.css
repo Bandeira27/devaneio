@@ -1,0 +1,14 @@
+:host {
+  display: inline-block;
+  flex: none;
+  inline-size: 1em;
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  line-height: 0;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}

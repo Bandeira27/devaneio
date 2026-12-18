@@ -74,7 +74,7 @@ export class Shell {
   protected readonly toggleLabel = computed(() =>
     this.expanded() ? 'Recolher a barra lateral' : 'Abrir a barra lateral',
   );
-  /** Janela de 22rem (352 px) ou menos: a marca fica só com o selo, para sobrar largura à conta, na ponta direita. */
+  /** Janela de 22rem (352 px) ou menos: a marca fica só com o ícone, para sobrar largura à conta, na ponta direita. */
   protected readonly tight = mediaMatches('(max-width: 22rem)');
   private sheetOpen = false;
   protected readonly openingText = OPENING_TEXT;

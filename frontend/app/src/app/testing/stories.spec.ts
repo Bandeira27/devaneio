@@ -6,6 +6,7 @@ import * as tokens from '../design/tokens.stories';
 import * as motion from '../design/movimento.stories';
 import * as midirS from '../design/midir.stories';
 import * as brandS from '../shared/ui/brand/brand.stories';
+import * as midirComponentS from '../shared/ui/midir/midir.stories';
 import * as diceSceneS from '../shared/ui/dice-scene/dice-scene.stories';
 import * as fallSceneS from '../shared/ui/fall-scene/fall-scene.stories';
 import * as ornamentS from '../shared/ui/ornament/ornament.stories';
@@ -67,6 +68,7 @@ const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/badge/badge.stories.ts': badgeS,
   'shared/ui/steps/steps.stories.ts': stepsS,
   'shared/ui/brand/brand.stories.ts': brandS,
+  'shared/ui/midir/midir.stories.ts': midirComponentS,
   'shared/ui/dice-scene/dice-scene.stories.ts': diceSceneS,
   'shared/ui/fall-scene/fall-scene.stories.ts': fallSceneS,
   'shared/ui/ornament/ornament.stories.ts': ornamentS,
