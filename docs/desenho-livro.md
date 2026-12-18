@@ -64,10 +64,11 @@ Alternativas descartadas: **rota `/mesa/:id/livro`** (tira a pessoa da mesa); **
 
 ## Inimigos
 
-Inimigo não é conceito do motor: é um NPC com disposição abaixo de `hostile_below`. O Livro não muda isso. Nesta etapa entram só
-o selo "Hostil" nos NPCs presentes para o jogador e o filtro "Hostis" no Livro do anfitrião. Este último precisa do limiar
-`hostile_below`, que hoje não chega ao app (`RulesView` não o traz); o Livro entrega o filtro "Só os caídos" e o selo "Hostil"
-(do jogador, só de quem está no local). O filtro "Hostis" do anfitrião continua pendente: pede expor o limiar ao anfitrião. Molde de criatura (um desenho de
+Inimigo não é conceito do motor: é um NPC com disposição abaixo de `hostile_below`. O Livro não muda isso. Entram o selo
+"Hostil" nos NPCs presentes para o jogador e, para o anfitrião, o selo e o filtro "Hostis" em qualquer NPC, estejam ou não no
+local do grupo (a regra é a do motor: vivo, de pé e abaixo do limiar). O limiar chega ao anfitrião em `RulesView.hostile_below`
+(o jogador recebe `null`: a visão dele já diz quem é hostil); sem ele, o Livro não oferece o filtro. O Livro entrega ainda o filtro
+"Só os caídos". Molde de criatura (um desenho de
 inimigo reaproveitado por vários NPCs), encontros, recompensas e bestiário do jogador ficam para um desenho próprio, depois de
 usar o Livro.
 

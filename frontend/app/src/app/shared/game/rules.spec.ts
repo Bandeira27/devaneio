@@ -62,6 +62,7 @@ function rules(
     })),
     combat: { default_weapon: 'punhos', fallen_can_act: false, ...over },
     events_with_actor: [],
+    hostile_below: null,
   };
 }
 

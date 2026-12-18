@@ -177,7 +177,11 @@ export class TableStore implements OnDestroy {
    */
   readonly book = computed<Book | null>(() => {
     if (this.isHost()) {
-      return hostBookOf(this.campaign(), this.table()?.state ?? null);
+      return hostBookOf(
+        this.campaign(),
+        this.table()?.state ?? null,
+        this.rules()?.hostile_below ?? null,
+      );
     }
     const view = this.groupBook.view();
     return view === null ? null : groupBookOf(view);

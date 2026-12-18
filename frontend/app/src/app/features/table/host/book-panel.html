@@ -52,6 +52,18 @@
             >
               Só os caídos
             </button>
+            @if (canFilterHostile()) {
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                class="toggle book__filter"
+                [attr.aria-pressed]="onlyHostile()"
+                (click)="onlyHostile.set(!onlyHostile())"
+              >
+                Hostis
+              </button>
+            }
           </div>
         }
         @if (book.npcs.length === 0) {

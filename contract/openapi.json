@@ -13058,7 +13058,7 @@
       },
       "RulesView": {
         "additionalProperties": false,
-        "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).\n``events_with_actor`` são os eventos de regra que afetam alguém (\"essa pessoa\"), para o editor só oferecer\n\"essa pessoa\" onde o servidor a aceita.",
+        "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``hostile_below`` é a exceção, só para o anfitrião (o Livro filtra os NPCs\nhostis com ele); o jogador recebe ``None``, porque a visão dele já traz quem é hostil. ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).\n``events_with_actor`` são os eventos de regra que afetam alguém (\"essa pessoa\"), para o editor só oferecer\n\"essa pessoa\" onde o servidor a aceita.",
         "properties": {
           "id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -13130,6 +13130,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "hostile_below": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -13146,7 +13157,8 @@
           "weapons",
           "modifiers",
           "combat",
-          "events_with_actor"
+          "events_with_actor",
+          "hostile_below"
         ],
         "title": "RulesView",
         "type": "object"

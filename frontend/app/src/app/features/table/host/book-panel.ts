@@ -45,6 +45,7 @@ export class BookPanel {
   protected readonly part = signal<Part>('npcs');
   protected readonly query = signal('');
   protected readonly onlyDown = signal(false);
+  protected readonly onlyHostile = signal(false);
 
   /** As partes que este papel tem, com o total de cada uma. */
   protected readonly parts = computed(() => {
@@ -64,7 +65,14 @@ export class BookPanel {
   });
 
   protected readonly npcs = computed(() =>
-    bookFilter(this.store.book()?.npcs ?? [], this.query(), { onlyDown: this.onlyDown() }),
+    bookFilter(this.store.book()?.npcs ?? [], this.query(), {
+      onlyDown: this.onlyDown(),
+      onlyHostile: this.onlyHostile(),
+    }),
+  );
+  /** O filtro "Hostis" só existe quando o limiar do sistema chegou: sem ele ninguém é dito hostil. */
+  protected readonly canFilterHostile = computed(
+    () => this.store.book()?.npcs.some((n) => n.hostile !== null) ?? false,
   );
   protected readonly locations = computed(() =>
     bookFilter(this.store.book()?.locations ?? [], this.query()),
@@ -99,8 +107,11 @@ export class BookPanel {
     if (this.npcs().length > 0 || (this.store.book()?.npcs.length ?? 0) === 0) {
       return '';
     }
-    return this.query().trim() === '' && this.onlyDown()
-      ? 'Nenhum NPC caído. Desligue o filtro para ver todos.'
+    const filters = [this.onlyDown() ? 'caído' : '', this.onlyHostile() ? 'hostil' : ''].filter(
+      (f) => f !== '',
+    );
+    return this.query().trim() === '' && filters.length > 0
+      ? `Nenhum NPC ${filters.join(' e ')}. Desligue ${filters.length === 1 ? 'o filtro' : 'os filtros'} para ver todos.`
       : `Nenhum NPC corresponde à busca. Apague a busca${this.store.book()?.audience === 'host' ? ' ou desligue o filtro' : ''} para ver todos.`;
   });
 

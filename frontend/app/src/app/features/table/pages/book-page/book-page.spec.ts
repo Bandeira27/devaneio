@@ -72,6 +72,8 @@ describe('Página do Livro', () => {
     expect(tab).toContain('Crônica (1)');
     // o Livro não tem outro título "Livro" dentro dele
     expect(root.querySelectorAll('h2').length).toBe(0);
+    // os filtros de NPC (caídos e hostis) são do anfitrião: o jogador não os ganha
+    expect(root.querySelectorAll('.book__filter').length).toBe(0);
   });
 
   it('com falha na leitura mostra o motivo e "Tentar de novo" lê outra vez', async () => {

@@ -99,7 +99,8 @@ class RulesView(StrictModel):
 
     O catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é
     dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
-    ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
+    ``outcomes``, ``dispositions``). ``hostile_below`` é a exceção, só para o anfitrião (o Livro filtra os NPCs
+    hostis com ele); o jogador recebe ``None``, porque a visão dele já traz quem é hostil. ``resources`` são os que quem pede pode ver em algum lugar:
     quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
     ``events_with_actor`` são os eventos de regra que afetam alguém ("essa pessoa"), para o editor só oferecer
     "essa pessoa" onde o servidor a aceita.
@@ -119,6 +120,7 @@ class RulesView(StrictModel):
     modifiers: list[ModifierInfo]
     combat: CombatInfo
     events_with_actor: list[str]
+    hostile_below: int | None = None
 
     @classmethod
     def of(
@@ -130,6 +132,7 @@ class RulesView(StrictModel):
         *,
         dice_animation: bool = True,
         test_skills: Sequence[str] = (),
+        host: bool = False,
     ) -> RulesView:
         """A visão do sistema de regras, com os recursos e os campos da ficha que quem pede pode ver."""
         uses = _attribute_uses(rules)
@@ -198,6 +201,7 @@ class RulesView(StrictModel):
                 fallen_can_act=rules.combat.fallen_can_act,
             ),
             events_with_actor=sorted(EVENTS_WITH_ACTOR),
+            hostile_below=rules.dispositions.hostile_below if host else None,
         )
 
 

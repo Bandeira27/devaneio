@@ -609,8 +609,20 @@ def test_the_rules_catalog_is_open_to_any_player_with_a_token(service, created):
 
 def test_the_rules_catalog_leaves_out_what_no_screen_uses(service, created):
     dumped = service.get_rules(created.table_id, bearer(created.host_token)).model_dump_json()
-    for left_out in ("max_hp", "hostile_below", "critical_success_margin", "heal"):
+    for left_out in ("max_hp", "critical_success_margin", "heal"):
         assert f'"{left_out}":' not in dumped  # a chave; "heal" também é um evento de regra
+
+
+def test_only_the_host_gets_the_hostility_threshold(service, created):
+    joined = join(service, created)
+    host_rules = service.get_rules(created.table_id, bearer(created.host_token))
+    player_rules = service.get_rules(created.table_id, bearer(joined.token))
+    assert (
+        host_rules.hostile_below
+        == service.load_session(created.table_id).rules.dispositions.hostile_below
+    )
+    assert player_rules.hostile_below is None
+    assert '"hostile_below":null' in player_rules.model_dump_json()  # a chave existe, sem o valor
 
 
 def test_the_rules_catalog_needs_a_valid_token_and_an_existing_table(service, created):

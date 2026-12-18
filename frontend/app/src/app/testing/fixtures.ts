@@ -80,6 +80,7 @@ export function rulesView(): RulesView {
       'resource_changed',
       'talk',
     ],
+    hostile_below: null,
   };
 }
 

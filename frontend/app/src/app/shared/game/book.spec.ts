@@ -51,6 +51,42 @@ describe('Livro do anfitrião', () => {
     expect(book?.npcs[1]).toMatchObject({ location: 'sem local', alive: false, here: false });
   });
 
+  it('hostil segue a regra do motor: vivo, de pé e com disposição abaixo do limiar', () => {
+    const base = state();
+    const revived = state({
+      npcs: {
+        ...base.npcs,
+        monge: {
+          alive: true,
+          hp: 5,
+          max_hp: 6,
+          attributes: {},
+          resources: {},
+          disposition: -3,
+          location_id: null,
+        },
+      },
+    });
+    expect(hostBookOf(hostCampaign, revived, 0)?.npcs.map((n) => n.hostile)).toEqual([false, true]);
+    expect(hostBookOf(hostCampaign, revived, -3)?.npcs.map((n) => n.hostile)).toEqual([
+      false,
+      false,
+    ]); // o limiar é "abaixo de": igual não é hostil
+    // caído (alive false, hp 0) com disposição baixa não é hostil
+    expect(hostBookOf(hostCampaign, state(), 0)?.npcs.map((n) => n.hostile)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it('sem o limiar, o Livro não diz quem é hostil', () => {
+    expect(hostBookOf(hostCampaign, state())?.npcs.map((n) => n.hostile)).toEqual([null, null]);
+    expect(hostBookOf(hostCampaign, state(), null)?.npcs.map((n) => n.hostile)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it('NPC sem estado na partida conta como de pé, não como caído', () => {
     const sem = state();
     delete (sem.npcs as Record<string, unknown>)['monge'];
@@ -212,6 +248,19 @@ describe('busca do Livro', () => {
     expect(bookFilter(rows, 'BRACOS').map((r) => r.name)).toEqual(['Ferreiro Bram']);
     expect(bookFilter(rows, 'irmao').map((r) => r.name)).toEqual(['Vael']);
     expect(bookFilter(rows, 'ninguém')).toEqual([]);
+  });
+
+  it('o filtro de hostis deixa só quem está hostil, e combina com a busca', () => {
+    const npcs = [
+      { name: 'Ferreiro Bram', description: '', hostile: false },
+      { name: 'Lobo cinzento', description: '', hostile: true },
+      { name: 'Rato', description: '', hostile: null },
+    ];
+    expect(bookFilter(npcs, '', { onlyHostile: true }).map((r) => r.name)).toEqual([
+      'Lobo cinzento',
+    ]);
+    expect(bookFilter(npcs, 'bram', { onlyHostile: true })).toEqual([]);
+    expect(bookFilter(npcs, '').length).toBe(3);
   });
 
   it('o filtro de caídos deixa só quem está caído', () => {

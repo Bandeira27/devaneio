@@ -14,7 +14,7 @@ import { isFullCampaign, isFullState } from './host';
  * que só um dos papéis tem fica `null` ou vazio no outro. O desenho está em `docs/desenho-livro.md`.
  */
 
-/** Um NPC. `location`, `hp`, `disposition` e `notes` só o anfitrião tem; `hostile` só o jogador; `alive`, o anfitrião sempre e o jogador só de quem está aqui. */
+/** Um NPC. `location`, `hp`, `disposition` e `notes` só o anfitrião tem; `hostile`, o jogador só de quem está aqui e o anfitrião de todos (quando o limiar chegou); `alive`, o anfitrião sempre e o jogador só de quem está aqui. */
 export interface BookNpc {
   id: string;
   name: string;
@@ -93,10 +93,15 @@ function loreOf(pages: readonly { id: string; title: string; text: string }[]): 
   return pages.map((page) => ({ id: page.id, name: page.title, description: page.text }));
 }
 
-/** Monta o Livro do anfitrião; `null` enquanto a campanha ou o estado inteiros não chegaram. */
+/**
+ * Monta o Livro do anfitrião; `null` enquanto a campanha ou o estado inteiros não chegaram. `hostileBelow` é o limiar
+ * do sistema de regras (`RulesView.hostile_below`): com ele, `hostile` segue a regra do motor (vivo, de pé e com
+ * disposição abaixo do limiar), de qualquer NPC, esteja ou não no local do grupo; sem ele, fica `null`.
+ */
 export function hostBookOf(
   campaign: Campaign | CampaignView | null,
   state: GameState | PlayerStateView | null,
+  hostileBelow: number | null = null,
 ): Book | null {
   if (!isFullCampaign(campaign) || !isFullState(state)) {
     return null;
@@ -107,19 +112,23 @@ export function hostBookOf(
 
   const npcs = campaign.npcs.map<BookNpc>((npc) => {
     const now = full.npcs[npc.id];
+    const disposition = now?.disposition ?? npc.disposition;
     return {
       id: npc.id,
       name: npc.name,
       description: npc.description,
       here: now?.location_id === full.current_location_id,
-      hostile: null,
+      hostile:
+        hostileBelow === null
+          ? null
+          : (now?.alive ?? true) && (now?.hp ?? 1) > 0 && disposition < hostileBelow,
       location: now?.location_id
         ? (locationName.get(now.location_id) ?? now.location_id)
         : 'sem local',
       faction: npc.faction_id ? (factionName.get(npc.faction_id) ?? npc.faction_id) : null,
       hp: now ? { value: now.hp, max: now.max_hp } : null,
       alive: now?.alive ?? true,
-      disposition: now?.disposition ?? npc.disposition,
+      disposition,
       notes: npc.private_notes,
     };
   });
@@ -188,26 +197,28 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** O que a busca e o filtro do Livro precisam de uma linha: nome, descrição e, nos NPCs, se está de pé. */
+/** O que a busca e o filtro do Livro precisam de uma linha: nome, descrição e, nos NPCs, se está de pé e se é hostil. */
 interface Searchable {
   name: string;
   description?: string;
   alive?: boolean | null;
+  hostile?: boolean | null;
 }
 
 /**
  * As linhas cujo nome ou descrição contém o texto (sem ligar para acento nem maiúscula); texto vazio não filtra.
- * `onlyDown` deixa só os NPCs caídos.
+ * `onlyDown` deixa só os NPCs caídos; `onlyHostile`, só os hostis.
  */
 export function bookFilter<T extends Searchable>(
   rows: readonly T[],
   query: string,
-  options: { onlyDown?: boolean } = {},
+  options: { onlyDown?: boolean; onlyHostile?: boolean } = {},
 ): T[] {
   const needle = fold(query.trim());
   return rows.filter(
     (row) =>
       (!options.onlyDown || row.alive === false) &&
+      (!options.onlyHostile || row.hostile === true) &&
       (needle === '' || fold(`${row.name} ${row.description ?? ''}`).includes(needle)),
   );
 }

@@ -12,6 +12,7 @@ import {
   seatHost,
   table,
 } from '../../../../testing/demo';
+import { rulesView } from '../../../../testing/fixtures';
 
 const meta: Meta = { title: 'Telas/Mesa/Livro' };
 export default meta;
@@ -31,13 +32,30 @@ const fresh = demoServer(demoTable(table(), [], undefined, { book: BOOK_EMPTY })
 export const GrupoRecemChegado: StoryObj = screen(fresh, player, READY, DESKTOP);
 export const GrupoRecemChegadoCelular: StoryObj = screen(fresh, player, READY, CELULAR);
 
+/** O Vael hostil (disposição abaixo do limiar do sistema): o selo "Hostil" e o filtro "Hostis" do anfitrião. */
+const hostState = {
+  ...HOST_STATE,
+  npcs: {
+    ...HOST_STATE.npcs,
+    vael: {
+      alive: true,
+      hp: 8,
+      max_hp: 8,
+      attributes: {},
+      resources: {},
+      disposition: -3,
+      location_id: 'ponte',
+    },
+  },
+};
 const hostView = demoServer(
-  demoTable(table({ role: 'host', you: 'p1', state: HOST_STATE }), [], undefined, {
+  demoTable(table({ role: 'host', you: 'p1', state: hostState }), [], undefined, {
     campaign: HOST_CAMPAIGN,
     book: BOOK_GROUP,
+    rules: { ...rulesView(), hostile_below: -2 },
   }),
 );
-/** O Livro da anfitriã: a campanha toda, com facções e as notas privadas (cuidado se a tela estiver à vista do grupo). */
+/** O Livro da anfitriã: a campanha toda, com facções, as notas privadas (cuidado se a tela estiver à vista do grupo) e os filtros "Só os caídos" e "Hostis". */
 export const Anfitria: StoryObj = screen(hostView, host, READY, DESKTOP);
 export const AnfitriaCelular: StoryObj = screen(hostView, host, READY, CELULAR);
 

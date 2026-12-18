@@ -636,6 +636,7 @@ class TableService:
             session.campaign.starting_kit,
             dice_animation=session.campaign.dice_animation,
             test_skills=session.campaign.test_skills,
+            host=host,
         )
 
     # --- apoio -------------------------------------------------------------------

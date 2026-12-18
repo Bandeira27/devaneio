@@ -252,6 +252,53 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       expect(app.text()).not.toContain('corresponde à busca');
     });
 
+    describe('filtro de hostis', () => {
+      const filters = (app: { root: () => HTMLElement }) =>
+        Array.from(app.root().querySelectorAll('dv-book-panel .book__filter')).map((b) =>
+          b.textContent?.trim(),
+        );
+      const names = (app: { root: () => HTMLElement }) =>
+        Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
+          n.textContent?.trim(),
+        );
+      /** Vael de pé e com disposição abaixo do limiar (-2): é o único hostil. */
+      const withHostile = () => {
+        const state = hostState();
+        Object.assign(state.npcs, { monge: { ...state.npcs['monge'], alive: true, hp: 5 } });
+        return hostTable({ state });
+      };
+      const rules = (hostile_below: number | null): RulesView => ({
+        ...rulesView(),
+        hostile_below,
+      });
+
+      it('fica ao lado de "Só os caídos" e deixa só quem está hostil', async () => {
+        const app = await open(withHostile(), 'host', rules(-2));
+        expect(filters(app)).toEqual(['Só os caídos', 'Hostis']);
+        await app.click('dv-book-panel .book__filter:nth-of-type(2)');
+        expect(names(app)).toEqual(['Vael']);
+        expect(
+          app
+            .root()
+            .querySelector('dv-book-panel .book__filter:nth-of-type(2)')
+            ?.getAttribute('aria-pressed'),
+        ).toBe('true');
+      });
+
+      it('segue a regra do motor: caído com disposição baixa não é hostil', async () => {
+        const app = await open(hostTable(), 'host', rules(-2)); // o monge está caído
+        await app.click('dv-book-panel .book__filter:nth-of-type(2)');
+        expect(names(app)).toEqual([]);
+        expect(app.text()).toContain('Nenhum NPC hostil. Desligue o filtro');
+        expect(app.text()).not.toContain('corresponde à busca');
+      });
+
+      it('sem o limiar do sistema o Livro não oferece o filtro', async () => {
+        const app = await open(withHostile(), 'host', rules(null));
+        expect(filters(app)).toEqual(['Só os caídos']);
+      });
+    });
+
     it('anuncia quantos resultados a busca deixou', async () => {
       const app = await open();
       const status = () => app.root().querySelector('dv-book-panel [role="status"]')?.textContent;

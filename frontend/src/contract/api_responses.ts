@@ -1335,7 +1335,8 @@ export interface ConversationLine {
  *
  * O catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é
  * dado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,
- * ``outcomes``, ``dispositions``). ``resources`` são os que quem pede pode ver em algum lugar:
+ * ``outcomes``, ``dispositions``). ``hostile_below`` é a exceção, só para o anfitrião (o Livro filtra os NPCs
+ * hostis com ele); o jogador recebe ``None``, porque a visão dele já traz quem é hostil. ``resources`` são os que quem pede pode ver em algum lugar:
  * quem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).
  * ``events_with_actor`` são os eventos de regra que afetam alguém ("essa pessoa"), para o editor só oferecer
  * "essa pessoa" onde o servidor a aceita.
@@ -1355,6 +1356,7 @@ export interface RulesView {
   modifiers: ModifierInfo[];
   combat: CombatInfo;
   events_with_actor: string[];
+  hostile_below: number | null;
 }
 /**
  * Um atributo, com os limites e o valor padrão.
