@@ -9,7 +9,7 @@ description = "Mesa de RPG com mestre de IA — backend (esquema, motor de regra
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.5",
-    "sqlalchemy>=2.0,<2.1",
+    "sqlalchemy>=2.0,<2.2",
 ]
 
 [project.scripts]
