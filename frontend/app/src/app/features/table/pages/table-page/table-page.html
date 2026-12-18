@@ -144,6 +144,11 @@
 
             <section #story class="table__feed" aria-label="A história" tabindex="-1">
               <h2 class="dv-visually-hidden">A história</h2>
+              <div class="table__fall" aria-hidden="true">
+                <div class="table__fall-box">
+                  <dv-fall-layer [scene]="store.fall()" (closed)="store.closeFall($event)" />
+                </div>
+              </div>
               <dv-feed-list
                 [loaded]="store.liveStatus() !== 'connecting'"
                 [openAtTop]="store.finished()"

@@ -476,6 +476,126 @@ describe('Mesa', () => {
     });
   });
 
+  describe('a vela de quem caiu', () => {
+    const fall = (index: number, id = 'zed'): EventView =>
+      event(index, 1, {
+        kind: 'damage',
+        outcome: 'incapacitated',
+        fallen: { kind: 'character', id, skull: false },
+      });
+    const names = (root: () => HTMLElement) =>
+      root().querySelector('dv-fall-scene')?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('a vela vem depois do texto do evento, com o nome de quem caiu', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2)]));
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+      expect(root().textContent).not.toContain('prosa 2');
+      await reveal(1); // a vez do texto: ele aparece e a vela com ele
+      expect(root().textContent).toContain('prosa 2');
+      expect(names(root)).toBe('Zed caiu, ainda dá para salvar');
+    });
+
+    it('a queda do histórico, da carga inicial, não encena', async () => {
+      const { root, events, settle } = await open();
+      events('0').flush(eventsView(3, [fall(1)]));
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+    });
+
+    it('dano que não derruba e NPC caído não acendem vela', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(
+        eventsView(4, [
+          event(2, 1, { kind: 'damage', outcome: 'damage' }),
+          event(3, 1, {
+            kind: 'damage',
+            outcome: 'incapacitated',
+            fallen: { kind: 'npc', id: 'ferreiro', skull: true },
+          }),
+        ]),
+      );
+      await settle();
+      await reveal(10);
+      expect(root().textContent).toContain('prosa 3');
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+    });
+
+    it('dois que caem juntos dividem a mesma camada, cada um com o seu nome', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2, 'zed'), fall(3, 'bia')]));
+      await settle();
+      await reveal(10);
+      expect(root().querySelectorAll('dv-fall-scene')).toHaveLength(1);
+      expect(root().querySelectorAll('.fall__plaque')).toHaveLength(2);
+      expect(names(root)).toContain('Zed caiu');
+      expect(names(root)).toContain('Bia caiu');
+    });
+
+    it('pular a espera mostra o texto e a vela logo em seguida', async () => {
+      const { root, events, settle } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2)]));
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+      const skip = Array.from(root().querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Mostrar tudo'),
+      );
+      skip?.click();
+      await settle();
+      expect(root().textContent).toContain('prosa 2');
+      expect(names(root)).toBe('Zed caiu, ainda dá para salvar');
+    });
+
+    it('um toque, Esc ou o tempo tiram a camada', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2)]));
+      await settle();
+      await reveal(1);
+      expect(root().querySelector('dv-fall-scene')).not.toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+
+      events('20').flush(eventsView(5, [fall(3, 'bia')]));
+      await settle();
+      await reveal(1);
+      expect(root().querySelector('dv-fall-scene')).not.toBeNull();
+      document.dispatchEvent(new Event('pointerdown'));
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+
+      events('20').flush(eventsView(6, [fall(4)]));
+      await settle();
+      await reveal(1);
+      expect(root().querySelector('dv-fall-scene')).not.toBeNull();
+      await reveal(10); // sem toque, sai sozinha
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+    });
+
+    it('com movimento reduzido a vela aparece já apagada, na hora, sem encenar', async () => {
+      const { root, events, settle, clock } = await open();
+      clock.reduced = true;
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2)]));
+      await settle();
+      expect(root().textContent).toContain('prosa 2');
+      expect(names(root)).toBe('Zed caiu, ainda dá para salvar');
+      expect(root().querySelector('.fall--animated')).toBeNull();
+    });
+  });
+
   it('texto com HTML na narração e na fala aparece como texto', async () => {
     const { root, events, settle } = await open();
     events('0').flush(

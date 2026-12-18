@@ -15,6 +15,7 @@ function event(index: number): FeedItem {
     seal: null,
     d20: null,
     d6: null,
+    fallen: null,
     fade: 0,
   };
 }

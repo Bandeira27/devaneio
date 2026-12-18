@@ -146,6 +146,12 @@ Por enquanto só existe como stories (`Cenas e animações/Queda e morte`, no St
   390 × 844 e 412 × 915.
 - **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), apaga ou cai, e a placa entra depois
   (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`). A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
+- **Na mesa (#97, a vela).** `dv-fall-layer` (`features/table/components/fall-layer`) mostra a `dv-fall-scene` por cima da
+  coluna da história: uma faixa sem altura presa abaixo do cabeçalho (`.table__fall`) que a cena cobre, sem ocupar lugar
+  no texto. A vela entra na vez do texto do evento (`RevealQueue`, junto com ele) ou logo que o jogador pula a espera, só
+  para o que chegou depois do carregamento, e só para personagem (`EventView.fallen`); vários que caem juntos dividem a camada.
+  Um toque em qualquer ponto ou Esc a tira (o toque segue adiante: a camada não pega evento) e, sem toque, ela sai depois
+  de 3 passos de leitura mais a queda. Com movimento reduzido aparece já apagada. A caveira (NPC marcado e derrota) ainda não está ligada.
 - **A linha do grupo.** Depois da cena, quem está a 0 fica em `--dv-text-muted` (transição de `color`) e com o `dv-pulse`
   enquanto durar; com movimento reduzido o pulso roda uma vez. Já está na faixa do grupo (`party-strip`), sem a cena: a linha fica
   cinza e pulsa assim que o hp chega a 0 (sem esperar a vela, que ainda não existe) e volta ao normal quando a pessoa é curada.

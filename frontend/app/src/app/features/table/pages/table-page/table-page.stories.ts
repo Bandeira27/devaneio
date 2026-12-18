@@ -5,6 +5,7 @@ import {
   DEMO_TABLE,
   SEAT_PLAYER,
   arrival,
+  downArrival,
   character,
   demoServer,
   demoTable,
@@ -56,6 +57,11 @@ const arriving = demoServer(demoTable(table(), [arrival()]));
 /** O que chega depois da abertura: o texto novo espera a vez, aparece aos poucos e a cena e o grupo só mudam depois dele. Recarregue a story para ver de novo. */
 export const Revelacao: StoryObj = screen(arriving, URL, READY, DESKTOP);
 export const RevelacaoCelular: StoryObj = screen(arriving, URL, READY, CELULAR);
+
+const falling = demoServer(demoTable(table(), [downArrival()]));
+/** O lobo derruba o Zed: depois do texto, a vela dele se apaga por cima da história e a linha dele na faixa fica cinza e pulsa. Recarregue para ver de novo. */
+export const QuedaDeUmPersonagem: StoryObj = screen(falling, URL, READY, DESKTOP);
+export const QuedaDeUmPersonagemCelular: StoryObj = screen(falling, URL, READY, CELULAR);
 
 const chat = demoServer(demoTable(table(), [], events(12, undefined, { chat: CHAT, chat_seq: 2 })));
 /** A conversa do grupo aberta: o que os jogadores dizem entre si, sem passar pelo mestre. */

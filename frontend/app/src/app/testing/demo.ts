@@ -306,6 +306,26 @@ export function arrival(at = 2000): FakeMoment {
   };
 }
 
+/** O lobo derruba o Zed (vai a 0 de vida): a vela se acende depois do texto, e a linha dele na faixa fica cinza. */
+export function downArrival(at = 2000): FakeMoment {
+  const next = event(5, 3, {
+    kind: 'damage',
+    text: 'O lobo morde Zed: 5 de dano, fora de combate.',
+    prose: 'O lobo salta, e Zed cai de joelhos na pedra molhada, sem ar.',
+    outcome: 'incapacitated',
+    fallen: { kind: 'character', id: 'zed', skull: false },
+  });
+  return {
+    at,
+    events: events(13, [...HISTORY, next]),
+    table: table({
+      revision: 13,
+      acted: { mira: 3, ana: 3, zed: 3 },
+      state: state(3, party({ zed: 0 })),
+    }),
+  };
+}
+
 /** O que a mesa tem para a tela ler: regras, campanha, histórico e, se houver, o que acontece depois. */
 export function demoTable(
   view: TableView = table(),

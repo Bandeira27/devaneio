@@ -27,6 +27,7 @@ import { ActionDock } from '../../components/action-dock/action-dock';
 import { CharacterCard } from '../../components/character-card/character-card';
 import { ChatDock } from '../../components/chat-dock/chat-dock';
 import { ConnectionBadge } from '../../components/connection-badge/connection-badge';
+import { FallLayer } from '../../components/fall-layer/fall-layer';
 import { FeedList } from '../../components/feed-list/feed-list';
 import { Lobby } from '../../components/lobby/lobby';
 import { OutcomeCard } from '../../components/outcome-card/outcome-card';
@@ -51,6 +52,7 @@ import { TableStore } from '../../table.store';
     DvNotice,
     DvState,
     ActionDock,
+    FallLayer,
     ConnectionBadge,
     DvPlayClock,
     FeedList,

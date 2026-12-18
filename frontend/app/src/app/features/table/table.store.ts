@@ -14,7 +14,7 @@ import { isRetryable, messageOf } from '@core/api/api-failure';
 import { LiveFeed, LiveStatus } from '@core/live/live-feed';
 import { TableLive } from '@core/live/table-live';
 import { SessionStore } from '@core/session/session-store';
-import { buildFeed, type FeedEvent, type RollScene } from '@shared/game/feed';
+import { buildFeed, type FallScene, type FeedEvent, type RollScene } from '@shared/game/feed';
 import { revealTextLength } from '@shared/game/reveal';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
@@ -268,6 +268,31 @@ export class TableStore implements OnDestroy {
   /** A cena do dado que está na tela agora, na vez da rolagem (`RevealQueue`); o texto dela vem quando o dado pousa. */
   readonly dice = signal<RollScene | null>(null);
 
+  /**
+   * A cena de quem caiu que está na tela agora (`null` sem queda). Entra na vez do texto do evento, depois dele (ou logo
+   * que o jogador pula a espera); vários que caem enquanto ela está à vista entram juntos, cada um com o seu nome.
+   */
+  readonly fall = signal<FallScene | null>(null);
+
+  /** A cena de queda `key` saiu da tela (some sozinha ou foi dispensada). */
+  closeFall(key: string): void {
+    this.fall.update((scene) => (scene?.key === key ? null : scene));
+  }
+
+  /** Quem é personagem e caiu a 0 de vida: a vela. NPC fica de fora por enquanto (a caveira vem depois). */
+  private showFall(item: FeedEvent): void {
+    const fallen = item.fallen;
+    if (fallen === null || fallen.kind !== 'character') {
+      return;
+    }
+    const name = this.table()?.state.characters[fallen.id]?.name ?? fallen.id;
+    this.fall.update((scene) => ({
+      key: item.key,
+      names:
+        scene === null ? [name] : scene.names.includes(name) ? scene.names : [...scene.names, name],
+    }));
+  }
+
   /** O jogador pula a espera: o texto que falta aparece inteiro na hora e a cena do dado, se há, sai da tela. */
   skipReveal(): void {
     this.queue.skip();
@@ -295,7 +320,12 @@ export class TableStore implements OnDestroy {
       const scene = item.type === 'event' ? this.rollScene(item) : null;
       this.queue.enqueue(
         revealTextLength(item),
-        () => this.released.update((set) => new Set([...set, ...keys])),
+        () => {
+          this.released.update((set) => new Set([...set, ...keys]));
+          if (item.type === 'event') {
+            this.showFall(item);
+          }
+        },
         scene === null ? undefined : () => this.dice.set(scene),
       );
     }

@@ -1,4 +1,4 @@
-import type { EventView, TalkView } from '@contract/api_responses';
+import type { EventView, FallenView, TalkView } from '@contract/api_responses';
 import type { BadgeTone } from '../ui/badge/badge';
 import type { IconName } from '../ui/icon/icon';
 
@@ -63,6 +63,8 @@ export interface FeedEvent {
   d20: number | null;
   /** As faces dos dois d6 de um teste de 2d6 (`EventView.d6`), para a mesma encenação; `null` onde não há. */
   d6: readonly [number, number] | null;
+  /** Quem caiu num dano que derrubou o alvo (`EventView.fallen`), para a mesa encenar a queda; `null` nos demais eventos. */
+  fallen: FallenView | null;
   /** De 0 (agora) a 1 (o mais antigo): cada papel do texto desbota até o seu piso (feed-list.css). */
   fade: number;
 }
@@ -154,11 +156,19 @@ export function buildFeed(
       seal: outcome === null ? null : SEALS[outcome],
       d20: event.d20 ?? null,
       d6: event.d6 ?? null,
+      fallen: event.fallen ?? null,
       fade: ageFade(currentTurn - event.turn),
     });
   }
   flushTalk(Number.POSITIVE_INFINITY);
   return items;
+}
+
+/** A cena de quem caiu: a vela de quem está a 0 de vida, com o nome de cada um que caiu na mesma leva. */
+export interface FallScene {
+  /** A chave do item de feed do último que caiu: uma cena nova com outra chave recomeça a camada. */
+  key: string;
+  names: readonly string[];
 }
 
 /** A cena do dado de uma rolagem: o d20 ou o par de d6 que a mesa encena quando chega a vez do evento. */
