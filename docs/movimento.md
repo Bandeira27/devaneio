@@ -147,7 +147,8 @@ Por enquanto só existe como stories (`Cenas e animações/Queda e morte`, no St
 - **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), apaga ou cai, e a placa entra depois
   (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`). A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
 - **A linha do grupo.** Depois da cena, quem está a 0 fica em `--dv-text-muted` (transição de `color`) e com o `dv-pulse`
-  enquanto durar; com movimento reduzido o pulso roda uma vez.
+  enquanto durar; com movimento reduzido o pulso roda uma vez. Já está na faixa do grupo (`party-strip`), sem a cena: a linha fica
+  cinza e pulsa assim que o hp chega a 0 (sem esperar a vela, que ainda não existe) e volta ao normal quando a pessoa é curada.
 - **Sprites por script.** `tools/gerar_vela.py` (48, 8 quadros: a chama treme e encolhe, a fumaça sobe e sobra a brasa no pavio) e `tools/gerar_caveira.py` (48, 11 quadros:
   caindo, impacto, rolada e três pousadas: torta, de costas e deitada de lado) geram `public/sprites/vela.png` e `caveira.png` no renderizador da mão e do dado (`tools/malha.py`).
 

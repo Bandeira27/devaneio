@@ -30,6 +30,17 @@
   display: none;
 }
 
+/* Quem está a 0 fica cinza e pulsa enquanto durar (o pulso roda uma vez com movimento reduzido); curado, volta ao normal. */
+.party__member {
+  transition: color var(--dv-duration-base) var(--dv-ease-standard);
+}
+
+.party__member--down {
+  color: var(--dv-text-muted);
+  animation: dv-pulse var(--dv-duration-pending) var(--dv-ease-standard)
+    var(--dv-iterations-pending);
+}
+
 .party__member--down .party__name {
   text-decoration: line-through;
   text-decoration-style: dotted;
