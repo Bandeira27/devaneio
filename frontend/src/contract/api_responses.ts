@@ -1346,6 +1346,7 @@ export interface RulesView {
   name: string;
   description: string;
   attributes: AttributeInfo[];
+  attribute_budget: number | null;
   resources: ResourceInfo[];
   sheet: SheetFieldInfo[];
   starting_kit: string[];

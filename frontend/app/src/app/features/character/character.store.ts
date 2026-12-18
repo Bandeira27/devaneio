@@ -226,6 +226,16 @@ export class CharacterStore {
   });
   /** A soma dos atributos escolhidos. */
   readonly total = computed(() => Object.values(this.effective()).reduce((sum, v) => sum + v, 0));
+  /**
+   * Quantos pontos faltam gastar (positivo) ou passam do total do sistema (negativo); `null` quando o sistema não fixa
+   * total. Só vale para quem ainda vai criar: o servidor confere a soma exata de novo ao salvar.
+   */
+  readonly remaining = computed<number | null>(() => {
+    const budget = this.rules()?.attribute_budget ?? null;
+    return budget === null ? null : budget - this.total();
+  });
+  /** A soma bate com o total do sistema (ou não há total): só então dá para criar. */
+  readonly balanced = computed(() => (this.remaining() ?? 0) === 0);
 
   /** Os atributos diferem dos valores padrão: só então "Restaurar padrão" faz algo. */
   readonly changed = computed(() => {
@@ -251,7 +261,7 @@ export class CharacterStore {
     this.nameError.set(problem ?? '');
     this.error.set('');
     const table = this.table();
-    if (this.created() === null && (problem !== null || table === null)) {
+    if (this.created() === null && (problem !== null || table === null || !this.balanced())) {
       return;
     }
     this.saving.set(true);

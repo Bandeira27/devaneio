@@ -23,6 +23,7 @@ import { DvState } from '@shared/ui/state/state';
 import { DvStepper } from '@shared/ui/stepper/stepper';
 import { commaList } from '@shared/game/sheet-text';
 import { CharacterStore } from '../../character.store';
+import { budgetText } from '../../budget-text';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
 
@@ -53,6 +54,7 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
 export class CharacterPage implements OnInit {
   protected readonly fieldValue = fieldValue;
   protected readonly commaList = commaList;
+  protected readonly budgetText = budgetText;
   protected readonly hostSteps = HOST_STEPS;
   protected readonly guestSteps = GUEST_STEPS;
   protected readonly entryStep = ENTRY_STEP;

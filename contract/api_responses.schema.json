@@ -4784,6 +4784,17 @@
           },
           "type": "array"
         },
+        "attribute_budget": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "resources": {
           "items": {
             "$ref": "#/$defs/ResourceInfo"
@@ -4856,6 +4867,7 @@
         "name",
         "description",
         "attributes",
+        "attribute_budget",
         "resources",
         "sheet",
         "starting_kit",

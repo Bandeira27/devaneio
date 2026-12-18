@@ -12,6 +12,7 @@ import {
   seatHost,
 } from '../../../../testing/demo';
 import { ACCOUNT_LIBRARY, accountServer } from '../../../../testing/demo-account';
+import { rulesView } from '../../../../testing/fixtures';
 
 const meta: Meta = { title: 'Telas/Personagem/Criar' };
 export default meta;
@@ -46,6 +47,43 @@ export const AjustandoAtributosCelular: StoryObj = screen(
   READY,
   CELULAR,
   pressing('dv-disclosure summary'),
+);
+
+const budgeted = (budget: number) =>
+  demoServer(
+    demoTable(noCharacter, [], undefined, {
+      rules: { ...rulesView(), attribute_budget: budget },
+      maxHp: 10,
+    }),
+  );
+
+/** O sistema fixa o total: sobram pontos, os atributos abrem sozinhos e o botão de salvar fica travado. */
+export const TotalFaltando: StoryObj = screen(budgeted(6), player, READY, DESKTOP);
+export const TotalFaltandoCelular: StoryObj = screen(budgeted(6), player, READY, CELULAR);
+
+/** A soma bate com o total: a tela confirma que tudo foi gasto e o botão está livre. */
+export const TotalCompleto: StoryObj = screen(
+  budgeted(4),
+  player,
+  READY,
+  DESKTOP,
+  pressing('dv-disclosure summary'),
+);
+
+/** Passou do total: a tela diz quantos pontos passam e o botão volta a travar. */
+export const TotalPassando: StoryObj = screen(
+  budgeted(4),
+  player,
+  READY,
+  DESKTOP,
+  inOrder(pressing('dv-disclosure summary'), pressing('[aria-label="Aumentar Força"]')),
+);
+export const TotalPassandoCelular: StoryObj = screen(
+  budgeted(4),
+  player,
+  READY,
+  CELULAR,
+  inOrder(pressing('dv-disclosure summary'), pressing('[aria-label="Aumentar Força"]')),
 );
 
 /** Tocar em criar sem nome: o campo diz o que falta. */

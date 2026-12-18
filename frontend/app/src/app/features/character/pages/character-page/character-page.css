@@ -31,3 +31,8 @@
     gap: var(--dv-space-3);
   }
 }
+
+.character__budget {
+  margin: 0;
+  font-weight: 600;
+}

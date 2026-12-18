@@ -100,7 +100,15 @@
               />
             </dv-field>
             @if (store.rules(); as rules) {
-              <dv-disclosure label="Ajustar atributos" [open]="store.changed()">
+              <dv-disclosure
+                label="Ajustar atributos"
+                [open]="store.changed() || !store.balanced()"
+              >
+                @if (rules.attribute_budget !== null) {
+                  <p class="dv-note character__budget" role="status">
+                    {{ budgetText(rules.attribute_budget, store.remaining() ?? 0) }}
+                  </p>
+                }
                 <div class="character__attributes" role="group" aria-label="Atributos">
                   @for (attribute of rules.attributes; track attribute.id) {
                     <div class="character__attribute">
@@ -154,11 +162,22 @@
           @if (store.error()) {
             <dv-notice kind="error">{{ store.error() }}</dv-notice>
           }
-          <button dvButton="primary" type="submit" [dvLoading]="store.saving()">
+          <button
+            dvButton="primary"
+            type="submit"
+            [dvLoading]="store.saving()"
+            [dvBlocked]="!store.retry() && !store.balanced()"
+            [attr.aria-describedby]="!store.retry() && !store.balanced() ? 'budget-reason' : null"
+          >
             <dv-icon name="ok" size="sm" />{{
               store.retry() ? 'Salvar de novo' : 'Salvar e ir para a sala'
             }}
           </button>
+          @if (!store.retry() && !store.balanced()) {
+            <span id="budget-reason" class="dv-visually-hidden">{{
+              budgetText(store.rules()?.attribute_budget ?? 0, store.remaining() ?? 0)
+            }}</span>
+          }
           @if (store.llmNotice()) {
             <dv-disclosure label="O que o mestre de IA recebe">
               <p>{{ store.llmNotice() }}</p>

@@ -47,6 +47,51 @@ describe('Personagem', () => {
     expect(uses).toEqual(['Usado em: Lutar e vida máxima.', undefined]);
   });
 
+  describe('total de pontos dos atributos (#92)', () => {
+    const budgeted = (budget: number) => ({ ...rulesView(), attribute_budget: budget });
+    const note = (root: () => HTMLElement) =>
+      root().querySelector('.character__budget')?.textContent?.trim();
+    const submitButton = (root: () => HTMLElement) =>
+      root().querySelector('button[type="submit"]') as HTMLButtonElement;
+
+    it('sem total no sistema a tela não fala de pontos e o botão fica livre', async () => {
+      const { root } = await open();
+      expect(note(root)).toBeUndefined();
+      expect(submitButton(root).getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('com a soma no total, diz que tudo foi gasto e libera o botão', async () => {
+      const { root } = await open(tableView(), ['ferreiro'], budgeted(4));
+      expect(note(root)).toBe('Total de 4 pontos: tudo gasto.');
+      expect(submitButton(root).getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('faltando pontos, abre os atributos, diz quantos faltam e trava o botão', async () => {
+      const { root } = await open(tableView(), ['ferreiro'], budgeted(6));
+      expect(note(root)).toBe('Total de 6 pontos: faltam gastar 2 pontos.');
+      expect(root().querySelector('dv-disclosure details')?.hasAttribute('open')).toBe(true);
+      expect(submitButton(root).getAttribute('aria-disabled')).toBe('true');
+      expect(root().querySelector('#budget-reason')?.textContent).toContain('faltam gastar 2');
+    });
+
+    it('passando do total, diz quantos passam, e voltar ao total destrava', async () => {
+      const { root, click } = await open(tableView(), ['ferreiro'], budgeted(4));
+      await click('[aria-label="Aumentar Força"]');
+      expect(note(root)).toBe('Total de 4 pontos: passa 1 ponto.');
+      expect(submitButton(root).getAttribute('aria-disabled')).toBe('true');
+      await click('[aria-label="Diminuir Agilidade"]');
+      expect(note(root)).toBe('Total de 4 pontos: tudo gasto.');
+      expect(submitButton(root).getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('com o botão travado, salvar não manda nada ao servidor', async () => {
+      const { http, type, submit } = await open(tableView(), ['ferreiro'], budgeted(6));
+      await type('input[type="text"]', 'João');
+      await submit();
+      http.expectNone(`/tables/${TABLE_ID}/commands`);
+    });
+  });
+
   it('o kit do autor aparece na tela, com a arma pelo nome, e no resumo da ficha', async () => {
     const rules = { ...rulesView(), starting_kit: ['corda', 'punhos'] };
     const { root } = await open(tableView(), ['ferreiro'], rules);

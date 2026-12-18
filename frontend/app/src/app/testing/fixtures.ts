@@ -59,6 +59,7 @@ export function rulesView(): RulesView {
     name: 'Devaneio Básico',
     description: '',
     dice_animation: true,
+    attribute_budget: null,
     attributes: [
       attribute('FOR', 'Força', ['Lutar', 'vida máxima']),
       attribute('AGI', 'Agilidade'),

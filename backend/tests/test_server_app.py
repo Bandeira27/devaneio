@@ -625,6 +625,14 @@ def test_only_the_host_gets_the_hostility_threshold(service, created):
     assert '"hostile_below":null' in player_rules.model_dump_json()  # a chave existe, sem o valor
 
 
+def test_the_rules_catalog_carries_the_attribute_budget_for_everyone(service, created):
+    joined = join(service, created)
+    rules = service.load_session(created.table_id).rules
+    assert rules.attribute_budget == 8
+    for token in (created.host_token, joined.token):
+        assert service.get_rules(created.table_id, bearer(token)).attribute_budget == 8
+
+
 def test_the_rules_catalog_needs_a_valid_token_and_an_existing_table(service, created):
     with pytest.raises(ApiFailure) as info:
         service.get_rules(created.table_id, None)

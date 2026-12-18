@@ -46,6 +46,7 @@ function rules(
     name: 'Padrão',
     description: '',
     dice_animation: true,
+    attribute_budget: null,
     attributes: [FOR, MEN],
     resources: [],
     sheet: [],

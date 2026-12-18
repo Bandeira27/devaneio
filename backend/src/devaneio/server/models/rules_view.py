@@ -110,6 +110,9 @@ class RulesView(StrictModel):
     name: str
     description: str
     attributes: list[AttributeInfo]
+    attribute_budget: int | None = (
+        None  # soma exata dos atributos de um jogador novo; vazio não limita
+    )
     resources: list[ResourceInfo]
     sheet: list[SheetFieldInfo]
     starting_kit: list[str]
@@ -140,6 +143,7 @@ class RulesView(StrictModel):
             id=rules.id,
             name=rules.name,
             description=rules.description,
+            attribute_budget=rules.attribute_budget,
             attributes=[
                 AttributeInfo(
                     id=a.id,
