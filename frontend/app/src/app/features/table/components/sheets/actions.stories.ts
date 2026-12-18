@@ -23,7 +23,7 @@ import { DvSheetHead } from '../../../../shared/ui/sheet/sheet-head';
  * "Usar uma ação", o bloqueio com motivo, o resultado e a vista do anfitrião. A tela ainda não existe: a story monta
  * tudo com os componentes de hoje (a folha é a de verdade) e dados falsos.
  */
-type SheetStage = 'choose' | 'no-target' | 'host';
+type SheetStage = 'choose' | 'host';
 
 const PLAYER_ACTIONS = [
   {
@@ -36,13 +36,6 @@ const PLAYER_ACTIONS = [
     value: 'intimidar',
     label: 'Intimidar',
     detail: 'Testa Intimidar (normal) contra o alvo; se passar, o humor dele cai 1.',
-  },
-];
-const READ_ACTIONS = [
-  {
-    value: 'sentir-a-sombra',
-    label: 'Sentir a sombra',
-    detail: 'Mostra o Estresse e a Corrupção do grupo.',
   },
 ];
 const HOST_ACTIONS = [
@@ -65,9 +58,6 @@ const TARGETS = [
       @if (stage === 'host') {
         <dv-choice legend="Ação" [options]="hostActions" [(value)]="action" />
         <p class="dv-note">Não gasta a ação de ninguém. Só você vê esta lista.</p>
-      } @else if (stage === 'no-target') {
-        <dv-choice legend="Ação" [options]="readActions" [(value)]="action" />
-        <p class="dv-note">Só consulta: não gasta a sua ação nem muda a partida.</p>
       } @else {
         <dv-choice legend="Ação" [options]="playerActions" [(value)]="action" />
         <dv-choice legend="Alvo" [options]="targets" [(value)]="target" />
@@ -84,20 +74,13 @@ class DemoUseActionSheet {
   protected readonly ref = inject(SheetRef);
   protected readonly stage = (inject(SHEET_DATA) as { stage: SheetStage }).stage;
   protected readonly playerActions = PLAYER_ACTIONS;
-  protected readonly readActions = READ_ACTIONS;
   protected readonly hostActions = HOST_ACTIONS;
   protected readonly targets = TARGETS;
-  protected action =
-    this.stage === 'host'
-      ? 'punir'
-      : this.stage === 'no-target'
-        ? 'sentir-a-sombra'
-        : 'lancar-feitico';
+  protected action = this.stage === 'host' ? 'punir' : 'lancar-feitico';
   protected target = 'vael';
 
   protected submit(): string {
     if (this.stage === 'host') return 'Punir o grupo';
-    if (this.stage === 'no-target') return 'Sentir a sombra';
     return 'Lançar feitiço em Irmão Vael';
   }
 }
@@ -245,10 +228,6 @@ export const PainelDeAcoesCelular: StoryObj = plain(
 /** A folha: a ação com a frase do que ela faz, o alvo e o aviso de que gasta a vez. */
 export const FolhaComAlvo: StoryObj = sheet('choose', DESKTOP);
 export const FolhaComAlvoCelular: StoryObj = sheet('choose', CELULAR);
-
-/** Uma ação de leitura: sem alvo e sem gastar a vez. */
-export const FolhaDeLeitura: StoryObj = sheet('no-target', DESKTOP);
-export const FolhaDeLeituraCelular: StoryObj = sheet('no-target', CELULAR);
 
 /** Já agiu neste turno: o botão fica bloqueado e o motivo está ligado a ele. */
 export const Bloqueada: StoryObj = plain(

@@ -103,11 +103,6 @@ const PLACES = [
               </span>
               <a dvRecordActions dvButton dvSize="sm" href="#">Editar</a>
             </dv-record>
-            <dv-record name="Sentir a sombra">
-              <dv-badge dvRecordMeta tone="neutral">leitura</dv-badge>
-              <span dvRecordMeta class="dv-note">Mostra o Estresse e a Corrupção do grupo.</span>
-              <a dvRecordActions dvButton dvSize="sm" href="#">Editar</a>
-            </dv-record>
             <dv-record name="Punir o grupo">
               <dv-badge dvRecordMeta tone="warn">do anfitrião</dv-badge>
               <span dvRecordMeta class="dv-note">Cada personagem sofre 1d4 de dano.</span>
@@ -156,11 +151,6 @@ const PLACES = [
               value: 'action',
               label: 'Jogadores, gastando a ação do turno',
               detail: 'Como atacar ou testar',
-            },
-            {
-              value: 'read',
-              label: 'Jogadores, só para consultar',
-              detail: 'Não gasta a ação nem muda a partida',
             },
             { value: 'host', label: 'Só o anfitrião', detail: 'Fica no painel dele' },
           ]"

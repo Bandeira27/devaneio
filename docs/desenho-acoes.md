@@ -11,8 +11,9 @@ primitiva nova. Decisões tomadas com o dono em 2026-12-15. Os números da trava
 garante que os ids não se repetem). Cada ação tem:
 
 - `id`, `name` e `description`;
-- `role`: `action` (gasta a ação principal do turno) ou `host`. Um papel `read` (ação que só mostra algo) pediria uma
-  primitiva nova, "mostrar", e fica para quando ela existir;
+- `role`: `action` (gasta a ação principal do turno) ou `host`. Não há papel `read` (ação que só consulta, sem gastar a
+  ação): faria falta um passo novo, "mostrar", e o dono decidiu em 2026-12-18 não criá-lo até haver um caso real. O
+  jogador consulta valores pela ficha e pelo Livro;
 - `llm`: se o LLM pode propô-la (`host` com `llm: true` é erro de autoria);
 - `param`: opcional, o alvo que quem usa escolhe (um NPC, um personagem ou um local);
 - `steps`: até 16 passos, o mesmo teto dos efeitos de uma regra.
