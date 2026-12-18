@@ -18,6 +18,10 @@ export interface RuleSystem {
    */
   attributes: [Attribute, ...Attribute[]];
   /**
+   * soma exata dos atributos de um personagem de jogador novo; ausente não limita o total
+   */
+  attribute_budget?: number | null;
+  /**
    * @minItems 1
    */
   difficulties: [Difficulty, ...Difficulty[]];

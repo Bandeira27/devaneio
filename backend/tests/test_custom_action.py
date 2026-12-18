@@ -37,7 +37,12 @@ def world(campaign_data, rules_data):
         rules = RuleSystem.model_validate(rules_data)
         state = initial_state(campaign, rules, SEED)
         state = add_character(
-            state, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+            state,
+            campaign,
+            rules,
+            character_id="aria",
+            name="Aria",
+            attributes={"FOR": 3, "AGI": 1},
         ).state
         return campaign, rules, state
 

@@ -54,6 +54,12 @@ def validate_rules(rules: RuleSystem) -> list[str]:
     errors += _duplicates("resources", (x.id for x in rules.resources))
 
     attr_ids = {x.id for x in rules.attributes}
+    budget = rules.attribute_budget
+    lowest, highest = sum(x.min for x in rules.attributes), sum(x.max for x in rules.attributes)
+    if budget is not None and not lowest <= budget <= highest:
+        errors.append(
+            f"attribute_budget ({budget}): só dá para gastar entre {lowest} e {highest} pontos nos atributos"
+        )
     errors += _collisions("resources", (x.id for x in rules.resources), attr_ids, "um atributo")
     errors += _repeated_names(_named(rules.attributes, rules.resources))
     errors += _formula_errors(iter_formulas(rules), rules.attributes, rules.resources)

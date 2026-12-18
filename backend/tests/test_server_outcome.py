@@ -66,7 +66,7 @@ def test_damage_and_heal_have_a_badge_and_the_other_kinds_do_not():
 @pytest.fixture
 def session(tmp_path):
     base = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
-    base, _ = execute(base, 'entrar bia "Bia" FOR=5')
+    base, _ = execute(base, 'entrar bia "Bia" FOR=5 AGI=1 MEN=1 PRE=1')
     return base
 
 

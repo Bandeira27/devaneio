@@ -304,7 +304,9 @@ def test_the_merged_system_is_checked_like_any_other():
         load_rules_extending(child, builtin_rules_dict)
 
 
-@pytest.mark.parametrize("field", ["attributes", "outcomes", "skills", "max_hp"])
+@pytest.mark.parametrize(
+    "field", ["attributes", "outcomes", "skills", "max_hp", "attribute_budget"]
+)
 def test_a_null_in_an_extension_is_a_clear_error_not_a_crash(field):
     with pytest.raises(ValidationError, match=f"'{field}' não pode ser null"):
         load_rules_extending(extension(**{field: None}), builtin_rules_dict)
@@ -613,3 +615,21 @@ def test_resource_conditions_must_name_a_resource_everyone_sees(campaign_data, r
         "marco 'chegada', activate_when: recurso 'STRESS' nem todos veem; o marco ou o fato o revelaria",
         "marco 'chegada', activate_when: recurso 'OURO' não existe",
     ]
+
+
+def test_an_extension_can_set_the_attribute_budget_and_the_child_wins():
+    rules = load_rules_extending(extension(attribute_budget=10), builtin_rules_dict)
+    assert rules.attribute_budget == 10
+    assert load_rules_extending(extension(), builtin_rules_dict).attribute_budget == 8
+
+
+@pytest.mark.parametrize("budget", [3, 21])
+def test_a_budget_nobody_can_reach_is_refused_when_the_system_loads(rules_data, budget):
+    # 4 atributos de 1 a 5: só de 4 a 20 pontos são possíveis
+    with pytest.raises(RulesIntegrityError, match=r"attribute_budget.*entre 4 e 20"):
+        load_rules({**rules_data, "attribute_budget": budget})
+
+
+@pytest.mark.parametrize("budget", [4, 20, None])
+def test_the_edges_of_the_budget_are_reachable_and_none_means_no_limit(rules_data, budget):
+    assert load_rules({**rules_data, "attribute_budget": budget}).attribute_budget == budget

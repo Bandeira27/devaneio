@@ -5,7 +5,8 @@ from __future__ import annotations
 HELP = """\
 Comandos (prefixe com `id:` para escolher o personagem quando houver mais de um):
   olhar                                  onde o grupo está, saídas, quem está aqui
-  entrar <id> "<nome>" [FOR=3 ...] [+item ...]  novo personagem; omitidos usam o padrão;
+  entrar <id> "<nome>" [FOR=3 ...] [+item ...]  novo personagem; omitidos usam o padrão (se o sistema
+                                         fixa um total de pontos, os atributos somam exatamente ele);
                                          +espada põe a espada no inventário
   ir <local>                             mover o grupo para um local conectado
   testar <habilidade> <dificuldade> [modificador] [alvo]

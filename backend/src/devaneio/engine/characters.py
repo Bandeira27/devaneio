@@ -43,7 +43,8 @@ def add_character(
 ) -> AddCharacterResult:
     """Cria um personagem com atributos completos e hp pela fórmula do sistema.
 
-    Atributos parciais completados pelos defaults do sistema (só mín/máx limitam); recursos do
+    Atributos parciais completados pelos defaults do sistema (mín/máx de cada um e, se o sistema declara, a soma
+    exata ``attribute_budget``); recursos do
     sistema e da campanha no ``default`` de cada um; o kit inicial da campanha antes do que foi pedido; hp = max_hp pela fórmula do sistema,
     consumindo o Rng do estado se ela tiver dados.
     """
@@ -51,6 +52,7 @@ def add_character(
         raise EngineError(f"personagem '{character_id}' já existe")
     who = f"personagem '{character_id}'"
     full = resolve_attributes(rules, attributes or {}, who)
+    _check_budget(rules, full, who)
     resources = resolve_resources(declared_resources(rules, campaign), {}, who)
 
     rng = Rng(state.rng_seed, state.rng_draws)
@@ -88,6 +90,23 @@ def add_character(
         )
     )
     return AddCharacterResult(new_state, character, text)
+
+
+def _check_budget(rules: RuleSystem, attributes: Mapping[str, int], who: str) -> None:
+    """O personagem de jogador gasta exatamente o total do sistema, se ele tiver um (NPCs não passam por aqui)."""
+    budget = rules.attribute_budget
+    if budget is None:
+        return
+    spent = sum(attributes.values())
+    if spent == budget:
+        return
+    gap = abs(budget - spent)
+    many = gap != 1
+    verb = ("faltam" if many else "falta") if spent < budget else ("passam" if many else "passa")
+    raise EngineError(
+        f"{who}: atributos somam {spent}; o sistema pede exatamente {budget} "
+        f"({verb} {gap} {'pontos' if many else 'ponto'})"
+    )
 
 
 def preview_max_hp(

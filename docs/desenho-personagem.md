@@ -106,5 +106,6 @@ Nada disso está autorizado ainda (regra 9 do `AGENTS.md`): pede aval do dono e 
 
 ## Fora desta etapa
 
-Orçamento de pontos, catálogo de itens com descrição e peso, campos numéricos novos e edição de atributos depois da
-criação. Cada um é decisão de regras, não de tela.
+Catálogo de itens com descrição e peso, campos numéricos novos e edição de atributos depois da criação. Cada um é
+decisão de regras, não de tela. O orçamento de pontos entrou depois, como regra do sistema (`attribute_budget`; ver
+[`sistema-de-regras.md`](sistema-de-regras.md)).

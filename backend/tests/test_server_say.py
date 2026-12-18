@@ -760,7 +760,7 @@ def test_the_shared_narration_never_sees_what_only_the_host_sees(desk, script):
     """O anfitrião ataca, por texto livre, um NPC que os jogadores não veem: o parágrafo do LLM
     vai a todos, então o narrador só recebe os eventos que os jogadores veem. O teste do ataque guarda
     o alvo escondido e some da vista deles junto com o dano: não sobra evento para narrar."""
-    desk.cmd(desk.host, 'entrar ana "Ana" FOR=5')
+    desk.cmd(desk.host, 'entrar ana "Ana" FOR=5 AGI=1 MEN=1 PRE=1')
     bia = desk.player("Bia")
     script.proposals.append(proposal(HIDDEN_ATTACK))
     result = desk.say(desk.host, "ataco o sacerdote à distância")
@@ -943,7 +943,7 @@ def test_an_attack_on_a_hidden_npc_gets_no_shared_narration(desk, script):
     """O ataque ao NPC escondido gera um teste e um dano, ambos escondidos dos jogadores (o teste
     guarda o alvo): a narração é a mesma para todos, então nenhum dos dois a recebe, nem para o
     anfitrião, e a fala do mestre continua chegando."""
-    desk.cmd(desk.host, 'entrar ana "Ana" FOR=5')
+    desk.cmd(desk.host, 'entrar ana "Ana" FOR=5 AGI=1 MEN=1 PRE=1')
     bia = desk.player("Bia")
     script.proposals.append(proposal(HIDDEN_ATTACK, say="Cuidado, Ana."))
     result = desk.say(desk.host, "ataco o sacerdote")

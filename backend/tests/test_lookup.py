@@ -39,7 +39,7 @@ def test_events_record_where_the_npcs_involved_were(tmp_path):
 
 def test_an_npc_attacker_is_recorded_too(tmp_path):
     session = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=1)
-    state, _ = execute(session, 'entrar bia "Bia" FOR=5')
+    state, _ = execute(session, 'entrar bia "Bia" FOR=5 AGI=1 MEN=1 PRE=1')
     state, _ = execute(state, "ir floresta")
     state, _ = execute(state, "ir ruinas")
     state, _ = execute(state, "fim")  # o sacerdote hostil ataca

@@ -57,7 +57,7 @@ def played(campaign, rules):
     """Uma partida curta com um evento de cada tipo."""
     s, _ = advance_beats(initial_state(campaign, rules, 8), campaign)
     s = add_character(
-        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3, "AGI": 1}
     ).state
     s, _ = advance_beats(move(s, campaign, to_location_id="floresta").state, campaign)
     # chegada exige vila + persuadir: aqui o marco é concluído à mão, para gerar o beat_done

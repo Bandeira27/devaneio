@@ -145,6 +145,12 @@ class RuleSystem(StrictModel):
     name: str
     description: str = ""
     attributes: list[Attribute] = Field(min_length=1)
+    # Total de pontos que um personagem de jogador distribui entre os atributos na criação: a soma tem de ser
+    # exatamente este número. ``None`` deixa só o mínimo e o máximo de cada atributo limitarem. NPCs não contam.
+    attribute_budget: int | None = Field(
+        default=None,
+        description="soma exata dos atributos de um personagem de jogador novo; ausente não limita o total",
+    )
     difficulties: list[Difficulty] = Field(min_length=1)
     skills: list[Skill] = Field(min_length=1)
     weapons: list[Weapon] = []

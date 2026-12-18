@@ -30,9 +30,27 @@ FUNC   := min | max | clamp
 O sistema padrão, **Devaneio Básico** (`backend/src/devaneio/rules/data/default.json`):
 atributos FOR, AGI, MEN e PRE de 1 a 5; teste `2d6 + atributo` contra uma dificuldade
 (Fácil 7, Normal 9, Difícil 11, Heroica 13); margem ≤ -5 é falha crítica, ≥ 5 sucesso
-crítico; vantagem/desvantagem ±2; `max_hp = 6 + FOR * 2`.
+crítico; vantagem/desvantagem ±2; `max_hp = 6 + FOR * 2`; `attribute_budget: 8`.
 Personagem com hp 0 está fora de combate e **não age** (`testar`, `atacar` e `ir` com `id:`) até ser curado; o sistema
 pode mudar isso com `combat.fallen_can_act: true`.
+
+## Orçamento de pontos dos atributos
+
+`attribute_budget` (opcional, #92) é o total que um **personagem de jogador** distribui entre os atributos na criação: a
+soma tem de ser **exatamente** esse número, nem mais, nem menos, para todo mundo começar com a mesma força. O limite de
+cada atributo (`min` e `max`) continua valendo. Atributos omitidos entram com o padrão antes de somar, então no
+Devaneio Básico (4 atributos de padrão 2, total 8) quem não informa nada já gasta tudo e o jogador só redistribui.
+
+- **Sem o campo, nada muda:** só `min` e `max` limitam. Um sistema que estende outro herda o total do pai e pode
+  trocá-lo (`"attribute_budget": 10`); o filho não consegue apagá-lo com `null`.
+- **A carga recusa total inalcançável:** abaixo da soma dos `min` ou acima da soma dos `max` dos atributos.
+- **Quem valida é o motor** (`add_character`), então o servidor e o terminal valem igual: `entrar aria "Aria" FOR=3
+AGI=1` soma 3 + 1 + 2 + 2 = 8; `FOR=3` sozinho soma 9 e é recusado com quantos pontos passam ou faltam. A previsão
+  de vida (`preview_max_hp`) não valida o total, porque a tela prevê enquanto a pessoa ainda gasta pontos.
+- **NPCs ficam de fora:** o autor escreve os atributos deles à mão, e o total não os limita. Um orçamento próprio de
+  NPC, por molde de criatura ou nível, é assunto de um desenho futuro (ver o molde em [`desenho-livro.md`](desenho-livro.md)).
+- **O editor de campanhas não edita o campo:** o editor só lê os sistemas; o autor escreve o total no arquivo do
+  sistema, como o limiar de hostilidade.
 
 ## Recursos
 

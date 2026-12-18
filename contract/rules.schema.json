@@ -1818,6 +1818,18 @@
       "minItems": 1,
       "type": "array"
     },
+    "attribute_budget": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "soma exata dos atributos de um personagem de jogador novo; ausente não limita o total"
+    },
     "difficulties": {
       "items": {
         "$ref": "#/$defs/Difficulty"

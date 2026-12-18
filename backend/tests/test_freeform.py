@@ -29,7 +29,7 @@ MOVE = {"kind": "move", "to": "floresta"}
 @pytest.fixture
 def base(tmp_path):
     session = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
-    session, _ = execute(session, 'entrar aria "Aria" FOR=3 +espada')
+    session, _ = execute(session, 'entrar aria "Aria" FOR=3 AGI=1 +espada')
     return session
 
 
@@ -163,7 +163,7 @@ def test_too_many_actions_are_refused(base):
 
 
 def test_actor_prefix_and_ambiguity(base):
-    session, _ = execute(base, 'entrar zed "Zed" MEN=4')
+    session, _ = execute(base, 'entrar zed "Zed" MEN=4 AGI=1 PRE=1')
     session, _ = with_llm(session, reply(CHECK))
     with pytest.raises(CommandError, match="há vários personagens \\(aria, zed\\)"):
         run_freeform(session, "tento passar")

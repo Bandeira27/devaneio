@@ -21,7 +21,7 @@ SEED = 14
 def state(campaign, rules) -> GameState:
     s = initial_state(campaign, rules, SEED)
     s = add_character(
-        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3, "AGI": 1}
     ).state
     return add_character(s, campaign, rules, character_id="zed", name="Zed").state  # FOR 2, hp 10
 

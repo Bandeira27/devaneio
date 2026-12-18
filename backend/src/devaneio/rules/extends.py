@@ -101,6 +101,7 @@ class RuleSystemExtension(StrictModel):
     dispositions: DispositionsPatch | None = None
     rest: RestPatch | None = None
     max_hp: Formula | None = None
+    attribute_budget: int | None = None
 
     @model_validator(mode="after")
     def _explicit_values_are_usable(self) -> RuleSystemExtension:

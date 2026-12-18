@@ -15,7 +15,7 @@ from devaneio.game import (
 @pytest.fixture
 def session(tmp_path):
     base = new_game(CAMPAIGN_PATH, tmp_path / "partida.json", seed=7)
-    session, _ = execute(base, 'entrar aria "Aria" FOR=3')
+    session, _ = execute(base, 'entrar aria "Aria" FOR=3 AGI=1')
     return session
 
 

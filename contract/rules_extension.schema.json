@@ -2025,6 +2025,17 @@
         }
       ],
       "default": null
+    },
+    "attribute_budget": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

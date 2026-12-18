@@ -58,7 +58,7 @@ def test_random_seed_is_portable(tmp_path):
 
 
 def test_save_and_load_roundtrip(session):
-    session, _ = run(session, 'entrar aria "Aria" FOR=3', "ir floresta", "fim")
+    session, _ = run(session, 'entrar aria "Aria" FOR=3 AGI=1', "ir floresta", "fim")
     save_game(session)
     loaded = load_game(session.save_path)
     assert loaded.state == session.state
@@ -366,7 +366,7 @@ def test_a_check_takes_at_most_four_words(session):
 
 
 def test_prefix_selects_the_actor_when_several(session):
-    session, _ = run(session, 'entrar aria "Aria"', 'entrar zed "Zed" MEN=5')
+    session, _ = run(session, 'entrar aria "Aria"', 'entrar zed "Zed" MEN=5 FOR=1 AGI=1 PRE=1')
     with pytest.raises(CommandError, match="há vários personagens \\(aria, zed\\)"):
         execute(session, "testar investigar facil")
     _, text = run(session, "zed: testar investigar facil")
@@ -391,7 +391,9 @@ def test_attack_hits_or_misses_according_to_the_check(tmp_path):
     seen = set()
     for seed in range(40):
         session = new_game(CAMPAIGN_PATH, tmp_path / f"p{seed}.json", seed=seed)
-        session, _ = run(session, 'entrar aria "Aria" FOR=3 +espada', "ir floresta", "ir ruinas")
+        session, _ = run(
+            session, 'entrar aria "Aria" FOR=3 AGI=1 +espada', "ir floresta", "ir ruinas"
+        )
         predicted = resolve_check(
             session.state,
             session.rules,
@@ -418,7 +420,9 @@ def test_attack_records_the_target_whether_it_hits_or_misses(tmp_path):
     outcomes = set()
     for seed in range(40):
         session = new_game(CAMPAIGN_PATH, tmp_path / f"t{seed}.json", seed=seed)
-        session, _ = run(session, 'entrar aria "Aria" FOR=3 +espada', "ir floresta", "ir ruinas")
+        session, _ = run(
+            session, 'entrar aria "Aria" FOR=3 AGI=1 +espada', "ir floresta", "ir ruinas"
+        )
         after, _ = run(session, "atacar espada sacerdote")
         check = next(e for e in after.state.events if e.kind == "check")
         assert (check.data["target_kind"], check.data["target_id"]) == ("npc", "sacerdote")
@@ -469,15 +473,13 @@ def test_help_lists_every_command(session):
 
 def test_format_output_narrates_new_events_with_mechanical_line(session):
     before = session.state
-    after, text = run(session, 'entrar aria "Aria" FOR=3')
+    after, text = run(session, 'entrar aria "Aria" FOR=3 AGI=1')
     out = format_output(session.narrator, before, after.state, text)
     lines = out.split("\n")
     assert len(lines) == 2
     assert "Aria" in lines[0]
     assert lines[0] != text
-    assert lines[1] == "  [Aria entra na aventura (FOR 3, AGI 1, MEN 2, PRE 2; hp 12).]".replace(
-        "AGI 1", "AGI 2"
-    )
+    assert lines[1] == "  [Aria entra na aventura (FOR 3, AGI 1, MEN 2, PRE 2; hp 12).]"
 
 
 def test_format_output_keeps_plain_text_when_nothing_happened(session):
@@ -489,7 +491,7 @@ def test_format_output_keeps_plain_text_when_nothing_happened(session):
 
 
 def test_join_with_items_and_sheet(session):
-    session, _ = run(session, 'entrar aria "Aria" FOR=3 +espada +arco')
+    session, _ = run(session, 'entrar aria "Aria" FOR=3 AGI=1 +espada +arco')
     assert session.state.characters["aria"].inventory == [
         "adaga",
         "espada",

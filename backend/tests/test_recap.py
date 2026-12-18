@@ -300,7 +300,7 @@ def test_recap_roundtrips_as_json(state, campaign, rules):
 
 def test_the_memory_survives_closing_and_reopening_the_game(tmp_path):
     session = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
-    for line in ('entrar aria "Aria" FOR=3 +espada', "ir floresta", "ir ruinas", "fim"):
+    for line in ('entrar aria "Aria" FOR=3 AGI=1 +espada', "ir floresta", "ir ruinas", "fim"):
         session, _ = execute(session, line)
     save_game(session)
     reopened = load_game(session.save_path)

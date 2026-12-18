@@ -71,7 +71,7 @@ def desk(tmp_path):
 
 def test_a_player_enters_with_one_character_and_it_is_linked_to_them(desk):
     bia = desk.join("Bia")
-    result = desk.cmd(bia, 'entrar bia "Bia" FOR=3')
+    result = desk.cmd(bia, 'entrar bia "Bia" FOR=3 AGI=1')
     assert [e.kind for e in result.events] == ["character_joined"]
     assert "Bia entra na aventura" in result.text
     players = {p.id: p.character_ids for p in desk.view(bia).players}
@@ -307,7 +307,7 @@ def test_a_finished_game_refuses_everything_but_reading(desk):
 
 def test_an_action_that_wins_the_game_does_not_try_to_close_the_turn(desk):
     bia = desk.join("Bia")
-    desk.cmd(bia, 'entrar bia "Bia" FOR=5')
+    desk.cmd(bia, 'entrar bia "Bia" FOR=5 AGI=1 MEN=1 PRE=1')
     desk.cmd(bia, "ir floresta")  # único personagem: cada ação fecha o turno sozinha
     desk.cmd(desk.host, "marco concluir chegada")
     desk.cmd(bia, "ir ruinas")
@@ -336,7 +336,7 @@ def test_a_fallen_target_leaves_the_turn_to_those_still_standing(desk):
     quem cai a hp 0 sai dos elegíveis, e o turno fecha sem ele ter agido."""
     bia = desk.player("Bia")
     caio = desk.join("Caio")
-    desk.cmd(caio, 'entrar caio "Caio" FOR=5')
+    desk.cmd(caio, 'entrar caio "Caio" FOR=5 AGI=1 MEN=1 PRE=1')
     desk.cmd(desk.host, "ferir bia 9")
     result = desk.cmd(caio, "atacar punhos bia")  # semente 7: acerta e derruba
     assert desk.view(bia).state.characters["bia"].hp == 0

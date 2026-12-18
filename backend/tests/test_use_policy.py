@@ -114,7 +114,7 @@ def _game(tmp_path, actions=(SPELL, PRAYER, PUNISH)):
     path = tmp_path / "c.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     session = new_game(path, tmp_path / "p.json", seed=7)
-    session, _ = execute(session, 'entrar aria "Aria" FOR=3')
+    session, _ = execute(session, 'entrar aria "Aria" FOR=3 AGI=1')
     return session
 
 

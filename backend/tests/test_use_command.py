@@ -37,7 +37,7 @@ def start(tmp_path, *, actions=(SPELL, PUNISH), rules=()):
     path = tmp_path / "campanha.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     session = new_game(path, tmp_path / "p.json", seed=7)
-    session, _ = execute(session, 'entrar aria "Aria" FOR=3')
+    session, _ = execute(session, 'entrar aria "Aria" FOR=3 AGI=1')
     return session
 
 

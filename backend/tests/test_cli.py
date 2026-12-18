@@ -29,7 +29,7 @@ def test_end_to_end_through_the_process(tmp_path):
     script = (
         "\n".join(
             [
-                'entrar aria "Aria" FOR=3',
+                'entrar aria "Aria" FOR=3 AGI=1',
                 "ir floresta",
                 "marco concluir chegada",
                 "pular",
@@ -88,7 +88,9 @@ def test_the_turn_closes_after_the_action_and_the_hostile_answers(tmp_path):
         capture_output=True,
         text=True,
     )
-    script = "\n".join(['entrar aria "Aria" FOR=3', "ir floresta", "ir ruinas", "sair"]) + "\n"
+    script = (
+        "\n".join(['entrar aria "Aria" FOR=3 AGI=1', "ir floresta", "ir ruinas", "sair"]) + "\n"
+    )
     played = subprocess.run(
         [sys.executable, "-m", "devaneio.cli", "jogar", str(save)],
         input=script,

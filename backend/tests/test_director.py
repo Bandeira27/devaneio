@@ -32,7 +32,7 @@ SEED = 21
 def state(campaign, rules):
     s = initial_state(campaign, rules, SEED)
     return add_character(
-        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3}
+        s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3, "AGI": 1}
     ).state
 
 

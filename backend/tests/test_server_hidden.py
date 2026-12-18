@@ -40,7 +40,7 @@ class Desk:
         self.id, self.host = created.table_id, created.host_token
         joined = service.join_table(self.id, JoinRequest(invite_code="convite", name="Bia"))
         self.bia = joined.token
-        self.cmd(self.bia, 'entrar bia "Bia" FOR=5')
+        self.cmd(self.bia, 'entrar bia "Bia" FOR=5 AGI=1 MEN=1 PRE=1')
 
     def revision(self, token):
         return self.service.get_table(self.id, token).revision
@@ -194,7 +194,7 @@ def busy(tmp_path):
     """Uma partida com os tipos de evento que citam NPC: dano, cura, teste e ataque do NPC,
     ataque do personagem, descanso, marcos e movimento."""
     base = new_game(CAMPAIGN_PATH, tmp_path / "p.json", seed=7)
-    state, _ = execute(base, 'entrar bia "Bia" FOR=5')
+    state, _ = execute(base, 'entrar bia "Bia" FOR=5 AGI=1 MEN=1 PRE=1')
     for line in (
         'ferir sacerdote 2 "a"',
         'curar sacerdote 1 "b"',

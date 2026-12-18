@@ -4,7 +4,7 @@
   "papel": "narrar",
   "titulo": "Teste que falha",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 +espada"
+   "entrar aria \"Aria\" FOR=3 AGI=1 +espada"
   ],
   "acao": "testar persuadir normal",
   "tags": [
@@ -17,7 +17,7 @@
   "papel": "narrar",
   "titulo": "Conversa que revela um fato e fecha marco",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 PRE=3 +espada"
+   "entrar aria \"Aria\" FOR=3 PRE=3 AGI=1 MEN=1 +espada"
   ],
   "semente": 3,
   "acao": "falar ferreiro irmao",
@@ -32,8 +32,8 @@
   "papel": "narrar",
   "titulo": "Golpe que fere sem derrubar",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 +espada",
-   "entrar beto \"Beto\" MEN=3",
+   "entrar aria \"Aria\" FOR=3 AGI=1 +espada",
+   "entrar beto \"Beto\" MEN=3 AGI=1",
    "ferir beto 5 \"queda na trilha\"",
    "aria: testar persuadir normal",
    "beto: testar persuadir normal",
@@ -57,7 +57,7 @@
   "papel": "narrar",
   "titulo": "Chegada a um local com marco",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 +espada",
+   "entrar aria \"Aria\" FOR=3 AGI=1 +espada",
    "ir floresta"
   ],
   "acao": "ir ruinas",
@@ -75,8 +75,8 @@
   "papel": "narrar",
   "titulo": "Fim de turno: NPC derruba um jogador",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 +espada",
-   "entrar beto \"Beto\" MEN=3",
+   "entrar aria \"Aria\" FOR=3 AGI=1 +espada",
+   "entrar beto \"Beto\" MEN=3 AGI=1",
    "ferir beto 5 \"queda na trilha\"",
    "aria: testar persuadir normal",
    "beto: testar persuadir normal",
@@ -100,8 +100,8 @@
   "papel": "narrar",
   "titulo": "Movimento depois de um colega cair",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 +espada",
-   "entrar beto \"Beto\" MEN=3",
+   "entrar aria \"Aria\" FOR=3 AGI=1 +espada",
+   "entrar beto \"Beto\" MEN=3 AGI=1",
    "ferir beto 5 \"queda na trilha\"",
    "aria: testar persuadir normal",
    "beto: testar persuadir normal",
@@ -126,8 +126,8 @@
   "papel": "narrar",
   "titulo": "Movimento depois de uma conversa marcante",
   "preparo": [
-   "entrar aria \"Aria\" FOR=3 PRE=3 +espada",
-   "entrar beto \"Beto\" MEN=3",
+   "entrar aria \"Aria\" FOR=3 PRE=3 AGI=1 MEN=1 +espada",
+   "entrar beto \"Beto\" MEN=3 AGI=1",
    "aria: falar ferreiro oficio",
    "aria: falar ferreiro irmao",
    "beto: testar persuadir normal",

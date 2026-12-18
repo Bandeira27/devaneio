@@ -3,6 +3,7 @@
   "id": "default",
   "name": "Devaneio Básico",
   "description": "Sistema mínimo: 2d6 + atributo contra uma dificuldade. Atributos de 1 a 5.",
+  "attribute_budget": 8,
   "attributes": [
     {
       "id": "FOR",

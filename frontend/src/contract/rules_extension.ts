@@ -31,6 +31,7 @@ export interface RuleSystemExtension {
   dispositions?: DispositionsPatch | null;
   rest?: RestPatch | null;
   max_hp?: string | null;
+  attribute_budget?: number | null;
 }
 /**
  * Um atributo dos personagens, com limites e valor padrão.
