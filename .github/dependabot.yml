@@ -1,0 +1,45 @@
+# Atualização de dependências: mensal, poucos PRs e agrupados, para não virar ruído.
+# Sem automerge: cada PR passa pelo CI (scripts/check) e é revisado pelo dono.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      backend:
+        patterns: ["*"]
+
+  # O frontend tem dois projetos npm: a raiz (tipos do contrato) e o app Angular.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      contrato:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend/app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "angular-eslint", "@angular-eslint/*", "typescript"]
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
+      outras:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
