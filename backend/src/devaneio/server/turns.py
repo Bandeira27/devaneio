@@ -35,7 +35,7 @@ from devaneio.schema import Action, Campaign, Event, GameState, can_see
 from . import policy
 from .auth import Credential, find_player
 from .errors import ApiFailure
-from .models import MAX_NAME, CommandRequest, CommandResult, EventView, Outcome
+from .models import MAX_NAME, CommandRequest, CommandResult, EventView, FallenView, Outcome
 
 MAX_JOIN_ARGS = 30  # id, nome, atributos e itens do `entrar`
 
@@ -202,6 +202,23 @@ def d6_of(event: Event) -> list[int] | None:
     return list(values)
 
 
+def fallen_of(event: Event, campaign: Campaign) -> FallenView | None:
+    """Quem caiu num dano que derrubou o alvo, para a mesa encenar a queda; ``None`` em qualquer outro caso.
+
+    O personagem nunca leva caveira (a morte de verdade dele é a derrota da mesa, que vem pelo status da partida).
+    No NPC, ``skull`` é a marca de morte que o autor pôs na campanha. Dado fora do formato vira ``None``.
+    """
+    if event.kind != "damage" or event.data.get("incapacitated") is not True:
+        return None
+    kind, target = event.data.get("target_kind"), event.data.get("target_id")
+    if not isinstance(target, str) or kind not in ("character", "npc"):
+        return None
+    if kind == "character":
+        return FallenView(kind="character", id=target, skull=False)
+    marked = any(npc.id == target and npc.death_mark for npc in campaign.npcs)
+    return FallenView(kind="npc", id=target, skull=marked)
+
+
 def text_of(event: Event) -> str:
     """A linha mecânica do evento sem o desfecho que o selo já diz.
 
@@ -248,6 +265,7 @@ def events_view(
             outcome=outcome_of(event),
             d20=d20_of(event),
             d6=d6_of(event),
+            fallen=fallen_of(event, session.campaign),
         )
         for index, event in enumerate(state.events)
         if index >= since and index not in hidden

@@ -2056,7 +2056,7 @@
     },
     "EventView": {
       "additionalProperties": false,
-      "description": "Um evento do log como o cliente o recebe.\n\nSem ``data``. ``prose`` é sempre a narração da gramática do próprio evento. ``narration`` é\no parágrafo do LLM para o lote de uma ação de texto livre, só no primeiro evento visível do\nlote (nos outros é ``None``). Os dois são exibição, nunca voltam ao estado, e são iguais para\ntodos os jogadores.\n\n``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um\nataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos\ndemais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o\n``text`` já a mostra a quem vê o evento). ``d6`` é o par de faces de um teste de ``2d6``, pelo mesmo motivo. Os campos\nnunca levam total nem margem (``data`` não sai).",
+      "description": "Um evento do log como o cliente o recebe.\n\nSem ``data``. ``prose`` é sempre a narração da gramática do próprio evento. ``narration`` é\no parágrafo do LLM para o lote de uma ação de texto livre, só no primeiro evento visível do\nlote (nos outros é ``None``). Os dois são exibição, nunca voltam ao estado, e são iguais para\ntodos os jogadores.\n\n``outcome`` é só o desfecho para o selo do feed: o grau de um teste (``success``...), de um\nataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos\ndemais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o\n``text`` já a mostra a quem vê o evento). ``d6`` é o par de faces de um teste de ``2d6``, pelo mesmo motivo. Os campos\nnunca levam total nem margem (``data`` não sai). ``fallen`` só vem num dano que derrubou o alvo: quem caiu e se o\nNPC tem a marca da caveira; ``None`` nos demais eventos.",
       "properties": {
         "index": {
           "type": "integer"
@@ -2138,6 +2138,17 @@
             }
           ],
           "default": null
+        },
+        "fallen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FallenView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2149,7 +2160,8 @@
         "narration",
         "outcome",
         "d20",
-        "d6"
+        "d6",
+        "fallen"
       ],
       "title": "EventView",
       "type": "object"
@@ -2373,6 +2385,33 @@
         "private_notes"
       ],
       "title": "Faction",
+      "type": "object"
+    },
+    "FallenView": {
+      "additionalProperties": false,
+      "description": "Quem caiu num evento de dano, para a mesa encenar a queda.\n\n``kind`` diz se é personagem (cai a 0 de vida, dá para curar) ou NPC (cai de vez). ``skull`` é a marca de morte\ndo autor, só em NPC: pede a cena da caveira. Em personagem é sempre ``False``.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "character",
+            "npc"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "skull": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "skull"
+      ],
+      "title": "FallenView",
       "type": "object"
     },
     "FriendView": {
@@ -3368,6 +3407,10 @@
             }
           ],
           "default": null
+        },
+        "death_mark": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -3381,7 +3424,8 @@
         "disposition",
         "weapon_id",
         "resources",
-        "talk"
+        "talk",
+        "death_mark"
       ],
       "title": "Npc",
       "type": "object"

@@ -74,6 +74,7 @@ grito ao longe"); o texto da resposta e o log continuam escondendo o evento em s
 ou ataque, `damage`/`incapacitated`, `heal`), nunca rolagem, total ou margem. Com `outcome`, `text_of` tira do
 `text` o desfecho do fim da linha (", sucesso", ", fora de combate"), que o selo já diz. Campo novo no
 `EventView` é decisão de segurança: o `data` continua fora. Os testes estão em `test_server_outcome.py`.
+`EventView.fallen` (`server/turns.fallen_of`) diz quem caiu num dano que derrubou o alvo (personagem ou NPC e a marca de caveira do NPC, `Npc.death_mark`); só vai em evento que o papel já vê, então não revela NPC escondido. Os testes estão em `test_server_fallen.py`.
 Mensagens do motor em 422 ainda confirmam ids de locais (`ir xyz`). O anfitrião pode gastar a ação de um
 jogador agindo por ele (`bia: testar ...`). Descrições de marco aparecem na prosa quando o marco começa:
 autor de campanha não deve pôr spoiler nelas.

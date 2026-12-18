@@ -1242,6 +1242,10 @@
             }
           ],
           "default": null
+        },
+        "death_mark": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [

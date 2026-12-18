@@ -77,6 +77,7 @@ export function npc(id: string, name: string): Npc {
     weapon_id: null,
     resources: {},
     talk: null,
+    death_mark: false,
   };
 }
 

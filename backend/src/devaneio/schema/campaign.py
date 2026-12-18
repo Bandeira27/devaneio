@@ -69,6 +69,8 @@ class Npc(StrictModel):
     resources: dict[str, int] = {}
     # Como o NPC conversa (falas do autor, conversa livre ou as duas); sem isso, não conversa.
     talk: NpcTalk | None = None
+    # A morte deste NPC ganha a cena da caveira na mesa; sem a marca (capangas, inimigos comuns), morre só no texto.
+    death_mark: bool = False
 
 
 class Beat(StrictModel):

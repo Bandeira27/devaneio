@@ -22,6 +22,7 @@ function event(index: number, turn: number, over: Partial<EventView> = {}): Even
     outcome: null,
     d20: null,
     d6: null,
+    fallen: null,
     ...over,
   };
 }

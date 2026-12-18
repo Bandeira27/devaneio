@@ -40,6 +40,18 @@ Outcome = Literal[
 ]
 
 
+class FallenView(StrictModel):
+    """Quem caiu num evento de dano, para a mesa encenar a queda.
+
+    ``kind`` diz se é personagem (cai a 0 de vida, dá para curar) ou NPC (cai de vez). ``skull`` é a marca de morte
+    do autor, só em NPC: pede a cena da caveira. Em personagem é sempre ``False``.
+    """
+
+    kind: Literal["character", "npc"]
+    id: Id
+    skull: bool
+
+
 class EventView(StrictModel):
     """Um evento do log como o cliente o recebe.
 
@@ -52,7 +64,8 @@ class EventView(StrictModel):
     ataque (``hit``...), ``damage``/``incapacitated`` num dano e ``heal`` numa cura. ``None`` nos
     demais eventos. ``d20`` é só a face de um teste de um único d20, para a mesa encenar a rolagem (o
     ``text`` já a mostra a quem vê o evento). ``d6`` é o par de faces de um teste de ``2d6``, pelo mesmo motivo. Os campos
-    nunca levam total nem margem (``data`` não sai).
+    nunca levam total nem margem (``data`` não sai). ``fallen`` só vem num dano que derrubou o alvo: quem caiu e se o
+    NPC tem a marca da caveira; ``None`` nos demais eventos.
     """
 
     index: int
@@ -66,6 +79,7 @@ class EventView(StrictModel):
     d6: list[Annotated[int, Field(ge=1, le=6)]] | None = Field(
         default=None, min_length=2, max_length=2
     )
+    fallen: FallenView | None = None
 
 
 class TalkView(StrictModel):

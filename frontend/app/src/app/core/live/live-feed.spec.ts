@@ -21,6 +21,7 @@ function event(index: number, text = `evento ${index}`): EventView {
     outcome: null,
     d20: null,
     d6: null,
+    fallen: null,
   };
 }
 

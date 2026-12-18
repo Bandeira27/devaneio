@@ -100,6 +100,7 @@ def test_the_event_view_never_carries_the_dice_list_the_total_or_the_margin(sess
         "outcome",
         "d20",
         "d6",
+        "fallen",
     }
     state_data = session.state.events[-1].data
     sent = json.dumps(payload)
@@ -119,6 +120,7 @@ def test_outcome_and_d20_are_part_of_the_contract_and_nothing_else_was_added():
         "outcome",
         "d20",
         "d6",
+        "fallen",
     ]
     assert EventView(index=0, turn=0, kind="move", text="t", prose="p").outcome is None
 

@@ -176,6 +176,7 @@ function event(index: number, turn: number, over: Partial<EventView>): EventView
     outcome: null,
     d20: null,
     d6: null,
+    fallen: null,
     ...over,
   };
 }
@@ -192,6 +193,7 @@ export const HISTORY: EventView[] = [
     prose: 'Mira cruza as pedras escorregadias sem tirar os olhos da outra margem.',
     outcome: 'success',
     d6: [4, 5],
+    fallen: null,
   }),
   event(3, 2, {
     kind: 'damage',
@@ -205,6 +207,7 @@ export const HISTORY: EventView[] = [
     prose: 'Ana gira o cajado e acerta o flanco do lobo, que recua rosnando.',
     outcome: 'hit',
     d6: [3, 6],
+    fallen: null,
   }),
 ];
 
@@ -274,6 +277,7 @@ export function arrival(at = 2000): FakeMoment {
     prose: 'Zed aproveita a brecha e crava a lança no lobo, que tomba na ponte sem um som.',
     outcome: 'hit',
     d6: [5, 4],
+    fallen: null,
   });
   return {
     at,
@@ -599,6 +603,7 @@ export const HOST_CAMPAIGN: Campaign = {
       weapon_id: null,
       resources: {},
       talk: null,
+      death_mark: false,
     },
     {
       id: 'lobo',
@@ -612,6 +617,7 @@ export const HOST_CAMPAIGN: Campaign = {
       weapon_id: null,
       resources: {},
       talk: null,
+      death_mark: false,
     },
     {
       id: 'bram',
@@ -625,6 +631,7 @@ export const HOST_CAMPAIGN: Campaign = {
       weapon_id: null,
       resources: {},
       talk: null,
+      death_mark: false,
     },
   ],
   beats: [],

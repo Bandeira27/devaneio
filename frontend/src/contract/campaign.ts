@@ -102,6 +102,7 @@ export interface Npc {
     [k: string]: number;
   };
   talk?: NpcTalk | null;
+  death_mark?: boolean;
 }
 /**
  * Como um NPC conversa: o modo, a voz (para o mestre de IA) e os tópicos.
