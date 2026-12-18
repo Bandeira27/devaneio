@@ -326,6 +326,52 @@ export function downArrival(at = 2000): FakeMoment {
   };
 }
 
+/** O Lobo cinzento, que o autor marcou, morre: depois do texto, a caveira dele cai por cima da história. */
+export function markedDeathArrival(at = 2000): FakeMoment {
+  const next = event(5, 3, {
+    kind: 'damage',
+    text: 'Zed acerta o lobo: 6 de dano. O lobo cai.',
+    prose: 'Zed crava a lança no lobo, que tomba na ponte sem um som.',
+    outcome: 'incapacitated',
+    fallen: { kind: 'npc', id: 'lobo', skull: true },
+  });
+  return {
+    at,
+    events: events(13, [...HISTORY, next]),
+    table: table({
+      revision: 13,
+      acted: { mira: 3, ana: 3, zed: 3 },
+      state: {
+        ...state(3),
+        npcs: {
+          lobo: { alive: false, hp: 0, max_hp: 6, hostile: true, resources: {} },
+          vael: { alive: true, hp: 8, max_hp: 8, hostile: false, resources: {} },
+        },
+      },
+    }),
+  };
+}
+
+/** O último do grupo cai e a partida está perdida: uma caveira por personagem, e só depois o cartão de Derrota. */
+export function defeatArrival(at = 2000): FakeMoment {
+  const next = event(5, 3, {
+    kind: 'damage',
+    text: 'O lobo morde Ana: 8 de dano, fora de combate.',
+    prose: 'O lobo derruba Ana, e a ponte fica em silêncio.',
+    outcome: 'incapacitated',
+    fallen: { kind: 'character', id: 'ana', skull: false },
+  });
+  return {
+    at,
+    events: events(13, [...HISTORY, next]),
+    table: table({
+      revision: 13,
+      status: 'lost',
+      state: state(3, party({ mira: 0, zed: 0, ana: 0 })),
+    }),
+  };
+}
+
 /** O que a mesa tem para a tela ler: regras, campanha, histórico e, se houver, o que acontece depois. */
 export function demoTable(
   view: TableView = table(),

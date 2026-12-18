@@ -73,6 +73,9 @@ export class OutcomeCard {
 
   protected readonly kind = computed<OutcomeKind | null>(() => {
     const status = this.store.status();
+    if (status === 'lost' && this.store.defeatHeld()) {
+      return null; // a caveira do grupo vem antes do cartão
+    }
     if (status === 'won' || status === 'lost') {
       return status;
     }

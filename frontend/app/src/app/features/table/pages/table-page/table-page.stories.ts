@@ -5,7 +5,9 @@ import {
   DEMO_TABLE,
   SEAT_PLAYER,
   arrival,
+  defeatArrival,
   downArrival,
+  markedDeathArrival,
   character,
   demoServer,
   demoTable,
@@ -62,6 +64,16 @@ const falling = demoServer(demoTable(table(), [downArrival()]));
 /** O lobo derruba o Zed: depois do texto, a vela dele se apaga por cima da história e a linha dele na faixa fica cinza e pulsa. Recarregue para ver de novo. */
 export const QuedaDeUmPersonagem: StoryObj = screen(falling, URL, READY, DESKTOP);
 export const QuedaDeUmPersonagemCelular: StoryObj = screen(falling, URL, READY, CELULAR);
+
+const marked = demoServer(demoTable(table(), [markedDeathArrival()]));
+/** O Lobo cinzento tem a marca do autor: quando morre, a caveira cai e rola por cima da história. Recarregue para ver de novo. */
+export const MorteComCaveira: StoryObj = screen(marked, URL, READY, DESKTOP);
+export const MorteComCaveiraCelular: StoryObj = screen(marked, URL, READY, CELULAR);
+
+const defeat = demoServer(demoTable(table(), [defeatArrival()]));
+/** O último do grupo cai: uma caveira por personagem, cada uma numa pose, e só depois o cartão de Derrota. Recarregue para ver de novo. */
+export const DerrotaDoGrupo: StoryObj = screen(defeat, URL, READY, DESKTOP);
+export const DerrotaDoGrupoCelular: StoryObj = screen(defeat, URL, READY, CELULAR);
 
 const chat = demoServer(demoTable(table(), [], events(12, undefined, { chat: CHAT, chat_seq: 2 })));
 /** A conversa do grupo aberta: o que os jogadores dizem entre si, sem passar pelo mestre. */

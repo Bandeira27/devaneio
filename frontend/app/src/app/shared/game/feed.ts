@@ -164,10 +164,14 @@ export function buildFeed(
   return items;
 }
 
-/** A cena de quem caiu: a vela de quem está a 0 de vida, com o nome de cada um que caiu na mesma leva. */
+/**
+ * A cena de quem caiu, com o nome de cada um da mesma leva: a vela de quem está a 0 de vida (`down`, dá para salvar) ou a
+ * caveira de quem morreu de verdade (`dead`: NPC com a marca do autor ou o grupo inteiro na derrota).
+ */
 export interface FallScene {
-  /** A chave do item de feed do último que caiu: uma cena nova com outra chave recomeça a camada. */
+  /** A chave do item de feed do último que caiu (`defeat` na derrota): uma cena nova com outra chave recomeça a camada. */
   key: string;
+  kind: 'down' | 'dead';
   names: readonly string[];
 }
 

@@ -33,6 +33,9 @@ import {
   turnStatusOf,
 } from './table.derived';
 import { REVEAL_CLOCK, RevealQueue } from './table.reveal';
+
+/** A chave da cena da caveira do grupo na derrota (não é de nenhum item do feed). */
+const DEFEAT_KEY = 'defeat';
 import { TableSnapshot } from './table.snapshot';
 
 /**
@@ -189,6 +192,7 @@ export class TableStore implements OnDestroy {
 
   constructor() {
     effect(() => this.syncReveal());
+    effect(() => this.syncDefeat());
     effect(() => {
       // A primeira carga traz o histórico do chat: o que já existia ao abrir a mesa não é "não lido".
       if (this.liveStatus() === 'live') {
@@ -274,23 +278,82 @@ export class TableStore implements OnDestroy {
    */
   readonly fall = signal<FallScene | null>(null);
 
+  /**
+   * A derrota da mesa foi ao ar mas a caveira do grupo ainda não saiu da tela: o cartão de desfecho espera (a caveira vem
+   * antes dele). Só vale para a derrota que acontece com a mesa aberta; ao abrir uma mesa já perdida não há espera.
+   */
+  readonly defeatHeld = signal(false);
+  private liveLost = false;
+  private shownLost: boolean | null = null;
+
   /** A cena de queda `key` saiu da tela (some sozinha ou foi dispensada). */
   closeFall(key: string): void {
     this.fall.update((scene) => (scene?.key === key ? null : scene));
+    if (key === DEFEAT_KEY) {
+      this.defeatHeld.set(false);
+    }
   }
 
-  /** Quem é personagem e caiu a 0 de vida: a vela. NPC fica de fora por enquanto (a caveira vem depois). */
+  /** Personagem a 0 de vida: a vela. NPC com a marca do autor (`skull`): a caveira. NPC sem a marca morre só no texto. */
   private showFall(item: FeedEvent): void {
     const fallen = item.fallen;
-    if (fallen === null || fallen.kind !== 'character') {
+    if (fallen === null) {
       return;
     }
-    const name = this.table()?.state.characters[fallen.id]?.name ?? fallen.id;
-    this.fall.update((scene) => ({
-      key: item.key,
-      names:
-        scene === null ? [name] : scene.names.includes(name) ? scene.names : [...scene.names, name],
-    }));
+    if (fallen.kind === 'character') {
+      this.raise('down', item.key, this.table()?.state.characters[fallen.id]?.name ?? fallen.id);
+    } else if (fallen.skull) {
+      this.raise(
+        'dead',
+        item.key,
+        this.campaign()?.npcs.find((n) => n.id === fallen.id)?.name ?? fallen.id,
+      );
+    }
+  }
+
+  /** Põe um nome na cena de `kind`: junto dos que já estão nela, ou no lugar dela se for outra (a caveira não cede à vela). */
+  private raise(kind: FallScene['kind'], key: string, name: string): void {
+    this.fall.update((scene) => {
+      if (scene === null || scene.kind !== kind) {
+        return scene?.kind === 'dead' ? scene : { key, kind, names: [name] };
+      }
+      return {
+        key,
+        kind,
+        names: scene.names.includes(name) ? scene.names : [...scene.names, name],
+      };
+    });
+  }
+
+  /**
+   * A derrota: quando a tela alcança a partida perdida (todo o texto já apareceu), uma caveira por personagem antes do
+   * cartão de desfecho. Segura o cartão desde que a derrota chega.
+   */
+  private syncDefeat(): void {
+    const live = this.table()?.status === 'lost';
+    const shown = this.shownTable();
+    untracked(() => {
+      if (this.seeded && live && !this.liveLost) {
+        this.defeatHeld.set(true);
+      }
+      if (!live) {
+        this.defeatHeld.set(false);
+      }
+      this.liveLost = live;
+      if (shown === null) {
+        return;
+      }
+      const lost = shown.status === 'lost';
+      if (this.seeded && this.shownLost === false && lost) {
+        const names = Object.values(shown.state.characters).map((c) => c.name);
+        if (names.length === 0) {
+          this.defeatHeld.set(false);
+        } else {
+          this.fall.set({ key: DEFEAT_KEY, kind: 'dead', names });
+        }
+      }
+      this.shownLost = lost;
+    });
   }
 
   /** O jogador pula a espera: o texto que falta aparece inteiro na hora e a cena do dado, se há, sai da tela. */

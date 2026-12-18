@@ -506,7 +506,7 @@ describe('Mesa', () => {
       expect(root().querySelector('dv-fall-scene')).toBeNull();
     });
 
-    it('dano que não derruba e NPC caído não acendem vela', async () => {
+    it('dano que não derruba e NPC caído sem a marca não acendem nada', async () => {
       const { root, events, settle, reveal } = await open();
       events('0').flush(eventsView(3, [event(1, 1)]));
       await settle();
@@ -516,7 +516,7 @@ describe('Mesa', () => {
           event(3, 1, {
             kind: 'damage',
             outcome: 'incapacitated',
-            fallen: { kind: 'npc', id: 'ferreiro', skull: true },
+            fallen: { kind: 'npc', id: 'ferreiro', skull: false },
           }),
         ]),
       );
@@ -524,6 +524,95 @@ describe('Mesa', () => {
       await reveal(10);
       expect(root().textContent).toContain('prosa 3');
       expect(root().querySelector('dv-fall-scene')).toBeNull();
+    });
+
+    it('o NPC com a marca do autor cai com a caveira, com o nome dele', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(
+        eventsView(4, [
+          event(2, 1, {
+            kind: 'damage',
+            outcome: 'incapacitated',
+            fallen: { kind: 'npc', id: 'ferreiro', skull: true },
+          }),
+        ]),
+      );
+      await settle();
+      expect(root().querySelector('dv-fall-scene')).toBeNull();
+      await reveal(1);
+      expect(root().querySelector('.fall--dead')).not.toBeNull();
+      expect(names(root)).toBe('ferreiro caiu de vez');
+    });
+
+    it('a caveira não cede à vela que chega depois, mas a vela cede à caveira', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      const skull = event(2, 1, {
+        kind: 'damage',
+        outcome: 'incapacitated',
+        fallen: { kind: 'npc', id: 'ferreiro', skull: true },
+      });
+      events('20').flush(eventsView(4, [fall(3), skull, fall(4, 'bia')]));
+      await settle();
+      await reveal(10);
+      expect(root().querySelector('.fall--dead')).not.toBeNull();
+      expect(root().querySelector('.fall--down')).toBeNull();
+    });
+
+    describe('a derrota da mesa', () => {
+      const lost = (revision: number) => ({
+        ...withCharacter({ status: 'lost' }),
+        revision,
+      });
+      const card = (root: () => HTMLElement) =>
+        (root().querySelector('dv-outcome-card') as HTMLElement).textContent ?? '';
+
+      it('uma caveira por personagem vem antes do cartão de desfecho', async () => {
+        const { root, events, http, settle, reveal } = await open();
+        events('0').flush(eventsView(3, [event(1, 1)]));
+        await settle();
+        events('20').flush(eventsView(4, [fall(2)]));
+        await settle();
+        http.expectOne(`/tables/${TABLE_ID}`).flush(lost(4));
+        http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView());
+        await settle();
+        expect(card(root)).not.toContain('Derrota'); // o cartão espera a caveira
+        await reveal(1); // o texto da queda aparece e a tela alcança a derrota
+        expect(root().querySelectorAll('.fall--dead .fall__plaque')).toHaveLength(2);
+        expect(names(root)).toContain('Bia');
+        expect(names(root)).toContain('Zed');
+        expect(card(root)).not.toContain('Derrota');
+        await reveal(10); // a camada sai e o cartão entra
+        expect(root().querySelector('dv-fall-scene')).toBeNull();
+        expect(card(root)).toContain('Derrota');
+      });
+
+      it('um toque na caveira libera o cartão na hora', async () => {
+        const { root, events, http, settle, reveal } = await open();
+        events('0').flush(eventsView(3, [event(1, 1)]));
+        await settle();
+        events('20').flush(eventsView(4, [fall(2)]));
+        await settle();
+        http.expectOne(`/tables/${TABLE_ID}`).flush(lost(4));
+        http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView());
+        await settle();
+        await reveal(1);
+        document.dispatchEvent(new Event('pointerdown'));
+        await settle();
+        expect(root().querySelector('dv-fall-scene')).toBeNull();
+        expect(card(root)).toContain('Derrota');
+      });
+
+      it('abrir uma mesa que já está perdida não encena nem segura o cartão', async () => {
+        const { root, events, settle } = await open(withCharacter({ status: 'lost' }));
+        events('0').flush(eventsView(3));
+        await settle();
+        expect(root().querySelector('dv-fall-scene')).toBeNull();
+        expect(card(root)).toContain('Derrota');
+      });
     });
 
     it('dois que caem juntos dividem a mesma camada, cada um com o seu nome', async () => {
