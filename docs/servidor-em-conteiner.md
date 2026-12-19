@@ -41,6 +41,13 @@ podman run -d --name devaneio --init --network host \
 python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=3).status == 200 else 1)"
 ```
 
+## Métricas
+
+Para quem hospeda monitorar o servidor, `--porta-metricas <porta>` liga um `GET /metrics` no formato Prometheus, só em
+`127.0.0.1` e fora do proxy do app. Com `--network host` (acima), um coletor na mesma máquina o lê direto. O comando
+padrão da imagem não liga as métricas; passe a opção ao subir o contêiner. Detalhes e a lista do que sai em
+[`metricas.md`](metricas.md).
+
 ## Atualizar
 
 Troque a imagem **entre sessões** e avise os amigos antes: a partida e o chat ficam no banco, mas a narração do LLM e o
