@@ -189,6 +189,11 @@ class Database:
             raise
         destination.close()
 
+    def size_bytes(self) -> int:
+        """O tamanho do banco em disco: o arquivo e o ``-wal``, que guarda o que ainda não foi para ele."""
+        wal = Path(f"{self.path}-wal")
+        return self.path.stat().st_size + (wal.stat().st_size if wal.exists() else 0)
+
     def close(self) -> None:
         """Fecha as conexões do pool."""
         self.engine.dispose()

@@ -166,3 +166,11 @@ def test_a_labelled_gauge_writes_one_sample_per_label_value():
     found = lines(metrics)
     assert 'devaneio_tables{state="open"} 2' in found
     assert 'devaneio_tables{state="ended"} 1' in found
+
+
+def test_a_counter_registered_with_add_counter_has_the_counter_type():
+    metrics = make()
+    metrics.add_counter("backup_failures_total", "Falhas do backup.", lambda: 4)
+    found = lines(metrics)
+    assert "# TYPE devaneio_backup_failures_total counter" in found
+    assert "devaneio_backup_failures_total 4" in found

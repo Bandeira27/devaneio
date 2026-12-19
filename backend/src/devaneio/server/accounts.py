@@ -137,6 +137,10 @@ class AccountService:
 
     # --- cadastro e entrada ------------------------------------------------------
 
+    def count(self) -> int:
+        """Quantas contas existem neste servidor."""
+        return self._store.count()
+
     def signup(
         self,
         handle: str,

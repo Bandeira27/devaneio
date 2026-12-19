@@ -78,6 +78,12 @@ class AccountStore:
     def __init__(self, db: Database) -> None:
         self._db = db
 
+    def count(self) -> int:
+        """Quantas contas existem."""
+        return self._db.read(
+            lambda session: session.scalar(select(func.count()).select_from(Account)) or 0
+        )
+
     def create(
         self,
         account: AccountRow,

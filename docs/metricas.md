@@ -20,16 +20,21 @@ devaneio --porta-metricas 9464 ...
 
 Prefixo `devaneio_`.
 
-| Métrica                           | Tipo       | Rótulos                           |
-| --------------------------------- | ---------- | --------------------------------- |
-| `http_requests_total`             | counter    | `route`, `method`, `status_class` |
-| `http_request_duration_seconds`   | histograma | `route`                           |
-| `http_connections_open`           | gauge      |                                   |
-| `http_connections_rejected_total` | counter    |                                   |
-| `llm_requests_total`              | counter    | `kind`, `result`                  |
-| `llm_request_duration_seconds`    | histograma | `kind`                            |
-| `llm_daily_limit_remaining`       | gauge      |                                   |
-| `build_info`                      | gauge (1)  | `version`, `commit`               |
+| Métrica                                 | Tipo       | Rótulos                           |
+| --------------------------------------- | ---------- | --------------------------------- |
+| `http_requests_total`                   | counter    | `route`, `method`, `status_class` |
+| `http_request_duration_seconds`         | histograma | `route`                           |
+| `http_connections_open`                 | gauge      |                                   |
+| `http_connections_rejected_total`       | counter    |                                   |
+| `llm_requests_total`                    | counter    | `kind`, `result`                  |
+| `llm_request_duration_seconds`          | histograma | `kind`                            |
+| `llm_daily_limit_remaining`             | gauge      |                                   |
+| `tables`                                | gauge      | `state`                           |
+| `accounts`                              | gauge      |                                   |
+| `database_size_bytes`                   | gauge      |                                   |
+| `backup_last_success_timestamp_seconds` | gauge      |                                   |
+| `backup_failures_total`                 | counter    |                                   |
+| `build_info`                            | gauge (1)  | `version`, `commit`               |
 
 Sobre o LLM:
 
@@ -40,7 +45,15 @@ Sobre o LLM:
   `20`, `30` e `60` segundos.
 - `llm_daily_limit_remaining` mostra quantos pedidos ainda cabem hoje e some quando não há teto (`--teto-llm-dia 0`).
 
-Ainda por fazer, na issue #148: mesas, contas, tamanho do banco e estado do backup.
+Sobre o resto:
+
+- `tables` tem uma amostra por `state`, sempre as cinco: `lobby`, `running`, `paused`, `ended` (as mesas ativas, pela
+  fase) e `archived`.
+- `database_size_bytes` soma o arquivo do banco e o `-wal`.
+- As métricas do backup só existem com `--backup-dir`. `backup_last_success_timestamp_seconds` vem da cópia mais nova
+  da pasta (então sobrevive a um reinício e não aparece antes da primeira cópia); `backup_failures_total` conta as
+  rodadas que falharam desde que o servidor subiu.
+- Cada gauge é lido na hora da consulta. Se uma fonte falhar (o banco, por exemplo), só a amostra dela some.
 
 ## Regras dos rótulos
 

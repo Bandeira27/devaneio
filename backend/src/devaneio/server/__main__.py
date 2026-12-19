@@ -37,6 +37,7 @@ from .folders import resolve_folders
 from .http import DEFAULT_MAX_CONNECTIONS, make_server
 from .metrics import Metrics
 from .metrics_http import make_metrics_server
+from .metrics_sources import watch_server
 from .migrations import migrate
 from .reload import RELOAD_FLAG, watch_and_restart
 from .settings_store import SettingsStore
@@ -310,6 +311,13 @@ def main(argv: list[str] | None = None) -> int:
         )
     if static is not None and not args.sem_navegador:
         webbrowser.open(url)
+    routine = None
+    if args.backup_dir is not None:
+        routine = BackupRoutine(
+            db, args.backup_dir, every=args.backup_cada, keep=args.backup_guardar
+        )
+    if metrics is not None:
+        watch_server(metrics, storage=storage, accounts=accounts, backup=routine)
     metrics_server = None
     if metrics is not None:
         try:
@@ -323,11 +331,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         threading.Thread(target=metrics_server.serve_forever, name="metricas", daemon=True).start()
         print(f"Métricas em http://127.0.0.1:{metrics_server.server_address[1]}/metrics")
-    routine = None
-    if args.backup_dir is not None:
-        routine = BackupRoutine(
-            db, args.backup_dir, every=args.backup_cada, keep=args.backup_guardar
-        )
+    if routine is not None:
         routine.start()
         print(
             f"Backup automático em {args.backup_dir} (guarda as {args.backup_guardar} mais novas)."

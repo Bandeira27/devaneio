@@ -58,20 +58,6 @@ def test_the_gate_refusing_counts_as_limited_without_a_duration(storage, metrics
     assert not any("duration_seconds_count" in line for line in found(metrics))
 
 
-def test_the_remaining_budget_is_a_gauge(storage, metrics):
-    assert "devaneio_llm_daily_limit_remaining 1" in found(metrics)
-    reserve(storage, TABLE, SAY, "p1", 0)
-    assert "devaneio_llm_daily_limit_remaining 0" in found(metrics)
-
-
-def test_without_a_ceiling_there_is_no_remaining_sample(tmp_path):
-    metrics = Metrics(version="1", commit="x")
-    make_storage(tmp_path / "m", max_tables=2, metrics=metrics)
-    assert not any(
-        line.startswith("devaneio_llm_daily_limit_remaining ") for line in found(metrics)
-    )
-
-
 def test_storage_without_metrics_works_as_before(tmp_path):
     storage = make_storage(tmp_path / "m", max_tables=2)
     with measured(storage, SAY):

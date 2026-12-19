@@ -121,12 +121,6 @@ class Storage:
         self.llm_budget = LlmBudget(
             llm_daily_limit, wall_clock
         )  # o teto de pedidos ao mestre por dia, de todas as mesas
-        if metrics is not None:
-            metrics.add_gauge(
-                "llm_daily_limit_remaining",
-                "Pedidos ao mestre que ainda cabem hoje (sem amostra se não há teto).",
-                self.llm_budget.remaining,
-            )
         self._tables: dict[str, _Table] = {}
         self._registry = threading.Lock()
 
@@ -287,6 +281,25 @@ class Storage:
     def count(self) -> int:
         """Quantas mesas ativas existem."""
         return self._db.read(_active_count)
+
+    def count_by_state(self) -> dict[str, int]:
+        """Quantas mesas há em cada estado: as quatro fases (só as ativas) e ``archived``, todas presentes."""
+        counts = dict.fromkeys(("lobby", "running", "paused", "ended"), 0)
+
+        def read(session: Session) -> int:
+            phase = func.json_extract(GameTable.meta, "$.phase")
+            for name, total in session.execute(
+                select(phase, func.count()).where(_in("active")).group_by(phase)
+            ):
+                if name in counts:
+                    counts[name] = total
+            return (
+                session.scalar(select(func.count()).select_from(GameTable).where(_in("archived")))
+                or 0
+            )
+
+        archived = self._db.read(read)
+        return {**counts, "archived": archived}
 
     def table_ids(self, *, scope: Scope = "active") -> list[str]:
         """Os ids das mesas, em ordem estável (só as ativas, por padrão)."""

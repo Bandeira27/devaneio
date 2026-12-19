@@ -92,6 +92,10 @@ class Metrics:
         """Registra um gauge lido na hora de montar o texto; ``None`` deixa o gauge sem amostra."""
         self._gauges.append(Gauge(name, help_text, None, lambda: _single(read())))
 
+    def add_counter(self, name: str, help_text: str, read: Callable[[], float | None]) -> None:
+        """Registra um contador que vive fora do registro e é lido na hora de montar o texto."""
+        self._gauges.append(Gauge(name, help_text, None, lambda: _single(read()), "counter"))
+
     def add_labelled_gauge(
         self, name: str, help_text: str, label: str, read: Callable[[], Mapping[str, float]]
     ) -> None:
@@ -179,7 +183,7 @@ class Metrics:
 
     @staticmethod
     def _render_gauge(out: list[str], gauge: Gauge) -> None:
-        Metrics._head(out, gauge.name, "gauge", gauge.help_text)
+        Metrics._head(out, gauge.name, gauge.kind, gauge.help_text)
         try:
             samples = gauge.read()
         except Exception:  # noqa: BLE001 — um gauge que falha (o banco, por exemplo) não derruba as outras métricas
@@ -195,11 +199,17 @@ class Metrics:
 
 
 class Gauge:
-    """Um gauge registrado: o nome, o rótulo (se tiver) e a função que lê as amostras na hora."""
+    """Uma série lida na hora (gauge ou contador): o nome, o rótulo (se tiver) e a função que lê as amostras."""
 
     def __init__(
-        self, name: str, help_text: str, label: str | None, read: Callable[[], Mapping[str, float]]
+        self,
+        name: str,
+        help_text: str,
+        label: str | None,
+        read: Callable[[], Mapping[str, float]],
+        kind: str = "gauge",
     ) -> None:
+        self.kind = kind
         self.name = name
         self.help_text = help_text
         self.label = label

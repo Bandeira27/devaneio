@@ -42,6 +42,7 @@ class BackupRoutine:
         self._clock = clock
         self._stopped = threading.Event()
         self._thread: threading.Thread | None = None
+        self.failures = 0  # rodadas que falharam desde que o servidor subiu
 
     def backup_if_due(self) -> Path | None:
         """Grava uma cópia se a última é mais velha que o intervalo (ou não há); devolve o arquivo, ou ``None``."""
@@ -56,6 +57,13 @@ class BackupRoutine:
         for _, old in self._copies()[: -self._keep]:
             old.unlink(missing_ok=True)
         return target
+
+    def last_success(self) -> float | None:
+        """Quando foi tirada a cópia mais nova da pasta (segundos desde 1970, UTC), ou ``None`` se não há nenhuma."""
+        if not self._folder.is_dir():
+            return None
+        copies = self._copies()
+        return copies[-1][0] if copies else None
 
     def start(self) -> None:
         """Começa a rotina numa thread de fundo: uma conferência já na partida e depois uma por hora."""
@@ -73,6 +81,7 @@ class BackupRoutine:
             try:
                 self.backup_if_due()
             except Exception as exc:  # noqa: BLE001 — a rotina nunca derruba o servidor; tenta de novo na próxima hora
+                self.failures += 1
                 print(f"aviso: backup automático falhou: {exc}", file=sys.stderr)
             if self._stopped.wait(min(self._every, _CHECK_EVERY)):
                 return
