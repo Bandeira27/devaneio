@@ -20,3 +20,8 @@ Já autorizados pelo dono, cada um com o desenho em `docs/`:
   [`desenho-desfecho.md`](desenho-desfecho.md);
 - contas de usuário (entrar de qualquer navegador, sessão em cookie, depois perfil, amigos e biblioteca de personagens),
   em fatias; [`desenho-contas.md`](desenho-contas.md).
+- gerar campanha a partir de um texto, pelo LLM (o anexo segue fora de escopo); [`desenho-editor.md`](desenho-editor.md);
+- ações próprias do autor, montadas com as primitivas do motor; [`desenho-acoes.md`](desenho-acoes.md);
+- hospedagem em casa: servidor em contêiner, HTTPS pelo Tailscale, backup automático e métricas só em loopback;
+  [`servidor-em-conteiner.md`](servidor-em-conteiner.md), [`https-com-amigos.md`](https-com-amigos.md) e
+  [`metricas.md`](metricas.md).
