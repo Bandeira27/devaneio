@@ -54,6 +54,9 @@ podman stop devaneio && podman rm devaneio   # e suba de novo com o mesmo `podma
 
 O volume `devaneio-dados` sobrevive à troca.
 
+Quem automatiza a troca deve fazê-la só com a mesa vazia (sem conexão aberta na porta do servidor), esperar o `/health`
+responder `200` e manter a imagem anterior com outra tag para voltar se a nova não ficar saudável.
+
 ## Tarefas do dono
 
 - **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --campanhas /app/campaigns --dados /dados`.
@@ -63,7 +66,7 @@ O volume `devaneio-dados` sobrevive à troca.
   (se a última cópia tem mais de um dia) e depois a cada dia, e guarda as 14 mais novas (`--backup-cada` em segundos e
   `--backup-guardar` mudam isso). Só apaga arquivos com o nome das próprias cópias. Falha vira um aviso no log e nova tentativa
   na hora seguinte. **A pasta está no mesmo disco do banco**: não protege contra perder o notebook. A cópia para fora, cifrada
-  (o backup leva hashes de senha), é do módulo do servidor (#125) e pode ler `/dados/backups`. A chave do LLM não entra no
+  (o backup leva hashes de senha), cabe a quem hospeda: basta ler `/dados/backups`. A chave do LLM não entra no
   banco nem no backup.
 - **Backup avulso**, com o servidor no ar: `podman exec devaneio devaneio backup --dados /dados /dados/backup-manual.db`
   (cópia consistente pela API de backup do SQLite; nunca `cp` do arquivo, que ignora o `-wal`; o destino não pode já existir).
