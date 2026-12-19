@@ -40,6 +40,7 @@ from .editor import (
 )
 from .errors import ApiFailure
 from .library import Library
+from .metrics import Metrics
 from .models import (
     ApiError,
     CharacterPreviewRequest,
@@ -78,6 +79,8 @@ DEFAULT_MAX_CONNECTIONS = (
     128  # conexões simultâneas (uma thread cada); o dono muda com --max-conexoes
 )
 JSON = "application/json"
+UNKNOWN_ROUTE = "unknown"  # rótulo de métrica: caminho sem rota
+STATIC_ROUTE = "static"  # rótulo de métrica: arquivo do app ou da referência da API
 OVER_CAPACITY = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
 M = TypeVar("M", bound=BaseModel)
 
@@ -101,11 +104,13 @@ class ApiServer(ThreadingHTTPServer):
         accounts: AccountService | None = None,
         trust_proxy: bool = False,
         max_connections: int = 0,
+        metrics: Metrics | None = None,
     ) -> None:
         if ":" in address[0]:
             self.address_family = socket.AF_INET6  # --host ::1
         super().__init__(address, Handler)
         self._max_connections = max_connections  # 0: sem teto
+        self.metrics = metrics  # só com --porta-metricas; sem ele nada é contado
         self._open_connections = 0
         self._connections_lock = threading.Lock()
         # Só esta máquina alcança o servidor? ``is_loopback`` conhece "localhost"; ``peer_is_local``, o 127.0.0.0/8 inteiro.
@@ -130,6 +135,8 @@ class ApiServer(ThreadingHTTPServer):
     def process_request(self, request: Any, client_address: Any) -> None:
         """Atende a conexão numa thread, ou, com o teto de conexões já cheio, recusa com 503 e fecha."""
         if not self._admit():
+            if self.metrics is not None:
+                self.metrics.connection_rejected()
             with contextlib.suppress(OSError):  # o cliente pode já ter ido embora
                 request.sendall(OVER_CAPACITY)
             self.shutdown_request(request)
@@ -152,11 +159,15 @@ class ApiServer(ThreadingHTTPServer):
             if self._max_connections and self._open_connections >= self._max_connections:
                 return False
             self._open_connections += 1
-            return True
+        if self.metrics is not None:
+            self.metrics.connection_opened()
+        return True
 
     def _release(self) -> None:
         with self._connections_lock:
             self._open_connections -= 1
+        if self.metrics is not None:
+            self.metrics.connection_closed()
 
 
 class Handler(AccountHandlers):
@@ -168,6 +179,7 @@ class Handler(AccountHandlers):
     timeout = 15  # segundos sem dados na conexão: cliente que some não prende a thread
     protocol_version = "HTTP/1.1"
     _started: float | None = None  # relógio do início do pedido, para a duração no registro
+    _route = UNKNOWN_ROUTE  # o padrão da rota do pedido, para as métricas
     _body_read = False  # o corpo do pedido já foi lido? (senão, recusar exige fechar a conexão)
 
     # --- rotas -------------------------------------------------------------------
@@ -426,6 +438,7 @@ class Handler(AccountHandlers):
         self._connection = None
         self._set_cookie = None
         self._started = time.perf_counter()
+        self._route = UNKNOWN_ROUTE
         try:
             self._guard_local(method, path)
             found_route = None
@@ -437,6 +450,7 @@ class Handler(AccountHandlers):
                 path_known = True  # a rota existe, talvez para outro método
                 if route_method == method:
                     found_route = (handler, match)
+                    self._route = ROUTE_NAMES[pattern.pattern]
                     break
             if path_known and found_route is None:
                 raise ApiFailure(405, "method_not_allowed", f"{method} não vale para {path}")
@@ -449,11 +463,13 @@ class Handler(AccountHandlers):
                     0
                 ]  # sem urlsplit: ``//x`` não vira "host x" e some o ``//``
                 if self._send_docs(method, raw):
+                    self._route = STATIC_ROUTE
                     return
                 site = self.server.static
                 found = site.lookup(raw) if site and method in ("GET", "HEAD") else None
                 if found is None:
                     raise ApiFailure(404, "not_found", f"rota desconhecida: {path}")
+                self._route = STATIC_ROUTE
                 self._send_file(found, head_only=method == "HEAD")
                 return
         except ApiFailure as exc:
@@ -667,6 +683,9 @@ class Handler(AccountHandlers):
         Nunca cabeçalho, corpo nem query string.
         """
         elapsed = None if self._started is None else time.perf_counter() - self._started
+        metrics = self.server.metrics
+        if metrics is not None and elapsed is not None and str(code).isdigit():
+            metrics.observe_request(self._route, self.command, int(code), elapsed)
         line = access_line(
             when=datetime.now(),
             client=self.address_string(),
@@ -683,6 +702,8 @@ class Handler(AccountHandlers):
         sys.stderr.write(f"{self.address_string()} {format % args}\n")
 
 
+# O padrão de cada rota, para rotular as métricas sem o caminho real (que pode carregar ids).
+ROUTE_NAMES = {e.pattern.pattern: e.path for e in ENDPOINTS}
 Handler.ROUTES = tuple((e.method, e.pattern, getattr(Handler, e.handler)) for e in ENDPOINTS)
 
 
@@ -696,8 +717,12 @@ def make_server(
     accounts: AccountService | None = None,
     trust_proxy: bool = False,
     max_connections: int = 0,
+    metrics: Metrics | None = None,
 ) -> ApiServer:
-    """Cria o servidor HTTP, sem iniciá-lo. ``max_connections`` é o teto de conexões simultâneas (0: sem teto)."""
+    """Cria o servidor HTTP, sem iniciá-lo.
+
+    ``max_connections`` é o teto de conexões simultâneas (0: sem teto); ``metrics``, o registro que conta os pedidos.
+    """
     return ApiServer(
         (host, port),
         service,
@@ -706,4 +731,5 @@ def make_server(
         accounts=accounts,
         trust_proxy=trust_proxy,
         max_connections=max_connections,
+        metrics=metrics,
     )

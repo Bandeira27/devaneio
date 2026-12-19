@@ -14,8 +14,10 @@ import ipaddress
 import math
 import os
 import sys
+import threading
 import time
 import webbrowser
+from importlib import metadata
 from pathlib import Path
 
 from devaneio.game import LlmConfig, LlmError
@@ -33,6 +35,8 @@ from .errors import DatabaseError
 from .files import prepare_data_dir
 from .folders import resolve_folders
 from .http import DEFAULT_MAX_CONNECTIONS, make_server
+from .metrics import Metrics
+from .metrics_http import make_metrics_server
 from .migrations import migrate
 from .reload import RELOAD_FLAG, watch_and_restart
 from .settings_store import SettingsStore
@@ -177,6 +181,15 @@ def main(argv: list[str] | None = None) -> int:
         help="quantas cópias mais novas o backup automático mantém; padrão: 14",
     )
     parser.add_argument(
+        "--porta-metricas",
+        type=int,
+        default=None,
+        help=(
+            "liga as métricas no formato Prometheus (GET /metrics) nesta porta, só em 127.0.0.1 e fora do proxy do app; "
+            "0 escolhe uma porta livre. Desligado por padrão"
+        ),
+    )
+    parser.add_argument(
         "--sem-navegador", action="store_true", help="não abre o navegador ao subir"
     )
     parser.add_argument(
@@ -189,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--teto-llm-dia e --max-conexoes não podem ser negativos")
     if args.backup_guardar < 1 or (args.backup_dir is not None and args.backup_cada <= 0):
         parser.error("--backup-guardar precisa ser >= 1 e --backup-cada, > 0")
+    if args.porta_metricas is not None and not 0 <= args.porta_metricas <= 65535:
+        parser.error("--porta-metricas precisa ficar entre 0 e 65535")
+    if args.porta_metricas and args.porta_metricas == args.porta:
+        parser.error("--porta-metricas precisa ser diferente de --porta")
     if args.recarregar:
         return watch_and_restart(arguments)
 
@@ -228,6 +245,12 @@ def main(argv: list[str] | None = None) -> int:
         clock=time.time,
         max_accounts=args.max_contas,
     )
+    metrics = None
+    if args.porta_metricas is not None:
+        metrics = Metrics(
+            version=metadata.version("devaneio"),
+            commit=os.environ.get("DEVANEIO_COMMIT", "unknown"),
+        )
     server = make_server(
         args.host,
         args.porta,
@@ -237,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         accounts=accounts,
         trust_proxy=args.proxy_https,
         max_connections=args.max_conexoes,
+        metrics=metrics,
     )
     port = server.server_address[1]
     if args.host not in ("127.0.0.1", "localhost", "::1"):
@@ -281,6 +305,19 @@ def main(argv: list[str] | None = None) -> int:
         )
     if static is not None and not args.sem_navegador:
         webbrowser.open(url)
+    metrics_server = None
+    if metrics is not None:
+        try:
+            metrics_server = make_metrics_server(args.porta_metricas, metrics)
+        except OSError as exc:
+            print(f"erro: métricas: {exc}", file=sys.stderr)
+            server.server_close()
+            db.close()
+            if instance_lock is not None:
+                instance_lock.close()
+            return 1
+        threading.Thread(target=metrics_server.serve_forever, name="metricas", daemon=True).start()
+        print(f"Métricas em http://127.0.0.1:{metrics_server.server_address[1]}/metrics")
     routine = None
     if args.backup_dir is not None:
         routine = BackupRoutine(
@@ -296,6 +333,9 @@ def main(argv: list[str] | None = None) -> int:
         print("\nEncerrando.")
     finally:
         server.server_close()
+        if metrics_server is not None:
+            metrics_server.shutdown()
+            metrics_server.server_close()
         if routine is not None:
             routine.stop()
         db.close()

@@ -20,32 +20,33 @@ as coisas são hoje, e os de **desenho** contam por que foram feitas assim.
 
 ## Por que foram feitas assim
 
-| Assunto                                                     | Texto                                                                      |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| O banco do servidor: o que vai nele e as premissas          | [`desenho-banco.md`](desenho-banco.md)                                     |
-| O chat da mesa: mensagens do grupo, limites e fases         | [`desenho-chat.md`](desenho-chat.md)                                       |
-| Para onde o projeto vai e em que ordem                      | [`rumo-extensibilidade.md`](rumo-extensibilidade.md)                       |
-| Visibilidade e revelações pelo motor                        | [`desenho-visibilidade-revelacoes.md`](desenho-visibilidade-revelacoes.md) |
-| Sistemas e narrações criados pelo usuário                   | [`desenho-sistemas-do-usuario.md`](desenho-sistemas-do-usuario.md)         |
-| Copiloto do anfitrião                                       | [`desenho-copiloto.md`](desenho-copiloto.md)                               |
-| Editor de campanhas (API, segurança, telas)                 | [`desenho-editor.md`](desenho-editor.md)                                   |
-| Épico do editor: o autor no controle da campanha            | [`epico-editor.md`](epico-editor.md)                                       |
-| Linguagem de regras do autor: recursos, regras, efeitos     | [`desenho-linguagem.md`](desenho-linguagem.md)                             |
-| Ações próprias do autor: verbos montados com as primitivas  | [`desenho-acoes.md`](desenho-acoes.md)                                     |
-| Barra lateral do anfitrião (copiloto, marcos, fatos, turno) | [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)               |
-| O Livro: consulta ao mundo e memória do que o grupo viu     | [`desenho-livro.md`](desenho-livro.md)                                     |
-| Seu personagem: criação mais rica, ficha e edição           | [`desenho-personagem.md`](desenho-personagem.md)                           |
-| Diálogo com NPC: falas, conversa livre, efeitos e memória   | [`desenho-dialogo.md`](desenho-dialogo.md)                                 |
-| Desfecho da partida: resultado, resumo e próximos passos    | [`desenho-desfecho.md`](desenho-desfecho.md)                               |
-| Contas de usuário: entrar de qualquer navegador, sessão     | [`desenho-contas.md`](desenho-contas.md)                                   |
-| Jogar com amigos por HTTPS (proxy e túnel)                  | [`https-com-amigos.md`](https-com-amigos.md)                               |
-| Servidor em contêiner (imagem, subir, atualizar, tarefas)   | [`servidor-em-conteiner.md`](servidor-em-conteiner.md)                     |
-| Barra lateral global de navegação (menus e construção)      | [`desenho-barra-lateral.md`](desenho-barra-lateral.md)                     |
-| O app do jogador (visual, arquitetura, segurança)           | [`desenho-ui.md`](desenho-ui.md)                                           |
-| Visual, componentes e catálogo do app                       | [`design-system.md`](design-system.md)                                     |
-| Movimento: o que anima e por quê                            | [`movimento.md`](movimento.md)                                             |
-| Como o app se comporta (estados, formulários, erros)        | [`padroes-de-interacao.md`](padroes-de-interacao.md)                       |
-| Auditoria dos padrões de interface                          | [`auditoria-padroes.md`](auditoria-padroes.md)                             |
+| Assunto                                                       | Texto                                                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| O banco do servidor: o que vai nele e as premissas            | [`desenho-banco.md`](desenho-banco.md)                                     |
+| O chat da mesa: mensagens do grupo, limites e fases           | [`desenho-chat.md`](desenho-chat.md)                                       |
+| Para onde o projeto vai e em que ordem                        | [`rumo-extensibilidade.md`](rumo-extensibilidade.md)                       |
+| Visibilidade e revelações pelo motor                          | [`desenho-visibilidade-revelacoes.md`](desenho-visibilidade-revelacoes.md) |
+| Sistemas e narrações criados pelo usuário                     | [`desenho-sistemas-do-usuario.md`](desenho-sistemas-do-usuario.md)         |
+| Copiloto do anfitrião                                         | [`desenho-copiloto.md`](desenho-copiloto.md)                               |
+| Editor de campanhas (API, segurança, telas)                   | [`desenho-editor.md`](desenho-editor.md)                                   |
+| Épico do editor: o autor no controle da campanha              | [`epico-editor.md`](epico-editor.md)                                       |
+| Linguagem de regras do autor: recursos, regras, efeitos       | [`desenho-linguagem.md`](desenho-linguagem.md)                             |
+| Ações próprias do autor: verbos montados com as primitivas    | [`desenho-acoes.md`](desenho-acoes.md)                                     |
+| Barra lateral do anfitrião (copiloto, marcos, fatos, turno)   | [`desenho-painel-anfitriao.md`](desenho-painel-anfitriao.md)               |
+| O Livro: consulta ao mundo e memória do que o grupo viu       | [`desenho-livro.md`](desenho-livro.md)                                     |
+| Seu personagem: criação mais rica, ficha e edição             | [`desenho-personagem.md`](desenho-personagem.md)                           |
+| Diálogo com NPC: falas, conversa livre, efeitos e memória     | [`desenho-dialogo.md`](desenho-dialogo.md)                                 |
+| Desfecho da partida: resultado, resumo e próximos passos      | [`desenho-desfecho.md`](desenho-desfecho.md)                               |
+| Contas de usuário: entrar de qualquer navegador, sessão       | [`desenho-contas.md`](desenho-contas.md)                                   |
+| Jogar com amigos por HTTPS (proxy e túnel)                    | [`https-com-amigos.md`](https-com-amigos.md)                               |
+| Servidor em contêiner (imagem, subir, atualizar, tarefas)     | [`servidor-em-conteiner.md`](servidor-em-conteiner.md)                     |
+| Métricas do servidor (`--porta-metricas`, formato Prometheus) | [`metricas.md`](metricas.md)                                               |
+| Barra lateral global de navegação (menus e construção)        | [`desenho-barra-lateral.md`](desenho-barra-lateral.md)                     |
+| O app do jogador (visual, arquitetura, segurança)             | [`desenho-ui.md`](desenho-ui.md)                                           |
+| Visual, componentes e catálogo do app                         | [`design-system.md`](design-system.md)                                     |
+| Movimento: o que anima e por quê                              | [`movimento.md`](movimento.md)                                             |
+| Como o app se comporta (estados, formulários, erros)          | [`padroes-de-interacao.md`](padroes-de-interacao.md)                       |
+| Auditoria dos padrões de interface                            | [`auditoria-padroes.md`](auditoria-padroes.md)                             |
 
 ## O que já foi feito
 
