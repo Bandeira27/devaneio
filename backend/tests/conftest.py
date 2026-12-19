@@ -85,9 +85,29 @@ def open_for_play(service, table_id):
         service._records.save(table_id, replace(session, state=state, table=table))
 
 
+_OPENED: list[Database] = []
+
+
+def track_database(database):
+    """Marca um banco aberto pelo teste para ser fechado ao fim dele; devolve o mesmo banco.
+
+    Sem isso a conexão fica solta até o coletor de lixo recolhê-la, e o Python avisa (``ResourceWarning``) num teste
+    qualquer, longe de quem a abriu.
+    """
+    _OPENED.append(database)
+    return database
+
+
+@pytest.fixture(autouse=True)
+def _close_databases():
+    yield
+    while _OPENED:
+        _OPENED.pop().close()
+
+
 def make_storage(folder, **kwargs):
     """Um ``Storage`` sobre um banco novo (com as migrações) na pasta dada, como o servidor monta."""
-    database = Database(prepare_data_dir(folder) / DB_NAME)
+    database = track_database(Database(prepare_data_dir(folder) / DB_NAME))
     migrate(database)
     return Storage(database, **kwargs)
 

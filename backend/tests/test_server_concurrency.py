@@ -7,7 +7,7 @@ from itertools import count
 import pytest
 from sqlalchemy import text
 
-from conftest import CAMPAIGN_PATH, open_for_play
+from conftest import CAMPAIGN_PATH, open_for_play, track_database
 from devaneio.llm import LlmConfig
 from devaneio.server import ApiFailure, Catalog, Storage, TableService
 from devaneio.server.database import DB_NAME, Database
@@ -21,7 +21,9 @@ TOKENS = count(1)
 
 
 def make_service(tmp_path, *, llm=None, **database_kwargs):
-    database = Database(prepare_data_dir(tmp_path / "mesas") / DB_NAME, **database_kwargs)
+    database = track_database(
+        Database(prepare_data_dir(tmp_path / "mesas") / DB_NAME, **database_kwargs)
+    )
     migrate(database)
     return TableService(
         Catalog(CAMPAIGN_PATH.parent),
