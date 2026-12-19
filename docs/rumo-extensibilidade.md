@@ -76,11 +76,11 @@ Antes de qualquer implementação, um documento de desenho detalhando o vocabul�
 
 Referência para quem for mexer: o que o usuário **não** estende ainda.
 
-- Os verbos do motor e o conjunto de comandos (`game/commands/`, `COMMANDS`).
+- Os verbos primitivos do motor e o conjunto de comandos (`game/commands/`, `COMMANDS`); verbos novos o autor monta com as ações próprias ([`desenho-acoes.md`](desenho-acoes.md)).
 - Os tipos de condição dos marcos: uma união fechada de quatro (`schema/campaign.py`).
 - O diretor: quem reage e os pesos da tensão (`engine/director.py`).
 - Marcos sem efeitos, hp como único recurso (sem mana, estresse nem condições temporárias).
-- As quatro ações que o LLM pode propor (`llm/actions.py`).
+- As cinco ações que o LLM pode propor (`llm/actions.py`: `check`, `attack`, `move`, `rest` e `use`, esta para as ações próprias do autor).
 - Na mesa: a política por papel (`server/policy.py`) e as chaves de evento que citam NPC (`server/turns.py`).
 
 ## Pontos a pensar

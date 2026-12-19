@@ -5,8 +5,8 @@ O desenho técnico está em
 
 ## Objetivo
 
-Hoje o editor deixa o autor criar locais, NPCs, facções, marcos e fatos, mas as regras do jogo só se mudam editando JSON, e o
-motor só conhece hp como recurso. A meta é que o autor tenha **controle total da campanha** sem escrever código nem JSON:
+Quando o épico começou, o editor deixava o autor criar locais, NPCs, facções, marcos e fatos, mas as regras do jogo só se mudavam editando JSON, e o
+motor só conhecia hp como recurso. A meta é que o autor tenha **controle total da campanha** sem escrever código nem JSON:
 criar um atributo ou um recurso novo, dizer como ele reage ao mundo ("ao entrar na caverna, +1 de estresse; ao chegar a
 10, perde a ação") e ver o resultado antes de jogar. A tela precisa ser **intuitiva para quem não é técnico**; a divisão
 atual por barra lateral é uma hipótese a rever, não uma decisão.
