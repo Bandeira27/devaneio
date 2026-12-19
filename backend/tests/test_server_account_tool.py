@@ -2,7 +2,7 @@
 
 import pytest
 
-from conftest import CAMPAIGN_PATH, make_storage
+from conftest import CAMPAIGN_PATH, make_storage, track_database
 from devaneio.server import Catalog, TableService
 from devaneio.server.accounts import AccountService
 from devaneio.server.cli_tools import account_main, export_main
@@ -41,7 +41,7 @@ def world(tmp_path):
 
 def reopen(tmp_path):
     return AccountService(
-        Database(tmp_path / "dados" / DB_NAME),
+        track_database(Database(tmp_path / "dados" / DB_NAME)),
         passwords=Passwords(n=2**4),
         clock=lambda: 1_000_000.0,
     )
