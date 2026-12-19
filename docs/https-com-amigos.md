@@ -1,7 +1,8 @@
 # Jogar com amigos por HTTPS
 
-**Status: guia de apoio ao desenho das [contas](desenho-contas.md); a opção `--proxy-https` chega com a fatia 1 e os
-comandos abaixo ainda não foram testados nesta instalação.** Confira cada um na documentação da ferramenta antes de contar
+**Status: guia de apoio ao desenho das [contas](desenho-contas.md). A opção `--proxy-https` existe. O fluxo com o
+Tailscale (`tailscale serve` no host, login e reinício do contêiner) foi conferido no servidor de casa (#126); o `X-Forwarded-For`,
+os limites do plano grátis e as demais ferramentas abaixo não foram testados.** Confira cada comando na documentação da ferramenta antes de contar
 com ele.
 
 ## Por que isso importa

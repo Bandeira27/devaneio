@@ -1,6 +1,6 @@
 # Contas de usuário
 
-**Status: decidido em 2026-12-09; a fatia 1 está implementada (servidor e tela `/conta`).** O dono autorizou as contas (regra 9 do
+**Status: decidido em 2026-12-09; as fatias 1 a 4 estão implementadas (conta, perfil, amigos e biblioteca de personagens).** O dono autorizou as contas (regra 9 do
 [AGENTS.md](../AGENTS.md)), a construir em fatias. Este texto fixa o desenho da primeira; as outras ficam em
 "Fatias". O que vale hoje para entrar na mesa está em [`desenho-ui.md`](desenho-ui.md) e [`api-http.md`](api-http.md).
 
