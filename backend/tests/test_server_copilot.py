@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play, table_text
 from devaneio.llm import LlmConfig
 from devaneio.server import ApiFailure, Catalog, TableService
+from devaneio.server.metrics import Metrics
 from devaneio.server.models import CommandRequest, CopilotRequest, CreateTableRequest, JoinRequest
 from fakes import FakeLlmServer
 
@@ -63,11 +64,11 @@ def clock():
     return Clock()
 
 
-def make_service(tmp_path, llm, clock, *, cooldown=0, with_llm=True):
+def make_service(tmp_path, llm, clock, *, cooldown=0, with_llm=True, metrics=None):
     config = LlmConfig(base_url=llm.base_url, model="m-teste", api_key="chave-secreta")
     return TableService(
         Catalog(CAMPAIGN_PATH.parent),
-        make_storage(tmp_path / "mesas", max_tables=4, clock=clock),
+        make_storage(tmp_path / "mesas", max_tables=4, clock=clock, metrics=metrics),
         llm=config if with_llm else None,
         say_cooldown=0,
         copilot_cooldown=cooldown,
@@ -322,3 +323,15 @@ def test_the_default_interval_is_five_seconds(tmp_path, llm, clock):
     assert desk.refused(desk.host).code == "copilot_rate_limited"
     clock.now += 5
     assert desk.ask(desk.host).text
+
+
+def test_the_metrics_see_a_copilot_answer_and_an_llm_failure(tmp_path, llm, clock, script):
+    metrics = Metrics(version="1", commit="x")
+    desk = Desk(make_service(tmp_path, llm, clock, metrics=metrics))
+    desk.ask(desk.host)
+    script.status = 500
+    assert desk.refused(desk.host).code == "llm_unavailable"
+    text = metrics.render()
+    assert """devaneio_llm_requests_total{kind="copilot",result="ok"} 1""" in text
+    assert """devaneio_llm_requests_total{kind="copilot",result="error"} 1""" in text
+    assert """devaneio_llm_request_duration_seconds_count{kind="copilot"} 2""" in text

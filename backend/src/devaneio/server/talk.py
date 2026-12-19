@@ -32,7 +32,7 @@ from devaneio.game import (
 from . import policy
 from .auth import Credential
 from .errors import ApiFailure
-from .llm_gate import TALK, require_llm, reserve
+from .llm_gate import TALK, measured, require_llm, reserve
 from .models import TalkRequest, TalkResult
 from .storage import Storage
 from .turns import (
@@ -84,7 +84,8 @@ class TalkDesk:
                 raise ApiFailure(422, "command_refused", str(exc)) from None
         reserve(storage, table_id, TALK, player_id, self._cooldown)
         try:
-            return self._with_llm(table_id, session, player, who, request)
+            with measured(storage, TALK):
+                return self._with_llm(table_id, session, player, who, request)
         finally:
             storage.leave_slot(table_id, TALK.kind)
 

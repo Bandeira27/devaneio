@@ -36,7 +36,7 @@ from devaneio.rules import all_actions
 from . import policy
 from .auth import Credential
 from .errors import ApiFailure
-from .llm_gate import SAY, require_llm, reserve
+from .llm_gate import SAY, measured, require_llm, reserve
 from .models import SayRequest, SayResult
 from .storage import Storage
 from .turns import (
@@ -87,7 +87,8 @@ class SayDesk:
             check_say(table, session.state, who, request.revision)
         reserve(storage, table_id, SAY, player_id, self._cooldown)
         try:
-            return self._with_llm(table_id, (session, table, player, who, text))
+            with measured(storage, SAY):
+                return self._with_llm(table_id, (session, table, player, who, text))
         finally:
             storage.leave_slot(table_id, SAY.kind)
 

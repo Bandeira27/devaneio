@@ -104,3 +104,65 @@ def test_counting_from_many_threads_loses_nothing():
         'devaneio_http_requests_total{route="/health",method="GET",status_class="2xx"} 4000'
         in lines(metrics)
     )
+
+
+def test_an_llm_request_is_counted_by_kind_and_result():
+    metrics = make()
+    metrics.observe_llm("say", "ok", 1.5)
+    metrics.observe_llm("say", "ok", 0.1)
+    metrics.observe_llm("copilot", "error", 3)
+    found = lines(metrics)
+    assert 'devaneio_llm_requests_total{kind="say",result="ok"} 2' in found
+    assert 'devaneio_llm_requests_total{kind="copilot",result="error"} 1' in found
+
+
+def test_the_llm_duration_uses_its_own_buckets_and_skips_limited_requests():
+    metrics = make()
+    metrics.observe_llm("talk", "ok", 0.4)
+    metrics.observe_llm("talk", "ok", 25)
+    metrics.observe_llm_limited("talk")
+    found = lines(metrics)
+    name = "devaneio_llm_request_duration_seconds"
+    assert f'{name}_bucket{{kind="talk",le="0.5"}} 1' in found
+    assert f'{name}_bucket{{kind="talk",le="30"}} 2' in found
+    assert f'{name}_count{{kind="talk"}} 2' in found
+    assert 'devaneio_llm_requests_total{kind="talk",result="limited"} 1' in found
+
+
+def test_a_gauge_is_read_each_time_the_text_is_made():
+    metrics = make()
+    value = [3.0]
+    metrics.add_gauge(
+        "llm_daily_limit_remaining", "Pedidos que ainda cabem hoje.", lambda: value[0]
+    )
+    assert "devaneio_llm_daily_limit_remaining 3" in lines(metrics)
+    value[0] = 2.0
+    assert "devaneio_llm_daily_limit_remaining 2" in lines(metrics)
+
+
+def test_a_gauge_with_no_value_keeps_its_header_and_no_sample():
+    metrics = make()
+    metrics.add_gauge("llm_daily_limit_remaining", "Pedidos que ainda cabem hoje.", lambda: None)
+    found = lines(metrics)
+    assert "# TYPE devaneio_llm_daily_limit_remaining gauge" in found
+    assert not any(line.startswith("devaneio_llm_daily_limit_remaining") for line in found)
+
+
+def test_a_gauge_that_fails_does_not_take_the_other_metrics_down():
+    metrics = make()
+
+    def broken() -> float:
+        raise OSError("banco fora do ar")
+
+    metrics.add_gauge("accounts", "Contas.", broken)
+    found = lines(metrics)
+    assert not any(line.startswith("devaneio_accounts") for line in found)
+    assert "devaneio_http_connections_open 0" in found
+
+
+def test_a_labelled_gauge_writes_one_sample_per_label_value():
+    metrics = make()
+    metrics.add_labelled_gauge("tables", "Mesas.", "state", lambda: {"open": 2, "ended": 1})
+    found = lines(metrics)
+    assert 'devaneio_tables{state="open"} 2' in found
+    assert 'devaneio_tables{state="ended"} 1' in found

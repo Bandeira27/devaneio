@@ -8,8 +8,10 @@ padrão da tabela de rotas, nunca o caminho real, e nada de mesa, jogador ou con
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable, Mapping
 
 HTTP_BUCKETS: tuple[float, ...] = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10)
+LLM_BUCKETS: tuple[float, ...] = (0.5, 1, 2, 5, 10, 20, 30, 60)
 KNOWN_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
 PREFIX = "devaneio_"
 
@@ -57,6 +59,9 @@ class Metrics:
         self._lock = threading.Lock()
         self._requests: dict[tuple[str, str, str], int] = {}
         self._durations: dict[str, Histogram] = {}
+        self._llm_requests: dict[tuple[str, str], int] = {}
+        self._llm_durations: dict[str, Histogram] = {}
+        self._gauges: list[Gauge] = []
         self._connections_open = 0
         self._connections_rejected = 0
 
@@ -68,6 +73,30 @@ class Metrics:
             self._requests[key] = self._requests.get(key, 0) + 1
             histogram = self._durations.setdefault(route, Histogram(HTTP_BUCKETS))
             histogram.observe(seconds)
+
+    def observe_llm(self, kind: str, result: str, seconds: float) -> None:
+        """Conta uma chamada que chegou ao LLM (``result``: ``ok`` ou ``error``) e a sua duração."""
+        with self._lock:
+            key = (kind, result)
+            self._llm_requests[key] = self._llm_requests.get(key, 0) + 1
+            histogram = self._llm_durations.setdefault(kind, Histogram(LLM_BUCKETS))
+            histogram.observe(seconds)
+
+    def observe_llm_limited(self, kind: str) -> None:
+        """Conta um pedido que o portão recusou (intervalo, vaga ocupada ou teto do dia): nem chegou ao LLM."""
+        with self._lock:
+            key = (kind, "limited")
+            self._llm_requests[key] = self._llm_requests.get(key, 0) + 1
+
+    def add_gauge(self, name: str, help_text: str, read: Callable[[], float | None]) -> None:
+        """Registra um gauge lido na hora de montar o texto; ``None`` deixa o gauge sem amostra."""
+        self._gauges.append(Gauge(name, help_text, None, lambda: _single(read())))
+
+    def add_labelled_gauge(
+        self, name: str, help_text: str, label: str, read: Callable[[], Mapping[str, float]]
+    ) -> None:
+        """Registra um gauge com uma amostra por valor do rótulo ``label``, lido na hora de montar o texto."""
+        self._gauges.append(Gauge(name, help_text, label, read))
 
     def connection_opened(self) -> None:
         """Uma conexão foi aceita e ocupa uma vaga."""
@@ -88,9 +117,9 @@ class Metrics:
         """O texto do Prometheus (versão 0.0.4) com todas as métricas, uma foto consistente do momento."""
         with self._lock:
             requests = dict(self._requests)
-            durations = {
-                route: (list(h.counts), h.total, h.sum) for route, h in self._durations.items()
-            }
+            durations = _frozen(self._durations)
+            llm_requests = dict(self._llm_requests)
+            llm_durations = _frozen(self._llm_durations)
             connections_open = self._connections_open
             connections_rejected = self._connections_rejected
         out: list[str] = []
@@ -98,17 +127,12 @@ class Metrics:
         for (route, method, klass), count in sorted(requests.items()):
             labels = f'route="{escape(route)}",method="{method}",status_class="{klass}"'
             out.append(f"{PREFIX}http_requests_total{{{labels}}} {count}")
-        name = "http_request_duration_seconds"
-        self._head(out, name, "histogram", "Duração dos pedidos HTTP, em segundos.")
-        for route, (counts, total, seconds) in sorted(durations.items()):
-            label = f'route="{escape(route)}"'
-            running = 0
-            for bound, count in zip(HTTP_BUCKETS, counts, strict=True):
-                running += count
-                out.append(f'{PREFIX}{name}_bucket{{{label},le="{number(bound)}"}} {running}')
-            out.append(f'{PREFIX}{name}_bucket{{{label},le="+Inf"}} {total}')
-            out.append(f"{PREFIX}{name}_sum{{{label}}} {number(seconds)}")
-            out.append(f"{PREFIX}{name}_count{{{label}}} {total}")
+        self._histogram(
+            out,
+            "http_request_duration_seconds",
+            "Duração dos pedidos HTTP, em segundos.",
+            ("route", HTTP_BUCKETS, durations),
+        )
         self._head(out, "http_connections_open", "gauge", "Conexões abertas agora.")
         out.append(f"{PREFIX}http_connections_open {connections_open}")
         self._head(
@@ -118,12 +142,73 @@ class Metrics:
             "Conexões recusadas com 503 por falta de vaga.",
         )
         out.append(f"{PREFIX}http_connections_rejected_total {connections_rejected}")
+        self._head(out, "llm_requests_total", "counter", "Pedidos ao mestre (LLM), por resultado.")
+        for (kind, result), count in sorted(llm_requests.items()):
+            out.append(f'{PREFIX}llm_requests_total{{kind="{kind}",result="{result}"}} {count}')
+        self._histogram(
+            out,
+            "llm_request_duration_seconds",
+            "Duração das chamadas ao LLM, em segundos.",
+            ("kind", LLM_BUCKETS, llm_durations),
+        )
+        for gauge in self._gauges:
+            self._render_gauge(out, gauge)
         self._head(out, "build_info", "gauge", "Versão e commit do servidor (valor sempre 1).")
         labels = f'version="{escape(self._version)}",commit="{escape(self._commit)}"'
         out.append(f"{PREFIX}build_info{{{labels}}} 1")
         return "\n".join(out) + "\n"
 
     @staticmethod
+    def _histogram(
+        out: list[str],
+        name: str,
+        help_text: str,
+        series: tuple[str, tuple[float, ...], dict[str, tuple[list[int], int, float]]],
+    ) -> None:
+        label_name, buckets, data = series
+        Metrics._head(out, name, "histogram", help_text)
+        for value, (counts, total, seconds) in sorted(data.items()):
+            label = f'{label_name}="{escape(value)}"'
+            running = 0
+            for bound, count in zip(buckets, counts, strict=True):
+                running += count
+                out.append(f'{PREFIX}{name}_bucket{{{label},le="{number(bound)}"}} {running}')
+            out.append(f'{PREFIX}{name}_bucket{{{label},le="+Inf"}} {total}')
+            out.append(f"{PREFIX}{name}_sum{{{label}}} {number(seconds)}")
+            out.append(f"{PREFIX}{name}_count{{{label}}} {total}")
+
+    @staticmethod
+    def _render_gauge(out: list[str], gauge: Gauge) -> None:
+        Metrics._head(out, gauge.name, "gauge", gauge.help_text)
+        try:
+            samples = gauge.read()
+        except Exception:  # noqa: BLE001 — um gauge que falha (o banco, por exemplo) não derruba as outras métricas
+            return
+        for value, amount in sorted(samples.items()):
+            labels = "" if gauge.label is None else f'{{{gauge.label}="{escape(value)}"}}'
+            out.append(f"{PREFIX}{gauge.name}{labels} {number(amount)}")
+
+    @staticmethod
     def _head(out: list[str], name: str, kind: str, help_text: str) -> None:
         out.append(f"# HELP {PREFIX}{name} {help_text}")
         out.append(f"# TYPE {PREFIX}{name} {kind}")
+
+
+class Gauge:
+    """Um gauge registrado: o nome, o rótulo (se tiver) e a função que lê as amostras na hora."""
+
+    def __init__(
+        self, name: str, help_text: str, label: str | None, read: Callable[[], Mapping[str, float]]
+    ) -> None:
+        self.name = name
+        self.help_text = help_text
+        self.label = label
+        self.read = read
+
+
+def _single(value: float | None) -> dict[str, float]:
+    return {} if value is None else {"": value}
+
+
+def _frozen(data: dict[str, Histogram]) -> dict[str, tuple[list[int], int, float]]:
+    return {key: (list(h.counts), h.total, h.sum) for key, h in data.items()}

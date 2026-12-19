@@ -209,6 +209,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.recarregar:
         return watch_and_restart(arguments)
 
+    metrics = None
+    if args.porta_metricas is not None:
+        metrics = Metrics(
+            version=metadata.version("devaneio"),
+            commit=os.environ.get("DEVANEIO_COMMIT", "unknown"),
+        )
     try:
         campaigns_dir, data_dir, web_dir = resolve_folders(args, Path.cwd())
         catalog = Catalog(campaigns_dir)
@@ -219,7 +225,12 @@ def main(argv: list[str] | None = None) -> int:
         db = Database(data_dir / DB_NAME)
         migrate(db)
         settings = SettingsStore(db, data_dir, environment=environment, disabled=args.sem_llm)
-        storage = Storage(db, max_tables=args.max_mesas, llm_daily_limit=args.teto_llm_dia)
+        storage = Storage(
+            db,
+            max_tables=args.max_mesas,
+            llm_daily_limit=args.teto_llm_dia,
+            metrics=metrics,
+        )
     except (
         ValueError,
         CatalogError,
@@ -245,12 +256,6 @@ def main(argv: list[str] | None = None) -> int:
         clock=time.time,
         max_accounts=args.max_contas,
     )
-    metrics = None
-    if args.porta_metricas is not None:
-        metrics = Metrics(
-            version=metadata.version("devaneio"),
-            commit=os.environ.get("DEVANEIO_COMMIT", "unknown"),
-        )
     server = make_server(
         args.host,
         args.porta,

@@ -26,10 +26,21 @@ Prefixo `devaneio_`.
 | `http_request_duration_seconds`   | histograma | `route`                           |
 | `http_connections_open`           | gauge      |                                   |
 | `http_connections_rejected_total` | counter    |                                   |
+| `llm_requests_total`              | counter    | `kind`, `result`                  |
+| `llm_request_duration_seconds`    | histograma | `kind`                            |
+| `llm_daily_limit_remaining`       | gauge      |                                   |
 | `build_info`                      | gauge (1)  | `version`, `commit`               |
 
-Ainda por fazer, na issue #148: pedidos e duração do LLM, o que resta do teto diário, mesas, contas, tamanho do banco e
-estado do backup.
+Sobre o LLM:
+
+- `kind` é `say` (texto livre), `talk` (conversa com NPC) ou `copilot`. `result` é `ok` (o LLM respondeu, mesmo que
+  a proposta depois seja recusada), `error` (o LLM não respondeu direito, ou algo inesperado quebrou) ou `limited` (o
+  portão recusou antes: intervalo mínimo, vaga ocupada ou teto do dia).
+- A duração só conta as chamadas que chegaram ao LLM, não as `limited`. Os buckets são `0.5`, `1`, `2`, `5`, `10`,
+  `20`, `30` e `60` segundos.
+- `llm_daily_limit_remaining` mostra quantos pedidos ainda cabem hoje e some quando não há teto (`--teto-llm-dia 0`).
+
+Ainda por fazer, na issue #148: mesas, contas, tamanho do banco e estado do backup.
 
 ## Regras dos rótulos
 

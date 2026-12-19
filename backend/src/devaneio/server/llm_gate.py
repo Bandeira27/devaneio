@@ -9,7 +9,9 @@ num ``finally`` com ``storage.leave_slot``.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from devaneio.llm import LlmConfig
@@ -67,9 +69,41 @@ def require_llm(source: Callable[[], LlmConfig | None]) -> LlmConfig:
 def reserve(storage: Storage, table_id: str, slot: LlmSlot, key: str, cooldown: float) -> None:
     """Reserva a vaga de uma chamada ao LLM, respeitando o intervalo.
 
-    ``ApiFailure`` 429 ou 409 se recusar (nada fica reservado). Depois de reservar, quem chama
-    deve devolver a vaga num ``finally``.
+    ``ApiFailure`` 429 ou 409 se recusar (nada fica reservado); a recusa entra nas métricas como ``limited``.
+    Depois de reservar, quem chama deve devolver a vaga num ``finally``.
     """
+    try:
+        _reserve(storage, table_id, slot, key, cooldown)
+    except ApiFailure:
+        if storage.metrics is not None:
+            storage.metrics.observe_llm_limited(slot.kind)
+        raise
+
+
+@contextmanager
+def measured(storage: Storage, slot: LlmSlot) -> Iterator[None]:
+    """Mede a chamada ao LLM de uma vaga já reservada e a registra nas métricas.
+
+    Conta ``error`` quando o LLM não respondeu (``llm_unavailable``) ou algo inesperado quebrou; qualquer outra
+    recusa vem depois de o LLM responder e conta ``ok``.
+    """
+    started = time.perf_counter()
+    result = "ok"
+    try:
+        yield
+    except ApiFailure as failure:
+        if failure.code == "llm_unavailable":
+            result = "error"
+        raise
+    except BaseException:
+        result = "error"
+        raise
+    finally:
+        if storage.metrics is not None:
+            storage.metrics.observe_llm(slot.kind, result, time.perf_counter() - started)
+
+
+def _reserve(storage: Storage, table_id: str, slot: LlmSlot, key: str, cooldown: float) -> None:
     left = storage.slot_cooldown_left(table_id, slot.kind, key, cooldown)
     if left > 0:
         raise ApiFailure(429, slot.rate_code, slot.rate_text.format(seconds=math.ceil(left)))

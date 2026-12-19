@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from .database import Database
 from .errors import ApiFailure
 from .llm_budget import LlmBudget
+from .metrics import Metrics
 from .orm import GameTable
 from .presentation import Presentation
 
@@ -108,8 +109,10 @@ class Storage:
         clock: Callable[[], float] = time.monotonic,
         wall_clock: Callable[[], float] = time.time,
         llm_daily_limit: int = 0,
+        metrics: Metrics | None = None,
     ) -> None:
         self._db = db
+        self.metrics = metrics  # só com --porta-metricas; sem ele nada é contado
         self._clock = clock  # injetável: os testes do intervalo do texto livre não esperam
         self._wall_clock = (
             wall_clock  # semente dos números do mural de falas e carimbo das gravações
@@ -118,6 +121,12 @@ class Storage:
         self.llm_budget = LlmBudget(
             llm_daily_limit, wall_clock
         )  # o teto de pedidos ao mestre por dia, de todas as mesas
+        if metrics is not None:
+            metrics.add_gauge(
+                "llm_daily_limit_remaining",
+                "Pedidos ao mestre que ainda cabem hoje (sem amostra se não há teto).",
+                self.llm_budget.remaining,
+            )
         self._tables: dict[str, _Table] = {}
         self._registry = threading.Lock()
 

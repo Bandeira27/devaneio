@@ -131,3 +131,16 @@ def test_the_server_options_reach_the_storage_and_the_listener(tmp_path, monkeyp
     assert seen["storage"].llm_budget.limit == 7
     with pytest.raises(SystemExit):
         entry.main([*args, "--teto-llm-dia", "-1"])
+
+
+def test_remaining_counts_down_and_resets_the_next_day(clock):
+    budget = LlmBudget(2, clock)
+    assert budget.remaining() == 2
+    budget.try_spend()
+    assert budget.remaining() == 1
+    clock.now += 2 * DAY
+    assert budget.remaining() == 2
+
+
+def test_remaining_is_none_without_a_ceiling(clock):
+    assert LlmBudget(0, clock).remaining() is None

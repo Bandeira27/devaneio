@@ -28,6 +28,14 @@ class LlmBudget:
         """O teto de pedidos por dia (0: sem teto)."""
         return self._limit
 
+    def remaining(self) -> int | None:
+        """Quantos pedidos ainda cabem hoje, ou ``None`` sem teto."""
+        if self._limit == 0:
+            return None
+        today = time.strftime("%Y-%m-%d", time.localtime(self._clock()))
+        with self._lock:
+            return self._limit - (self._spent if today == self._day else 0)
+
     def try_spend(self) -> bool:
         """Gasta um pedido do dia; ``False`` (sem gastar) se o teto de hoje já foi atingido."""
         if self._limit == 0:

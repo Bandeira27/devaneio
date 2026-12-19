@@ -24,7 +24,7 @@ from devaneio.game import (
 
 from .auth import Credential
 from .errors import ApiFailure
-from .llm_gate import COPILOT, require_llm, reserve
+from .llm_gate import COPILOT, measured, require_llm, reserve
 from .models import CopilotAnswer, CopilotRequest
 from .storage import Storage
 from .turns import authenticate
@@ -56,20 +56,23 @@ class CopilotDesk:
             if player.role != "host":
                 raise ApiFailure(403, "forbidden", "o copiloto é só do anfitrião")
         reserve(storage, table_id, COPILOT, TABLE_KEY, self._cooldown)
-        try:  # fase 2, sem lock
-            client = connect_llm(require_llm(self._llm))
-            text = ask_copilot(client, session.campaign, session.rules, session.state, request.text)
-        except CopilotContextTooLarge as exc:
-            raise ApiFailure(
-                422, "context_too_large", "a campanha é grande demais para o copiloto"
-            ) from exc
-        except LlmError as exc:
-            print(
-                f"llm: {clean_text(str(exc))}", file=sys.stderr
-            )  # o detalhe fica com quem roda o servidor
-            raise ApiFailure(
-                502, "llm_unavailable", "o servidor de LLM não respondeu direito"
-            ) from None
-        finally:
-            storage.leave_slot(table_id, COPILOT.kind)
+        with measured(storage, COPILOT):
+            try:  # fase 2, sem lock
+                client = connect_llm(require_llm(self._llm))
+                text = ask_copilot(
+                    client, session.campaign, session.rules, session.state, request.text
+                )
+            except CopilotContextTooLarge as exc:
+                raise ApiFailure(
+                    422, "context_too_large", "a campanha é grande demais para o copiloto"
+                ) from exc
+            except LlmError as exc:
+                print(
+                    f"llm: {clean_text(str(exc))}", file=sys.stderr
+                )  # o detalhe fica com quem roda o servidor
+                raise ApiFailure(
+                    502, "llm_unavailable", "o servidor de LLM não respondeu direito"
+                ) from None
+            finally:
+                storage.leave_slot(table_id, COPILOT.kind)
         return CopilotAnswer(text=text)
