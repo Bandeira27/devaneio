@@ -18,9 +18,13 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Dependências primeiro, numa camada que só depende do pyproject.toml: mudar o código do servidor não reinstala nada.
+# O backend de build também entra aqui, para o passo seguinte rodar sem rede e sem isolamento.
 COPY backend/pyproject.toml /src/backend/pyproject.toml
+RUN python -c "import tomllib; p = tomllib.load(open('/src/backend/pyproject.toml', 'rb')); print(*p['project']['dependencies'], *p['build-system']['requires'], sep='\n')" > /tmp/requisitos.txt \
+    && pip install -r /tmp/requisitos.txt && rm /tmp/requisitos.txt
 COPY backend/src/ /src/backend/src/
-RUN pip install /src/backend && rm -rf /src
+RUN pip install --no-deps --no-build-isolation /src/backend && rm -rf /src
 
 COPY campaigns/ /app/campaigns/
 COPY --from=web /build/frontend/app/dist/devaneio/browser/ /app/web/
