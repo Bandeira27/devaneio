@@ -2,12 +2,34 @@
 # Única definição dos portões de qualidade. Hook, CI e pessoas rodam este mesmo script.
 #   scripts/check          completo (antes de push e no CI)
 #   scripts/check --fast   só o que é rápido (pre-commit): estático, arquitetura, governança
+#   scripts/check --parte=NOME   uma fatia do completo, para o CI rodar as quatro em jobs paralelos:
+#       estatico  backend estático, políticas, Prettier, tsc, contrato, lint e builds do app e do catálogo
+#       pytest    testes do backend, com cobertura
+#       app       testes do app (vitest) e de ferramenta
+#       e2e       build do app e testes ponta a ponta
+#     As quatro juntas cobrem exatamente o que o completo roda; sem --parte, rodam todas, nesta ordem.
 # Variável opcional CHECK_BASE: ref git usada como base nas comparações (padrão: origin/main).
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
 FAST=0
-[[ "${1:-}" == "--fast" ]] && FAST=1
+PART=""
+for arg in "$@"; do
+    case "$arg" in
+        --fast) FAST=1 ;;
+        --parte=estatico | --parte=pytest | --parte=app | --parte=e2e) PART="${arg#--parte=}" ;;
+        *)
+            echo "uso: scripts/check [--fast | --parte=estatico|pytest|app|e2e]" >&2
+            exit 2
+            ;;
+    esac
+done
+if [[ $FAST -eq 1 && -n "$PART" ]]; then
+    echo "--fast e --parte não se combinam: --parte fatia o completo." >&2
+    exit 2
+fi
+# Esta fatia roda? Sem --parte (ou com --fast), roda tudo.
+want() { [[ -z "$PART" || "$PART" == "$1" ]]; }
 
 VENV_BIN="backend/.venv/bin"
 if [[ ! -x "$VENV_BIN/ruff" ]]; then
@@ -31,18 +53,20 @@ in_dir() {
 }
 
 # --- backend ---------------------------------------------------------------------
-run "ruff check" in_dir backend .venv/bin/ruff check . ../scripts --config pyproject.toml
-# D105/D107 (métodos mágicos e __init__) ficam de fora: o nome e a classe já dizem (rule 10).
-run "ruff docstrings" in_dir backend .venv/bin/ruff check src --select D --ignore D105,D107 --config pyproject.toml
-run "ruff format" in_dir backend .venv/bin/ruff format --check . ../scripts --config pyproject.toml
-run "mypy" in_dir backend .venv/bin/mypy
-run "import-linter" in_dir backend .venv/bin/lint-imports
+if want estatico; then
+    run "ruff check" in_dir backend .venv/bin/ruff check . ../scripts --config pyproject.toml
+    # D105/D107 (métodos mágicos e __init__) ficam de fora: o nome e a classe já dizem (rule 10).
+    run "ruff docstrings" in_dir backend .venv/bin/ruff check src --select D --ignore D105,D107 --config pyproject.toml
+    run "ruff format" in_dir backend .venv/bin/ruff format --check . ../scripts --config pyproject.toml
+    run "mypy" in_dir backend .venv/bin/mypy
+    run "import-linter" in_dir backend .venv/bin/lint-imports
 
-# --- políticas do repositório (stdlib; exigem python3 >= 3.11 por causa de tomllib) --
-run "governança" python3 scripts/check_governance.py
-run "supressões" python3 scripts/check_suppressions.py
-if [[ $FAST -eq 0 ]]; then
-    run "atribuição" python3 scripts/check_attribution.py
+    # --- políticas do repositório (stdlib; exigem python3 >= 3.11 por causa de tomllib) --
+    run "governança" python3 scripts/check_governance.py
+    run "supressões" python3 scripts/check_suppressions.py
+    if [[ $FAST -eq 0 ]]; then
+        run "atribuição" python3 scripts/check_attribution.py
+    fi
 fi
 
 HAS_NODE=0
@@ -64,19 +88,21 @@ else
     printf '\n=== frontend/app\n!!! SKIP: frontend/app/node_modules ausente (rode: cd frontend/app && npm install).\n!!! Lint, testes e build do app NÃO foram verificados.\n'
 fi
 
-if [[ $HAS_NODE -eq 1 ]]; then
+if [[ $HAS_NODE -eq 1 ]] && want estatico; then
     run "prettier" in_dir frontend npx --no-install prettier --check .
 fi
 
 if [[ $FAST -eq 0 ]]; then
     # tsc e o contrato reescrevem arquivos que o pytest lê: rodam antes, em série.
-    if [[ $HAS_NODE -eq 1 ]]; then
+    if [[ $HAS_NODE -eq 1 ]] && want estatico; then
         run "tsc" in_dir frontend npm run --silent typecheck
         run "contrato em dia" bash scripts/check_contract.sh
     fi
     # Ponta a ponta: o app construído (acima) com o servidor Python de verdade, num Chrome de verdade.
     # Sem Chrome, em CI é erro; fora dele, um SKIP em voz alta, como o do node_modules.
     e2e_gate() {
+        # Na fatia própria o app ainda não foi construído (no completo, o build vem dos portões do app).
+        [[ "$PART" == "e2e" ]] && run "build (app)" in_dir frontend/app npm run --silent build
         run "tipos (e2e)" in_dir frontend/app npm run --silent typecheck:e2e
         if command -v google-chrome >/dev/null 2>&1; then
             run "e2e (app)" in_dir frontend/app npm run --silent test:e2e
@@ -97,7 +123,7 @@ if [[ $FAST -eq 0 ]]; then
         run "build (app)" in_dir frontend/app npm run --silent build
         run "build (catálogo)" in_dir frontend/app npm run --silent build-storybook
     }
-    if [[ $HAS_APP -eq 1 ]]; then
+    if [[ -z "$PART" && $HAS_APP -eq 1 ]]; then
         APP_LOG="$(mktemp)"
         APP_FAILED="$(mktemp)"
         trap 'rm -f "$APP_LOG" "$APP_FAILED"' EXIT
@@ -106,21 +132,27 @@ if [[ $FAST -eq 0 ]]; then
             printf '%s\n' "${FAILED[@]}" >"$APP_FAILED"
         ) >"$APP_LOG" 2>&1 &
         APP_PID=$!
+    elif [[ "$PART" == "estatico" && $HAS_APP -eq 1 ]]; then
+        app_gates # sozinha na fatia: sem pytest para disputar a CPU, roda em primeiro plano
     fi
-    run "pytest + cobertura" in_dir backend .venv/bin/pytest -q -n auto --maxprocesses=4 --cov --cov-report=term:skip-covered
-    if [[ $HAS_APP -eq 1 ]]; then
+    if want pytest; then
+        run "pytest + cobertura" in_dir backend .venv/bin/pytest -q -n auto --maxprocesses=4 --cov --cov-report=term:skip-covered
+    fi
+    if [[ -z "$PART" && $HAS_APP -eq 1 ]]; then
         wait "$APP_PID"
         cat "$APP_LOG"
         while IFS= read -r name; do
             [[ -n "$name" ]] && FAILED+=("$name")
         done <"$APP_FAILED"
-        run "testes (app)" in_dir frontend/app npm run --silent test
-        e2e_gate
+    fi
+    if [[ $HAS_APP -eq 1 ]]; then
+        want app && run "testes (app)" in_dir frontend/app npm run --silent test
+        want e2e && e2e_gate
     fi
 fi
 
 # Contraste dos tokens e regra de ouro do estilo (design-lint): rápidos, valem também no pre-commit.
-if [[ $HAS_APP -eq 1 ]]; then
+if [[ $HAS_APP -eq 1 ]] && want app; then
     run "testes de ferramenta (app)" in_dir frontend/app npm run --silent test:tools
 fi
 

@@ -9,13 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  # Os portões do `scripts/check`, em quatro jobs paralelos (cada um roda `scripts/check --parte=NOME`; juntos cobrem
+  # exatamente o completo). A definição dos portões continua só no script. Sem `fail-fast`: uma fatia que falha não
+  # esconde as outras.
   check:
+    name: check (${{ matrix.parte }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # requires-python é >=3.12: a menor suportada.
-        python: ["3.12"]
+        parte: [estatico, pytest, app, e2e]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,7 +37,7 @@ jobs:
       - name: Ambiente do backend
         working-directory: backend
         run: |
-          uv venv --python ${{ matrix.python }}
+          uv venv --python 3.12 # requires-python é >=3.12: a menor suportada
           uv pip install -e ".[dev]"
 
       - name: Dependências do frontend (tipos do contrato)
@@ -45,13 +48,13 @@ jobs:
         working-directory: frontend/app
         run: npm ci
 
-      - name: Portões de qualidade
+      - name: Portões de qualidade (${{ matrix.parte }})
         env:
           CHECK_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: scripts/check
+        run: scripts/check --parte=${{ matrix.parte }}
 
       - name: Título e corpo da PR sem atribuição de IA
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.parte == 'estatico'
         run: python3 scripts/check_attribution.py --pr-event "$GITHUB_EVENT_PATH"
 
   # Protótipo de design: o Storybook do app Angular, publicado no GitHub Pages (https://bandeira27.github.io/devaneio/)

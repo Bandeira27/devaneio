@@ -106,6 +106,7 @@ docs/       Documentação por assunto
 git config core.hooksPath .githooks   # uma vez
 scripts/check --fast                  # conferência rápida (a que roda antes de cada commit)
 scripts/check                         # conferência completa: testes, tipos, contrato
+scripts/check --parte=pytest          # uma fatia do completo (estatico, pytest, app ou e2e); o CI roda as quatro em paralelo
 ```
 
 Para mexer só no backend: `cd backend && .venv/bin/pytest -q -n auto`, e `python -m devaneio.export_schema` regenera o contrato.
@@ -114,7 +115,7 @@ pelo comando de preparo acima; não reabre o navegador a cada reinício).
 Para desenvolver com tudo recarregando sozinho (servidor e app, num comando só): `./devaneio --dev`, que abre o app em `localhost:4200`.
 Para o app em desenvolvimento, separado: `cd frontend/app && npm start` (abre com proxy para o servidor na porta 8765, que registra no terminal uma linha por pedido).
 
-`scripts/check` é a única definição de "pronto": os hooks e o CI chamam o mesmo script. As instruções para quem
+`scripts/check` é a única definição de "pronto": os hooks e o CI chamam o mesmo script (o CI, em quatro fatias paralelas com `--parte`; juntas valem o completo). As instruções para quem
 contribui, pessoa ou IA, estão em [`AGENTS.md`](AGENTS.md).
 
 ## Para ler com calma
