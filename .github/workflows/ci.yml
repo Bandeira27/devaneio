@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # Os portões do `scripts/check`, em quatro jobs paralelos (cada um roda `scripts/check --parte=NOME`; juntos cobrem
+  # Os portões do `scripts/check`, em cinco jobs paralelos (cada um roda `scripts/check --parte=NOME`; juntos cobrem
   # exatamente o completo). A definição dos portões continua só no script. Sem `fail-fast`: uma fatia que falha não
   # esconde as outras.
   check:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [estatico, pytest, app, e2e]
+        parte: [estatico, pytest, app, a11y, e2e]
     steps:
       - uses: actions/checkout@v7
         with:

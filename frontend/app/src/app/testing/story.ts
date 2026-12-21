@@ -13,7 +13,7 @@ export interface StoryRecipe {
 
 /**
  * Uma story feita de um template e dos componentes que ele usa. Guarda a receita em `parameters.dv`, para que
- * `stories.spec.ts` renderize todas no Vitest e a story não apodreça sem ninguém ver.
+ * `stories.spec.ts` renderize todas no Vitest (e as `stories-N.a11y.spec.ts` as auditem no axe) e a story não apodreça sem ninguém ver.
  */
 export function story(
   imports: Type<unknown>[],

@@ -28,9 +28,9 @@ reflexo: o contrato do que já existe cobre quase tudo.
 6. **Spec** ao lado (`*.spec.ts`): o contrato inteiro (entradas, saídas, estados, ARIA, teclado). jsdom não anima: confira
    classe e atributo.
 7. **Story** ao lado (`*.stories.ts`) com `story(imports, template)` de `src/app/testing/story.ts`, uma por estado que o
-   componente controla. Inclua o arquivo em `src/app/testing/stories.spec.ts` (`tools/stories-list.spec.ts` falha se faltar).
+   componente controla. Inclua o arquivo em `src/app/testing/stories-registry.ts` (`tools/stories-list.spec.ts` falha se faltar); ele entra no teste de fumaça e no axe.
 8. **Conferência:** `scripts/check` completo; no navegador (ou no catálogo) em 375, 768 e 1280 px, com teclado e com
-   movimento reduzido; a aba de acessibilidade do catálogo sem violação. Catálogo local:
+   movimento reduzido; a aba de acessibilidade do catálogo sem violação (o axe também roda como portão: `npm run test:a11y`). Catálogo local:
    `cd frontend/app && npx ng run devaneio:storybook --port=6006 --ci` (em segundo plano; a opção é `--port=6006`, com
    `=`). Uma story direta abre em `http://localhost:6006/iframe.html?id=<id>&viewMode=story`, e o servidor que você
    subiu é parado pelo seu processo (`pkill -f "devaneio:storybook"`). Teste do app: `npm test -- --include='**/x.spec.ts'`.

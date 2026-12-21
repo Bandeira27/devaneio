@@ -2,12 +2,13 @@
 # Única definição dos portões de qualidade. Hook, CI e pessoas rodam este mesmo script.
 #   scripts/check          completo (antes de push e no CI)
 #   scripts/check --fast   só o que é rápido (pre-commit): estático, arquitetura, governança
-#   scripts/check --parte=NOME   uma fatia do completo, para o CI rodar as quatro em jobs paralelos:
+#   scripts/check --parte=NOME   uma fatia do completo, para o CI rodar as cinco em jobs paralelos:
 #       estatico  backend estático, políticas, Prettier, tsc, contrato, lint e builds do app e do catálogo
 #       pytest    testes do backend, com cobertura
 #       app       testes do app (vitest) e de ferramenta
+#       a11y      axe sobre todas as stories do catálogo (em specs paralelos, fora do vitest normal por custar caro)
 #       e2e       build do app e testes ponta a ponta
-#     As quatro juntas cobrem exatamente o que o completo roda; sem --parte, rodam todas, nesta ordem.
+#     As cinco juntas cobrem exatamente o que o completo roda; sem --parte, rodam todas, nesta ordem.
 # Variável opcional CHECK_BASE: ref git usada como base nas comparações (padrão: origin/main).
 set -uo pipefail
 
@@ -17,9 +18,9 @@ PART=""
 for arg in "$@"; do
     case "$arg" in
         --fast) FAST=1 ;;
-        --parte=estatico | --parte=pytest | --parte=app | --parte=e2e) PART="${arg#--parte=}" ;;
+        --parte=estatico | --parte=pytest | --parte=app | --parte=a11y | --parte=e2e) PART="${arg#--parte=}" ;;
         *)
-            echo "uso: scripts/check [--fast | --parte=estatico|pytest|app|e2e]" >&2
+            echo "uso: scripts/check [--fast | --parte=estatico|pytest|app|a11y|e2e]" >&2
             exit 2
             ;;
     esac
@@ -147,6 +148,7 @@ if [[ $FAST -eq 0 ]]; then
     fi
     if [[ $HAS_APP -eq 1 ]]; then
         want app && run "testes (app)" in_dir frontend/app npm run --silent test
+        want a11y && run "acessibilidade (axe)" in_dir frontend/app npm run --silent test:a11y
         want e2e && e2e_gate
     fi
 fi

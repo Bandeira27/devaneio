@@ -16,8 +16,8 @@ function stories(dir: string): string[] {
 }
 
 describe('catálogo de componentes', () => {
-  it('todo arquivo de stories entra no teste de fumaça (src/app/testing/stories.spec.ts)', () => {
-    const spec = readFileSync(join(appDir, 'testing/stories.spec.ts'), 'utf-8');
+  it('todo arquivo de stories entra no teste de fumaça (src/app/testing/stories-registry.ts)', () => {
+    const spec = readFileSync(join(appDir, 'testing/stories-registry.ts'), 'utf-8');
     const missing = stories(appDir).filter((file) => !spec.includes(`'${file}'`));
     expect(missing).toEqual([]);
   });

@@ -193,10 +193,14 @@ os links que apontam para ele.
 Cada componente de `shared/ui` (e os da mesa que valem catalogar) tem um `*.stories.ts` ao lado, com os estados. As
 stories se escrevem com o helper `story(imports, template)` de `src/app/testing/story.ts`: ele guarda a receita, e
 `src/app/testing/stories.spec.ts` renderiza **todas** no Vitest, então uma story quebrada falha o teste (e
-`tools/stories-list.spec.ts` falha se um arquivo de stories novo não estiver na lista do spec). A introdução e as páginas de
+`tools/stories-list.spec.ts` falha se um arquivo de stories novo não estiver na lista de `src/app/testing/stories-registry.ts`). A introdução e as páginas de
 fundamentos são `*.mdx` em `src/app/design/`, junto das stories de **Fundamentos/Tokens** e **Fundamentos/Movimento**; um texto novo
 do catálogo entra ali, não em `docs/`, quando o leitor precisa dele ao lado do exemplo. A aba de acessibilidade (axe) mostra as
-violações de cada story. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
+violações de cada story, e o mesmo axe é um **portão**: `npm run test:a11y` (a fatia `a11y` do `scripts/check`) roda o axe sobre
+toda story, em quatro specs paralelos (`stories-N.a11y.spec.ts`), e falha com a regra, o elemento e o motivo. O axe roda no jsdom,
+então **não julga contraste nem layout** (contraste tem a conferência dos tokens, em `tools/tokens.spec.ts`) e não substitui leitor
+de tela nem aparelho real. A única saída para uma violação é corrigi-la; `AXE_EXCEPTIONS` (`src/app/testing/axe.ts`), por story e
+regra, só existe para um caso justificado, só pode encolher (uma exceção sem uso falha) e hoje está vazia. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 
 **Telas** não são montadas à mão: a story roda o app de verdade (rotas, moldura, componentes e o `TableStore` reais) contra uma
 mesa de mentira. `screen(servidor, { url, seats }, pronto, globais, play?)` de `src/app/testing/screen.ts` monta o app com
