@@ -9,8 +9,8 @@ const port = process.env['E2E_PORT'] ?? '8799';
 export default defineConfig({
   testDir: '.',
   testMatch: '*.e2e.ts',
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: Number(process.env['E2E_WORKERS'] ?? 4),
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: {

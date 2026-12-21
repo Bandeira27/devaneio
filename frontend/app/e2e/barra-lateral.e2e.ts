@@ -46,6 +46,11 @@ test('o painel do anfitrião flutua sobre a mesa sem mexer nela, e Esc o fecha',
   const story = page.getByRole('region', { name: 'A história' });
   await expect(story).toContainText('A partida começou.');
 
+  // Mede só com a história completa: o último trecho (o marco da chegada) vem logo depois do começo da partida.
+  await expect(story).toContainText('Marco ativado: Chegada à vila.');
+  await expect(page.getByRole('heading', { name: 'Vila de Pedra Alta' })).toBeVisible({
+    timeout: 20_000,
+  });
   const before = await story.boundingBox();
   await page.getByRole('button', { name: 'Anfitrião' }).click();
   const panel = page.getByRole('complementary', { name: 'Painel do anfitrião' });
