@@ -11,6 +11,7 @@ const eventsView = (revision: number): EventsView => ({
   talk_seq: 0,
   chat: [],
   chat_seq: 0,
+  speaking: null,
 });
 
 /** Uma mesa em que Bia (p2) já tem o personagem Dara. */

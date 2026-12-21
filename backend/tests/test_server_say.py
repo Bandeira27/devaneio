@@ -980,3 +980,85 @@ def test_the_host_can_opt_in_to_sending_the_secrets(tmp_path, llm, script):
     script.proposals.append(proposal(CHECK))
     desk.say(bia, "pergunto ao ferreiro")
     assert "caminho secreto" in script.proposer_calls()[0]["messages"][1]["content"]
+
+
+# --- quem está falando com o mestre (#72) ---------------------------------------------
+
+
+def test_everyone_sees_who_is_talking_while_the_llm_thinks(desk, script):
+    bia = desk.player("Bia")
+    bia_id = desk.service.get_table(desk.id, bia).you
+    seen = {}
+    script.before_reply = lambda: seen.update(
+        host=desk.view(desk.host).speaking, bia=desk.view(bia).speaking
+    )
+    desk.say(bia, "tento enfrentar o medo")
+    assert seen == {"host": bia_id, "bia": bia_id}
+
+
+def test_nobody_is_talking_once_the_answer_is_applied(desk, script):
+    bia = desk.player("Bia")
+    script.proposals.append(proposal(CHECK))
+    desk.say(bia, "tento enfrentar o medo")
+    assert desk.view(desk.host).speaking is None
+
+
+def test_nobody_is_talking_after_the_llm_fails(desk, script):
+    bia = desk.player("Bia")
+    script.proposer_status = 500
+    assert desk.refused(bia, "tento enfrentar o medo").status == 502
+    assert desk.view(desk.host).speaking is None
+
+
+def test_a_refused_text_never_shows_a_speaker(desk, script):
+    bia = desk.player("Bia")
+    seen = []
+    script.before_reply = lambda: seen.append(desk.view(desk.host).speaking)
+    desk.refused(bia, "tento", revision=0)  # revisão velha: recusado antes de chamar o LLM
+    assert seen == []
+    assert desk.view(desk.host).speaking is None
+
+
+def test_a_waiting_reader_wakes_when_someone_starts_and_stops_talking(desk, script):
+    bia = desk.player("Bia")
+    bia_id = desk.service.get_table(desk.id, bia).you
+    since = desk.revision(desk.host)
+    woke = {}
+
+    def wait_for(name, known):
+        result = {}
+
+        def read():
+            result["view"] = desk.service.get_events(
+                desk.id, desk.host, since, wait=10, since_speaking=known
+            )
+
+        thread = threading.Thread(target=read)
+        thread.start()
+        woke[name] = (thread, result)
+
+    def started():
+        thread, result = woke["start"]
+        thread.join(timeout=5)
+        woke["seen_start"] = result.get("view")
+        wait_for("stop", bia_id)
+
+    wait_for("start", "")
+    script.before_reply = started
+    desk.say(bia, "tento enfrentar o medo")
+    thread, result = woke["stop"]
+    thread.join(timeout=5)
+    assert woke["seen_start"].speaking == bia_id
+    assert result["view"].speaking is None
+
+
+def test_a_reader_that_does_not_report_the_speaker_is_not_woken_by_it(desk, script):
+    bia = desk.player("Bia")
+    since = desk.revision(desk.host)
+    before = desk.service.storage.version(desk.id)
+    script.before_reply = lambda: None
+    desk.say(bia, "tento")
+    # Sem `since_speaking` o leitor não conhece o estado: a mudança só chega na próxima leitura normal.
+    view = desk.service.get_events(desk.id, desk.host, since, wait=1)
+    assert view.speaking is None
+    assert desk.service.storage.version(desk.id) > before

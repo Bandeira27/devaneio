@@ -19,6 +19,7 @@
   }
   @case ('ready') {
     <p class="dv-visually-hidden" role="status">{{ copilotAlert() }}</p>
+    <p class="dv-visually-hidden" role="status">{{ store.masterReading() }}</p>
     @if (session.open() && store.isHost()) {
       <dv-host-aside
         (closed)="closeHost()"
@@ -156,6 +157,9 @@
                 [scene]="store.dice()"
                 (sceneClosed)="store.closeDice($event)"
               />
+              @if (store.masterReading(); as reading) {
+                <p class="dv-note" aria-hidden="true" animate.enter="dv-enter">{{ reading }}</p>
+              }
               @if (store.llmNotice()) {
                 <dv-disclosure class="table__llm" label="Sobre o mestre de IA desta mesa">
                   <p>{{ store.llmNotice() }}</p>

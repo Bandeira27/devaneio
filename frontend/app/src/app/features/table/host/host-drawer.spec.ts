@@ -34,7 +34,15 @@ async function open(
       .forEach(
         (r) =>
           !r.cancelled &&
-          r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
+          r.flush({
+            revision: 3,
+            events: [],
+            talk: [],
+            talk_seq: 0,
+            chat: [],
+            chat_seq: 0,
+            speaking: null,
+          }),
       );
   live();
   await app.settle();

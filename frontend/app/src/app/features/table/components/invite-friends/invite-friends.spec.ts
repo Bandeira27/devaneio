@@ -58,7 +58,15 @@ async function lobby(options: {
     .forEach(
       (r) =>
         !r.cancelled &&
-        r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
+        r.flush({
+          revision: 3,
+          events: [],
+          talk: [],
+          talk_seq: 0,
+          chat: [],
+          chat_seq: 0,
+          speaking: null,
+        }),
     );
   if (options.token === null) {
     app.http.expectOne('/accounts/me/friends').flush(options.friends ?? NO_FRIENDS);
@@ -192,7 +200,15 @@ describe('Convidar um amigo na sala', () => {
       .forEach(
         (r) =>
           !r.cancelled &&
-          r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
+          r.flush({
+            revision: 3,
+            events: [],
+            talk: [],
+            talk_seq: 0,
+            chat: [],
+            chat_seq: 0,
+            speaking: null,
+          }),
       );
     app.http.expectOne('/accounts/me/friends').flush(...failure('unauthorized', 401));
     app.http

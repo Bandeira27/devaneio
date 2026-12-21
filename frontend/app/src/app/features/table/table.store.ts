@@ -24,6 +24,7 @@ import { plainNote, usableWeapons } from '@shared/game/rules';
 import { TableActions } from './table.actions';
 import { TableBook } from './table.book';
 import { TableChat } from './table.chat';
+import { masterReading } from './table.master-reading';
 import {
   blockedReasonOf,
   characterOf,
@@ -85,6 +86,14 @@ export class TableStore implements OnDestroy {
   readonly liveStatus = computed<LiveStatus>(() => this.feed()?.status() ?? 'connecting');
   readonly events = computed<EventView[]>(() => this.feed()?.events() ?? []);
   readonly talk = computed<TalkView[]>(() => this.feed()?.talk() ?? []);
+  /** Quem o mestre de IA está lendo agora, dita para quem olha a tela; vazio se ninguém fala com ele. */
+  readonly masterReading = computed(() =>
+    masterReading(
+      this.feed()?.speaking() ?? null,
+      this.table()?.you ?? '',
+      this.table()?.players ?? [],
+    ),
+  );
   /** O chat da mesa: mensagens, não lidas e envio. */
   readonly chat = new TableChat(
     this.api,

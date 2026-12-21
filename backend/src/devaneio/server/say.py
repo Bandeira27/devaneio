@@ -88,7 +88,7 @@ class SayDesk:
         reserve(storage, table_id, SAY, player_id, self._cooldown)
         try:
             with measured(storage, SAY):
-                return self._with_llm(table_id, (session, table, player, who, text))
+                return self._with_llm(table_id, (session, table, player, who, text), player_id)
         finally:
             storage.leave_slot(table_id, SAY.kind)
 
@@ -96,10 +96,31 @@ class SayDesk:
         self,
         table_id: str,
         sent: tuple[Session, TableMeta, Player, str, str],
+        player_id: str,
     ) -> SayResult:
         session, table, player, who, text = sent
         client = connect_llm(require_llm(self._llm))
         revision = len(session.state.events)
+        self._speaking(
+            table_id, player_id
+        )  # a mesa vê quem o mestre está lendo, até o fim da chamada
+        try:
+            return self._think(table_id, (session, table, player, who, text), client, revision)
+        finally:
+            self._speaking(table_id, None)
+
+    def _speaking(self, table_id: str, player_id: str | None) -> None:
+        with self._storage.lock(table_id):
+            self._storage.set_speaking(table_id, player_id)
+
+    def _think(
+        self,
+        table_id: str,
+        sent: tuple[Session, TableMeta, Player, str, str],
+        client: ChatClient,
+        revision: int,
+    ) -> SayResult:
+        session, table, player, who, text = sent
         try:  # fase 2, sem lock
             freeform = run_freeform(
                 replace(session, llm=client),

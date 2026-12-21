@@ -28,6 +28,7 @@ const eventsView = (
   talk_seq: talkSeq,
   chat: [],
   chat_seq: 0,
+  speaking: null,
 });
 
 function withCharacter(over: Partial<TableView> = {}): TableView {
@@ -138,6 +139,38 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     await settle();
     expect(root().querySelector('[role="log"]')?.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('mostra a todos quem está falando com o mestre, em nota discreta no fim da história, e a tira quando acaba', async () => {
+    const { root, events, settle } = await open();
+    events('0').flush({ ...eventsView(3), speaking: 'p1' });
+    await settle();
+    const line = root().querySelector('.table__feed > .dv-note') as HTMLElement;
+    expect(line.textContent).toContain('Ana está falando com o mestre…');
+    expect(line.getAttribute('aria-hidden')).toBe('true'); // quem usa leitor ouve a região viva, uma vez só
+    const live = [...root().querySelectorAll('[role="status"]')].map((e) => e.textContent);
+    expect(live.some((text) => text?.includes('Ana está falando com o mestre…'))).toBe(true);
+    const next = events('20');
+    expect(next.request.params.get('since_speaking')).toBe('p1'); // a próxima espera já diz o que a tela sabe
+    next.flush({ ...eventsView(3), speaking: null });
+    await settle();
+    expect(root().querySelector('.table__feed > .dv-note')).toBeNull();
+  });
+
+  it('quem escreveu o texto lê a própria espera, e não o próprio nome como se fosse de outro', async () => {
+    const { root, events, settle } = await open();
+    events('0').flush({ ...eventsView(3), speaking: 'p2' });
+    await settle();
+    const text = (root().querySelector('.table__feed > .dv-note') as HTMLElement).textContent;
+    expect(text).toContain('O mestre está lendo o que você escreveu…');
+    expect(text).not.toContain('Bia');
+  });
+
+  it('sem ninguém falando com o mestre, não há linha', async () => {
+    const { root, events, settle } = await open();
+    events('0').flush(eventsView(3));
+    await settle();
+    expect(root().querySelector('.table__feed > .dv-note')).toBeNull();
   });
 
   it('a ficha do painel nasce aberta, o rótulo diz o que abre e o recolher sobrevive a um novo render', async () => {

@@ -217,7 +217,16 @@ export function events(
   list: EventView[] = HISTORY,
   extra: Partial<EventsView> = {},
 ): EventsView {
-  return { revision, events: list, talk: [], talk_seq: 0, chat: [], chat_seq: 0, ...extra };
+  return {
+    revision,
+    events: list,
+    talk: [],
+    talk_seq: 0,
+    chat: [],
+    chat_seq: 0,
+    speaking: null,
+    ...extra,
+  };
 }
 
 /** A conversa do grupo, com o que dizem entre si (só para o grupo, fora do mestre). */

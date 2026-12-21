@@ -93,6 +93,12 @@ HOST_ID = "p1"  # o anfitrião é sempre o primeiro jogador da mesa
 COPILOT_COOLDOWN = 5.0  # segundos entre duas consultas ao copiloto da mesa
 
 
+def _news(view: EventsView, cursor: Cursor) -> bool:
+    """Se a leitura tem algo que o cliente ainda não viu (e que acorda a espera)."""
+    spoke = cursor.speaking is not None and (view.speaking or "") != cursor.speaking
+    return bool(view.events or view.talk or view.chat or spoke)
+
+
 class Cursor(NamedTuple):
     """Até onde o cliente já leu a mesa.
 
@@ -102,6 +108,8 @@ class Cursor(NamedTuple):
     events: int
     talk: int
     chat: int = 0
+    # Quem o cliente sabe que fala com o mestre ("" = ninguém); ``None`` se ele não informa: então isso não acorda a espera.
+    speaking: str | None = None
 
 
 LLM_NOTICE = (
@@ -388,6 +396,7 @@ class TableService:
         wait: float = 0,
         since_talk: int = 0,
         since_chat: int | None = None,
+        since_speaking: str | None = None,
     ) -> EventsView:
         """Eventos e falas novos desde a última leitura, com espera opcional.
 
@@ -400,11 +409,15 @@ class TableService:
         ``talk_seq`` giraria sem esperar, relendo o banco a cada volta). Com o chat é igual, mas
         só quando ``since_chat`` falta: um ``0`` explícito é "desde o começo" e conta, para uma
         mensagem enviada entre duas chamadas de um chat ainda vazio não se perder.
+
+        ``since_speaking`` é o jogador que o cliente sabe estar falando com o mestre (vazio se ninguém): se a
+        mesa já está diferente, ou muda durante a espera, a resposta volta na hora com o ``speaking`` novo. Sem
+        ele, quem fala com o mestre nunca acorda a espera (o ``speaking`` só vem junto do que a acordou).
         """
         # Antes da carga: uma gravação entre as duas deixaria a visão velha com a versão nova.
         # Só com mesa existente, porque ``version`` cria entrada e o id ainda não foi validado.
         seen = self.storage.version(table_id) if self.storage.exists(table_id) else 0
-        cursor = Cursor(since, since_talk, since_chat or 0)
+        cursor = Cursor(since, since_talk, since_chat or 0, since_speaking)
         view = self._events_view(table_id, token, cursor)
         if wait > 0 and since_talk == 0:
             cursor = cursor._replace(talk=view.talk_seq)
@@ -412,13 +425,7 @@ class TableService:
         if wait > 0 and since_chat is None:
             cursor = cursor._replace(chat=view.chat_seq)
             view = view.model_copy(update={"chat": []})
-        if (
-            view.events
-            or view.talk
-            or view.chat
-            or wait <= 0
-            or not self.storage.enter_wait(table_id)
-        ):
+        if _news(view, cursor) or wait <= 0 or not self.storage.enter_wait(table_id):
             return view
         try:
             return self._wait_for_events(table_id, token, cursor, wait=wait, view=view, seen=seen)
@@ -431,6 +438,7 @@ class TableService:
         talk, talk_seq = presentation.talk_since(cursor.talk)
         chat = self._chat.since(table_id, cursor.chat, player_id, table)
         return EventsView(
+            speaking=self.storage.speaking(table_id),
             revision=len(session.state.events),
             events=events_view(
                 session,
@@ -457,7 +465,7 @@ class TableService:
     ) -> EventsView:
         deadline = self.storage.now() + wait
         changed = self.storage.condition(table_id)
-        while not (view.events or view.talk or view.chat):
+        while not _news(view, cursor):
             baseline = seen
 
             def moved(baseline: int = baseline) -> bool:

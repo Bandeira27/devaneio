@@ -385,6 +385,10 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             Query("since", "posição do primeiro evento que falta"),
             Query("since_talk", "`seq` da última fala vista"),
             Query("since_chat", "`seq` da última mensagem de chat vista"),
+            Query(
+                "since_speaking",
+                "quem o cliente sabe estar falando com o mestre (vazio se ninguém); a espera acorda quando muda",
+            ),
             Query("wait", "segundos de espera por novidade; sem novidade volta vazio", maximum=30),
         ),
         failures=(Failure(400, "`bad_request`: parâmetro inválido"), NO_TABLE),

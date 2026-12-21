@@ -50,7 +50,15 @@ function view(
   chat: ChatMessageView[] = [],
   chatSeq = 0,
 ): EventsView {
-  return { revision, events, talk: talks, talk_seq: talkSeq, chat, chat_seq: chatSeq };
+  return {
+    revision,
+    events,
+    talk: talks,
+    talk_seq: talkSeq,
+    chat,
+    chat_seq: chatSeq,
+    speaking: null,
+  };
 }
 
 type Step = EventsView | Error | (() => Promise<EventsView>);
@@ -132,18 +140,21 @@ describe('LiveFeed', () => {
       since: 120 - INITIAL_WINDOW,
       sinceTalk: 0,
       sinceChat: 0,
+      sinceSpeaking: '',
       wait: 0,
     });
     expect(env.queries[1]).toEqual({
       since: 120,
       sinceTalk: 0,
       sinceChat: 0,
+      sinceSpeaking: '',
       wait: LONG_POLL_SECONDS,
     });
     expect(env.queries[2]).toEqual({
       since: 121,
       sinceTalk: 0,
       sinceChat: 0,
+      sinceSpeaking: '',
       wait: LONG_POLL_SECONDS,
     });
     feed.stop();
@@ -403,6 +414,34 @@ describe('LiveFeed', () => {
       const done = feed.run();
       await drain(feed, env, 3);
       expect(feed.chat()).toHaveLength(1);
+      feed.stop();
+      await done;
+    });
+  });
+
+  describe('quem fala com o mestre', () => {
+    it('guarda quem o mestre está lendo, devolve isso na próxima chamada e limpa quando acaba', async () => {
+      const env = new FakeEnv(
+        view(1),
+        { ...view(1), speaking: 'p3' },
+        { ...view(1), speaking: null },
+      );
+      const feed = new LiveFeed(env, 1);
+      const done = feed.run();
+      await drain(feed, env, 4);
+      expect(env.queries.map((q) => q.sinceSpeaking)).toEqual(['', '', 'p3', '']);
+      expect(feed.speaking()).toBeNull();
+      feed.stop();
+      await done;
+    });
+
+    it('a mudança conta como novidade: não recua como se a espera tivesse voltado vazia', async () => {
+      const env = new FakeEnv(view(1), { ...view(1), speaking: 'p3' });
+      env.elapsedPerFetch = 0; // respostas imediatas: só o que mudou evita o recuo
+      const feed = new LiveFeed(env, 1);
+      const done = feed.run();
+      await vi.waitFor(() => expect(feed.speaking()).toBe('p3'));
+      expect(env.sleeps).toEqual([]);
       feed.stop();
       await done;
     });

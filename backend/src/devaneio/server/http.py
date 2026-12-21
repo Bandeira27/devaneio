@@ -282,6 +282,7 @@ class Handler(AccountHandlers):
         since = self._query_int("since", default=0)
         since_talk = self._query_int("since_talk", default=0, max_digits=16)
         since_chat = self._query_int("since_chat", default=-1, max_digits=16)
+        since_speaking = self._query_text("since_speaking", max_length=64)
         wait = self._query_int("wait", default=0)
         if wait > MAX_WAIT:
             raise ApiFailure(400, "bad_request", f"'wait' vai de 0 a {MAX_WAIT} segundos")
@@ -292,6 +293,7 @@ class Handler(AccountHandlers):
             wait=wait,
             since_talk=since_talk,
             since_chat=None if since_chat < 0 else since_chat,
+            since_speaking=since_speaking,
         )
 
     # --- editor (só da própria máquina) -------------------------------------------
@@ -556,6 +558,15 @@ class Handler(AccountHandlers):
         if len(values) > 1 or not (raw.isascii() and raw.isdigit()) or len(raw) > max_digits:
             raise ApiFailure(400, "bad_request", f"'{name}' precisa ser um inteiro não negativo")
         return int(raw)
+
+    def _query_text(self, name: str, *, max_length: int) -> str | None:
+        """Um parâmetro de texto (vazio vale); ``None`` se não veio."""
+        values = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get(name)
+        if not values:
+            return None
+        if len(values) > 1 or len(values[0]) > max_length:
+            raise ApiFailure(400, "bad_request", f"'{name}' é um texto de até {max_length} letras")
+        return values[0]
 
     def _read_json(self, model: type[M], *, limit: int = MAX_BODY) -> M:
         try:

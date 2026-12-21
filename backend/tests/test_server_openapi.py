@@ -152,7 +152,7 @@ def test_errors_use_the_error_envelope(document):
 def test_the_long_poll_documents_its_query_parameters(document):
     events = next(e for e in ENDPOINTS if e.handler == "_get_events")
     query = {p["name"]: p for p in operation(document, events)["parameters"] if p["in"] == "query"}
-    assert set(query) == {"since", "since_talk", "since_chat", "wait"}
+    assert set(query) == {"since", "since_talk", "since_chat", "since_speaking", "wait"}
     assert query["wait"]["schema"]["maximum"] == 30
 
 

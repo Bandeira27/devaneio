@@ -430,6 +430,7 @@ export interface EventsView {
   talk_seq: number;
   chat: ChatMessageView[];
   chat_seq: number;
+  speaking: string | null;
 }
 /**
  * Uma fala do mestre ou de um NPC.

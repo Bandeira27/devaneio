@@ -127,6 +127,9 @@ class EventsView(StrictModel):
     # `chat_seq` é a última mensagem do chat; o cliente a devolve em `since_chat`.
     chat: list[ChatMessageView] = Field(default_factory=list)
     chat_seq: int = 0
+    # O jogador cujo texto livre o mestre de IA está lendo agora (``None`` se ninguém); o cliente o devolve em
+    # `since_speaking`. Só uma chamada de texto livre roda por mesa, então é no máximo um.
+    speaking: Id | None = None
 
 
 class CommandResult(StrictModel):

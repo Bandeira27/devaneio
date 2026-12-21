@@ -264,6 +264,7 @@ export class ApiClient {
       .set('since', query.since)
       .set('since_talk', query.sinceTalk)
       .set('since_chat', query.sinceChat)
+      .set('since_speaking', query.sinceSpeaking)
       .set('wait', query.wait);
     return this.http.get<EventsView>(`${this.base(tableId)}/events`, {
       ...this.as(tableId),

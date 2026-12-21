@@ -78,7 +78,15 @@ async function open(
     .forEach(
       (r) =>
         !r.cancelled &&
-        r.flush({ revision: 3, events: [], talk: [], talk_seq: 0, chat: [], chat_seq: 0 }),
+        r.flush({
+          revision: 3,
+          events: [],
+          talk: [],
+          talk_seq: 0,
+          chat: [],
+          chat_seq: 0,
+          speaking: null,
+        }),
     );
   await app.settle();
   // O painel do anfitrião flutua sobre a mesa, dentro da mesma raiz: texto e botões valem para a mesa e para ele.

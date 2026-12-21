@@ -2198,6 +2198,18 @@
         "chat_seq": {
           "default": 0,
           "type": "integer"
+        },
+        "speaking": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2206,7 +2218,8 @@
         "talk",
         "talk_seq",
         "chat",
-        "chat_seq"
+        "chat_seq",
+        "speaking"
       ],
       "title": "EventsView",
       "type": "object"

@@ -45,10 +45,13 @@ export class LiveFeed {
   readonly talk = signal<TalkView[]>([]);
   readonly chat = signal<ChatMessageView[]>([]);
   readonly revision = signal(0);
+  /** O `player_id` de quem o mestre de IA está lendo agora (texto livre em andamento), ou `null`. */
+  readonly speaking = signal<string | null>(null);
 
   private since: number;
   private sinceTalk = 0;
   private sinceChat = 0;
+  private sinceSpeaking = '';
   private first = true;
   private readonly abort = new AbortController();
 
@@ -75,7 +78,13 @@ export class LiveFeed {
       let view: EventsView;
       try {
         view = await this.env.fetchEvents(
-          { since: this.since, sinceTalk: this.sinceTalk, sinceChat: this.sinceChat, wait },
+          {
+            since: this.since,
+            sinceTalk: this.sinceTalk,
+            sinceChat: this.sinceChat,
+            sinceSpeaking: this.sinceSpeaking,
+            wait,
+          },
           signal,
         );
       } catch (error) {
@@ -137,7 +146,10 @@ export class LiveFeed {
     if (chat !== null) {
       this.chat.set(chat);
     }
-    const moved = view.revision !== this.revision();
+    const speaking = view.speaking ?? null;
+    const moved = view.revision !== this.revision() || speaking !== this.speaking();
+    this.speaking.set(speaking);
+    this.sinceSpeaking = speaking ?? '';
     this.revision.set(view.revision);
     this.since = view.revision;
     this.sinceTalk = Math.max(this.sinceTalk, view.talk_seq);

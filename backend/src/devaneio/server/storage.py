@@ -91,6 +91,7 @@ class _Table:
     waiters: int = 0
     # Vagas de chamada ao LLM, uma por tipo ("say", "copilot"): um tipo não segura o outro.
     slots: dict[str, _Slot] = field(default_factory=dict)
+    speaking: str | None = None  # o jogador cujo texto livre o LLM está lendo; só em memória
     presentation: Presentation = field(default_factory=lambda: Presentation(0))
     changed: threading.Condition = field(init=False)
 
@@ -397,6 +398,15 @@ class Storage:
         table = self._table(table_id)
         table.version += 1
         table.changed.notify_all()
+
+    def speaking(self, table_id: str) -> str | None:
+        """O jogador cujo texto livre o LLM está lendo agora, ou ``None``."""
+        return self._table(table_id).speaking
+
+    def set_speaking(self, table_id: str, player_id: str | None) -> None:
+        """Marca (ou limpa) quem está falando com o mestre e acorda quem espera. Chamar com o lock da mesa tomado."""
+        self._table(table_id).speaking = player_id
+        self.announce_change(table_id)
 
     def enter_slot(self, table_id: str, kind: str) -> bool:
         """Reserva a única chamada em curso de um tipo ao LLM na mesa.
