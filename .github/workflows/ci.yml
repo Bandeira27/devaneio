@@ -57,8 +57,20 @@ jobs:
         if: github.event_name == 'pull_request' && matrix.parte == 'estatico'
         run: python3 scripts/check_attribution.py --pr-event "$GITHUB_EVENT_PATH"
 
+      # O catálogo que a fatia `estatico` já construiu (build-storybook) segue para a publicação, sem refazer
+      # a instalação nem o build no job `storybook`.
+      - name: Guardar o catálogo construído
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.parte == 'estatico'
+        uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: frontend/app/storybook-static
+          if-no-files-found: error
+          retention-days: 1
+
   # Protótipo de design: o Storybook do app Angular, publicado no GitHub Pages (https://bandeira27.github.io/devaneio/)
-  # a cada push na main, só depois do check passar. Os caminhos do build são relativos, então funcionam sob /devaneio/.
+  # a cada push na main, só depois do check passar. O catálogo vem pronto da fatia `estatico` do check (artefato), sem
+  # novo build. Os caminhos do build são relativos, então funcionam sob /devaneio/.
   # Dois jobs: gerar e subir o artefato, e só depois publicá-lo. Separados, a publicação não corre contra o upload
   # (num só job o deploy chegou a procurar o artefato antes de ele aparecer) e uma falha da publicação se refaz sozinha,
   # sem repetir o build nem duplicar o artefato.
@@ -69,25 +81,15 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - name: Baixar o catálogo construído no check
+        uses: actions/download-artifact@v8
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: frontend/app/package-lock.json
-
-      - name: Dependências do app Angular
-        working-directory: frontend/app
-        run: npm ci
-
-      - name: Gerar o Storybook
-        working-directory: frontend/app
-        run: npm run build-storybook
+          name: storybook-static
+          path: storybook-static
 
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: frontend/app/storybook-static
+          path: storybook-static
 
   pages:
     needs: storybook
