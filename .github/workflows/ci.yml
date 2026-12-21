@@ -68,6 +68,34 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # A imagem do servidor (Containerfile): constrói e sobe como em docs/servidor-em-conteiner.md (somente leitura, sem
+  # capacidades, rede do hospedeiro) para pegar cedo um build ou uma subida quebrados. Roda em paralelo ao `check`, fora
+  # do caminho crítico, e não publica nada.
+  imagem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir a imagem
+        run: docker build -f Containerfile -t devaneio:ci .
+
+      - name: Subir a imagem e conferir que responde
+        run: |
+          docker run -d --name devaneio --init --network host \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -v devaneio-dados:/dados devaneio:ci
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          curl -fsS http://127.0.0.1:8765/campaigns | grep -q sombra-do-vale
+          docker stop devaneio
+
+      - name: Log do servidor (se algo falhou)
+        if: failure()
+        run: docker logs devaneio || true
+
   # Protótipo de design: o Storybook do app Angular, publicado no GitHub Pages (https://bandeira27.github.io/devaneio/)
   # a cada push na main, só depois do check passar. O catálogo vem pronto da fatia `estatico` do check (artefato), sem
   # novo build. Os caminhos do build são relativos, então funcionam sob /devaneio/.
