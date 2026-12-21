@@ -6,6 +6,7 @@
       class="acct"
       aria-haspopup="menu"
       aria-controls="menu-conta"
+      [attr.aria-label]="name() + ' @' + handle() + ', menu da conta'"
       [attr.aria-expanded]="open()"
       (click)="toggle(false)"
       (keydown)="onTriggerKey($event)"

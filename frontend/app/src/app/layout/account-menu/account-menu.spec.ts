@@ -52,6 +52,13 @@ describe('AccountMenu', () => {
     expect(root.querySelector('[role="menu"]')).toBeNull();
   });
 
+  it('o botão tem nome acessível mesmo quando o nome some da tela (celular), e ele contém o texto visível', async () => {
+    const { root } = await render(signed);
+    const label = trigger(root).getAttribute('aria-label') ?? '';
+    expect(label).toContain('Ana Maria @ana'); // o rótulo contém o texto visível (WCAG 2.5.3)
+    expect(label).toContain('menu da conta');
+  });
+
   it('abre o menu com as áreas da conta e Sair, cada área ligada à sua seção', async () => {
     const { root, settle } = await render(signed);
     trigger(root).click();
