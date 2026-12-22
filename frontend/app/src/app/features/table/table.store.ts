@@ -361,6 +361,11 @@ export class TableStore implements OnDestroy {
           this.fall.set({ key: DEFEAT_KEY, kind: 'dead', names });
         }
       }
+      // A mesa perdida e o feed semeado podem chegar no mesmo ciclo: a derrota parece ao vivo, mas a tela já nasce perdida e
+      // não há a transição que encenaria a caveira. Sem cena a caminho, não há o que esperar: o cartão não fica preso.
+      if (lost && this.fall()?.key !== DEFEAT_KEY) {
+        this.defeatHeld.set(false);
+      }
       this.shownLost = lost;
     });
   }
