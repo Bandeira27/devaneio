@@ -16,7 +16,12 @@ const OFF = { 'color-contrast': { enabled: false }, region: { enabled: false } }
 
 /** Violações do axe sob `root`, como `regra: elemento (por que)`; vazio quando está tudo certo. */
 export async function axeViolations(root: HTMLElement): Promise<string[]> {
-  const result = await axe.run(root, { rules: OFF });
+  let result;
+  try {
+    result = await axe.run(root, { rules: OFF });
+  } finally {
+    axe.teardown(); // limpa o cache da árvore: sem isso a próxima story, montada no mesmo documento, enxerga resíduos
+  }
   return result.violations.flatMap((v) =>
     v.nodes.map((node) => `${v.id}: ${node.html.slice(0, 120)} (${v.help})`),
   );

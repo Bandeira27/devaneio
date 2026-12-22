@@ -5,7 +5,7 @@ import { renderStory } from './stories-render';
 import type { StoryRecipe } from './story';
 
 /** Prazo de cada story: o axe no jsdom e as novas chances de uma violação passam fácil dos 5 s do padrão com a CPU disputada. */
-const TIMEOUT = 30_000;
+const TIMEOUT = 60_000;
 
 /** Nº de fatias da auditoria: o axe no jsdom custa ~0,2 s por story, então os arquivos se repartem em specs paralelos. */
 export const A11Y_SHARDS = 4;
@@ -65,7 +65,9 @@ export function auditStories(index: number): void {
         ).toBeDefined();
         const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         try {
-          const { fixture, root } = await renderStory(recipe as StoryRecipe);
+          const { fixture, root } = await renderStory(recipe as StoryRecipe, {
+            instantReveal: true,
+          });
           const key = domKey(root);
           if (seen.has(key)) return;
           seen.add(key);
@@ -73,6 +75,8 @@ export function auditStories(index: number): void {
         } finally {
           error.mockRestore();
           vi.unstubAllGlobals();
+          // Folhas e janelas abertas por uma story ficam no `body`, fora do componente: sem esvaziar, a próxima herda.
+          document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.replaceChildren());
         }
       },
       TIMEOUT,

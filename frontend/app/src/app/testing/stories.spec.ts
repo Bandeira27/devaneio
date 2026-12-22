@@ -21,19 +21,23 @@ describe('catálogo de componentes (stories)', () => {
     });
   });
 
-  it.each(stories)('renderiza $id sem erro e com conteúdo', async ({ story }) => {
-    const recipe = (story.parameters as { dv?: StoryRecipe } | undefined)?.dv;
-    expect(recipe, 'a story precisa ser feita com story() para poder ser testada').toBeDefined();
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
-      const { root } = await renderStory(recipe as StoryRecipe);
-      expect(root.children.length).toBeGreaterThan(0);
-      expect(error).not.toHaveBeenCalled();
-    } finally {
-      error.mockRestore();
-      vi.unstubAllGlobals();
-    }
-  });
+  it.each(stories)(
+    'renderiza $id sem erro e com conteúdo',
+    async ({ story }) => {
+      const recipe = (story.parameters as { dv?: StoryRecipe } | undefined)?.dv;
+      expect(recipe, 'a story precisa ser feita com story() para poder ser testada').toBeDefined();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        const { root } = await renderStory(recipe as StoryRecipe);
+        expect(root.children.length).toBeGreaterThan(0);
+        expect(error).not.toHaveBeenCalled();
+      } finally {
+        error.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    },
+    60_000,
+  );
 
   it('a folha aberta aparece no documento', async () => {
     const recipe = (sheet.Aberta.parameters as { dv: StoryRecipe }).dv;
