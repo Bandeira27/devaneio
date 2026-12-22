@@ -200,7 +200,14 @@ violações de cada story, e o mesmo axe é um **portão**: `npm run test:a11y` 
 toda story, em quatro specs paralelos (`stories-N.a11y.spec.ts`), e falha com a regra, o elemento e o motivo. O axe roda no jsdom,
 então **não julga contraste nem layout** (contraste tem a conferência dos tokens, em `tools/tokens.spec.ts`) e não substitui leitor
 de tela nem aparelho real. A única saída para uma violação é corrigi-la; `AXE_EXCEPTIONS` (`src/app/testing/axe.ts`), por story e
-regra, só existe para um caso justificado, só pode encolher (uma exceção sem uso falha) e hoje está vazia. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
+regra, só existe para um caso justificado, só pode encolher (uma exceção sem uso falha) e hoje está vazia.
+
+Nos specs, o elemento se acha **pelo papel e pelo nome** que o leitor de tela enxerga (`byRole`, `allByRole` e `accessibleName`
+de `src/app/testing/query.ts`), não pela classe CSS: a classe é detalhe de implementação, e o teste que a usa quebra quando ela
+muda de lugar sem que nada tenha mudado para quem usa. Um `byRole` que não acha o elemento também avisa de um botão que perdeu o
+nome. Classe só onde papel e nome não alcançam (estrutura, rolagem, camada). `tools/spec-selectors.spec.ts` guarda a contagem de
+seletores de classe com um teto que só pode baixar; ao migrar uma tela, baixe o `CEILING` de lá. `data-testid` só entra onde o
+elemento não tem nome acessível natural e não deveria ter (decoração), nunca para esconder um nome que falta. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 
 **Telas** não são montadas à mão: a story roda o app de verdade (rotas, moldura, componentes e o `TableStore` reais) contra uma
 mesa de mentira. `screen(servidor, { url, seats }, pronto, globais, play?)` de `src/app/testing/screen.ts` monta o app com

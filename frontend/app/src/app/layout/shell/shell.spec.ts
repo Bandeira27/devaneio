@@ -8,10 +8,14 @@ import { SIDEBAR_KEY } from '../sidebar/sidebar-state';
 import { Title } from '@angular/platform-browser';
 import { PageTitle } from './page-title';
 import { RoutePending } from './route-pending';
+import { byRole } from '../../testing/query';
 import { Shell } from './shell';
 
 @Component({ template: '<h1>Entrar na mesa</h1><p>texto</p>' })
 class Page {}
+
+/** A gaveta da barra lateral no celular: um diálogo aberto no `body`, achado pelo papel e pelo nome. */
+const drawer = (): HTMLElement | null => byRole(document.body, 'dialog', 'Navegação principal');
 
 describe('Shell', () => {
   async function render(): Promise<HTMLElement> {
@@ -26,9 +30,8 @@ describe('Shell', () => {
 
   it('mostra a marca como link para a página inicial', async () => {
     const root = await render();
-    const brand = root.querySelector('a.shell__brand');
-    expect(brand?.querySelector('.word')?.textContent).toBe('Devaneio');
-    expect(brand?.getAttribute('aria-label')).toBe('Devaneio, início');
+    const brand = byRole(root.querySelector('header') as HTMLElement, 'link', 'Devaneio, início');
+    expect(brand?.textContent?.trim()).toBe('Devaneio');
     expect(brand?.getAttribute('href')).toBe('/');
   });
 
@@ -47,8 +50,7 @@ describe('Shell', () => {
 
   it('o link de pular leva o foco ao conteúdo sem mexer na rota', async () => {
     const root = await render();
-    const skip = root.querySelector('a.dv-skip') as HTMLAnchorElement;
-    expect(skip.textContent?.trim()).toBe('Pular para o conteúdo');
+    const skip = byRole(root, 'link', 'Pular para o conteúdo') as HTMLAnchorElement;
     skip.click();
     expect(document.activeElement).toBe(root.querySelector('main#conteudo'));
   });
@@ -182,7 +184,12 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
     const fixture = TestBed.createComponent(Shell);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const toggle = () => el.querySelector('button.shell__toggle') as HTMLButtonElement;
+    const toggle = () =>
+      byRole(
+        el.querySelector('header') as HTMLElement,
+        'button',
+        /barra lateral/,
+      ) as HTMLButtonElement;
     const side = () => el.querySelector('dv-sidebar') as HTMLElement;
     return { fixture, el, toggle, side, storage };
   }
@@ -194,8 +201,8 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
 
   it('a barra está na tela, com a marca dentro, e o botão fica no cabeçalho antes da marca', async () => {
     const { el, toggle, side } = await mount(true);
-    expect(side().querySelector('nav[aria-label="Navegação principal"]')).not.toBeNull();
-    expect(side().querySelector('a.side__brand')).not.toBeNull();
+    expect(byRole(side(), 'navigation', 'Navegação principal')).not.toBeNull();
+    expect(byRole(side(), 'link', 'Devaneio, início')).not.toBeNull();
     const header = el.querySelector('header');
     expect(header?.contains(toggle())).toBe(true);
     expect(toggle().nextElementSibling?.classList.contains('shell__brand')).toBe(true);
@@ -259,24 +266,25 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       toggle().click();
       await fixture.whenStable();
       await tick();
-      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(drawer()).toBeNull();
     });
   });
 
   describe('no celular', () => {
     it('o botão abre a gaveta da esquerda com a mesma barra, sempre aberta, e sem aria-controls', async () => {
       const { fixture, toggle } = await mount(false);
-      expect(toggle().getAttribute('aria-label')).toBe('Abrir a barra lateral');
-      expect(toggle().getAttribute('aria-expanded')).toBe('false');
-      expect(toggle().hasAttribute('aria-controls')).toBe(false);
-      toggle().click();
+      const button = toggle(); // com o modal aberto o cabeçalho sai da árvore de acessibilidade: guarda o botão antes
+      expect(button.getAttribute('aria-label')).toBe('Abrir a barra lateral');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.hasAttribute('aria-controls')).toBe(false);
+      button.click();
       await fixture.whenStable();
       await tick();
-      const drawer = document.querySelector('.dv-sheet--side');
-      expect(drawer).not.toBeNull();
-      expect(drawer?.querySelector('nav[aria-label="Navegação principal"]')).not.toBeNull();
-      expect(toggle().getAttribute('aria-expanded')).toBe('true');
-      expect(drawer?.querySelector('dv-sidebar')?.classList.contains('sidebar--collapsed')).toBe(
+      const open = drawer();
+      expect(open).not.toBeNull();
+      expect(byRole(open as HTMLElement, 'navigation', 'Navegação principal')).not.toBeNull();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(open?.querySelector('dv-sidebar')?.classList.contains('sidebar--collapsed')).toBe(
         false,
       );
     });
@@ -286,11 +294,11 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       toggle().click();
       await fixture.whenStable();
       await tick();
-      const campaigns = document.querySelector('.dv-sheet--side a[href="/"]') as HTMLAnchorElement;
+      const campaigns = byRole(drawer() as HTMLElement, 'link', 'Campanhas') as HTMLAnchorElement;
       campaigns.click();
       await fixture.whenStable();
       await tick();
-      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(drawer()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
       expect(TestBed.inject(Router).url).toBe('/');
     });
@@ -301,13 +309,11 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       await fixture.whenStable();
       await tick();
       (
-        document.querySelector(
-          '.dv-sheet--side [aria-label="Fechar a barra lateral"]',
-        ) as HTMLButtonElement
+        byRole(drawer() as HTMLElement, 'button', 'Fechar a barra lateral') as HTMLButtonElement
       ).click();
       await tick();
       await fixture.whenStable();
-      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(drawer()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -316,12 +322,12 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       toggle().click();
       await fixture.whenStable();
       await tick();
-      expect(document.querySelector('.dv-sheet--side')).not.toBeNull();
+      expect(drawer()).not.toBeNull();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
       await tick();
       await fixture.whenStable();
       await tick();
-      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(drawer()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -330,17 +336,15 @@ describe('Shell: a barra lateral e o botão do cabeçalho', () => {
       toggle().click();
       await fixture.whenStable();
       await tick();
-      document
-        .querySelector('.dv-sheet--side')
-        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      drawer()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await tick();
       await fixture.whenStable();
-      expect(document.querySelector('.dv-sheet--side')).toBeNull();
+      expect(drawer()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
       toggle().click();
       await fixture.whenStable();
       await tick();
-      expect(document.querySelector('.dv-sheet--side')).not.toBeNull();
+      expect(drawer()).not.toBeNull();
     });
   });
 });

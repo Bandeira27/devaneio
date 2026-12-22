@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { buildSidebar, type SidebarInput, type SidebarModel } from './sidebar-nav';
+import { accessibleName, allByRole, byRole } from '../../testing/query';
 import { DvSidebar } from './sidebar';
 
 const TABLE = 'a'.repeat(16);
@@ -48,18 +49,20 @@ async function render(
   return { fixture, root: fixture.nativeElement as HTMLElement };
 }
 
-const link = (root: HTMLElement, text: string) =>
-  [...root.querySelectorAll('a')].find((a) => a.textContent?.trim() === text) ?? null;
+const link = (root: HTMLElement, name: string) =>
+  byRole(root, 'link', name) as HTMLAnchorElement | null;
+/** Os destinos da barra, na ordem da tela (a marca não é um destino). */
 const labels = (root: HTMLElement) =>
-  [...root.querySelectorAll('a .item__label')].map((el) => el.textContent?.trim());
+  allByRole(root, 'link')
+    .map((a) => accessibleName(a))
+    .filter((name) => name !== 'Devaneio, início');
 
 describe('DvSidebar', () => {
   it('é uma navegação com nome, e a marca leva ao início', async () => {
     const { root } = await render();
-    const nav = root.querySelector('nav');
-    expect(nav?.getAttribute('aria-label')).toBe('Navegação principal');
-    const brand = nav?.querySelector('a.side__brand');
-    expect(brand?.getAttribute('aria-label')).toBe('Devaneio, início');
+    const nav = byRole(root, 'navigation', 'Navegação principal');
+    expect(nav).not.toBeNull();
+    const brand = byRole(nav as HTMLElement, 'link', 'Devaneio, início');
     expect(brand?.getAttribute('href')).toBe('/');
   });
 
@@ -79,11 +82,12 @@ describe('DvSidebar', () => {
 
   it('os grupos têm o nome do título', async () => {
     const { root } = await render();
-    for (const group of root.querySelectorAll('[role="group"][aria-labelledby]')) {
-      const id = group.getAttribute('aria-labelledby') ?? '';
-      expect(root.querySelector(`#${id}`)?.textContent?.trim()).not.toBe('');
+    const groups = allByRole(root, 'group');
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      expect(accessibleName(group)).not.toBe('');
     }
-    expect(root.querySelector('.side__foot')?.getAttribute('aria-label')).toBe('Configuração');
+    expect(byRole(root, 'group', 'Configuração')).not.toBeNull();
   });
 
   describe('a campanha ativa', () => {
@@ -142,7 +146,7 @@ describe('DvSidebar', () => {
     expect(link(root, 'Roteiro')).toBeNull();
     expect(link(root, 'Geral')).toBeNull();
     expect(link(root, 'Mesas')).not.toBeNull();
-    expect(root.querySelector('.side__foot')).toBeNull();
+    expect(byRole(root, 'group', 'Configuração')).toBeNull();
   });
 
   describe('recolhida', () => {

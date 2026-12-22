@@ -10,6 +10,7 @@
     "src/**/*.spec.ts",
     "src/**/*.stories.ts",
     "src/app/testing/axe.ts",
+    "src/app/testing/query.ts",
     "src/app/testing/stories-*.ts"
   ]
 }
