@@ -24,7 +24,7 @@
     "@angular/forms": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
-    "@fontsource/im-fell-english": "^5.3.0",
+    "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/pixelify-sans": "^5.3.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -34,20 +34,20 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@storybook/addon-a11y": "11.0.7",
     "@storybook/addon-docs": "11.0.7",
     "@storybook/angular-vite": "11.0.7",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "angular-eslint": "^22.8.0",
     "axe-core": "4.14.1",
-    "eslint": "^10.15.0",
-    "eslint-plugin-jsdoc": "^65.4.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.8.8",
     "jsdom": "^30.0.0",
     "storybook": "11.0.7",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.72.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24.15.0"
