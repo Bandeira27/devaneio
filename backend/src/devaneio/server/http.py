@@ -216,7 +216,11 @@ class Handler(AccountHandlers):
 
     def _create_table(self, _match: re.Match[str]) -> tuple[int, Payload]:
         session = self._cookie_session()
-        if session is None and not self._from_this_machine():
+        local = (
+            self._from_this_machine()
+            and host_allowed(self.headers.get("Host"), self.server.server_address[1])
+        )  # o ``Host`` conta: um nome de fora apontado para o loopback (DNS rebinding) não é esta máquina
+        if session is None and not local:
             # Servidor exposto: só conta cria mesa (o token de convidado ou de mesa não vale aqui). A própria
             # máquina, que o editor também atende, joga sem conta; o proxy e o túnel não contam como ela.
             raise ApiFailure(
