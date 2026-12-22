@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
 from devaneio.server import Catalog, TableService
+from devaneio.server.app import ENDED_KEPT_PER_HOST
 from devaneio.server.errors import ApiFailure
 from devaneio.server.models import CommandRequest, CreateTableRequest, JoinRequest, LifecycleRequest
 from devaneio.server.my_tables import MyTables
@@ -294,3 +295,23 @@ def test_pausing_and_resuming_keep_the_list_without_an_ending(service):
         )
         (mine,) = service.my_tables("conta-ana")
         assert mine.ending is None
+
+
+def test_an_account_keeps_only_its_newest_ended_tables_in_the_server(storage):
+    """Criar e encerrar sem parar não esgota o teto de mesas do servidor: as antigas são arquivadas."""
+    service = _limited(storage, 2)
+    created = []
+    for _ in range(ENDED_KEPT_PER_HOST + 3):
+        table = service.create_table(
+            CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7),
+            account_id="conta-ana",
+        )
+        end = LifecycleRequest(action="end", revision=table.table.revision)
+        service.set_phase(table.table_id, table.host_token, end)
+        created.append(table.table_id)
+
+    active = [table_id for table_id in created if storage.exists(table_id)]
+
+    # A última encerrou depois da última arrumação, que só acontece ao criar.
+    assert active == created[-(ENDED_KEPT_PER_HOST + 1) :]
+    assert all(storage.exists(table_id, scope="archived") for table_id in created[:2])

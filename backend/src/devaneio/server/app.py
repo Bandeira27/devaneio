@@ -26,6 +26,7 @@ from devaneio.game import (
     Role,
     Session,
     TableMeta,
+    seated,
     start_game,
 )
 from devaneio.rules import all_actions, declared_resources
@@ -89,6 +90,9 @@ MAX_TABLES_PER_ACCOUNT = (
     5  # mesas não encerradas que uma conta hospeda; o teto do servidor é à parte (--max-mesas)
 )
 SAY_COOLDOWN = 5.0  # segundos entre dois textos livres do mesmo jogador
+ENDED_KEPT_PER_HOST = (
+    5  # mesas encerradas de uma conta que seguem ativas; as mais antigas são arquivadas
+)
 HOST_ID = "p1"  # o anfitrião é sempre o primeiro jogador da mesa
 COPILOT_COOLDOWN = 5.0  # segundos entre duas consultas ao copiloto da mesa
 
@@ -235,6 +239,7 @@ class TableService:
         with (
             self._hosting
         ):  # sem isso, pedidos simultâneos da mesma conta passariam todos pela contagem
+            self._archive_old_endings(account_id)
             if self._hosted_by(account_id) >= self.max_tables_per_account:
                 raise ApiFailure(
                     409,
@@ -273,6 +278,17 @@ class TableService:
         return sum(
             1 for mine in self._mine.of(account_id) if mine.role == "host" and mine.phase != "ended"
         )
+
+    def _archive_old_endings(self, account_id: str) -> None:
+        """Arquiva as encerradas mais antigas que a conta hospeda, para criar e encerrar não esgotar o servidor.
+
+        Arquivar tira a mesa do jogo e do teto do servidor; o estado e o log ficam.
+        """
+        ended = [m for m in self._mine.of(account_id) if m.role == "host" and m.phase == "ended"]
+        for mine in ended[ENDED_KEPT_PER_HOST:]:  # ``of`` já vem da mais recente à mais antiga
+            with self.storage.lock(mine.table_id):
+                if self.storage.archive(mine.table_id):
+                    self.storage.announce_change(mine.table_id)
 
     def preview_invite(self, table_id: str, request: InvitePreviewRequest) -> InvitePreview:
         """O nome da mesa para quem tem um convite válido, antes de entrar.
@@ -344,7 +360,7 @@ class TableService:
                 raise _invalid_invite()
             if table.phase == "ended":
                 raise ApiFailure(409, "table_ended", "a partida foi encerrada")
-            if len(table.players) >= MAX_PLAYERS:
+            if seated(table.players) >= MAX_PLAYERS:
                 raise ApiFailure(409, "table_full", f"a mesa já tem {MAX_PLAYERS} jogadores")
             if name.casefold() in {p.name.casefold() for p in table.players.values()}:
                 raise ApiFailure(409, "name_taken", f"já existe um jogador chamado '{name}'")

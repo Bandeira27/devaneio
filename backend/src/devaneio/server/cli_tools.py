@@ -59,7 +59,8 @@ def warn_about_old_saves(storage: Storage, catalog: Catalog, data_dir: Path) -> 
             print(f"  ... e mais {len(found.refused) - MAX_LISTED}.", file=sys.stderr)
 
 
-def _parser(name: str, description: str) -> argparse.ArgumentParser:
+def tool_parser(name: str, description: str) -> argparse.ArgumentParser:
+    """O analisador de uma ferramenta: ``--campanhas`` e ``--dados``, como o servidor."""
     parser = argparse.ArgumentParser(prog=f"devaneio {name}", description=description)
     parser.add_argument("--campanhas", type=Path, default=None, help="pasta das campanhas")
     parser.add_argument(
@@ -72,7 +73,7 @@ def _parser(name: str, description: str) -> argparse.ArgumentParser:
 
 
 @contextmanager
-def _opened(
+def opened_database(
     data_dir: Path, *, max_tables: int = sys.maxsize, migrate_db: bool = True, lock: bool = True
 ) -> Iterator[tuple[Database, Storage]]:
     """O banco aberto com a trava do servidor (recusa se ele está de pé); fecha tudo ao sair.
@@ -94,7 +95,7 @@ def _opened(
 
 def import_main(argv: list[str]) -> int:
     """``devaneio importar``: traz para o banco as partidas de mesa em JSON; devolve o código de saída."""
-    parser = _parser(
+    parser = tool_parser(
         "importar",
         "Importa partidas de mesa em JSON (as de antes do banco) para o banco do servidor. "
         "Não altera os arquivos originais e pula o que já foi importado.",
@@ -116,7 +117,7 @@ def import_main(argv: list[str]) -> int:
         campaigns_dir, data_dir, _ = resolve_folders(args, Path.cwd())
         catalog = Catalog(campaigns_dir)
         limit = sys.maxsize if args.max_mesas is None else args.max_mesas
-        with _opened(data_dir, max_tables=limit) as (_, storage):
+        with opened_database(data_dir, max_tables=limit) as (_, storage):
             report = import_saves(storage, catalog, args.fontes or [data_dir])
     except (ValueError, CatalogError, DatabaseError, OSError) as exc:
         print(f"erro: {exc}", file=sys.stderr)
@@ -129,7 +130,7 @@ def import_main(argv: list[str]) -> int:
 
 def export_main(argv: list[str]) -> int:
     """``devaneio exportar``: grava uma mesa (ativa ou arquivada) como arquivo de partida do CLI; devolve o código de saída."""
-    parser = _parser(
+    parser = tool_parser(
         "exportar",
         "Exporta uma mesa para um arquivo de partida (o formato do jogo solo no terminal). Por padrão sem os hashes de "
         "token e de convite; com --com-mesa leva a mesa inteira, e o arquivo volta ao banco por 'devaneio importar' "
@@ -157,7 +158,7 @@ def export_main(argv: list[str]) -> int:
             return 1
         catalog = Catalog(campaigns_dir)
         target = (args.saida or Path(f"{args.mesa}.json")).resolve()
-        with _opened(data_dir) as (_, storage):
+        with opened_database(data_dir) as (_, storage):
             session = TableRecords(storage, catalog).load(args.mesa, scope="any")
         data = build_save(session, os.path.relpath(session.campaign_path, target.parent))
         if not args.com_mesa:
@@ -184,7 +185,7 @@ def export_main(argv: list[str]) -> int:
 
 def backup_main(argv: list[str]) -> int:
     """``devaneio backup``: copia o banco inteiro (mesas ativas e arquivadas) para um arquivo, com o servidor parado ou no ar; devolve o código de saída."""
-    parser = _parser(
+    parser = tool_parser(
         "backup",
         "Copia o banco do servidor para um arquivo, de forma consistente, com o servidor parado ou no ar. A cópia só do seu usuário (0600), com os "
         "hashes de token e de convite e SEM a chave do LLM (que fica à parte, em llm.key).",
@@ -201,7 +202,7 @@ def backup_main(argv: list[str]) -> int:
             print("erro: o destino não pode ser um arquivo do próprio banco", file=sys.stderr)
             return 1
         # Sem a trava: a API de backup do SQLite dá uma cópia consistente mesmo com o servidor gravando.
-        with _opened(data_dir, migrate_db=False, lock=False) as (db, _):
+        with opened_database(data_dir, migrate_db=False, lock=False) as (db, _):
             db.backup_to(destination, exclusive=True)
     except FileExistsError:
         print(f"erro: {args.destino} já existe; escolha outro destino", file=sys.stderr)
@@ -215,7 +216,7 @@ def backup_main(argv: list[str]) -> int:
 
 def account_main(argv: list[str]) -> int:
     """``devaneio conta redefinir <usuário>``: tranca a senha e imprime um código de uso único; devolve o código de saída."""
-    parser = _parser(
+    parser = tool_parser(
         "conta",
         "Cuida das contas de usuário com o servidor parado. 'redefinir' tranca a senha da conta, encerra as sessões "
         "e imprime um código de recuperação de uso único; quem o tem define a senha nova na tela de entrada.",
@@ -228,7 +229,7 @@ def account_main(argv: list[str]) -> int:
         if not (data_dir / DB_NAME).is_file():
             print(f"erro: não há banco em {data_dir}", file=sys.stderr)
             return 1
-        with _opened(data_dir) as (db, _):
+        with opened_database(data_dir) as (db, _):
             code = AccountService(db, clock=time.time).reset(args.usuario)
     except AccountNotFound:
         print(f"erro: não há conta com o nome de usuário '{args.usuario}'", file=sys.stderr)
@@ -246,7 +247,7 @@ def invite_main(argv: list[str]) -> int:
 
     Funciona com o servidor de pé ou parado (não pega a trava da pasta de dados): quem tem acesso à pasta é o dono.
     """
-    parser = _parser(
+    parser = tool_parser(
         "convite",
         "Gera um convite de cadastro (uso único, vale 7 dias) e imprime o código. Funciona com o servidor rodando. "
         "Quem recebe o código o digita na tela de criar conta.",
@@ -257,7 +258,7 @@ def invite_main(argv: list[str]) -> int:
         if not (data_dir / DB_NAME).is_file():
             print(f"erro: não há banco em {data_dir}", file=sys.stderr)
             return 1
-        with _opened(data_dir, migrate_db=False, lock=False) as (db, _):
+        with opened_database(data_dir, migrate_db=False, lock=False) as (db, _):
             if schema_version(db) < LATEST:
                 print(
                     "erro: o banco é de uma versão mais antiga; suba o servidor uma vez para atualizá-lo e tente de novo.",

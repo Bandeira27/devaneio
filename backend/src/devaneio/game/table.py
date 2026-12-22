@@ -10,6 +10,7 @@ Só hashes de segredo ficam aqui; token e convite em claro nunca são gravados. 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import Field
@@ -36,6 +37,16 @@ class Player(StrictModel):
     token_hash: str | None = None
     account_id: str | None = None
     character_ids: list[Id] = Field(default_factory=list)
+
+    @property
+    def removed(self) -> bool:
+        """Assento sem como provar quem é (o dono o tirou): ninguém entra por ele e ele não ocupa lugar."""
+        return self.token_hash is None and self.account_id is None
+
+
+def seated(players: Mapping[str, Player]) -> int:
+    """Quantos lugares da mesa estão ocupados (os assentos tirados não contam)."""
+    return sum(1 for player in players.values() if not player.removed)
 
 
 class TableMeta(StrictModel):

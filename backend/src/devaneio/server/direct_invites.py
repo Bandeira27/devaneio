@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from devaneio.game import TableMeta
+from devaneio.game import TableMeta, seated
 
 from .accounts import AccountService
 from .app import MAX_PLAYERS, TableService
@@ -66,7 +66,7 @@ class DirectInvites:
             pending = self._table_rows(table_id, table)
             if any(row.account_id == account_id for row in pending):
                 raise _failure(409, "invite_pending", "essa pessoa já foi convidada")
-            if len(table.players) + len(pending) >= MAX_PLAYERS:
+            if seated(table.players) + len(pending) >= MAX_PLAYERS:
                 raise _failure(
                     409,
                     "table_full",
