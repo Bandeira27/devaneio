@@ -24,6 +24,10 @@ dentro da pasta de dados antes de qualquer `open`. `load_game` recebe `campaign_
 **HTTP na stdlib**: corpo até 64 KiB (`413` antes de ler), `Content-Length` obrigatório (`411`),
 `Transfer-Encoding` recusado, só `application/json` (`415`; é também a defesa contra CSRF nas rotas sem
 token), timeout de socket, `Cache-Control: no-store`, bind `127.0.0.1` por padrão com aviso em `0.0.0.0`.
+**Corpo que o servidor não leu fecha a conexão**, em qualquer método e status (e também cabeçalho malformado):
+numa conexão reaproveitada, esses bytes seriam o pedido seguinte, sem os cabeçalhos do proxy (passando por "desta
+máquina", item 25) e com a resposta caindo no pedido de outra pessoa (request smuggling). A checagem é uma só, na
+escrita da resposta; os testes estão em `test_server_unread_body.py`.
 
 ### Item 15
 

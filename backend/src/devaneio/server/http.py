@@ -356,50 +356,42 @@ class Handler(AccountHandlers):
         return 200, self._editor_settings().save(request)
 
     def _editor_llm_clear(self, _match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor_settings().clear()
 
     def _editor_llm_clear_key(self, _match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor_settings().clear_key()
 
     def _editor_llm_test(self, _match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor_settings().test()
 
-    def _refuse_body(self) -> None:
-        """Rotas sem corpo: se vier um, não é lido e a conexão fecha, para os bytes não virarem outra requisição."""
+    def _declares_body(self) -> bool:
+        """O pedido anunciou um corpo?"""
         lengths = self.headers.get_all("Content-Length") or []
-        if self.headers.get("Transfer-Encoding") or any(
-            v.strip() not in ("", "0") for v in lengths
-        ):
-            self.close_connection = True
-        if len(lengths) > 1:  # repetido: a mesma recusa do ``_declared_length``
-            self.close_connection = True
+        return (
+            "Transfer-Encoding" in self.headers  # ``get`` só olharia o primeiro, que pode vir vazio
+            or len(lengths) > 1  # repetido: a mesma recusa do ``_declared_length``
+            or any(v.strip(" \t") not in ("", "0") for v in lengths)
+        )
 
     def _editor_tables(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self._editor().tables.list_for(match.group(1))
 
     def _editor_archive_table(self, match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor().tables.archive(match.group(1))
 
     def _editor_archived_tables(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self._editor().tables.list_archived(match.group(1))
 
     def _editor_restore_table(self, match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor().tables.restore(match.group(1))
 
     def _editor_purge_table(self, match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor().tables.purge(match.group(1))
 
     def _editor_table_history(self, match: re.Match[str]) -> tuple[int, Payload]:
         return 200, self._editor().tables.history(match.group(1))
 
     def _editor_host_access(self, match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         return 200, self._editor().tables.host_access(match.group(1))
 
     # Preenchida logo após a classe, a partir de ``routes.ENDPOINTS``: a tabela é a única lista das rotas.
@@ -674,6 +666,14 @@ class Handler(AccountHandlers):
     ) -> None:
         # HEAD leva os mesmos cabeçalhos (Content-Length inclusive) e nenhum corpo.
         head_only = head_only or self.command == "HEAD"
+        # Toda resposta passa por aqui. Corpo que ninguém leu, em qualquer método e status, fecha a conexão: os
+        # bytes virariam o próximo pedido, sem os cabeçalhos do proxy e passando por "desta máquina". Um cabeçalho
+        # malformado também: a stdlib para de ler ali, e um Content-Length depois dele passaria despercebido.
+        malformed = (
+            self.headers.defects or self.headers.get_payload()
+        )  # sobra de cabeçalhos que não foi lida
+        if malformed or (not self._body_read and self._declares_body()):
+            self.close_connection = True
         try:
             self.send_response(status)
             for name, value in headers.items():

@@ -1,7 +1,7 @@
 """Os handlers das rotas de conta, amigos e convites diretos, e como o pedido prova quem é (cookie de sessão ou token).
 
 É a parte de conta da classe ``Handler`` (``http.py``): ``Handler`` herda deste módulo. O que é comum a todo pedido (ler o
-corpo, recusar corpo, o servidor) fica em ``Handler``; aqui só se declara o que se usa dele, para o verificador de tipos.
+corpo, o servidor) fica em ``Handler``; aqui só se declara o que se usa dele, para o verificador de tipos.
 """
 
 from __future__ import annotations
@@ -63,8 +63,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
     if TYPE_CHECKING:
 
         def _read_json(self, model: type[M], *, limit: int = ...) -> M: ...
-
-        def _refuse_body(self) -> None: ...
 
     def _credential(self) -> Credential | None:
         """Quem pede acesso à mesa: o token de convidado do ``Authorization`` ou, sem ele, a sessão da conta.
@@ -135,7 +133,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _signup_policy(self, _match: re.Match[str]) -> tuple[int, Payload]:
         _, connection = self._account_entry()
-        self._refuse_body()
         return 200, SignupPolicy(requires_invite=not connection.local)
 
     def _signup(self, _match: re.Match[str]) -> tuple[int, Payload]:
@@ -174,7 +171,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _logout(self, _match: re.Match[str]) -> tuple[int, Payload]:
         api, connection = self._account_entry()
-        self._refuse_body()
         token = api.token(self.headers)
         if token is not None:
             api.accounts.logout(token)
@@ -206,13 +202,11 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _accept_friend(self, match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()
-        self._refuse_body()
         api.accounts.friends.accept(session.account_id, match.group(1))
         return 200, _friends_list(api, session.account_id)
 
     def _remove_friend(self, match: re.Match[str]) -> tuple[int, Payload]:
         api, _, session, _ = self._account_session()
-        self._refuse_body()
         api.accounts.friends.remove(session.account_id, match.group(1))
         return 200, _friends_list(api, session.account_id)
 
@@ -227,7 +221,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _decline_invite(self, match: re.Match[str]) -> tuple[int, Payload]:
         _, _, session, _ = self._account_session()
-        self._refuse_body()
         self._invites().decline(session.account_id, match.group(1))
         return 200, Done()
 
@@ -241,7 +234,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
         return 201, invites.pending(match.group(1), self._host_credential())
 
     def _cancel_invite(self, match: re.Match[str]) -> tuple[int, Payload]:
-        self._refuse_body()
         invites = self._invites()
         invites.cancel(match.group(1), self._host_credential(), match.group(2))
         return 200, invites.pending(match.group(1), self._host_credential())
@@ -263,7 +255,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _delete_character(self, match: re.Match[str]) -> tuple[int, Payload]:
         _, _, session, _ = self._account_session()
-        self._refuse_body()
         self._library().delete(session.account_id, match.group(1))
         return 200, Done()
 
@@ -305,7 +296,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _revoke_session(self, match: re.Match[str]) -> tuple[int, Payload]:
         api, connection, session, _ = self._account_session()
-        self._refuse_body()
         api.accounts.revoke(session.account_id, match.group(1))
         if match.group(1) == session.session_id:
             self._set_cookie = api.end_cookie(connection)
@@ -334,7 +324,6 @@ class AccountHandlers(BaseHTTPRequestHandler):
 
     def _claim_seat(self, match: re.Match[str]) -> tuple[int, Payload]:
         _, _, session, _ = self._account_session()
-        self._refuse_body()
         guest = bearer_token(self.headers.get("Authorization"))
         if guest is None:
             raise ApiFailure(401, "unauthorized", "token ausente")
