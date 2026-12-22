@@ -56,6 +56,7 @@ import * as outcomeS from '../features/table/pages/table-page/outcome.stories';
 import * as lobbyS from '../features/table/pages/table-page/lobby.stories';
 import * as tablePageS from '../features/table/pages/table-page/table-page.stories';
 import * as talkingS from '../features/table/pages/table-page/talking.stories';
+import * as feedDraftS from '../features/table/components/feed-list/feed-draft.stories';
 import type { StoryRecipe } from './story';
 
 /**
@@ -120,6 +121,7 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'features/table/pages/book-page/book.stories.ts': bookS,
   'features/table/pages/table-page/table-page.stories.ts': tablePageS,
   'features/table/pages/table-page/talking.stories.ts': talkingS,
+  'features/table/components/feed-list/feed-draft.stories.ts': feedDraftS,
 };
 
 /** Um componente novo por receita: o template e os imports vêm da story, então o decorador é aplicado em tempo de execução (JIT). */

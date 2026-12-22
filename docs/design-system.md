@@ -279,6 +279,9 @@ Pensada pela tarefa: quem joga lê a história o tempo todo e age uma vez por tu
   "Ficha" some. A lateral estreita (`rail-width-three`) para dar lugar ao terceiro painel.
 - **A história:** o turno é um cabeçalho de capítulo (ornamento e o número em itálico); a narração é o protagonista, e a
   linha de como foi resolvido fica logo abaixo dela, sempre à vista, em tinta e fonte de nota (sem accordion).
+  Com o mestre escrevendo, a narração aparece no fim da história, **frase a frase** (nunca letra a letra), com "O mestre
+  está escrevendo…" embaixo; se não for valer, o texto parcial sai e uma nota diz que vale o resumo. Fica no feed, e
+  não em aviso ou folha, porque é onde o texto final vai morar. Sem streaming no servidor, nada muda.
   O cartão da cena **não tem saídas**: ir é o botão **Ir** da barra, que abre a folha com os destinos (decisão de 2026-12-06: um caminho só e a tela mais folgada).
 - **Ordem do HTML = ordem de leitura e de foco** (situação e cena, história, minha ficha, ações), sem `order` para reordenar. O
   "Pular para as ações" (`.dv-skip`, visível só com foco) leva ao primeiro botão que ainda age. O `.shell` usa

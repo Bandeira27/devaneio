@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { FeedItem, RollScene } from '@shared/game/feed';
+import type { FeedDraft, FeedItem, RollScene } from '@shared/game/feed';
 import { DvDiceOverlay } from '@shared/ui/dice-overlay/dice-overlay';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
@@ -44,6 +44,11 @@ export class FeedList {
    * (`RevealQueue`): ela começa na vez da rolagem, e o texto do resultado só entra quando o dado pousa.
    */
   readonly scene = input<RollScene | null>(null);
+  /**
+   * A narração ainda em escrita (`null` sem nenhuma). Aparece no fim da história, pedaço a pedaço; o leitor de tela
+   * ouve só o aviso de que o mestre escreve, e o texto quando ele vira evento (sem ler duas vezes).
+   */
+  readonly draft = input<FeedDraft | null>(null);
   /** A cena `key` saiu da tela (some sozinha ou foi dispensada). */
   readonly sceneClosed = output<string>();
   private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');

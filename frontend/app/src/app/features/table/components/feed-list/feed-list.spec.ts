@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { FeedEvent, FeedItem, RollScene } from '@shared/game/feed';
+import type { FeedDraft, FeedEvent, FeedItem, RollScene } from '@shared/game/feed';
 import { FeedList } from './feed-list';
 
 function event(index: number): FeedItem {
@@ -27,6 +27,7 @@ function event(index: number): FeedItem {
     [loaded]="loaded()"
     [openAtTop]="openAtTop()"
     [scene]="scene()"
+    [draft]="draft()"
     (sceneClosed)="closed.update((keys) => [...keys, $event])"
   />`,
 })
@@ -35,6 +36,7 @@ class Host {
   readonly loaded = signal(false);
   readonly openAtTop = signal(false);
   readonly scene = signal<RollScene | null>(null);
+  readonly draft = signal<FeedDraft | null>(null);
   readonly closed = signal<string[]>([]);
 }
 
@@ -172,5 +174,27 @@ describe('FeedList', () => {
       root.querySelector<HTMLElement>('dv-dice-overlay')?.click();
       await vi.waitFor(() => expect(host.closed()).toEqual(['e1']));
     });
+  });
+
+  it('mostra os pedaços da narração em escrita, fora do leitor de tela', async () => {
+    const { fixture, host, root } = await loaded();
+    host.draft.set({
+      pieces: ['A névoa sobe.', 'O lobo recua.'],
+      interrupted: false,
+    });
+    await fixture.whenStable();
+    const text = root.querySelector('[role="log"] p[aria-hidden="true"]');
+    expect(text?.textContent).toContain('A névoa sobe.');
+    expect(text?.textContent).toContain('O lobo recua.');
+    expect(text?.getAttribute('aria-hidden')).toBe('true');
+    expect(root.textContent).toContain('O mestre está escrevendo…');
+  });
+
+  it('na narração interrompida, tira o texto parcial e avisa', async () => {
+    const { fixture, host, root } = await loaded();
+    host.draft.set({ pieces: ['A névoa sobe.'], interrupted: true });
+    await fixture.whenStable();
+    expect(root.textContent).not.toContain('A névoa sobe.');
+    expect(root.textContent).toContain('A narração foi interrompida.');
   });
 });

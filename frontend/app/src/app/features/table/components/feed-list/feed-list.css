@@ -90,6 +90,33 @@
   margin-right: var(--dv-space-2);
 }
 
+/* A narração em escrita: cada pedaço entra com a tinta nova, sem deslocar (é texto corrido). Nunca letra a letra. */
+.feed__piece {
+  animation: ink var(--dv-duration-narrative) var(--dv-ease-decelerate) both;
+}
+
+.feed__writing {
+  margin: var(--dv-space-1) 0 0;
+}
+
+/* O ponto que pulsa diz que ainda há texto a caminho; com movimento reduzido, pulsa uma vez e fica. */
+.feed__writing--busy::after {
+  content: '';
+  display: inline-block;
+  width: var(--dv-size-dot);
+  height: var(--dv-size-dot);
+  margin-left: var(--dv-space-2);
+  background: currentcolor;
+  animation: dv-pulse var(--dv-duration-pending) var(--dv-ease-standard)
+    var(--dv-iterations-pending);
+}
+
+@keyframes ink {
+  from {
+    opacity: 0;
+  }
+}
+
 .feed__end {
   height: 1px;
 }

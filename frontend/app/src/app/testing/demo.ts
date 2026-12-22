@@ -165,7 +165,8 @@ export const CAMPAIGN: CampaignView = {
   facts: [],
 };
 
-function event(index: number, turn: number, over: Partial<EventView>): EventView {
+/** Um evento do log, com os padrões das histórias de demonstração. */
+export function event(index: number, turn: number, over: Partial<EventView>): EventView {
   return {
     index,
     turn,

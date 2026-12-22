@@ -38,6 +38,15 @@ export const SEALS: Record<FeedOutcome, FeedSeal> = {
   heal: { label: 'Curado', ...GOOD },
 };
 
+/**
+ * A narração que o mestre ainda está escrevendo, antes de virar evento da história: os pedaços (frases) já recebidos,
+ * na ordem. `interrupted` quando o texto parcial não vai valer (o mestre falhou ou a mesa mudou no meio).
+ */
+export interface FeedDraft {
+  pieces: readonly string[];
+  interrupted: boolean;
+}
+
 /** O marcador de início de um turno. */
 export interface FeedTurn {
   type: 'turn';
