@@ -50,8 +50,8 @@ class AttemptLimiter:
                     retry_after=math.ceil(entry.blocked_until - now),
                 )
 
-    def failed(self, key: Hashable) -> None:
-        """Registra uma falha; da ``FREE``-ésima em diante a chave passa a esperar."""
+    def failed(self, key: Hashable, *, free: int = FREE) -> None:
+        """Registra uma falha; da ``free``-ésima em diante a chave passa a esperar."""
         now = self._clock()
         with self._lock:
             entry = self._entries.get(key)
@@ -62,8 +62,8 @@ class AttemptLimiter:
                 self._trim(now)
             entry.fails += 1
             entry.last = now
-            if entry.fails >= FREE:
-                wait = min(BASE_WAIT * 2 ** (entry.fails - FREE), MAX_WAIT)
+            if entry.fails >= free:
+                wait = min(BASE_WAIT * 2 ** (entry.fails - free), MAX_WAIT)
                 entry.blocked_until = now + wait
 
     def succeeded(self, key: Hashable) -> None:

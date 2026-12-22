@@ -12,6 +12,7 @@ from devaneio.server.accounts import (
     ABSOLUTE_SESSION,
     IDLE_SESSION,
     MAX_PENDING_SIGNUP_INVITES,
+    ORIGIN_FREE,
     SIGNUP_INVITE_LIFETIME,
     TOUCH_EVERY,
     AccountNotFound,
@@ -539,3 +540,16 @@ def test_renaming_refuses_an_empty_name_and_an_unknown_account(accounts):
     started = signup(accounts)
     assert failure(accounts.rename, started.account.id, "   ").code == "bad_display_name"
     assert failure(accounts.rename, "conta-que-nao-existe", "Ana").code == "unauthorized"
+
+
+def test_login_failures_from_one_origin_are_limited_across_handles(accounts, scrypt_calls):
+    signup(accounts)
+    for index in range(ORIGIN_FREE):
+        failure(accounts.login, f"ninguem-{index}", CORRECT, origin="10.0.0.9")
+    scrypt_calls.clear()
+
+    blocked = failure(accounts.login, "outro-nome", CORRECT, origin="10.0.0.9")
+
+    assert (blocked.status, blocked.code) == (429, "rate_limited")
+    assert scrypt_calls == []  # a recusa não ocupa vaga de senha
+    assert accounts.login("ana", CORRECT, origin="10.0.0.1").account.handle == "ana"

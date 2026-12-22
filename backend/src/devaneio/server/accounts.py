@@ -32,6 +32,7 @@ DEFAULT_MAX_ACCOUNTS = 100
 SIGNUP_INVITE_LIFETIME = 7 * 24 * 3600.0  # quanto vale um convite de cadastro
 MAX_PENDING_SIGNUP_INVITES = 20  # convites válidos ao mesmo tempo
 MAX_LABEL = 60
+ORIGIN_FREE = 20  # falhas de entrada de uma origem, com quaisquer nomes, antes de ela esperar
 HANDLE = re.compile(r"[a-z0-9_-]{3,24}\Z")
 _NO_RECOVERY = hash_secret("sem-conta")  # contra o que se compara quando o usuário não existe
 
@@ -210,17 +211,25 @@ class AccountService:
         """Abre uma sessão nova com usuário e senha.
 
         Usuário inexistente e senha errada respondem igual (e gastam o mesmo cálculo). Falhas seguidas da mesma
-        origem para o mesmo usuário passam a esperar (``429``).
+        origem passam a esperar (``429``): para o mesmo usuário e, com mais folga, somando todos os usuários, para
+        ninguém ocupar as vagas de senha nem testar uma senha comum em muitas contas.
         """
         key = ("login", handle.strip().lower(), origin)
+        anywhere = (
+            "login-origin",
+            origin,
+        )  # o acerto não a limpa: uma conta própria não zera a contagem
+        self._limiter.check(anywhere)
         self._limiter.check(key)
         row = self._store.by_handle(handle.strip().lower())
         if row is None:
             self._passwords.burn(password)
             self._limiter.failed(key)
+            self._limiter.failed(anywhere, free=ORIGIN_FREE)
             raise _invalid()
         if not self._passwords.verify(password, row.password_hash):
             self._limiter.failed(key)
+            self._limiter.failed(anywhere, free=ORIGIN_FREE)
             raise _invalid()
         self._limiter.succeeded(key)
         token = self._token_source()
