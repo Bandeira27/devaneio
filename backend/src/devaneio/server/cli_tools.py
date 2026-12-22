@@ -3,6 +3,7 @@
 ``devaneio importar`` (partidas JSON de antes do banco para dentro), ``devaneio exportar`` (uma mesa para fora, no
 formato do CLI), ``devaneio backup`` (uma cópia consistente do banco) e ``devaneio conta`` (redefinir a senha de uma
 conta). Todas pegam o mesmo ``flock`` do servidor: um banco, um processo. Nenhuma toca na chave do LLM.
+As mesas têm a sua ferramenta em ``table_tool.py`` (``devaneio mesa``).
 A exceção é ``devaneio convite``, que não pega a trava: grava uma linha no banco com o servidor de pé ou parado.
 """
 
@@ -78,7 +79,8 @@ def opened_database(
 ) -> Iterator[tuple[Database, Storage]]:
     """O banco aberto com a trava do servidor (recusa se ele está de pé); fecha tudo ao sair.
 
-    Com ``lock=False`` não pega a trava: só para quem lê ou grava com o servidor de pé (``invite_main``, ``backup_main``), sem migrar.
+    Com ``lock=False`` não pega a trava: só para quem lê ou grava com o servidor de pé (``invite_main``, ``backup_main``,
+    ``mesa listar``), sem migrar.
     """
     data_dir = prepare_data_dir(data_dir)
     lock_handle = acquire_instance_lock(data_dir) if lock else None

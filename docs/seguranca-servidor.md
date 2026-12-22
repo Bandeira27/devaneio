@@ -17,13 +17,20 @@ dentro da pasta de dados antes de qualquer `open`. `load_game` recebe `campaign_
 
 **Tokens e convite**: `secrets.token_urlsafe` (32 e 12 bytes), só hash sha256 no arquivo, comparação com
 `hmac.compare_digest` percorrendo todos os jogadores; o token em claro é devolvido uma vez, na criação.
-`log_request` registra método, rota e status: nunca cabeçalho, corpo nem query string.
+`log_request` registra método, rota e status: nunca cabeçalho, corpo nem query string; o que não é imprimível
+no método e no caminho sai escapado (`\x1b`), para quem chama não escrever no terminal de quem lê o log.
+**Revogar o que vazou** é do dono, pelo terminal e com o servidor parado (`devaneio mesa trocar-convite <mesa>` e
+`devaneio mesa tirar <mesa> <assento>`): o assento tirado perde o token ou a conta e os personagens, não conta
+mais como lugar ocupado, e o id dele não se reaproveita (os sussurros são por ele). O assento do anfitrião não se
+tira. O anfitrião não faz isso pelo app.
 
 ### Item 14
 
 **HTTP na stdlib**: corpo até 64 KiB (`413` antes de ler), `Content-Length` obrigatório (`411`),
 `Transfer-Encoding` recusado, só `application/json` (`415`; é também a defesa contra CSRF nas rotas sem
 token), timeout de socket, `Cache-Control: no-store`, bind `127.0.0.1` por padrão com aviso em `0.0.0.0`.
+O corpo inteiro tem 20 s para chegar (`408`) e cada origem (o último `X-Forwarded-For`) tem no máximo 16 corpos
+sendo lidos ao mesmo tempo (`429`): quem manda a conta-gotas não ocupa todas as conexões.
 **Corpo que o servidor não leu fecha a conexão**, em qualquer método e status (e também cabeçalho malformado):
 numa conexão reaproveitada, esses bytes seriam o pedido seguinte, sem os cabeçalhos do proxy (passando por "desta
 máquina", item 25) e com a resposta caindo no pedido de outra pessoa (request smuggling). A checagem é uma só, na
@@ -90,7 +97,8 @@ autor de campanha não deve pôr spoiler nelas.
 aceita no máximo `MAX_WAITERS` (16) esperas: acima disso responde de imediato. Autenticação e 404 valem antes de
 esperar, e a vaga é devolvida num `finally`. A versão da mesa é lida antes de carregar a visão, para uma gravação
 no meio não ser dormida. Risco aceito: um jogador autenticado pode ocupar as 16 vagas da própria mesa (os outros
-degradam para polling); o teto de threads é mesas × 16, e o servidor não limita conexões ociosas (sec-http-8).
+degradam para polling). O teto geral é o de conexões simultâneas (`--max-conexoes`); conexões ociosas caem em
+15 s.
 
 ### Item 19
 
@@ -118,7 +126,9 @@ também custa chamadas ao LLM.
 A narração em streaming sai pelo mesmo `GET .../events` (`draft`, `draft_seq`), só em frases completas, cada uma por
 `clean_text`, com o mesmo teto e a mesma recusa de formato de dados da narração inteira, conferidos antes de cada
 entrega; fica em memória e cobre os mesmos eventos visíveis a todos. O cliente LLM limita o total de texto, a linha e o prazo total do stream
-(duas vezes o `DEVANEIO_LLM_TIMEOUT`, que sozinho vale por leitura).
+(duas vezes o `DEVANEIO_LLM_TIMEOUT`, que sozinho vale por leitura). A resposta sem streaming tem o mesmo prazo e
+teto de 2 MiB, e o começo do corpo de um erro vai ao log sem a chave e sem caracteres de controle (um gateway pode
+devolver o cabeçalho que recebeu).
 
 A prosa em pedaços sai antes da gravação, por isso um lote que rolou dado não vem em pedaços: se a mesa mudasse nesse
 meio tempo, o teste seria rolado de novo, e o que foi lido não valeria. Nos demais lotes, o texto já lido é descartado.
@@ -126,8 +136,10 @@ meio tempo, o teste seria rolado de novo, e o que foi lido não valeria. Nos dem
 ### Item 20
 
 **Limites conhecidos e aceitos (mesa entre amigos, LAN)**: um token errado custa uma carga da partida (os
-hashes vivem no arquivo); `ThreadingHTTPServer` não limita conexões simultâneas; `max_tables` é conferido
-sem lock global (duas criações simultâneas podem passar o teto em uma). Não há limite de tentativas no
+hashes vivem no arquivo). O teto de mesas ativas (`--max-mesas`) é conferido na própria transação que grava; uma
+conta hospeda até `--max-mesas-por-conta` não encerradas, e das encerradas só as 5 mais novas seguem ativas (as
+outras são arquivadas quando ela cria outra, para criar e encerrar não esgotar o servidor; o banco continua
+crescendo com as arquivadas, aceito). Não há limite de tentativas no
 convite: por isso ele tem 96 bits (`token_urlsafe(12)`). Uma tentativa errada de convite custa uma carga da
 partida sob o lock da mesa, e vale para `POST .../players` e para `POST .../preview` (a prévia é um segundo canal
 de tentativas, com o mesmo custo e a mesma proteção; o app só a chama uma vez, ao abrir o link).
@@ -165,7 +177,7 @@ o caminho absoluto nem os valores do arquivo; no servidor, partida ilegível
 continua virando 500 genérico (item 15). Mudar o limite, a pasta ou a profundidade do `extends` exige atualizar
 este item e o teste que o prova. O hash do conteúdo no `SaveFile` só avisa, nunca decide nada.
 
-## Navegador e UI (`server/static.py`; o app em `frontend/app/` ainda será construído)
+## Navegador e UI (`server/static.py` e o app em `frontend/app/`)
 
 ### Item 23
 
@@ -195,8 +207,10 @@ máquina**. Em `/editor/*` tudo precisa valer, e o que falha em quem nem devia s
 `--sem-editor`, conexão vinda de loopback (`127.0.0.0/8`, `::1`, IPv4 mapeado; o endereço da própria rede não vale) e
 nenhum cabeçalho de proxy ou túnel (`Forwarded`, `X-Forwarded-*`, `X-Real-IP`). Depois, `403` se o `Host` não for
 `localhost`, `127.0.0.1` ou `[::1]` com a porta do servidor (contra DNS rebinding) ou, em `POST`/`PUT`, se o `Origin`
-que vier não for o próprio servidor (contra CSRF). Com o servidor escutando só em loopback (o padrão), o `Host` local
-também vale em toda requisição; escutando na rede, só no editor, porque os jogadores entram pelo `Host` da rede.
+que vier não for o próprio servidor (contra CSRF). Com o editor ligado e o servidor escutando só em loopback (o
+padrão), o `Host` local também vale em toda requisição; escutando na rede, só no editor, porque os jogadores entram
+pelo `Host` da rede. Com `--sem-editor` (a imagem) o `Host` de fora passa, porque é o que o proxy repassa; o que
+ainda exige `Host` local é o privilégio desta máquina: criar mesa e abrir conta sem convite.
 **A guarda não cobre proxy local:** um proxy na mesma máquina (o `nginx` com `proxy_pass http://127.0.0.1:porta`,
 por exemplo) reescreve o `Host` para o endereço local e, por padrão, não manda cabeçalho de encaminhamento: todo
 pedido remoto passaria por local e alcançaria o editor. Quem expõe o servidor por proxy ou túnel sobe com
@@ -225,7 +239,8 @@ sha256, uma por navegador, revogável; vai em cookie `HttpOnly`, `SameSite=Stric
 lida em conexão segura. Como o cookie é enviado sozinho, todo pedido que muda algo e o usa exige `X-Devaneio: 1` e,
 se há `Origin`, o do próprio servidor com o esquema da conexão (`OPTIONS` já é `405`, sem CORS). Senha: `scrypt` com
 parâmetros no hash, limite global de cálculos simultâneos e limite de falhas por (usuário, origem), nunca bloqueio da
-conta toda; usuário inexistente gasta o mesmo cálculo (sem enumeração). Código de recuperação de uso único,
+conta toda, e com mais folga (20) por origem somando todos os usuários, para ninguém ocupar as duas vagas de cálculo
+nem testar uma senha comum em muitas contas; usuário inexistente gasta o mesmo cálculo (sem enumeração). Código de recuperação de uso único,
 guardado em hash; redefinição pelo dono só pela linha de comando com o servidor parado (não há rota). O `account_id`
 não sai na exportação padrão e o backup passa a conter hashes de senha (arquivo `0600`). **Risco aceito:** com
 `--proxy-https`, quem fala com o loopback da máquina é tratado como o proxy. Os testes estão em

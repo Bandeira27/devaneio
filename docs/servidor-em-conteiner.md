@@ -10,8 +10,10 @@ aceita os mesmos.
   imagem nova.
 - `/dados`: a pasta de dados (banco SQLite). É a única pasta que o servidor grava, e é um volume. Pertence ao usuário
   `devaneio` (uid 10001), porque o servidor recusa uma pasta de outro dono.
+- As imagens base são presas por digest e as dependências Python vêm de `backend/requirements-image.txt`, com hash
+  (o comando que o regera está no cabeçalho dele).
 - Fora da imagem, pelo `.dockerignore`: `.git`, testes, `mesas/`, bancos, `.env` e chaves.
-- O comando padrão é `devaneio --proxy-https --sem-editor --sem-navegador --dados /dados --backup-dir /dados/backups --campanhas /app/campaigns --web /app/web`,
+- O comando padrão é `devaneio --proxy-https --sem-editor --sem-navegador --dados /dados --backup-dir /dados/backups --campanhas /app/campaigns --web /app/web --teto-llm-dia 500`,
   com o servidor em `127.0.0.1:8765` (o padrão). Atrás de proxy, veja [`https-com-amigos.md`](https-com-amigos.md).
 
 ## Construir e subir
@@ -69,6 +71,11 @@ responder `200` e manter a imagem anterior com outra tag para voltar se a nova n
 - **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --campanhas /app/campaigns --dados /dados`.
 - **Redefinir senha** (exige o servidor parado, que segura o banco): pare o contêiner e rode
   `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest conta --campanhas /app/campaigns --dados /dados redefinir <usuário>`.
+- **Mesas** (`devaneio mesa`): `podman exec devaneio devaneio mesa listar --campanhas /app/campaigns --dados /dados`
+  mostra as mesas e os assentos com o servidor no ar. Para mudar, pare o contêiner e rode
+  `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest mesa --campanhas /app/campaigns --dados /dados <ação> <mesa> [assento]`:
+  `arquivar` libera a vaga, `trocar-convite` invalida o convite que vazou e `tirar` revoga o token ou a conta de um
+  assento.
 - **Backup automático**: o comando padrão já traz `--backup-dir /dados/backups`. O servidor grava `backup-<data UTC>.db` ao subir
   (se a última cópia tem mais de um dia) e depois a cada dia, e guarda as 14 mais novas (`--backup-cada` em segundos e
   `--backup-guardar` mudam isso). Só apaga arquivos com o nome das próprias cópias. Falha vira um aviso no log e nova tentativa
