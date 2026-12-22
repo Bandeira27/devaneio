@@ -125,3 +125,9 @@ def test_the_banner_says_when_editor_and_llm_are_off(tmp_path):
         color=True,
     )
     assert "Editor     desligado" in text.replace("\033[2m", "").replace("\033[0m", "")
+
+
+def test_control_characters_never_reach_the_terminal():
+    text = line(method="GE\x1bT", path="/x\x1b]0;forjado\x07\x9b31m\ny", client="10.0.0.1\x1b[2J")
+    assert text.isprintable()
+    assert "/x\\x1b]0;forjado\\x07\\x9b31m\\x0ay" in text

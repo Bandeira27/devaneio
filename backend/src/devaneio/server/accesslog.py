@@ -55,6 +55,11 @@ def duration_text(seconds: float) -> str:
     return f"{seconds:.1f} s"
 
 
+def printable(text: str) -> str:
+    r"""Texto que veio da rede, pronto para o terminal: o que não é imprimível vira ``\x1b``, ``\x9b``..."""
+    return "".join(ch if ch.isprintable() else f"\\x{ord(ch):02x}" for ch in text)
+
+
 def access_line(
     *,
     when: datetime,
@@ -73,11 +78,11 @@ def access_line(
     code = int(status) if str(status).isdigit() else 0
     parts = [
         paint(when.strftime("%H:%M:%S"), DIM),
-        paint(f"{method:<7}", BOLD),
-        f"{shorten(path):<{PATH_WIDTH}}",
+        paint(f"{printable(method):<7}", BOLD),
+        f"{shorten(printable(path)):<{PATH_WIDTH}}",
         paint(f"{status!s:>3}", status_color(code) if code else DIM),
         paint(f"{duration_text(seconds):>7}" if seconds is not None else "", DIM),
     ]
     if client not in LOOPBACK:
-        parts.append(paint(client, DIM))
+        parts.append(paint(printable(client), DIM))
     return " ".join(parts).rstrip()

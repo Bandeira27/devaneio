@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, ValidationError
 
-from .accesslog import access_line, use_color
+from .accesslog import access_line, printable, use_color
 from .account_api import AccountApi
 from .account_handlers import AccountHandlers
 from .accounts import AccountService
@@ -476,7 +476,7 @@ class Handler(AccountHandlers):
             self._send_error(exc.status, exc.code, exc.message, exc.retry_after)
             return
         except Exception:  # noqa: BLE001 — fronteira do handler HTTP: 500 genérico, traceback no stderr
-            sys.stderr.write(f"\nERRO interno em {method} {path}\n")
+            sys.stderr.write(f"\nERRO interno em {printable(method)} {printable(path)}\n")
             traceback.print_exc(file=sys.stderr)
             sys.stderr.write("\n")
             self._send_error(500, "internal", "erro interno")
@@ -712,7 +712,7 @@ class Handler(AccountHandlers):
 
     def log_message(self, format: str, *args: object) -> None:
         """Escreve avisos do próprio ``http.server`` (pedido malformado, por exemplo) no erro padrão."""
-        sys.stderr.write(f"{self.address_string()} {format % args}\n")
+        sys.stderr.write(f"{self.address_string()} {printable(format % args)}\n")
 
 
 # O padrão de cada rota, para rotular as métricas sem o caminho real (que pode carregar ids).
