@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 from .config import LlmConfig
 from .errors import LlmError
+from .text import clean_text
 
 
 class ChatClient(Protocol):
@@ -57,6 +58,9 @@ MAX_STREAM_CHARS = 20_000
 MAX_STREAM_LINE = 65_536
 # Prazo total do stream, em múltiplos do timeout de cada leitura.
 STREAM_TIMEOUTS = 2
+# Teto da resposta inteira (sem streaming): muito acima de um rascunho de campanha.
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_ERROR_BYTES = 64 * 1024  # do corpo de um erro, lê-se só o começo
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -148,14 +152,14 @@ class OpenAiCompatClient:
         request = urllib.request.Request(  # noqa: S310 — esquema http(s) validado em LlmConfig
             url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
         )
+        deadline = time.monotonic() + self.config.timeout * STREAM_TIMEOUTS
         try:
             with _OPENER.open(request, timeout=self.config.timeout) as response:
                 if on_text and response.headers.get_content_type() == "text/event-stream":
-                    deadline = time.monotonic() + self.config.timeout * STREAM_TIMEOUTS
                     return _read_stream(response, on_text, deadline)
-                raw = response.read()
+                raw = _read_whole(response, deadline)
         except urllib.error.HTTPError as exc:
-            raise _HttpStatus(exc.code, _snippet(exc)) from None
+            raise _HttpStatus(exc.code, _snippet(exc, self.config.api_key)) from None
         except (
             UnicodeError
         ):  # chave com caractere fora de ASCII no cabeçalho: sem repetir o texto original
@@ -171,6 +175,18 @@ class OpenAiCompatClient:
         if not isinstance(content, str) or not content.strip():
             raise LlmError("o modelo devolveu uma resposta vazia")
         return content
+
+
+def _read_whole(response: HTTPResponse, deadline: float) -> bytes:
+    """A resposta inteira, com teto de tamanho e prazo total (o ``timeout`` do socket vale por leitura)."""
+    received = bytearray()
+    while chunk := response.read1(MAX_STREAM_LINE):
+        if time.monotonic() > deadline:
+            raise LlmError("o modelo demorou demais para terminar a resposta")
+        received += chunk
+        if len(received) > MAX_RESPONSE_BYTES:
+            raise LlmError("resposta longa demais")
+    return bytes(received)
 
 
 def _lines(response: HTTPResponse, deadline: float) -> Iterator[bytes]:
@@ -230,9 +246,17 @@ def _read_stream(response: HTTPResponse, on_text: Callable[[str], None], deadlin
     return content
 
 
-def _snippet(error: urllib.error.HTTPError) -> str:
+def _snippet(error: urllib.error.HTTPError, key: str | None) -> str:
+    """O começo do corpo de um erro, para o log de quem roda o servidor: sem a chave e sem caracteres de controle.
+
+    Um servidor (ou um gateway em depuração) pode devolver o cabeçalho que recebeu. A limpeza vem antes da troca da
+    chave, para um invisível no meio dela não a esconder da busca; o corte vem por último.
+    """
     try:
-        text = error.read().decode("utf-8", errors="replace")
+        text = error.read(MAX_ERROR_BYTES).decode("utf-8", errors="replace")
     except OSError:
         text = ""
-    return " ".join(text.split())[:200] or error.reason
+    text = clean_text(text or str(error.reason))
+    if key:
+        text = text.replace(key, "***")
+    return text[:200]
