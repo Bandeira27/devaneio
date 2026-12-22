@@ -10,7 +10,14 @@ from devaneio.game import COMMANDS, CommandError, Player, TableMeta, execute, ne
 from devaneio.game.commands.help import HELP
 from devaneio.server import ApiFailure, policy
 from devaneio.server.models import CommandRequest
-from devaneio.server.turns import apply, authorize_proposal, check_turn, hidden_events, resolve
+from devaneio.server.turns import (
+    apply,
+    authorize_proposal,
+    check_turn,
+    check_words,
+    hidden_events,
+    resolve,
+)
 
 TOPICS = [
     {"id": "conversa", "label": "Conversa longa", "text": "Sente-se.", "costs_action": True},
@@ -139,14 +146,14 @@ def test_falar_has_its_own_kind_in_the_policy():
 
 
 def test_a_player_talks_as_their_own_character_and_it_costs_no_action(session):
-    plan = resolve(player("player", "bia"), "falar ferreiro oficio", session.state)
+    plan = resolve(player("player", "bia"), "falar ferreiro oficio")
     assert (plan.kind, plan.actor, plan.line) == ("talk", "bia", "bia: falar ferreiro oficio")
     table = TableMeta.model_validate({"invite_hash": "i", "acted": {"bia": session.state.turn}})
     check_turn(table, session.state, plan, len(session.state.events))  # já agiu, e ainda pode falar
 
 
 def test_a_talk_needs_the_revision_the_player_saw(session):
-    plan = resolve(player("player", "bia"), "falar ferreiro oficio", session.state)
+    plan = resolve(player("player", "bia"), "falar ferreiro oficio")
     table = TableMeta.model_validate({"invite_hash": "i"})
     with pytest.raises(ApiFailure) as stale:
         check_turn(table, session.state, plan, len(session.state.events) - 1)
@@ -155,20 +162,21 @@ def test_a_talk_needs_the_revision_the_player_saw(session):
 
 def test_a_player_cannot_talk_for_someone_else(session):
     with pytest.raises(ApiFailure) as owner:
-        resolve(player("player", "bia"), "ana: falar ferreiro oficio", session.state)
+        resolve(player("player", "bia"), "ana: falar ferreiro oficio")
     assert (owner.value.status, owner.value.code) == (403, "forbidden")
 
 
 @pytest.mark.parametrize("npc", ["sacerdote", "fantasma", "bia"])
 def test_a_player_gets_the_same_answer_for_an_npc_out_of_sight_or_that_does_not_exist(session, npc):
+    bia = player("player", "bia")
     with pytest.raises(ApiFailure) as refused:
-        resolve(player("player", "bia"), f"falar {npc} oficio", session.state)
+        check_words(session, bia, resolve(bia, f"falar {npc} oficio"))
     assert (refused.value.status, refused.value.code) == (422, "command_refused")
     assert refused.value.message == f"npc '{npc}' não está aqui"
 
 
 def test_the_host_may_talk_for_a_named_character(session):
-    plan = resolve(player("host"), "bia: falar sacerdote oficio", session.state)
+    plan = resolve(player("host"), "bia: falar sacerdote oficio")
     assert (plan.kind, plan.actor) == ("talk", "bia")
 
 

@@ -51,7 +51,7 @@ def table(acted=None):
 def test_the_rebuilt_line_reads_back_as_the_expected_actor_and_command(session, line):
     """Classificação e motor usam o mesmo analisador: a linha final tem o ator injetado e o
     mesmo comando (isto substitui uma guarda que nenhuma entrada alcança)."""
-    plan = resolve(player("player", "bia"), line, session.state)
+    plan = resolve(player("player", "bia"), line)
     assert plan.kind == "action"
     assert plan.actor == "bia"
     _, name, _ = parse_line(line)
@@ -59,16 +59,16 @@ def test_the_rebuilt_line_reads_back_as_the_expected_actor_and_command(session, 
 
 
 def test_an_unknown_command_keeps_its_line_for_the_game_to_refuse(session):
-    plan = resolve(player("player", "bia"), "dançar muito", session.state)
+    plan = resolve(player("player", "bia"), "dançar muito")
     assert (plan.kind, plan.actor, plan.line) == (None, "", "dançar muito")
 
 
 def test_resolve_refuses_by_role_and_by_owner(session):
     with pytest.raises(ApiFailure) as role:
-        resolve(player("player", "bia"), "fim", session.state)
+        resolve(player("player", "bia"), "fim")
     assert (role.value.status, role.value.code) == (403, "forbidden")
     with pytest.raises(ApiFailure) as owner:
-        resolve(player("player", "bia"), "ana: testar lutar normal", session.state)
+        resolve(player("player", "bia"), "ana: testar lutar normal")
     assert (owner.value.status, owner.value.code) == (403, "forbidden")
 
 
@@ -81,19 +81,19 @@ def test_resolve_does_not_look_at_revision_or_turn(session):
 
 
 def test_check_turn_wants_the_current_revision_for_commands_that_change_the_game(session):
-    plan = resolve(player("player", "bia"), "testar lutar normal", session.state)
+    plan = resolve(player("player", "bia"), "testar lutar normal")
     current = len(session.state.events)
     check_turn(table(), session.state, plan, current)
     with pytest.raises(ApiFailure) as stale:
         check_turn(table(), session.state, plan, current - 1)
     assert (stale.value.status, stale.value.code) == (409, "stale_revision")
     assert f"revisão {current}" in stale.value.message
-    read = resolve(player("player", "bia"), "olhar", session.state)
+    read = resolve(player("player", "bia"), "olhar")
     check_turn(table(), session.state, read, 0)  # consulta não precisa de revisão fresca
 
 
 def test_check_turn_allows_one_main_action_per_character_per_turn(session):
-    plan = resolve(player("player", "bia"), "testar lutar normal", session.state)
+    plan = resolve(player("player", "bia"), "testar lutar normal")
     revision = len(session.state.events)
     check_turn(table({"bia": session.state.turn - 1}), session.state, plan, revision)
     with pytest.raises(ApiFailure) as acted:

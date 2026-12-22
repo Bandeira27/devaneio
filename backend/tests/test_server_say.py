@@ -221,7 +221,8 @@ def test_the_llm_cannot_aim_a_check_at_an_npc_the_player_does_not_see(desk, scri
     script.proposals += [proposal(aimed), proposal(aimed)]
     before = desk.raw()
     error = desk.refused(bia, "tento convencer o sacerdote")
-    assert "alvo 'sacerdote' não está na partida" in error.message
+    # a resposta de uma palavra que não é ninguém: o ``testar`` a lê como modificador
+    assert "modificador 'sacerdote' não existe" in error.message
     assert desk.raw() == before
 
 

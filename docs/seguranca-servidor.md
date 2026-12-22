@@ -66,6 +66,11 @@ recusam controle e invisíveis, porque nomes de personagem entre aspas chegam à
 LLM para um jogador (etapa 4) passa pela mesma política antes de `execute`. `atacar` de jogador comum contra NPC
 de outro local responde como alvo inexistente (senão o ataque revela nome e hp e fere quem o `olhar` não mostra).
 `entrar` limita argumentos (30) e o tamanho de cada um (40).
+**Recusas iguais**: NPC fora de vista e local desconhecido no `usar` têm a mesma recusa (status, código e texto) do que
+não existe. A fase, a revisão e o turno são conferidos antes do alvo (`check_words` roda depois de `check_turn`). Os
+testes estão em `test_server_uniform_refusals.py`. Limites conhecidos: `entrar` recusa um id em uso sem dizer de quem é,
+mas quem compara com os personagens da mesa ainda deduz que é de um NPC (um id não pode servir aos dois); o `ir`, no
+caso descrito abaixo.
 **Log filtrado**: o jogador comum não vê eventos sobre NPC que o grupo não via quando eles aconteceram (o `text`
 cita nome e hp: `ferir sacerdote` do anfitrião). NPC sem local não está à vista de ninguém. `server/turns.hidden_events`
 reproduz os `move` para saber onde o grupo estava em cada evento, a partir de onde o próprio log diz que ele começou (não

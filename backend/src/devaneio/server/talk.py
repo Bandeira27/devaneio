@@ -38,7 +38,7 @@ from .storage import Storage
 from .turns import (
     acting_character,
     authenticate,
-    check_target,
+    check_talker,
     close_turn_if_all_acted,
     events_view,
 )
@@ -77,7 +77,7 @@ class TalkDesk:
                     "stale_revision",
                     f"a mesa está na revisão {len(session.state.events)}, não em {request.revision}: releia",
                 )
-            check_target(session.state, player, "falar", [request.npc])
+            check_talker(session.state, player, request.npc)
             try:
                 ensure_talk(session, who, request.npc)
             except CommandError as exc:

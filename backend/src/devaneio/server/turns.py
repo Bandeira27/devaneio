@@ -289,13 +289,15 @@ def apply(
     """Executa um comando de um jogador sobre a partida e devolve o resultado, a nova sessão e a mesa."""
     state = session.state
     plan = costly_talk_as_action(
-        resolve(player, request.line, state, all_actions(session.rules, session.campaign)),
+        resolve(player, request.line, all_actions(session.rules, session.campaign)),
         session.campaign,
     )
     refusal = policy.phase_refusal(table.phase, player.role, plan.kind)
     if refusal is not None:
         raise ApiFailure(409, *refusal)
     check_turn(table, state, plan, request.revision)
+    # Depois do momento da mesa: a recusa dele não pode depender do alvo.
+    check_words(session, player, plan)
     before = set(state.characters)
     new_session, text = execute(session, plan.line)
     new_table = table
@@ -351,11 +353,11 @@ def authenticate(session: Session, token: Credential) -> tuple[TableMeta, str, P
     return table, found[0], found[1]
 
 
-def resolve(player: Player, line: str, state: GameState, actions: Sequence[Action] = ()) -> Plan:
+def resolve(player: Player, line: str, actions: Sequence[Action] = ()) -> Plan:
     """Decide se o jogador pode dar o comando e com qual linha.
 
-    Confere papel, personagem que age, alvo visível e limites do ``entrar``. Não olha revisão nem turno (isso é ``check_turn``) e
-    não muda nada. Comando que o jogo não conhece (``kind`` ``None``) segue direto para o
+    Confere papel e personagem que age. Não olha revisão nem turno (isso é ``check_turn``), nem o alvo e os limites
+    do ``entrar`` (isso é ``check_words``), e não muda nada. Comando que o jogo não conhece (``kind`` ``None``) segue direto para o
     ``execute``, que o recusa com a mensagem de sempre. A linha final é remontada com o prefixo
     do personagem, e ``parse_line`` a lê de volta como (ator, comando) esperados: classificação
     e motor usam o mesmo analisador.
@@ -369,10 +371,8 @@ def resolve(player: Player, line: str, state: GameState, actions: Sequence[Actio
         raise ApiFailure(403, "forbidden", f"'{name}' é um comando do anfitrião")
     if kind in ("action", "talk"):
         who = acting_character(player, actor)
-        check_target(state, player, name, args)
         final = prefixed(who, rest)
     elif kind == "join":
-        check_join(state, player, args)
         final = rest
     elif kind == "read" and actor is None and player.character_ids:
         final = prefixed(player.character_ids[0], rest)  # `ficha` sem id mostra a sua
@@ -474,27 +474,46 @@ def acting_character(player: Player, named: str | None) -> str:
     return named
 
 
-def check_target(state: GameState, player: Player, name: str, args: list[str]) -> None:
-    """Confere que o jogador comum só ataca, só testa contra e só fala com quem ele vê.
+def check_words(session: Session, player: Player, plan: Plan) -> None:
+    """Confere o que o comando cita: o alvo à vista de quem age e os limites do ``entrar``.
 
-    O ataque ou o teste contra NPC de outro local responde como alvo inexistente; a conversa responde "não está aqui"
-    tanto para o NPC de outro local quanto para quem não existe. Nenhum dos dois revela o que o
-    ``olhar`` não mostra.
+    Vem depois da fase, da revisão e do turno: antes deles, a ordem das recusas diria o que está escondido.
     """
-    if player.role == "host":
-        return
-    here = npc_ids_at(state, state.current_location_id)
-    # O alvo do ataque é a segunda palavra; o do teste, a última (depois do modificador, se houver).
+    _, name, args = parse_line(plan.line)
+    if plan.kind == "join":
+        check_join(session.state, player, args)
+    elif name == "falar" and args:
+        check_talker(session.state, player, args[0])
+    elif plan.kind == "action" and player.role != "host":
+        _check_aim(session, name, args, plan.line)
+
+
+def check_talker(state: GameState, player: Player, npc_id: str) -> None:
+    """O jogador comum só fala com quem ele vê.
+
+    A recusa é a mesma para o NPC de outro local e para quem não existe.
+    """
+    if player.role != "host" and npc_id not in npc_ids_at(state, state.current_location_id):
+        raise ApiFailure(422, "command_refused", f"npc '{npc_id}' não está aqui")
+
+
+def _check_aim(session: Session, name: str, args: list[str], line: str) -> None:
+    """O jogador comum só ataca e só testa contra quem ele vê.
+
+    Contra um NPC fora de vista, o comando roda numa cópia da partida sem ele: a recusa é, por
+    construção, a de um alvo que não existe. O alvo escolhido no ``usar`` é o motor que confere.
+    """
+    # O alvo do ataque é a segunda palavra; o do teste, a última, se não for o modificador.
     aimed = args[1] if name == "atacar" and len(args) >= 2 else None
     if name == "testar" and len(args) >= 3:
-        aimed = args[-1]
-    if aimed is not None:
-        if aimed in state.npcs and aimed not in here:
-            raise ApiFailure(422, "command_refused", f"alvo '{aimed}' não está na partida")
-    elif name == "falar" and args and args[0] not in here:
-        raise ApiFailure(422, "command_refused", f"npc '{args[0]}' não está aqui")
-    elif name == "usar" and len(args) >= 2 and args[1] in state.npcs and args[1] not in here:
-        raise ApiFailure(422, "command_refused", f"npc '{args[1]}' não está aqui")
+        lone_modifier = len(args) == 3 and any(m.id == args[2] for m in session.rules.modifiers)
+        aimed = None if lone_modifier else args[-1]
+    state = session.state
+    if aimed not in state.npcs or aimed in npc_ids_at(state, state.current_location_id):
+        return
+    others = {npc_id: npc for npc_id, npc in state.npcs.items() if npc_id != aimed}
+    execute(replace(session, state=state.model_copy(update={"npcs": others})), line)
+    raise ApiFailure(422, "command_refused", f"alvo '{aimed}' não está na partida")
 
 
 def check_join(state: GameState, player: Player, args: list[str]) -> None:
@@ -507,8 +526,9 @@ def check_join(state: GameState, player: Player, args: list[str]) -> None:
             "command_refused",
             f"entrar aceita até {MAX_JOIN_ARGS} argumentos de até {MAX_NAME} caracteres",
         )
-    if args and args[0] in state.npcs:
-        raise ApiFailure(422, "command_refused", f"'{args[0]}' já é o id de um NPC")
+    if args and (args[0] in state.npcs or args[0] in state.characters):
+        # Sem dizer de quem é: o NPC pode estar escondido.
+        raise ApiFailure(422, "command_refused", f"o id '{args[0]}' já está em uso; escolha outro")
 
 
 def authorize_proposal(player: Player, working: Session, line: str) -> None:
@@ -524,6 +544,6 @@ def authorize_proposal(player: Player, working: Session, line: str) -> None:
     if policy.classify(name, args, actions) not in ("action", "host"):
         raise CommandError(f"'{name}' não é uma ação que o mestre possa propor")
     try:
-        resolve(player, line, working.state, actions)
+        check_words(working, player, resolve(player, line, actions))
     except ApiFailure as exc:
         raise CommandError(exc.message) from None

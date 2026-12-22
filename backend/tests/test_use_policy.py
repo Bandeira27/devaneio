@@ -6,7 +6,6 @@ from dataclasses import replace
 import pytest
 
 from conftest import CAMPAIGN_PATH
-from devaneio.engine import add_character, initial_state
 from devaneio.game import CommandError, Player, execute, new_game, run_freeform
 from devaneio.llm import (
     UseAction,
@@ -66,28 +65,20 @@ def _player(role="player", characters=("aria",)):
     return Player(name="x", role=role, character_ids=list(characters))
 
 
-@pytest.fixture
-def mesa(campaign, rules):
-    state = initial_state(campaign, rules, 7)
-    state = add_character(state, campaign, rules, character_id="aria", name="Aria").state
-    return state
-
-
-def test_a_player_uses_a_player_action_but_not_a_host_one(mesa):
-    plan = resolve(_player(), "usar feitico ferreiro", mesa, ACTIONS)
+def test_a_player_uses_a_player_action_but_not_a_host_one():
+    plan = resolve(_player(), "usar feitico ferreiro", ACTIONS)
     assert (plan.kind, plan.actor, plan.line) == ("action", "aria", "aria: usar feitico ferreiro")
     with pytest.raises(ApiFailure) as refused:
-        resolve(_player(), "usar punir", mesa, ACTIONS)
+        resolve(_player(), "usar punir", ACTIONS)
     assert refused.value.status == 403
-    assert resolve(_player("host", ()), "usar punir", mesa, ACTIONS).kind == "host"
+    assert resolve(_player("host", ()), "usar punir", ACTIONS).kind == "host"
 
 
-def test_a_player_cannot_aim_at_an_npc_that_is_not_here(mesa):
-    with pytest.raises(ApiFailure) as refused:
-        resolve(_player(), "usar feitico sacerdote", mesa, ACTIONS)
-    assert refused.value.message == "npc 'sacerdote' não está aqui"
-    host = resolve(_player("host", ("aria",)), "usar feitico sacerdote", mesa, ACTIONS)
-    assert host.kind == "action"
+@pytest.mark.parametrize("npc", ["sacerdote", "ninguem"], ids=["noutro-local", "inexistente"])
+def test_nobody_aims_an_action_at_an_npc_that_is_not_here(tmp_path, npc):
+    with pytest.raises(CommandError) as refused:
+        execute(_game(tmp_path), f"aria: usar feitico {npc}")
+    assert str(refused.value) == f"npc '{npc}' não está aqui"
 
 
 # --- o mestre de IA ---------------------------------------------------------------

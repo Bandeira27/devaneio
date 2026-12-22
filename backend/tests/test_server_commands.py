@@ -94,7 +94,7 @@ def test_entering_with_the_id_of_an_npc_is_refused(desk):
     before = desk.raw()
     error = desk.refused(desk.host, 'entrar ferreiro "Falso Bram"')
     assert (error.status, error.code) == (422, "command_refused")
-    assert "já é o id de um NPC" in error.message
+    assert error.message == "o id 'ferreiro' já está em uso; escolha outro"
     assert desk.raw() == before
 
 
