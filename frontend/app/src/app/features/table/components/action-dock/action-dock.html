@@ -28,19 +28,19 @@
   @if (goReason() && !store.blockedReason()) {
     <p id="dock-go-reason" class="dock__reason dv-note">{{ goReason() }}</p>
   }
-  @if (store.actionBusy()) {
+  @if (sending()) {
     <p class="dock__reason" role="status" animate.enter="dv-enter" animate.leave="dv-leave">
       <dv-badge tone="info" [pending]="true">
-        {{ store.thinking() ? 'O mestre está pensando…' : 'Enviando…' }}
+        {{ sent().thinking ? 'O mestre está pensando…' : 'Enviando…' }}
       </dv-badge>
     </p>
-    @if (store.saying()) {
+    @if (sent().saying) {
       <p
         class="dock__said dv-note"
-        [dvTooltip]="'Você: “' + store.saying() + '”'"
+        [dvTooltip]="'Você: “' + sent().saying + '”'"
         dvTooltipIfClipped
       >
-        Você: “{{ store.saying() }}”
+        Você: “{{ sent().saying }}”
       </p>
     }
   }

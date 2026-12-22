@@ -511,13 +511,22 @@ describe('Ações da mesa', () => {
     await app.settle();
     const request = app.http.expectOne(`/tables/${TABLE_ID}/say`);
     expect(request.request.body).toEqual({ text: 'Olho o altar.', revision: 3 });
-    expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('pensando');
+    // A linha de envio só aparece depois da espera mínima: resposta rápida não pisca.
+    expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain('pensando');
+    await vi.waitFor(() =>
+      expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('pensando'),
+    );
     expect(app.root().querySelector('dv-action-dock')?.textContent).toContain(
       'Você: “Olho o altar.”',
     ); // o eco do que disse
     request.flush({ ...commandResult(), say: 'O altar range.', commands: [] });
     await answerReread(app);
     expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain('O altar range.');
+    // Uma vez à vista, a linha fica o mínimo, com o que dizia, mesmo com a resposta já aqui.
+    expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('pensando');
+    await vi.waitFor(() =>
+      expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain('pensando'),
+    );
     await app.reveal();
     expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('O altar range.');
     expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain(

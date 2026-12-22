@@ -4,6 +4,7 @@ import {
   ElementRef,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -11,6 +12,7 @@ import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
+import { BUTTON_MIN_VISIBLE_MS, PENDING_SHOW_AFTER_MS, pendingGate } from '@shared/ui/pending-gate';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { HostSession } from '../../host/host-session';
 import { TableStore } from '../../table.store';
@@ -71,8 +73,29 @@ export class ActionDock {
     );
   });
 
+  /** A linha de envio espera para aparecer e, à vista, fica um mínimo: uma resposta rápida não a faz piscar. */
+  protected readonly sending = pendingGate(this.store.actionBusy, {
+    showAfterMs: PENDING_SHOW_AFTER_MS,
+    minVisibleMs: BUTTON_MIN_VISIBLE_MS,
+  });
+  private readonly request = computed(() => ({
+    busy: this.store.actionBusy(),
+    thinking: this.store.thinking(),
+    saying: this.store.saying(),
+  }));
+  /** O que a linha de envio diz: guardado enquanto ela ainda está à vista depois da resposta. */
+  protected readonly sent = linkedSignal<
+    { busy: boolean; thinking: boolean; saying: string },
+    { thinking: boolean; saying: string }
+  >({
+    source: this.request,
+    computation: (request, previous) => (request.busy || !previous ? request : previous.value),
+  });
+
   /** O servidor já respondeu, mas o texto da história ainda está aparecendo: as ações esperam (ver `TableStore.actionLocked`). */
-  protected readonly waiting = computed(() => !this.store.actionBusy() && !this.store.storyIdle());
+  protected readonly waiting = computed(
+    () => !this.store.actionBusy() && !this.sending() && !this.store.storyIdle(),
+  );
 
   /** O motivo a ligar ao botão de ação: o que já existe e, sem ele, o aviso de que a história está sendo contada. */
   protected describedBy(reasonId: string | null): string | null {
