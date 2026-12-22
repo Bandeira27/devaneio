@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   effect,
   inject,
@@ -15,6 +16,7 @@ import { DvDiceOverlay } from '@shared/ui/dice-overlay/dice-overlay';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { DvState } from '@shared/ui/state/state';
+import { BUTTON_MIN_VISIBLE_MS, PENDING_SHOW_AFTER_MS, pendingGate } from '@shared/ui/pending-gate';
 
 /**
  * O fluxo da mesa: narração em destaque, a linha mecânica logo abaixo, falas do mestre como citação e, entre os turnos,
@@ -49,6 +51,11 @@ export class FeedList {
    * ouve só o aviso de que o mestre escreve, e o texto quando ele vira evento (sem ler duas vezes).
    */
   readonly draft = input<FeedDraft | null>(null);
+  /** O aviso de escrita espera para aparecer e, à vista, fica um mínimo: uma resposta rápida não o faz piscar. */
+  protected readonly writing = pendingGate(
+    computed(() => this.draft()?.interrupted === false),
+    { showAfterMs: PENDING_SHOW_AFTER_MS, minVisibleMs: BUTTON_MIN_VISIBLE_MS },
+  );
   /** A cena `key` saiu da tela (some sozinha ou foi dispensada). */
   readonly sceneClosed = output<string>();
   private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');

@@ -59,16 +59,16 @@
   @if (draft(); as draft) {
     @if (draft.interrupted) {
       <p class="dv-note feed__writing">A narração foi interrompida. Vale o resumo acima.</p>
-    } @else {
-      <div class="feed__draft">
-        <p class="feed__narration" aria-hidden="true">
-          @for (piece of draft.pieces; track $index) {
-            <span class="feed__piece">{{ piece }} </span>
-          }
-        </p>
-        <p class="dv-note feed__writing feed__writing--busy">O mestre está escrevendo…</p>
-      </div>
+    } @else if (draft.pieces.length) {
+      <p class="feed__narration" aria-hidden="true">
+        @for (piece of draft.pieces; track $index) {
+          <span class="feed__piece">{{ piece }} </span>
+        }
+      </p>
     }
+  }
+  @if (writing() && !draft()?.interrupted) {
+    <p class="dv-note feed__writing feed__writing--busy">O mestre está escrevendo…</p>
   }
   <div #end class="feed__end"></div>
   @if (scene(); as scene) {

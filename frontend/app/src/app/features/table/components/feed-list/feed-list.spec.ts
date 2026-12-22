@@ -187,7 +187,29 @@ describe('FeedList', () => {
     expect(text?.textContent).toContain('A névoa sobe.');
     expect(text?.textContent).toContain('O lobo recua.');
     expect(text?.getAttribute('aria-hidden')).toBe('true');
-    expect(root.textContent).toContain('O mestre está escrevendo…');
+    await vi.waitFor(() => expect(root.textContent).toContain('O mestre está escrevendo…'));
+  });
+
+  it('o aviso de escrita não pisca: espera para aparecer e, à vista, fica um mínimo', async () => {
+    const { fixture, host, root } = await loaded();
+    const draft = { pieces: [], interrupted: false };
+    vi.useFakeTimers();
+    const after = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+      return root.textContent?.includes('está escrevendo');
+    };
+    host.draft.set(draft);
+    await after(0);
+    host.draft.set(null);
+    expect(await after(1000)).toBe(false); // resposta rápida: nunca apareceu
+    host.draft.set(draft);
+    await after(0);
+    expect(await after(300)).toBe(true);
+    host.draft.set(null);
+    expect(await after(100)).toBe(true);
+    expect(await after(600)).toBe(false);
+    vi.useRealTimers();
   });
 
   it('na narração interrompida, tira o texto parcial e avisa', async () => {
