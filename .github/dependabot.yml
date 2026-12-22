@@ -35,12 +35,16 @@ updates:
       outras:
         patterns: ["*"]
 
-  # As imagens base do Containerfile são presas por digest.
+  # As imagens base do Containerfile são presas por digest. Só o digest da mesma versão é atualizado: trocar de Python
+  # ou de Node é decisão do dono, junto com a versão que o CI testa.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly
     open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
