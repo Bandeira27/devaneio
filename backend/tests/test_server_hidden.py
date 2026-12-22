@@ -8,7 +8,7 @@ from itertools import count
 import pytest
 
 from conftest import CAMPAIGN_PATH, make_storage, open_for_play
-from devaneio.engine import change_disposition
+from devaneio.engine import PARTICIPANT_KEYS, change_disposition
 from devaneio.game import CommandError, execute, new_game
 from devaneio.schema import Event
 from devaneio.server import ApiFailure, Catalog, TableService
@@ -20,11 +20,11 @@ from devaneio.server.models import (
     PlayerStateView,
 )
 from devaneio.server.turns import (
-    PARTICIPANT_KEYS,
     events_view,
     hidden_events,
     hidden_for,
     hidden_from_everyone,
+    visible_text,
 )
 
 TOKENS = count(1)
@@ -305,6 +305,30 @@ def test_an_old_event_without_the_recorded_location_uses_the_current_one(tmp_pat
     old = state.state.model_copy(update={"events": events})
     damage = next(i for i, e in enumerate(old.events) if e.kind == "damage")
     assert hidden_events(old, state.campaign) == {damage}
+
+
+def without_place(session, npc_id):
+    """A partida com o NPC em lugar nenhum, como fica quando o autor remove o local dele."""
+    npcs = dict(session.state.npcs)
+    npcs[npc_id] = npcs[npc_id].model_copy(update={"location_id": None})
+    return replace(session, state=session.state.model_copy(update={"npcs": npcs}))
+
+
+@pytest.mark.parametrize("line", ['ferir sacerdote 2 "a"', "ferir sacerdote 99"])
+def test_an_npc_without_a_place_is_out_of_sight(session, line):
+    after, text = execute(without_place(session, "sacerdote"), line)
+    index = len(after.state.events) - 1
+    assert index in hidden_events(after.state, after.campaign)
+    assert index in hidden_from_everyone(after)
+    assert visible_text(text, after, index, role="player", own=frozenset({"bia"})) == ""
+
+
+def test_an_npc_that_gets_a_place_later_keeps_the_old_events_hidden(session):
+    after, _ = execute(without_place(session, "sacerdote"), 'ferir sacerdote 2 "a"')
+    npcs = dict(after.state.npcs)
+    npcs["sacerdote"] = npcs["sacerdote"].model_copy(update={"location_id": "vila"})
+    placed = after.state.model_copy(update={"npcs": npcs})
+    assert hidden_events(placed, after.campaign) == {len(placed.events) - 1}
 
 
 def test_a_disposition_change_is_only_for_the_host(session):

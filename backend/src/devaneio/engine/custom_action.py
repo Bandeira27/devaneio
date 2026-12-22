@@ -18,7 +18,7 @@ from .checks import resolve_check
 from .conditions import PASSED
 from .effects import Who, apply_effect_lean
 from .errors import EngineError
-from .lookup import npc_ids_at
+from .lookup import npc_ids_at, npc_locations
 from .movement import move
 
 
@@ -120,7 +120,11 @@ def _logged(
     if actor is not None:
         data |= {"actor_kind": actor[0], "actor_id": actor[1]}
     if param is not None:
-        data |= {"target_kind": param[0], "target_id": param[1]}
+        data |= {
+            "target_kind": param[0],
+            "target_id": param[1],
+            "npc_locations": npc_locations(state, param),
+        }
     new_state = state.model_copy(deep=True)
     new_state.events.append(Event(turn=state.turn, kind="action_used", text=text, data=data))
     return new_state

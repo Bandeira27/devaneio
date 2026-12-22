@@ -65,6 +65,7 @@ def test_using_an_action_logs_it_first_and_leaves_the_input_untouched(world):
         "actor_id": "aria",
         "target_kind": "npc",
         "target_id": "ferreiro",
+        "npc_locations": {"ferreiro": "vila"},
     }
 
 

@@ -12,8 +12,8 @@ from dataclasses import dataclass, replace
 from devaneio.engine import (
     INCAPACITATED_SUFFIX,
     OUTCOME_LABELS,
-    PARTICIPANT_KEYS,
     GameStatus,
+    event_npc_ids,
     game_status,
     npc_ids_at,
 )
@@ -67,10 +67,11 @@ HOST_ONLY_KINDS = frozenset({"disposition_changed", "rule_limit", "rule_skipped"
 def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:
     """Índices dos eventos sobre NPC que o grupo não via quando eles aconteceram.
 
-    O local do grupo em cada momento vem de reproduzir os ``move`` desde o início da
-    campanha, e o do NPC, do que o próprio evento gravou (``data["npc_locations"]``; evento
-    antigo sem o campo usa o local atual do NPC). Assim um evento escondido continua
-    escondido depois que o grupo chega ao NPC, mesmo que o NPC se mova: a visão só cresce
+    O local do grupo em cada momento vem de reproduzir os ``move`` desde o início da campanha, e o
+    do NPC, do que o próprio evento gravou
+    (``data["npc_locations"]``; evento antigo sem o campo usa o local atual do NPC). NPC que não
+    está em lugar nenhum não está à vista. Assim um evento escondido continua escondido depois que
+    o grupo chega ao NPC, mesmo que o NPC se mova: a visão só cresce
     por eventos novos, e quem lê com ``since`` não perde nada.
     """
     here = campaign.start_location_id
@@ -78,15 +79,13 @@ def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:
     for index, event in enumerate(state.events):
         if event.kind == "move":
             here = str(event.data["to_location_id"])
-        for kind_key, id_key in PARTICIPANT_KEYS:
-            if event.data.get(kind_key) != "npc":
-                continue
-            npc_id = str(event.data.get(id_key))
-            recorded = event.data.get("npc_locations", {})
-            where = recorded.get(npc_id) if isinstance(recorded, dict) else None
-            if where is None and npc_id in state.npcs:
-                where = state.npcs[npc_id].location_id  # evento antigo: o local de agora
-            if where is not None and where != here:
+        recorded = event.data.get("npc_locations")
+        for npc_id in event_npc_ids(event):
+            if isinstance(recorded, dict):
+                where = recorded.get(npc_id)  # ausente: não estava em lugar nenhum
+            else:  # evento antigo: o local de agora
+                where = state.npcs[npc_id].location_id if npc_id in state.npcs else None
+            if where != here:
                 hidden.add(index)
     return frozenset(hidden)
 
