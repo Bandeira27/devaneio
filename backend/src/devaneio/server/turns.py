@@ -16,6 +16,7 @@ from devaneio.engine import (
     event_npc_ids,
     game_status,
     npc_ids_at,
+    open_topics,
     starting_location,
 )
 from devaneio.game import (
@@ -289,8 +290,7 @@ def apply(
     """Executa um comando de um jogador sobre a partida e devolve o resultado, a nova sessão e a mesa."""
     state = session.state
     plan = costly_talk_as_action(
-        resolve(player, request.line, all_actions(session.rules, session.campaign)),
-        session.campaign,
+        resolve(player, request.line, all_actions(session.rules, session.campaign)), session
     )
     refusal = policy.phase_refusal(table.phase, player.role, plan.kind)
     if refusal is not None:
@@ -379,15 +379,20 @@ def resolve(player: Player, line: str, actions: Sequence[Action] = ()) -> Plan:
     return Plan(kind, who, final)
 
 
-def costly_talk_as_action(plan: Plan, campaign: Campaign) -> Plan:
+def costly_talk_as_action(plan: Plan, session: Session) -> Plan:
     """Um ``falar`` num tópico que o autor marcou como gasto de ação passa a valer como ação principal.
 
-    Os outros ``falar`` (e a listagem, sem tópico) ficam de graça.
+    Os outros ``falar`` (e a listagem, sem tópico) ficam de graça. O tópico fechado também: ele não vai ser
+    conversado, e tratá-lo como ação diria a quem já agiu que ele existe.
     """
     if plan.kind != "talk":
         return plan
     _, _, args = parse_line(plan.line)
-    return replace(plan, kind="action") if talk_costs_action(campaign, args) else plan
+    if not talk_costs_action(session.campaign, args):
+        return plan
+    npc_id, topic_id = args
+    topics = open_topics(session.state, session.campaign, session.rules, npc_id)
+    return replace(plan, kind="action") if any(t.id == topic_id for t in topics) else plan
 
 
 def check_turn(table: TableMeta, state: GameState, plan: Plan, seen: int) -> None:

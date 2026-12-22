@@ -10,7 +10,17 @@ from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.models import CommandRequest, CreateTableRequest, JoinRequest
 
 HIDDEN, MISSING = "sacerdote", "ninguem"  # o sacerdote está nas ruínas; o grupo, na vila
-TOPICS = [{"id": "oficio", "label": "O ofício", "text": "Forjo.", "once": False}]
+CLOSED, UNKNOWN = "trato", "nada"
+TOPICS = [
+    {"id": "oficio", "label": "O ofício", "text": "Forjo.", "once": False},
+    {
+        "id": CLOSED,
+        "label": "Um trato",
+        "text": "Fechado.",
+        "costs_action": True,
+        "when": [{"kind": "at_location", "location_id": "ruinas"}],
+    },
+]
 BLESS = {
     "id": "benzer",
     "name": "Benzer",
@@ -21,11 +31,11 @@ TOKENS = itertools.count()
 
 
 class Desk:
-    def __init__(self, folder):
+    def __init__(self, folder, disposition=0):
         data = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
         data["actions"], data["rules"] = [BLESS], []  # as regras do exemplo citam os assuntos dele
         smith = next(n for n in data["npcs"] if n["id"] == "ferreiro")
-        smith["talk"] = {"mode": "lines", "topics": TOPICS}
+        smith |= {"talk": {"mode": "lines", "topics": TOPICS}, "disposition": disposition}
         catalog = folder / "campanhas"
         catalog.mkdir()
         (catalog / CAMPAIGN_PATH.name).write_text(json.dumps(data), encoding="utf-8")
@@ -117,3 +127,12 @@ def test_a_stale_join_does_not_tell_whether_the_id_is_taken(desk):
 def test_a_taken_id_does_not_say_whose_it_is(desk):
     desk.cmd(desk.caio, 'entrar caio "Caio"')
     assert desk.refusal('entrar {} "Bia"', HIDDEN) == desk.refusal('entrar {} "Bia"', "caio")
+
+
+@pytest.mark.parametrize("disposition", [0, -5], ids=["amistoso", "hostil"])
+@pytest.mark.parametrize("acted", [False, True], ids=["antes-de-agir", "depois-de-agir"])
+def test_a_closed_topic_is_refused_like_one_that_does_not_exist(tmp_path, disposition, acted):
+    desk = Desk(tmp_path, disposition).play()
+    if acted:
+        desk.cmd(desk.bia, "testar lutar normal")
+    assert desk.refusal("falar ferreiro {}", CLOSED) == desk.refusal("falar ferreiro {}", UNKNOWN)

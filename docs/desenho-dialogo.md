@@ -110,7 +110,7 @@ O desenho fino das telas vem nas fatias respectivas, pelas regras 11, 12 e 13.
 
 - **`falar` serve a fala escrita em qualquer modo.** O modo diz o que o mestre de IA pode fazer além disso, não proíbe a fala do autor.
 - **O mestre de IA não propõe `falar`** (a política só aceita `action` e `host` nas propostas). A conversa com o LLM vem por rota própria.
-- **Um tópico fechado e um que não existe dão a mesma recusa** ("não conversa sobre ... agora"), para o jogador não descobrir os que
+- **Um tópico fechado e um que não existe dão a mesma recusa** ("não conversa sobre ... agora" ou, com o NPC hostil, "está hostil e não conversa sobre ..."), para o jogador não descobrir os que
   o autor ainda guarda. Só o `falar` sem tópico lista o que está aberto.
 - **O evento `talk` guarda o NPC como alvo** (`target_kind`/`target_id`), então o filtro do log esconde a conversa de quem não o vê.
 - **`falar <npc>` sem tópico só lista, mas pede a revisão atual** como os outros comandos que mudam a partida.

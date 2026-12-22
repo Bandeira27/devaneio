@@ -60,7 +60,7 @@ def talk(
     npc, topics = _speaker(state, campaign, npc_id)
     topic = next((t for t in topics if t.id == topic_id), None)
     if topic is None:
-        raise EngineError(f"npc '{npc_id}' não conversa sobre '{topic_id}' agora")
+        raise EngineError(_unavailable(state, rules, npc_id, topic_id))
     closed = _closed_reason(state, rules, npc_id, topic)
     if closed is not None:
         raise EngineError(closed)
@@ -127,7 +127,7 @@ def talk_free(
     npc, _ = _speaker(state, campaign, npc_id)
     if npc.talk is None or npc.talk.mode == "lines":
         raise EngineError(f"npc '{npc_id}' só conversa por tópicos")
-    if state.npcs[npc_id].disposition < rules.dispositions.hostile_below:
+    if _hostile(state, rules, npc_id):
         raise EngineError(f"npc '{npc_id}' está hostil e não conversa")
     text = f"{character.name} conversou com {npc.name}: «{said}» {npc.name} diz: «{reply}»"
     data: dict[str, object] = {
@@ -181,16 +181,26 @@ def _speaker(state: GameState, campaign: Campaign, npc_id: str) -> tuple[Npc, li
 
 def _closed_reason(state: GameState, rules: RuleSystem, npc_id: str, topic: Topic) -> str | None:
     """Por que o tópico não pode ser conversado agora, ou ``None`` se pode."""
-    if state.npcs[npc_id].disposition < rules.dispositions.hostile_below and not topic.parley:
-        return f"npc '{npc_id}' está hostil e não conversa sobre '{topic.id}'"
+    if _hostile(state, rules, npc_id) and not topic.parley:
+        return _unavailable(state, rules, npc_id, topic.id)
     if topic.once and _was_talked(state, npc_id, topic.id):
         return f"tópico '{topic.id}' já foi conversado"
     if _failed_this_turn(state, npc_id, topic.id):
         return f"tópico '{topic.id}' falhou neste turno; tente de novo no próximo"
     if not all(holds(condition, state) for condition in topic.when):
-        # A mesma frase do tópico que não existe: o jogador não descobre os que ainda estão fechados.
-        return f"npc '{npc_id}' não conversa sobre '{topic.id}' agora"
+        return _unavailable(state, rules, npc_id, topic.id)
     return None
+
+
+def _hostile(state: GameState, rules: RuleSystem, npc_id: str) -> bool:
+    return state.npcs[npc_id].disposition < rules.dispositions.hostile_below
+
+
+def _unavailable(state: GameState, rules: RuleSystem, npc_id: str, topic_id: str) -> str:
+    """A recusa do tópico fechado e do que não existe: a mesma, para o jogador não descobrir os que ainda não abriram."""
+    if _hostile(state, rules, npc_id):
+        return f"npc '{npc_id}' está hostil e não conversa sobre '{topic_id}'"
+    return f"npc '{npc_id}' não conversa sobre '{topic_id}' agora"
 
 
 def _was_talked(state: GameState, npc_id: str, topic_id: str) -> bool:
