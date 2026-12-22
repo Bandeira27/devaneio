@@ -14,7 +14,8 @@ import sys
 import threading
 import time
 import traceback
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -79,6 +80,11 @@ DEFAULT_MAX_CONNECTIONS = (
     128  # conexões simultâneas (uma thread cada); o dono muda com --max-conexoes
 )
 JSON = "application/json"
+BODY_DEADLINE = (
+    20.0  # segundos para o corpo inteiro chegar; o ``timeout`` do socket vale por leitura
+)
+# Corpos sendo lidos ao mesmo tempo por origem: quem manda a conta-gotas não ocupa todas as conexões.
+MAX_BODY_READS_PER_ORIGIN = 16
 UNKNOWN_ROUTE = "unknown"  # rótulo de métrica: caminho sem rota
 STATIC_ROUTE = "static"  # rótulo de métrica: arquivo do app ou da referência da API
 OVER_CAPACITY = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
@@ -113,6 +119,7 @@ class ApiServer(ThreadingHTTPServer):
         self.metrics = metrics  # só com --porta-metricas; sem ele nada é contado
         self._open_connections = 0
         self._connections_lock = threading.Lock()
+        self._body_reads: Counter[str] = Counter()  # origem: corpos sendo lidos agora
         # Só esta máquina alcança o servidor? ``is_loopback`` conhece "localhost"; ``peer_is_local``, o 127.0.0.0/8 inteiro.
         self.local_only = is_loopback(address[0]) or peer_is_local(address[0])
         self.service = service
@@ -147,6 +154,21 @@ class ApiServer(ThreadingHTTPServer):
             self._release()
             raise
 
+    @contextlib.contextmanager
+    def reading_body(self, origin: str) -> Iterator[None]:
+        """Reserva uma leitura de corpo da origem; ``429`` se ela já tem o máximo em curso."""
+        with self._connections_lock:
+            if self._body_reads[origin] >= MAX_BODY_READS_PER_ORIGIN:
+                raise ApiFailure(429, "busy", "pedidos demais ao mesmo tempo", retry_after=5)
+            self._body_reads[origin] += 1
+        try:
+            yield
+        finally:
+            with self._connections_lock:
+                self._body_reads[origin] -= 1
+                if not self._body_reads[origin]:
+                    del self._body_reads[origin]
+
     def process_request_thread(self, request: Any, client_address: Any) -> None:
         """Atende a conexão e, ao terminar, devolve a vaga dela."""
         try:
@@ -177,6 +199,7 @@ class Handler(AccountHandlers):
     server_version = "devaneio"
     sys_version = ""
     timeout = 15  # segundos sem dados na conexão: cliente que some não prende a thread
+    body_deadline = BODY_DEADLINE
     protocol_version = "HTTP/1.1"
     _started: float | None = None  # relógio do início do pedido, para a duração no registro
     _route = UNKNOWN_ROUTE  # o padrão da rota do pedido, para as métricas
@@ -569,8 +592,15 @@ class Handler(AccountHandlers):
             # Corpo recusado sem ler: fecha a conexão, ou os bytes viram a próxima requisição.
             self.close_connection = True
             raise
+        api = self.server.account_api
+        origin = (
+            self.client_address[0]
+            if api is None
+            else api.connection(self.client_address[0], self.headers).origin
+        )
         try:
-            body = self.rfile.read(length)
+            with self.server.reading_body(origin):
+                body = self._receive(length)
             self._body_read = True
         except (TimeoutError, ConnectionError):
             # Cliente mandou menos do que anunciou e sumiu: nada a responder, só fechar.
@@ -583,6 +613,22 @@ class Handler(AccountHandlers):
                 f"{'.'.join(str(p) for p in e['loc']) or 'corpo'}: {e['msg']}" for e in exc.errors()
             )
             raise ApiFailure(400, "bad_request", f"corpo inválido: {problems}") from None
+
+    def _receive(self, length: int) -> bytes:
+        """O corpo anunciado, com prazo para o todo; menos bytes só se o cliente encerrar o envio."""
+        deadline = time.monotonic() + self.body_deadline
+        received = bytearray()
+        while len(received) < length:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise TimeoutError
+            self.connection.settimeout(min(self.timeout, left))
+            chunk = self.rfile.read1(length - len(received))
+            if not chunk:
+                break
+            received += chunk
+        self.connection.settimeout(self.timeout)
+        return bytes(received)
 
     def _declared_length(self, limit: int) -> int:
         if self.headers.get("Transfer-Encoding"):
