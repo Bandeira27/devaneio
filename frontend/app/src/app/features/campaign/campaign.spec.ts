@@ -1,5 +1,6 @@
 import type { ArchivedTable, EditorTable } from '@contract/api_responses';
 import { TABLE_ID, tableCreated } from '../../testing/fixtures';
+import { accessibleName, allByRole, byRole } from '../../testing/query';
 import { setup } from '../../testing/setup';
 
 const CAMPAIGNS = [
@@ -54,12 +55,26 @@ async function open(url: string, options: { editor?: boolean } = {}) {
   return app;
 }
 
-/** As partes da campanha ativa na barra lateral do app, na ordem em que aparecem. */
-function labels(root: HTMLElement): string[] {
-  return Array.from(root.querySelectorAll('.parts .item__label')).map(
-    (a) => a.textContent?.trim() ?? '',
+/**
+ * Os grupos das partes da campanha ativa na barra lateral (Campanha, Roteiro, Mundo...): `role="group"` ligado ao título por
+ * `aria-labelledby="side-<campanha>-<n>"`, o que os distingue dos grupos do topo (início, campanhas, configuração).
+ */
+function partGroups(root: HTMLElement): HTMLElement[] {
+  return allByRole(root, 'group').filter((group) =>
+    /^side-.+-\d+$/.test(group.getAttribute('aria-labelledby') ?? ''),
   );
 }
+
+/** Os links das partes da campanha ativa na barra lateral do app, na ordem em que aparecem. */
+const partLinks = (root: HTMLElement): HTMLElement[] =>
+  partGroups(root).flatMap((group) => allByRole(group, 'link'));
+
+/** As partes da campanha ativa na barra lateral do app, na ordem em que aparecem. */
+const labels = (root: HTMLElement): string[] => partLinks(root).map(accessibleName);
+
+/** A parte marcada como página atual na barra lateral (`aria-current="page"`). */
+const currentPart = (root: HTMLElement): HTMLElement | undefined =>
+  partLinks(root).find((link) => link.getAttribute('aria-current') === 'page');
 
 describe('Campanha: as partes na barra lateral', () => {
   afterEach(() => {
@@ -71,13 +86,9 @@ describe('Campanha: as partes na barra lateral', () => {
   it('sem o editor tem só Visão geral e Mesas, e marca a página atual', async () => {
     const { root } = await open('/c/sombra-do-vale');
     expect(labels(root())).toEqual(['Visão geral', 'Mesas']);
-    expect(root().querySelector('nav')?.getAttribute('aria-label')).toBe('Navegação principal');
-    expect(root().querySelector('.parts .item--active')?.textContent).toContain('Visão geral');
-    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain(
-      'Visão geral',
-    );
-    const entry = root().querySelector('a.item--campaign.item--open');
-    expect(entry?.textContent).toContain('A Sombra do Vale');
+    expect(byRole(root(), 'navigation', 'Navegação principal')).not.toBeNull();
+    expect(currentPart(root())?.textContent).toContain('Visão geral');
+    const entry = byRole(root(), 'link', 'A Sombra do Vale');
     expect(entry?.getAttribute('aria-expanded')).toBe('true');
   });
 
@@ -99,9 +110,7 @@ describe('Campanha: as partes na barra lateral', () => {
       'Regras',
       'Ações',
     ]);
-    const titles = Array.from(root().querySelectorAll('.parts .group__title')).map((t) =>
-      t.textContent?.trim(),
-    );
+    const titles = partGroups(root()).map(accessibleName);
     expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
   });
 
@@ -109,7 +118,7 @@ describe('Campanha: as partes na barra lateral', () => {
     const { root, click } = await open('/c/sombra-do-vale');
     await click('.parts a[href="/c/sombra-do-vale/mesas"]');
     expect(root().querySelector('h1')?.textContent).toContain('Mesas');
-    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain('Mesas');
+    expect(currentPart(root())?.textContent).toContain('Mesas');
   });
 
   it('trocar de parte leva o conteúdo ao começo dele, só se a página tinha passado dali', async () => {
@@ -177,7 +186,7 @@ describe('Campanha: as partes na barra lateral', () => {
 
   it('numa rota com parâmetro a barra marca a parte certa', async () => {
     const { root } = await open('/c/sombra-do-vale/roteiro/locais', { editor: true });
-    expect(root().querySelector('.parts [aria-current="page"]')?.textContent).toContain('Locais');
+    expect(currentPart(root())?.textContent).toContain('Locais');
   });
 
   it('uma campanha que o servidor não conhece diz isso e volta às campanhas', async () => {
@@ -213,11 +222,9 @@ describe('Campanha: as partes na barra lateral', () => {
       'Regras',
       'Ações',
     ]);
-    const entry = app.root().querySelector('a.item--campaign.item--open');
-    expect(entry?.textContent).toContain('Nova campanha');
-    expect(app.root().querySelector('.parts [aria-current="page"]')?.textContent).toContain(
-      'Geral',
-    );
+    const entry = byRole(app.root(), 'link', 'Nova campanha');
+    expect(entry?.getAttribute('aria-expanded')).toBe('true');
+    expect(currentPart(app.root())?.textContent).toContain('Geral');
   });
 });
 
@@ -226,10 +233,9 @@ describe('Campanha: visão geral', () => {
     const { root } = await open('/c/sombra-do-vale');
     expect(root().querySelector('h1')?.textContent).toContain('A Sombra do Vale');
     expect(root().textContent).toContain('Um culto desperta.');
-    expect(root().querySelector('.overview__actions a')?.textContent).toContain('Criar uma mesa');
-    expect(root().querySelector('.overview__actions a')?.getAttribute('href')).toBe(
-      '/c/sombra-do-vale/nova-mesa',
-    ); // sem mesa, vai direto à tela do passo
+    const create = byRole(root(), 'link', /Criar uma mesa/);
+    expect(create).not.toBeNull();
+    expect(create?.getAttribute('href')).toBe('/c/sombra-do-vale/nova-mesa'); // sem mesa, vai direto à tela do passo
   });
 
   it('com mesa guardada desta campanha oferece continuar a mais recente', async () => {
@@ -246,8 +252,7 @@ describe('Campanha: visão geral', () => {
     app.http.expectOne('/editor/campaigns').flush([]);
     await app.settle();
     await answerTables(app);
-    const link = app.root().querySelector('.overview__actions a') as HTMLAnchorElement;
-    expect(link.textContent).toContain('Continuar a mesa');
+    const link = byRole(app.root(), 'link', /Continuar a mesa/) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
   });
 });
@@ -275,7 +280,7 @@ describe('Campanha: mesas', () => {
     app.http.expectOne('/editor/campaigns').flush([]);
     await app.settle();
     await answerTables(app);
-    const items = Array.from(app.root().querySelectorAll('.saved__item')).map((el) =>
+    const items = Array.from(app.root().querySelectorAll('[data-table-id]')).map((el) =>
       el.getAttribute('data-table-id'),
     );
     expect(items).toEqual([TABLE_ID, '1111111111111111']);
@@ -289,7 +294,7 @@ describe('Campanha: mesas', () => {
     app.http.expectOne('/editor/campaigns').flush([]);
     await app.settle();
     await answerTables(app);
-    const notes = Array.from(app.root().querySelectorAll('.saved__item .dv-note')).map(
+    const notes = Array.from(app.root().querySelectorAll('[data-table-id]')).map(
       (el) => el.textContent ?? '',
     );
     expect(notes).toHaveLength(2);
@@ -304,7 +309,7 @@ describe('Campanha: mesas', () => {
     app.http.expectOne('/editor/campaigns').flush([]);
     await app.settle();
     await answerTables(app);
-    expect(app.root().querySelector('.saved__item .dv-note')?.textContent).toContain('hoje');
+    expect(app.root().querySelector('[data-table-id]')?.textContent).toContain('hoje');
   });
 
   it('a lista só aponta para a tela de criar: um botão, sem formulário nem passos', async () => {
@@ -357,8 +362,8 @@ describe('Campanha: mesas', () => {
       );
     await app.settle();
     expect(app.root().textContent).toContain('entre numa conta');
-    const enter = app.root().querySelector('.dv-stage__task a[href="/conta"]');
-    expect(enter?.textContent).toContain('Entrar numa conta');
+    const enter = byRole(app.root(), 'link', /Entrar numa conta/);
+    expect(enter?.getAttribute('href')).toBe('/conta');
     expect(app.router.url).toBe('/c/sombra-do-vale/nova-mesa'); // não segue para o personagem
   });
 
@@ -373,7 +378,7 @@ describe('Campanha: mesas', () => {
     expect(task?.lastElementChild?.getAttribute('href')).toBe('/c/sombra-do-vale/mesas');
     expect(task?.lastElementChild?.textContent).toContain('Voltar às mesas');
     expect(app.root().querySelector('dv-campaign-shell')).toBeNull(); // fora do quadro da campanha: o foco é o caminho
-    expect(app.root().querySelector('.parts [aria-current="page"]')).toBeNull(); // e nada de "Mesas" marcado na barra
+    expect(currentPart(app.root())).toBeUndefined(); // e nada de "Mesas" marcado na barra
   });
 
   it('esquecer uma mesa pode ser desfeito', async () => {
@@ -389,8 +394,8 @@ describe('Campanha: mesas', () => {
     expect(document.activeElement?.classList.contains('toast__action')).toBe(true);
     await app.click('.toast__action');
     expect(app.session.get(TABLE_ID)).not.toBeNull();
-    expect(app.root().querySelector('.saved__item')).not.toBeNull();
-    expect(app.root().querySelector('.toast')).toBeNull();
+    expect(app.root().querySelector('[data-table-id]')).not.toBeNull();
+    expect(document.querySelector('[data-toast-id]')).toBeNull();
   });
 
   it('dispensar o aviso de esquecer encerra o desfazer: a mesa fica esquecida', async () => {
@@ -402,7 +407,7 @@ describe('Campanha: mesas', () => {
     await answerTables(app);
     await app.click('.saved__forget');
     await app.click('.toast__close');
-    expect(app.root().querySelector('.toast')).toBeNull();
+    expect(document.querySelector('[data-toast-id]')).toBeNull();
     expect(app.session.get(TABLE_ID)).toBeNull();
   });
 });
@@ -430,9 +435,11 @@ const SERVER_TABLE: EditorTable = {
 
 /** O botão de uma folha aberta, pelo texto. */
 function sheetButton(label: string): HTMLButtonElement | undefined {
-  return Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button')).find(
-    (b) => b.textContent?.includes(label),
-  );
+  const dialog = allByRole(document.body, 'dialog')[0];
+  return dialog
+    ? (allByRole(dialog, 'button').find((b) => b.textContent?.includes(label)) as
+        HTMLButtonElement | undefined)
+    : undefined;
 }
 
 async function openWithServer(url: string, rows: EditorTable[]) {
@@ -449,7 +456,7 @@ describe('Campanha: o servidor manda na lista de mesas', () => {
     const text = app.root().textContent ?? '';
     expect(text).toContain('tem 1 mesa, mas este navegador');
     expect(text).not.toContain('Você ainda não tem mesa');
-    expect(app.root().querySelector('.overview__actions a')?.getAttribute('href')).toBe(
+    expect(byRole(app.root(), 'link', 'Ver as mesas')?.getAttribute('href')).toBe(
       '/c/sombra-do-vale/mesas',
     );
   });
@@ -485,7 +492,7 @@ describe('Campanha: o servidor manda na lista de mesas', () => {
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await answerTables(app, []);
-    expect(app.root().querySelector('.saved__item')).toBeNull();
+    expect(app.root().querySelector('[data-table-id]')).toBeNull();
   });
 
   it('assumir como anfitrião confirma, guarda o token novo e abre a mesa', async () => {
@@ -668,10 +675,11 @@ describe('Campanha: mesas arquivadas', () => {
     const sheet = document.body.textContent ?? '';
     expect(sheet).toContain('Histórico: mesa de Ana');
     expect(sheet.indexOf('A partida começou.')).toBeLessThan(sheet.indexOf('Ana testa lutar'));
-    expect(document.body.querySelectorAll('.history__item')).toHaveLength(2); // o evento sem texto não aparece
+    const history = byRole(document.body, 'list', 'Eventos da mesa, do primeiro ao último');
+    expect(allByRole(history as HTMLElement, 'listitem')).toHaveLength(2); // o evento sem texto não aparece
     sheetButton('Fechar')?.click();
     await app.settle();
-    expect(document.body.querySelector('.history')).toBeNull();
+    expect(byRole(document.body, 'list', 'Eventos da mesa, do primeiro ao último')).toBeNull();
   });
 
   it('falha ao ler o histórico mostra o erro e oferece tentar de novo', async () => {
@@ -869,8 +877,8 @@ describe('Campanha: as mesas em tabs por status', () => {
     expect(text).toContain('Mesa de Fê');
     expect(text).toContain('vencida');
     expect(text).toContain('arquivada');
-    expect(app.root().querySelector('.saved__restore')).not.toBeNull();
-    expect(app.root().querySelector('.saved__history')).not.toBeNull();
+    expect(byRole(app.root(), 'button', /^Restaurar:/)).not.toBeNull();
+    expect(byRole(app.root(), 'button', /^Ver o histórico:/)).not.toBeNull();
     expect(text).not.toContain('Mesa de Ana');
   });
 
@@ -902,7 +910,7 @@ describe('Campanha: as mesas em tabs por status', () => {
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await answerTables(app, [WON, LIVE]);
     expect(seals(app)).toEqual(['vencida']); // a guardada, que é da tab Encerradas; a do Ana é só do servidor
-    expect(app.root().querySelector('.saved__link')).not.toBeNull();
+    expect(allByRole(app.root(), 'link', /^(Continuar|Abrir) a mesa /).length).toBeGreaterThan(0);
   });
 
   it('sem o servidor, a lista segue sem tabs (não há fase para dividir)', async () => {
@@ -919,6 +927,6 @@ describe('Campanha: as mesas em tabs por status', () => {
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await answerTables(app, null);
     expect(app.root().querySelector('[role=tablist]')).toBeNull();
-    expect(app.root().querySelector('.saved__link')).not.toBeNull();
+    expect(allByRole(app.root(), 'link', /^(Continuar|Abrir) a mesa /).length).toBeGreaterThan(0);
   });
 });
