@@ -3,6 +3,7 @@ import type { LlmSettingsView } from '@contract/api_responses';
 import { setup } from '../../testing/setup';
 import { isRemote, parseTimeout } from './llm-settings.store';
 import { okNotices, sheetButton as findSheetButton } from '../../testing/query';
+import { semanticProblems } from '../../testing/semantics';
 
 const KEY = 'sk-CANARIO-9f3a7c1d';
 const NOT_FOUND = { error: { code: 'not_found', message: 'x' } };
@@ -80,6 +81,10 @@ function fill(app: App, over: { key?: string; url?: string } = {}): void {
 }
 
 describe('Configuração do LLM', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    expect(semanticProblems((await open()).root())).toEqual([]);
+  });
+
   it('sem LLM, avisa que o jogo roda só com o motor e não mostra chave', async () => {
     const app = await open();
     expect(app.root().querySelector('h1')?.textContent).toContain('Configuração');

@@ -2,6 +2,7 @@ import type { Campaign, EventView, EventsView, TableView } from '@contract/api_r
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
 import { byRole } from '../../../../testing/query';
 import { setup } from '../../../../testing/setup';
+import { semanticProblems } from '../../../../testing/semantics';
 
 const url = `/mesa/${TABLE_ID}`;
 const event = (index: number, turn: number, over: Partial<EventView> = {}): EventView => ({
@@ -94,6 +95,13 @@ async function open(
 }
 
 describe('Mesa: situação, novidades e acessibilidade', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root, events, settle } = await open();
+    events('0').flush(eventsView(3));
+    await settle();
+    expect(semanticProblems(root())).toEqual([]);
+  });
+
   it('diz de quem é a vez (quem está caído não segura o turno)', async () => {
     const { root, events, settle } = await open(withCharacter({ acted: { bia: 2 } }));
     events('0').flush(eventsView(3));

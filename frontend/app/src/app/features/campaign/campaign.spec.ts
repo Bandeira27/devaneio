@@ -2,6 +2,7 @@ import type { ArchivedTable, EditorTable } from '@contract/api_responses';
 import { TABLE_ID, tableCreated } from '../../testing/fixtures';
 import { accessibleName, allByRole, byRole } from '../../testing/query';
 import { setup } from '../../testing/setup';
+import { semanticProblems } from '../../testing/semantics';
 
 const CAMPAIGNS = [
   { id: 'sombra-do-vale', title: 'A Sombra do Vale', premise: 'Um culto desperta.' },
@@ -229,6 +230,14 @@ describe('Campanha: as partes na barra lateral', () => {
 });
 
 describe('Campanha: visão geral', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    expect(semanticProblems((await open('/c/sombra-do-vale')).root())).toEqual([]);
+  });
+
+  it('a lista de mesas tem estrutura semântica', async () => {
+    expect(semanticProblems((await open('/c/sombra-do-vale/mesas')).root())).toEqual([]);
+  });
+
   it('mostra a premissa e oferece criar a primeira mesa', async () => {
     const { root } = await open('/c/sombra-do-vale');
     expect(root().querySelector('h1')?.textContent).toContain('A Sombra do Vale');

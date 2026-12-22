@@ -9,6 +9,7 @@ import {
 } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
 import { allByRole, byRole } from '../../../../testing/query';
+import { semanticProblems } from '../../../../testing/semantics';
 
 const eventsView = (revision: number): EventsView => ({
   revision,
@@ -59,6 +60,14 @@ async function open(
 }
 
 describe('Página do Livro', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const app = await open();
+    app.http.match((r) => r.url.endsWith('/events')).forEach((r) => r.flush(eventsView(3)));
+    app.http.expectOne(`/tables/${TABLE_ID}/book`).flush(bookView());
+    await app.settle();
+    expect(semanticProblems(app.root())).toEqual([]);
+  });
+
   it('o jogador lê o Livro do grupo em tela cheia, com título e volta à mesa', async () => {
     const app = await open();
     app.http.match((r) => r.url.endsWith('/events')).forEach((r) => r.flush(eventsView(3)));

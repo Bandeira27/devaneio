@@ -1,5 +1,6 @@
 import { INVITE, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
+import { semanticProblems } from '../../../../testing/semantics';
 
 describe('Convite do anfitrião', () => {
   async function host() {
@@ -17,6 +18,10 @@ describe('Convite do anfitrião', () => {
     await app.settle();
     return app;
   }
+
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    expect(semanticProblems((await host()).root())).toEqual([]);
+  });
 
   it('mostra o link com a mesa e o código, e avisa que localhost só serve neste aparelho', async () => {
     const { root } = await host();

@@ -1,6 +1,7 @@
 import type { RulesView, TableView } from '@contract/api_responses';
 import { campaignView, rulesView, tableView, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
+import { semanticProblems } from '../../../../testing/semantics';
 
 describe('Personagem', () => {
   const url = `/mesa/${TABLE_ID}/personagem`;
@@ -27,6 +28,11 @@ describe('Personagem', () => {
 
   const line = (http: Awaited<ReturnType<typeof open>>['http']) =>
     http.expectOne(`/tables/${TABLE_ID}/commands`);
+
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root } = await open();
+    expect(semanticProblems(root())).toEqual([]);
+  });
 
   it('mostra um stepper por atributo, no valor padrão e com a descrição', async () => {
     const { root } = await open();

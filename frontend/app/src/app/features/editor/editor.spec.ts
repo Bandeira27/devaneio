@@ -1,9 +1,15 @@
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { byRole, okNotices, sheetButton } from '../../testing/query';
+import { semanticProblems } from '../../testing/semantics';
 import { LIST, OK, finding, issue, open, sleep } from './editor.testing';
 
 describe('Editor de campanhas: edição', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root } = await open('/c/c/roteiro', { campaign: { ...hostCampaign, id: 'c' } });
+    expect(semanticProblems(root())).toEqual([]);
+  });
+
   it('uma campanha nova abre em branco e é criada com o corpo da campanha', async () => {
     const { http, root, settle, button, answer, router, validations } =
       await open('/c/nova/roteiro');

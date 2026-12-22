@@ -1,6 +1,7 @@
 import { INVITE, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
 import { allByRole, byRole } from '../../../../testing/query';
+import { semanticProblems } from '../../../../testing/semantics';
 
 const main = (root: HTMLElement): HTMLElement => byRole(root, 'main') as HTMLElement;
 /** Os cards de campanha da lista (os links que abrem uma campanha; "Nova campanha" é à parte). */
@@ -41,6 +42,11 @@ describe('Home', () => {
     title: 'A Sombra do Vale',
     savedAt: Date.now(),
     ...over,
+  });
+
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root } = await open({ editor: true });
+    expect(semanticProblems(root())).toEqual([]);
   });
 
   it('lista as campanhas do servidor em cards que abrem a campanha', async () => {

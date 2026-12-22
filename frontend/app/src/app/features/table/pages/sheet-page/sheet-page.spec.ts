@@ -4,6 +4,7 @@ import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testin
 import { found } from '../../../../testing/found';
 import { setup } from '../../../../testing/setup';
 import { byRole } from '../../../../testing/query';
+import { semanticProblems } from '../../../../testing/semantics';
 
 const eventsView = (revision: number): EventsView => ({
   revision,
@@ -58,6 +59,11 @@ async function open(table: TableView, rules: RulesView = rulesView(), token: str
 }
 
 describe('Ficha do personagem', () => {
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root } = await open(withCharacter());
+    expect(semanticProblems(root())).toEqual([]);
+  });
+
   it('mostra o nome, a vida e os atributos de quem já tem personagem, com volta à mesa', async () => {
     const { root } = await open(withCharacter());
     expect(root().querySelector('h1')?.textContent).toContain('Dara');

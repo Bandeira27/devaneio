@@ -1,6 +1,7 @@
 import { found } from '../../testing/found';
 import { setup } from '../../testing/setup';
 import { byRole, openSheet, sheetButton } from '../../testing/query';
+import { semanticProblems } from '../../testing/semantics';
 
 const ANA = { id: 'u1', handle: 'ana', display_name: 'Ana' };
 const TABLE = 'a1b2c3d4e5f60718';
@@ -118,6 +119,14 @@ function submitFormWith(app: App, heading: string): void {
 }
 
 describe('Conta: estados', () => {
+  it('a tela da conta tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    expect(semanticProblems((await open('signed')).root())).toEqual([]);
+  });
+
+  it('a tela de entrar na conta tem estrutura semântica', async () => {
+    expect(semanticProblems((await open('anonymous')).root())).toEqual([]);
+  });
+
   it('em conexão insegura avisa e não oferece formulário', async () => {
     const app = await open('insecure');
     expect(app.root().textContent).toContain('não é seguro');

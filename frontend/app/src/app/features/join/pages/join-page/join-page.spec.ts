@@ -1,9 +1,17 @@
 import { INVITE, TABLE_ID, tableJoined } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
 import { byRole } from '../../../../testing/query';
+import { semanticProblems } from '../../../../testing/semantics';
 
 describe('Entrar na mesa', () => {
   const url = `/entrar/${TABLE_ID}/${INVITE}`;
+
+  it('a tela tem estrutura semântica: main, um h1, títulos em ordem e nome em tudo que se opera', async () => {
+    const { root, http, settle } = await setup(url);
+    http.expectOne(`/tables/${TABLE_ID}/preview`).flush({ title: 'A Sombra do Vale' });
+    await settle();
+    expect(semanticProblems(root())).toEqual([]);
+  });
 
   describe('prévia do convite (para onde o link leva)', () => {
     const preview = `/tables/${TABLE_ID}/preview`;

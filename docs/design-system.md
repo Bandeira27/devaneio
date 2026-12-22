@@ -207,7 +207,19 @@ de `src/app/testing/query.ts`), não pela classe CSS: a classe é detalhe de imp
 muda de lugar sem que nada tenha mudado para quem usa. Um `byRole` que não acha o elemento também avisa de um botão que perdeu o
 nome. Classe só onde papel e nome não alcançam (estrutura, rolagem, camada). `tools/spec-selectors.spec.ts` guarda a contagem de
 seletores de classe com um teto que só pode baixar; ao migrar uma tela, baixe o `CEILING` de lá. `data-testid` só entra onde o
-elemento não tem nome acessível natural e não deveria ter (decoração), nunca para esconder um nome que falta. Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
+elemento não tem nome acessível natural e não deveria ter (decoração), nunca para esconder um nome que falta.
+
+### Auditoria de HTML semântico por tela
+
+`semanticProblems` (`src/app/testing/semantics.ts`) confere uma tela montada e diz onde está cada problema: um único `main` e
+um único `h1`; títulos sem pular nível; nome acessível em todo botão, link, campo, caixa de marcar, opção e controle
+deslizante; texto alternativo nas imagens; listas só com itens (um componente com `role="listitem"` conta); `aria-labelledby`
+e `aria-describedby` que apontam para um id que existe; e nenhum id repetido. O que está `hidden` ou `aria-hidden` fica de fora,
+como para o leitor de tela. Cada tela tem um teste no próprio spec que exige `[]`, então uma tela nova ou mudada que perca o
+`h1`, pule um título ou deixe um botão sem nome falha no `scripts/check`. Telas cobertas: início, campanha (visão geral e mesas),
+roteiro do editor, mesa, ficha, personagem, Livro, convite, entrada por convite, conta (logada e a entrada) e configuração.
+O que fica de fora: leitor de tela de verdade e aparelho real (ordem de leitura, anúncios das regiões vivas), contraste e
+layout (o jsdom não os mede) e as telas que só existem com a mesa em andamento em estados raros (fim de partida, queda). Stories não entram no build do app (`tsconfig.app.json`) nem exigem JSDoc.
 
 **Telas** não são montadas à mão: a story roda o app de verdade (rotas, moldura, componentes e o `TableStore` reais) contra uma
 mesa de mentira. `screen(servidor, { url, seats }, pronto, globais, play?)` de `src/app/testing/screen.ts` monta o app com
