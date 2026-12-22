@@ -343,6 +343,17 @@ def test_changing_where_the_campaign_starts_does_not_reveal_the_past(session, wa
     assert len(hidden_events(after.state)) == 1
 
 
+def test_a_hidden_text_of_several_lines_leaves_the_answer_whole(session):
+    warned = session.state.model_copy(deep=True)
+    warning = "A regra 'um\ndois' foi pulada"
+    warned.events.append(Event(turn=0, kind="rule_skipped", text=warning, data={}))
+    moved = replace(session, state=warned)
+    index = len(warned.events) - 1
+    text = f"antes\n{warning}\ndepois"
+    assert visible_text(text, moved, index, role="player", own=frozenset()) == "antes\ndepois"
+    assert visible_text(text, moved, index, role="host", own=frozenset()) == text
+
+
 def test_a_disposition_change_is_only_for_the_host(session):
     changed = change_disposition(session.state, session.campaign, npc_id="ferreiro", by=-2).state
     moved = replace(session, state=changed)

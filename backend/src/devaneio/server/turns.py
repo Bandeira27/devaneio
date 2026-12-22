@@ -332,11 +332,23 @@ def visible_text(
     As regras, os marcos e os fatos que um comando dispara entram no texto da resposta; para o
     jogador, sai o que é do anfitrião (disposição, trava das regras), o recurso que ele não vê e o
     que aconteceu com NPC fora de vista. As linhas que não são de evento (o ``olhar``, a ``ficha``)
-    ficam como estão.
+    ficam como estão. O texto de um evento pode ter várias linhas (um nome com quebra): sai inteiro.
     """
     hidden = hidden_for(role, session, own=own)
-    secret = {e.text for i, e in enumerate(session.state.events) if i >= since and i in hidden}
-    return "\n".join(line for line in text.split("\n") if line not in secret)
+    secrets = sorted(
+        (session.state.events[i].text.split("\n") for i in hidden if i >= since),
+        key=len,
+        reverse=True,  # o maior primeiro: um texto curto não parte ao meio o que o contém
+    )
+    lines = text.split("\n")
+    kept: list[str] = []
+    at = 0
+    while at < len(lines):
+        secret = next((s for s in secrets if lines[at : at + len(s)] == s), None)
+        if secret is None:
+            kept.append(lines[at])
+        at += 1 if secret is None else len(secret)
+    return "\n".join(kept)
 
 
 def authenticate(session: Session, token: Credential) -> tuple[TableMeta, str, Player]:
