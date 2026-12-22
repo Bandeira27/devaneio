@@ -315,3 +315,20 @@ def test_an_account_keeps_only_its_newest_ended_tables_in_the_server(storage):
     # A última encerrou depois da última arrumação, que só acontece ao criar.
     assert active == created[-(ENDED_KEPT_PER_HOST + 1) :]
     assert all(storage.exists(table_id, scope="archived") for table_id in created[:2])
+
+
+def test_a_full_server_still_archives_the_old_endings_before_refusing(tmp_path):
+    full = ENDED_KEPT_PER_HOST + 2
+    storage = make_storage(tmp_path / "cheio", max_tables=full)
+    service = _limited(storage, 2)
+    request = CreateTableRequest(campaign_id="sombra-do-vale", host_name="Ana", seed=7)
+    for _ in range(full):  # sem conta: nada se arruma sozinho enquanto o servidor enche
+        table = service.create_table(request)
+        end = LifecycleRequest(action="end", revision=table.table.revision)
+        service.set_phase(table.table_id, table.host_token, end)
+        # o assento passa à conta, como quem reivindica a mesa depois
+        service.claim_seat(table.table_id, table.host_token, "conta-ana")
+
+    service.create_table(request, account_id="conta-ana")
+
+    assert storage.count() == ENDED_KEPT_PER_HOST + 1

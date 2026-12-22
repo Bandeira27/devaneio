@@ -230,16 +230,14 @@ class TableService:
             raise ApiFailure(
                 404, "campaign_not_found", f"campanha '{request.campaign_id}' não existe"
             )
-        if (
-            self.storage.count() >= self.storage.max_tables
-        ):  # barra cedo e de graça; a gravação confere de novo
-            raise ApiFailure(409, "table_limit", "este servidor já tem o máximo de mesas")
         if account_id is None:
+            self._refuse_full_server()
             return self._create(request, campaign_path, None)
         with (
             self._hosting
         ):  # sem isso, pedidos simultâneos da mesma conta passariam todos pela contagem
-            self._archive_old_endings(account_id)
+            self._archive_old_endings(account_id)  # antes do teto: é o que pode abrir a vaga
+            self._refuse_full_server()
             if self._hosted_by(account_id) >= self.max_tables_per_account:
                 raise ApiFailure(
                     409,
@@ -278,6 +276,11 @@ class TableService:
         return sum(
             1 for mine in self._mine.of(account_id) if mine.role == "host" and mine.phase != "ended"
         )
+
+    def _refuse_full_server(self) -> None:
+        """``409`` se o servidor já tem o máximo de mesas: barra cedo e de graça; a gravação confere de novo."""
+        if self.storage.count() >= self.storage.max_tables:
+            raise ApiFailure(409, "table_limit", "este servidor já tem o máximo de mesas")
 
     def _archive_old_endings(self, account_id: str) -> None:
         """Arquiva as encerradas mais antigas que a conta hospeda, para criar e encerrar não esgotar o servidor.

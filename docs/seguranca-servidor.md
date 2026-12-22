@@ -138,8 +138,9 @@ meio tempo, o teste seria rolado de novo, e o que foi lido não valeria. Nos dem
 **Limites conhecidos e aceitos (mesa entre amigos, LAN)**: um token errado custa uma carga da partida (os
 hashes vivem no arquivo). O teto de mesas ativas (`--max-mesas`) é conferido na própria transação que grava; uma
 conta hospeda até `--max-mesas-por-conta` não encerradas, e das encerradas só as 5 mais novas seguem ativas (as
-outras são arquivadas quando ela cria outra, para criar e encerrar não esgotar o servidor; o banco continua
-crescendo com as arquivadas, aceito). Não há limite de tentativas no
+outras são arquivadas quando ela cria outra, para criar e encerrar não esgotar o servidor. Arquivada, a mesa some
+também para os convidados, que não releem o desfecho nem guardam o personagem dela; e o banco continua crescendo,
+aceito). Não há limite de tentativas no
 convite: por isso ele tem 96 bits (`token_urlsafe(12)`). Uma tentativa errada de convite custa uma carga da
 partida sob o lock da mesa, e vale para `POST .../players` e para `POST .../preview` (a prévia é um segundo canal
 de tentativas, com o mesmo custo e a mesma proteção; o app só a chama uma vez, ao abrir o link).
