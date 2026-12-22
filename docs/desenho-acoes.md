@@ -34,6 +34,9 @@ ciclos das regras.
 - **Motor:** uma função pura, como as outras (estado e `Rng` entram; estado novo e eventos saem). Reaproveita a aplicação
   de efeitos que o interpretador de regras já usa (`apply_effect_lean`), extraída para `engine/effects.py`, e emite o evento
   `action_used` (`kind` novo: regenera `contract/` e ganha chave no pacote de narração).
+- **Alvo local:** a ação de um personagem só aceita o local atual, os ligados a ele e os já visitados: o anúncio diz o nome
+  a todos. Outro local responde como um que não existe. A ação do anfitrião aceita qualquer um, e na mesa o anúncio dela
+  é só do anfitrião; os jogadores veem o que os passos fizeram.
 - **Regras depois:** o `settle` roda as regras sobre os eventos da ação, como em qualquer comando.
 - **Orçamento:** os eventos da própria ação entram como já gastos no `RuleBudget`, em vez de dar mais 200 às regras. Uma
   ação com `each_character` e 16 passos num grupo de 8 gera até 128 eventos antes de qualquer regra.

@@ -18,6 +18,7 @@ from .checks import resolve_check
 from .conditions import PASSED
 from .effects import Who, apply_effect_lean
 from .errors import EngineError
+from .known import reachable_location_ids
 from .lookup import npc_ids_at, npc_locations
 from .movement import move
 
@@ -83,6 +84,12 @@ def _param(state: GameState, campaign: Campaign, action: Action, param_id: str |
         raise EngineError(f"a ação '{action.id}' pede um alvo ({_KINDS[action.param]})")
     if action.param == "location":
         place = next((loc for loc in campaign.locations if loc.id == param_id), None)
+        # O anúncio da ação de um personagem diz o nome do local a todos: só vale o que o grupo já sabe, e o que ele
+        # não conhece responde como o que não existe.
+        if action.role == "action" and (
+            place is None or param_id not in reachable_location_ids(state, campaign)
+        ):
+            raise EngineError(f"o grupo não conhece o local '{param_id}'")
         if place is None:
             raise EngineError(f"local '{param_id}' não existe na campanha")
         return _Chosen(place=param_id, name=place.name)

@@ -71,7 +71,8 @@ cita nome e hp: `ferir sacerdote` do anfitrião). NPC sem local não está à vi
 reproduz os `move` para saber onde o grupo estava em cada evento, a partir de onde o próprio log diz que ele começou (não
 do local inicial da campanha, que o autor pode mudar com a mesa aberta), então o que é escondido continua escondido depois que o grupo chega ao NPC e `since`
 nunca perde evento visível; `EventView.index` mantém o índice original (a lista tem buracos) e `revision` conta todos
-os eventos. O comando `log` é do anfitrião; o jogador lê `GET .../events`. A narração compartilhada do LLM e o
+os eventos. O anúncio de uma ação própria do anfitrião (`action_used` sem `actor_id`) também é só dele, porque cita o
+nome da ação e o do alvo; o grupo vê o que ela fez. O comando `log` é do anfitrião; o jogador lê `GET .../events`. A narração compartilhada do LLM e o
 prompt de proposta (`hide_events`) só recebem eventos que os jogadores veem, porque a fala do modelo vai a todos.
 Campo novo em `Event.data` que cite NPC precisa entrar em `PARTICIPANT_KEYS` (um teste percorre eventos reais do
 motor e falha se um id de NPC aparecer sob outra chave). O motor grava em `data["npc_locations"]` onde estava

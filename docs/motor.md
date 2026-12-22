@@ -46,7 +46,8 @@ No jogo, `falar <npc> [<tópico>]` (sem tópico, lista); na mesa, é um comando 
 `use_action` (`engine/custom_action.py`) roda os passos de uma `Action` (o desenho está em [`desenho-acoes.md`](desenho-acoes.md)):
 registra `action_used` (`action_id`, `actor_*`, `target_*`), depois cada passo em ordem, com os efeitos de `effects.py`, o teste
 de `resolve_check` (ramos `on_pass`/`on_fail`) e o movimento de `move`. Um passo recusado recusa a ação inteira; um efeito que não
-se aplica é pulado. No jogo, `usar [<ação> [<alvo>]]` (sem argumentos, lista); os eventos da ação contam no orçamento das regras.
+se aplica é pulado. Com `param: location`, a ação de um personagem só aceita local que o grupo conhece
+(`reachable_location_ids`: o atual, os ligados a ele e os já visitados). No jogo, `usar [<ação> [<alvo>]]` (sem argumentos, lista); os eventos da ação contam no orçamento das regras.
 
 ## O que o grupo conheceu
 

@@ -76,3 +76,15 @@ def test_a_player_uses_a_player_action_and_the_host_one_stays_with_the_host(desk
         run(desk, player, "usar punir")
     assert refused.value.status == 403
     assert run(desk, host, "usar punir").text.startswith("O anfitrião usou Punir o grupo.")
+
+
+def test_the_group_sees_what_a_host_action_did_but_not_its_name(desk):
+    service, table_id, host, player = desk
+    run(desk, player, 'entrar bia "Bia"')
+    since = service.get_table(table_id, player).revision
+    run(desk, host, "usar punir")
+    seen = service.get_events(table_id, player, since, wait=0).events
+    assert [e.kind for e in seen] == ["damage"]
+    assert "Punir" not in " ".join(e.text + e.prose for e in seen)
+    kept = service.get_events(table_id, host, since, wait=0).events
+    assert [e.kind for e in kept] == ["action_used", "damage"]

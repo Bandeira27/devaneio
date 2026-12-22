@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from devaneio.schema import GameState
+from devaneio.schema import Campaign, GameState
 
 from .lookup import npc_ids_at
 
@@ -26,6 +26,13 @@ def note_known(state: GameState) -> GameState:
     for npc_id in new_npcs:
         new_state.known_npcs[npc_id] = state.turn
     return new_state
+
+
+def reachable_location_ids(state: GameState, campaign: Campaign) -> frozenset[str]:
+    """Os locais de que o grupo sabe: os já visitados, o atual e os que o atual mostra como saída."""
+    here = state.current_location_id
+    exits = next((loc.connections for loc in campaign.locations if loc.id == here), [])
+    return frozenset(state.known_locations) | {here, *exits}
 
 
 def known_npc_ids(state: GameState) -> frozenset[str]:

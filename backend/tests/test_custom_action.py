@@ -2,7 +2,7 @@
 
 import pytest
 
-from devaneio.engine import EngineError, add_character, initial_state, use_action
+from devaneio.engine import EngineError, add_character, initial_state, move, use_action
 from devaneio.rules import RuleSystem
 from devaneio.schema import Action, Campaign
 
@@ -212,3 +212,39 @@ def test_the_actor_and_the_check_need_a_character(world):
         use_action(state, campaign, rules, host_check)
     with pytest.raises(EngineError, match="não está no estado"):
         use_action(state, campaign, rules, spell(mana("1"), param=None), character_id="zed")
+
+
+def survey(**fields):
+    return spell(mana("-1"), param="location", **fields)
+
+
+@pytest.mark.parametrize("place", ["vila", "floresta"], ids=["onde-esta", "ligado"])
+def test_a_player_action_reaches_the_places_the_group_knows(world, place):
+    campaign, rules, state = world()
+    result = use_action(state, campaign, rules, survey(), character_id="aria", param_id=place)
+    assert result.state.events[-1].kind == "resource_changed"
+
+
+def test_a_place_already_visited_stays_within_reach(world):
+    campaign, rules, state = world()
+    for place in ("floresta", "ruinas"):
+        state = move(state, campaign, to_location_id=place).state
+    result = use_action(state, campaign, rules, survey(), character_id="aria", param_id="vila")
+    assert result.state.events[-1].kind == "resource_changed"
+
+
+def test_an_unknown_place_is_refused_like_one_that_does_not_exist(world):
+    campaign, rules, state = world()
+    messages = []
+    for place in ("ruinas", "lua"):
+        with pytest.raises(EngineError, match="não conhece") as refused:
+            use_action(state, campaign, rules, survey(), character_id="aria", param_id=place)
+        messages.append(str(refused.value).replace(place, "<id>"))
+    assert messages[0] == messages[1]
+
+
+def test_the_host_action_reaches_any_place(world):
+    campaign, rules, state = world()
+    ritual = spell(mana("-1", target="each_character"), param="location", role="host")
+    result = use_action(state, campaign, rules, ritual, param_id="ruinas")
+    assert result.state.events[-1].kind == "resource_changed"

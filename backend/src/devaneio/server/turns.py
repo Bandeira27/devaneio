@@ -95,15 +95,26 @@ def hidden_for(role: Role, session: Session, *, own: frozenset[str]) -> frozense
     """Quais eventos o papel não pode ver; ``own`` são os personagens de quem olha.
 
     Nada para o anfitrião (o mestre). Para o jogador comum, os eventos sobre NPC escondido (o
-    texto deles cita nome e hp), as mudanças de recurso que ele não vê e os de ``HOST_ONLY_KINDS``. O que vai a todos (a
+    texto deles cita nome e hp), as mudanças de recurso que ele não vê, o anúncio das ações do anfitrião e os de
+    ``HOST_ONLY_KINDS``. O que vai a todos (a
     narração e o contexto do LLM) usa ``own`` vazio: só o que qualquer jogador veria.
     """
     if role == "host":
         return frozenset()
     host_only = frozenset(
-        i for i, e in enumerate(session.state.events) if e.kind in HOST_ONLY_KINDS
+        i
+        for i, e in enumerate(session.state.events)
+        if e.kind in HOST_ONLY_KINDS or _used_by_the_host(e)
     )
     return hidden_events(session.state) | _private_resource_events(session, own) | host_only
+
+
+def _used_by_the_host(event: Event) -> bool:
+    """O anúncio de uma ação própria do anfitrião: cita o nome dela e o do alvo, que o grupo pode não conhecer.
+
+    Só a ação de personagem grava quem a usou. O que a ação fez sai nos eventos dos passos.
+    """
+    return event.kind == "action_used" and "actor_id" not in event.data
 
 
 def _private_resource_events(session: Session, own: frozenset[str]) -> frozenset[int]:
