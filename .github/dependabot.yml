@@ -34,6 +34,16 @@ updates:
         patterns: ["storybook", "@storybook/*"]
       outras:
         patterns: ["*"]
+    ignore:
+      # O Angular 22 só aceita o TypeScript 6.0: a versão sobe à mão, junto com a maior do Angular.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Os tipos acompanham o Node que o CI e a imagem usam.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # O jsdom 31 veio num lote que quebrou os testes do editor (o suspeito); rever à parte.
+      - dependency-name: jsdom
+        update-types: ["version-update:semver-major"]
 
   # As imagens base do Containerfile são presas por digest. Só o digest da mesma versão é atualizado: trocar de Python
   # ou de Node é decisão do dono, junto com a versão que o CI testa.
