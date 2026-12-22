@@ -111,6 +111,15 @@ em memória (`EventsView.talk`, 50 por mesa) para todos, com ou sem evento novo,
 slot de `say` por até ~3 min (timeout × 2 tentativas + narração), e uma tentativa perdida por `409 stale_revision`
 também custa chamadas ao LLM.
 
+A narração em streaming sai pelo mesmo `GET .../events` (`draft`, `draft_seq`), só em frases completas, cada uma por
+`clean_text`, com o mesmo teto e a mesma recusa de formato de dados da narração inteira, conferidos antes de cada
+entrega; fica em memória e cobre os mesmos eventos visíveis a todos. O cliente LLM limita o total de texto, a linha e o prazo total do stream
+(duas vezes o `DEVANEIO_LLM_TIMEOUT`, que sozinho vale por leitura).
+
+Limite conhecido: a prosa em pedaços sai **antes** da gravação. Se a mesa muda nesse meio tempo, os comandos são
+reaplicados sobre o estado novo (ou recusados) e o texto já lido é descartado; numa campanha sem animação de dado, um
+teste pode então ser rolado de novo com outro resultado.
+
 ### Item 20
 
 **Limites conhecidos e aceitos (mesa entre amigos, LAN)**: um token errado custa uma carga da partida (os

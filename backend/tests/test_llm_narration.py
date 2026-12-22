@@ -113,3 +113,43 @@ def test_narrate_with_llm_sends_the_memory(campaign, state):
     recap = Recap(here=[RecapLine(turn=1, text="Aria atacou Bram: falha")])
     narrate_with_llm(client, campaign, state, ["Aria respira"], recap)
     assert "Aria atacou Bram: falha" in client.calls[0]["messages"][1]["content"]
+
+
+# --- streaming ----------------------------------------------------------------
+
+
+def narrate_in_pieces(campaign, state, *reply):
+    pieces: list[str] = []
+    text = narrate_with_llm(
+        ScriptedClient(list(reply)), campaign, state, ["Ana ataca."], on_piece=pieces.append
+    )
+    return text, pieces
+
+
+def test_pieces_are_whole_sentences_that_add_up_to_the_narration(campaign, state):
+    text, pieces = narrate_in_pieces(
+        campaign, state, "A névoa so", "be. O lobo\n", "recua! E agora"
+    )
+    assert pieces == ["A névoa sobe.", "O lobo recua!", "E agora"]
+    assert " ".join(pieces) == text
+
+
+def test_data_instead_of_prose_is_never_delivered(campaign, state):
+    pieces: list[str] = []
+    client = ScriptedClient(['{"a": "b. ', 'c"}'])
+    with pytest.raises(LlmError, match="formato de dados"):
+        narrate_with_llm(client, campaign, state, ["x"], on_piece=pieces.append)
+    assert pieces == []
+
+
+def test_a_narration_that_grows_too_long_stops_being_delivered(campaign, state):
+    pieces: list[str] = []
+    client = ScriptedClient(["Curta. ", "x" * 900 + ". ", "Depois. "])
+    with pytest.raises(LlmError, match="longa demais"):
+        narrate_with_llm(client, campaign, state, ["x"], on_piece=pieces.append)
+    assert pieces == ["Curta."]
+
+
+def test_control_characters_are_removed_from_pieces(campaign, state):
+    _, pieces = narrate_in_pieces(campaign, state, "Um \x1b[31mlobo\u202e. ", "Fim.")
+    assert pieces == ["Um [31mlobo.", "Fim."]

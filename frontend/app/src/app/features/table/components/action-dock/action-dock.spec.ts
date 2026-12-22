@@ -11,6 +11,8 @@ const eventsView = (revision: number): EventsView => ({
   chat: [],
   chat_seq: 0,
   speaking: null,
+  draft: null,
+  draft_seq: 0,
 });
 const commandResult = (over: object = {}) => ({
   revision: 4,
@@ -359,6 +361,8 @@ describe('Ações da mesa', () => {
         chat: [],
         chat_seq: 0,
         speaking: null,
+        draft: null,
+        draft_seq: 0,
       });
     await app.settle();
     first.flush(table({ revision: 8 }));

@@ -2013,6 +2013,15 @@
             }
           },
           {
+            "name": "since_draft",
+            "in": "query",
+            "description": "`draft_seq` já visto; a espera acorda quando a narração em escrita muda",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
             "name": "wait",
             "in": "query",
             "description": "segundos de espera por novidade; sem novidade volta vazio",
@@ -9882,6 +9891,33 @@
         "title": "Done",
         "type": "object"
       },
+      "DraftView": {
+        "additionalProperties": false,
+        "description": "A narração que o mestre ainda está escrevendo, antes de virar ``narration`` de um evento.\n\n``pieces`` são as frases prontas, na ordem. ``interrupted``: o que chegou não vale (o mestre falhou ou\na mesa mudou no meio) e ``after`` é a revisão em que ficou o resumo que vale no lugar.",
+        "properties": {
+          "pieces": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "interrupted": {
+            "default": false,
+            "type": "boolean"
+          },
+          "after": {
+            "default": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pieces",
+          "interrupted",
+          "after"
+        ],
+        "title": "DraftView",
+        "type": "object"
+      },
       "EditorCampaign": {
         "additionalProperties": false,
         "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.",
@@ -10172,6 +10208,21 @@
               }
             ],
             "default": null
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "draft_seq": {
+            "default": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -10181,7 +10232,9 @@
           "talk_seq",
           "chat",
           "chat_seq",
-          "speaking"
+          "speaking",
+          "draft",
+          "draft_seq"
         ],
         "title": "EventsView",
         "type": "object"

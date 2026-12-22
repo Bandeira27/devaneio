@@ -3,7 +3,7 @@ import time
 import pytest
 
 from devaneio.llm import LlmConfig, LlmError, OpenAiCompatClient
-from fakes import FakeLlmServer
+from fakes import FakeLlmServer, TruncatedChunkedServer, sse
 
 MESSAGES = [{"role": "user", "content": "oi"}]
 
@@ -160,3 +160,121 @@ def test_timeout():
 
     with FakeLlmServer(slow) as server, pytest.raises(LlmError, match="falha de conexão"):
         client_for(server, timeout=0.3).complete(MESSAGES)
+
+
+# --- streaming ----------------------------------------------------------------
+
+
+def stream_from(respond):
+    deltas: list[str] = []
+    with FakeLlmServer(respond) as server:
+        out = client_for(server).stream(MESSAGES, on_text=deltas.append)
+    return out, deltas, server.requests
+
+
+def test_stream_delivers_each_delta_and_returns_the_whole_text():
+    out, deltas, requests = stream_from(lambda _body: (200, sse("A névoa ", "sobe.")))
+    assert deltas == ["A névoa ", "sobe."]
+    assert out == "A névoa sobe."
+    assert requests[0]["json"]["stream"] is True
+
+
+def test_stream_falls_back_when_the_server_ignores_it():
+    out, deltas, _ = stream_from(lambda _body: (200, "resposta inteira"))
+    assert out == "resposta inteira"
+    assert deltas == []
+
+
+def test_stream_falls_back_when_the_server_refuses_it():
+    def respond(body):
+        return (400, {"error": "sem stream"}) if body.get("stream") else (200, "inteira")
+
+    out, deltas, requests = stream_from(respond)
+    assert out == "inteira"
+    assert deltas == []
+    assert "stream" not in requests[1]["json"]
+
+
+def test_stream_cut_before_the_end_is_an_error():
+    with pytest.raises(LlmError, match="interrompida"):
+        stream_from(lambda _body: (200, sse("metade", done=False)))
+
+
+def test_stream_longer_than_the_limit_is_an_error():
+    with pytest.raises(LlmError, match="longa demais"):
+        stream_from(lambda _body: (200, sse("x" * 30_000)))
+
+
+def test_stream_ends_at_the_finish_reason_without_the_done_mark():
+    body = b'data: {"choices": [{"delta": {"content": "fim"}, "finish_reason": "stop"}]}\n\n'
+    out, deltas, _ = stream_from(lambda _body: (200, body))
+    assert out == "fim"
+    assert deltas == ["fim"]
+
+
+@pytest.mark.parametrize(
+    "event",
+    ["não é json", '{"sem": "choices"}', "[1]"],
+)
+def test_a_broken_stream_event_is_an_error(event):
+    with pytest.raises(LlmError, match="fora do formato"):
+        stream_from(lambda _body: (200, f"data: {event}\n\n".encode()))
+
+
+@pytest.mark.parametrize(
+    "event", ['{"choices": []}', '{"choices": [{"delta": null}]}'], ids=["só uso", "delta nulo"]
+)
+def test_a_stream_event_without_text_is_skipped(event):
+    body = f"data: {event}\n\n".encode() + sse("fim")
+    out, deltas, _ = stream_from(lambda _body: (200, body))
+    assert out == "fim"
+    assert deltas == ["fim"]
+
+
+def test_what_comes_after_the_finish_reason_is_ignored():
+    end = b'data: {"choices": [{"delta": {"content": "fim"}, "finish_reason": "stop"}]}\n\n'
+    out, deltas, _ = stream_from(lambda _body: (200, end + sse(" sobra")))
+    assert out == "fim"
+    assert deltas == ["fim"]
+
+
+def test_a_stream_past_its_total_deadline_is_an_error(monkeypatch):
+    monkeypatch.setattr("devaneio.llm.client.STREAM_TIMEOUTS", -1)  # prazo já vencido
+    with pytest.raises(LlmError, match="demorou demais"):
+        stream_from(lambda _body: (200, sse("tarde")))
+
+
+def test_a_stream_line_without_end_is_an_error():
+    with pytest.raises(LlmError, match="longa demais"):
+        stream_from(lambda _body: (200, b"data: " + b"x" * 200_000))
+
+
+def test_a_stream_piece_that_is_not_text_is_an_error():
+    body = b'data: {"choices": [{"delta": {"content": 7}}]}\n\n'
+    with pytest.raises(LlmError, match="fora do formato"):
+        stream_from(lambda _body: (200, body))
+
+
+def test_a_stream_without_text_is_an_error():
+    with pytest.raises(LlmError, match="vazia"):
+        stream_from(lambda _body: (200, sse("  ")))
+
+
+def test_a_server_error_on_stream_is_not_retried_without_it():
+    with (
+        FakeLlmServer(lambda _body: (500, "caiu")) as server,
+        pytest.raises(LlmError, match="HTTP 500"),
+    ):
+        client_for(server).stream(MESSAGES, on_text=lambda _text: None)
+    assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("missing", [0, 100], ids=["entre pedaços", "no meio de um pedaço"])
+def test_a_chunked_connection_dropped_midway_is_an_llm_error(missing):
+    """Servidores reais mandam o streaming em ``chunked``; a queda não pode escapar como outra exceção."""
+    deltas: list[str] = []
+    with TruncatedChunkedServer(sse("Metade. ", done=False), missing=missing) as server:
+        client = client_for(server)
+        with pytest.raises(LlmError):
+            client.stream(MESSAGES, on_text=deltas.append)
+    assert deltas == ["Metade. "]

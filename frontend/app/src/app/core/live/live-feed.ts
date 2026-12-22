@@ -1,5 +1,11 @@
 import { signal } from '@angular/core';
-import type { ChatMessageView, EventView, EventsView, TalkView } from '@contract/api_responses';
+import type {
+  ChatMessageView,
+  DraftView,
+  EventView,
+  EventsView,
+  TalkView,
+} from '@contract/api_responses';
 import type { EventsQuery } from '../api/api-types';
 import { ApiFailure } from '../api/api-failure';
 import { backoffDelay } from './live-backoff';
@@ -48,10 +54,14 @@ export class LiveFeed {
   /** O `player_id` de quem o mestre de IA está lendo agora (texto livre em andamento), ou `null`. */
   readonly speaking = signal<string | null>(null);
 
+  /** A narração que o mestre ainda está escrevendo (ou a que foi descartada), ou `null`. */
+  readonly draft = signal<DraftView | null>(null);
+
   private since: number;
   private sinceTalk = 0;
   private sinceChat = 0;
   private sinceSpeaking = '';
+  private sinceDraft = 0;
   private first = true;
   private readonly abort = new AbortController();
 
@@ -83,6 +93,7 @@ export class LiveFeed {
             sinceTalk: this.sinceTalk,
             sinceChat: this.sinceChat,
             sinceSpeaking: this.sinceSpeaking,
+            sinceDraft: this.sinceDraft,
             wait,
           },
           signal,
@@ -147,7 +158,13 @@ export class LiveFeed {
       this.chat.set(chat);
     }
     const speaking = view.speaking ?? null;
-    const moved = view.revision !== this.revision() || speaking !== this.speaking();
+    const draftSeq = view.draft_seq ?? 0;
+    const drafted = draftSeq !== this.sinceDraft;
+    if (drafted) {
+      this.sinceDraft = draftSeq;
+      this.draft.set(view.draft ?? null);
+    }
+    const moved = drafted || view.revision !== this.revision() || speaking !== this.speaking();
     this.speaking.set(speaking);
     this.sinceSpeaking = speaking ?? '';
     this.revision.set(view.revision);

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 
-from .models import TalkView
+from .models import DraftView, TalkView
 
 MAX_NARRATIONS = 200  # narrações guardadas por mesa; as mais antigas saem primeiro
 MAX_TALK = 50  # falas guardadas por mesa; as mais antigas saem primeiro
@@ -22,6 +22,8 @@ class Presentation:
         self._talk_seq = talk_seq
         self._narrations: dict[int, str] = {}
         self._talk: list[TalkView] = []
+        self._draft: DraftView | None = None
+        self._draft_seq = talk_seq  # também parte do relógio, pelo mesmo motivo
         self._lock = threading.Lock()
 
     def narrations(self) -> dict[int, str]:
@@ -35,6 +37,33 @@ class Presentation:
             self._narrations.update(narrations)
             while len(self._narrations) > MAX_NARRATIONS:
                 del self._narrations[next(iter(self._narrations))]  # ordem de inserção
+
+    def draft(self) -> tuple[DraftView | None, int]:
+        """A narração em escrita (ou interrompida) e o número da última mudança dela."""
+        with self._lock:
+            return self._draft, self._draft_seq
+
+    def add_piece(self, text: str) -> None:
+        """Acrescenta uma frase à narração em escrita, começando uma se não há."""
+        with self._lock:
+            writing = self._draft is not None and not self._draft.interrupted
+            pieces = self._draft.pieces if self._draft is not None and writing else []
+            self._draft = DraftView(pieces=[*pieces, text])
+            self._draft_seq += 1
+
+    def interrupt_draft(self, after: int) -> None:
+        """Marca a narração em escrita como descartada; sem nenhuma em escrita, não faz nada."""
+        with self._lock:
+            if self._draft is not None and not self._draft.interrupted:
+                self._draft = DraftView(pieces=[], interrupted=True, after=after)
+                self._draft_seq += 1
+
+    def end_draft(self) -> None:
+        """Tira o rascunho: a narração virou evento, ou começa outra ação."""
+        with self._lock:
+            if self._draft is not None:
+                self._draft = None
+                self._draft_seq += 1
 
     def add_talk(self, *, after: int, to: str, text: str) -> TalkView:
         """Acrescenta uma fala do mestre ou de um NPC e devolve com o número dela."""

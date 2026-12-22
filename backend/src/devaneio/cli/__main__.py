@@ -154,7 +154,17 @@ def _play(session: Session) -> int:
             print(f"Mestre: {say}")
         if commands:
             print(f"  (ações propostas: {'; '.join(commands)})")
-        output = format_output(session.narrator, before, session.state, text, session.llm)
+        streamed: list[str] = []
+
+        def show_piece(piece: str, streamed: list[str] = streamed) -> None:
+            streamed.append(piece)
+            print(piece, end=" ", flush=True)
+
+        output = format_output(
+            session.narrator, before, session.state, text, session.llm, on_piece=show_piece
+        )
+        if streamed:
+            print()
         if output:
             print(output)
         banner = status_banner(before, session.state)

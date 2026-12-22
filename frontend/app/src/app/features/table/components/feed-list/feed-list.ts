@@ -56,6 +56,8 @@ export class FeedList {
     computed(() => this.draft()?.interrupted === false),
     { showAfterMs: PENDING_SHOW_AFTER_MS, minVisibleMs: BUTTON_MIN_VISIBLE_MS },
   );
+  /** Itens já lidos enquanto o mestre os escrevia: chegam sem a tinta nova. */
+  readonly still = input<ReadonlySet<string>>(new Set());
   /** A cena `key` saiu da tela (some sozinha ou foi dispensada). */
   readonly sceneClosed = output<string>();
   private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');
@@ -68,7 +70,7 @@ export class FeedList {
 
   /** Só o que chegou depois do carregamento anima a "tinta nova": a carga inicial e a reconexão entram sem animar. */
   protected isNew(key: string): boolean {
-    return this.initial !== null && !this.initial.has(key);
+    return this.initial !== null && !this.initial.has(key) && !this.still().has(key);
   }
 
   constructor() {
@@ -94,6 +96,15 @@ export class FeedList {
       }
     });
   }
+
+  /** Leva a tela ao pé do feed a cada frase nova da narração em escrita. */
+  private readonly followDraft = effect(() => {
+    if (this.draft()?.pieces.length) {
+      queueMicrotask(() =>
+        this.end().nativeElement.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() }),
+      );
+    }
+  });
 
   /** Leva a tela, suavemente, ao último item que acabou de aparecer (o texto, não o marcador de turno). */
   private follow(items: readonly FeedItem[]): void {

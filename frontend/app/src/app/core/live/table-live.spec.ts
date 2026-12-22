@@ -48,6 +48,8 @@ describe('TableLive', () => {
       chat: [],
       chat_seq: 0,
       speaking: null,
+      draft: null,
+      draft_seq: 0,
     });
     await vi.waitFor(() => expect(feed.status()).toBe('live'));
     const second = await vi.waitFor(() => events());

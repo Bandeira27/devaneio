@@ -116,6 +116,18 @@ class ChatView(StrictModel):
     chat_seq: int
 
 
+class DraftView(StrictModel):
+    """A narração que o mestre ainda está escrevendo, antes de virar ``narration`` de um evento.
+
+    ``pieces`` são as frases prontas, na ordem. ``interrupted``: o que chegou não vale (o mestre falhou ou
+    a mesa mudou no meio) e ``after`` é a revisão em que ficou o resumo que vale no lugar.
+    """
+
+    pieces: list[str]
+    interrupted: bool = False
+    after: int = 0
+
+
 class EventsView(StrictModel):
     """Eventos e falas novos desde a última leitura, com as posições para a próxima."""
 
@@ -130,6 +142,9 @@ class EventsView(StrictModel):
     # O jogador cujo texto livre o mestre de IA está lendo agora (``None`` se ninguém); o cliente o devolve em
     # `since_speaking`. Só uma chamada de texto livre roda por mesa, então é no máximo um.
     speaking: Id | None = None
+    # `draft_seq` muda a cada mudança do rascunho; o cliente o devolve em `since_draft`.
+    draft: DraftView | None = None
+    draft_seq: int = 0
 
 
 class CommandResult(StrictModel):

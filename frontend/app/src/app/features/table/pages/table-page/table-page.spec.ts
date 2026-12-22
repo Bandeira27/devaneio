@@ -31,6 +31,8 @@ const eventsView = (
   chat: [],
   chat_seq: 0,
   speaking: null,
+  draft: null,
+  draft_seq: 0,
 });
 
 function withCharacter(over: Partial<TableView> = {}): TableView {
@@ -160,7 +162,7 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     expect(live.some((text) => text?.includes('Ana está falando com o mestre…'))).toBe(true);
     const next = events('20');
     expect(next.request.params.get('since_speaking')).toBe('p1'); // a próxima espera já diz o que a tela sabe
-    next.flush({ ...eventsView(3), speaking: null });
+    next.flush({ ...eventsView(3), speaking: null, draft: null, draft_seq: 0 });
     await settle();
     expect(root().querySelector('.table__feed > .dv-note')).toBeNull();
   });

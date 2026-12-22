@@ -28,6 +28,7 @@ function event(index: number): FeedItem {
     [openAtTop]="openAtTop()"
     [scene]="scene()"
     [draft]="draft()"
+    [still]="still()"
     (sceneClosed)="closed.update((keys) => [...keys, $event])"
   />`,
 })
@@ -38,6 +39,7 @@ class Host {
   readonly scene = signal<RollScene | null>(null);
   readonly draft = signal<FeedDraft | null>(null);
   readonly closed = signal<string[]>([]);
+  readonly still = signal<ReadonlySet<string>>(new Set());
 }
 
 describe('FeedList', () => {
@@ -218,5 +220,18 @@ describe('FeedList', () => {
     await fixture.whenStable();
     expect(root.textContent).not.toContain('A névoa sobe.');
     expect(root.textContent).toContain('A narração foi interrompida.');
+  });
+
+  it('o que já foi lido enquanto era escrito chega sem a tinta nova', async () => {
+    const { fixture, host, root } = await loaded();
+    host.loaded.set(true);
+    await fixture.whenStable();
+    host.still.set(new Set(['e1']));
+    host.items.set([event(0), event(1), event(2)]);
+    await fixture.whenStable();
+    const isNew = (key: string) =>
+      root.querySelector(`[data-key="${key}"]`)?.classList.contains('feed__event--new');
+    expect(isNew('e1')).toBe(false);
+    expect(isNew('e2')).toBe(true);
   });
 });

@@ -7,7 +7,8 @@ gramática se der erro.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
 
 from devaneio.schema import Campaign, GameState, Recap
 
@@ -17,6 +18,8 @@ from .memory import fit_recap
 from .text import clean_text
 
 MAX_CHARS = 900
+# Fim de frase seguido de espaço: só o que já terminou é entregue em streaming.
+SENTENCE_END = re.compile(r"""[.!?…]["'\u201d\u2019»)\]]*\s""")
 # Teto da memória no prompt do narrador (uns 150 tokens): ele só precisa de continuidade.
 MAX_NARRATION_MEMORY_CHARS = 600
 NARRATOR_SYSTEM = """\
@@ -79,16 +82,44 @@ def build_narration_messages(
     ]
 
 
+def _check_prose(text: str) -> None:
+    if text.startswith(("{", "[", "```")):
+        raise LlmError("a narração veio em formato de dados, não em prosa")
+    if len(text) > MAX_CHARS:
+        raise LlmError(f"narração longa demais ({len(text)} caracteres)")
+
+
 def clean_narration(raw: str) -> str:
     """Limpa a prosa devolvida pelo LLM; `LlmError` se veio vazia."""
     text = clean_text(raw)
     if not text:
         raise LlmError("narração vazia")
-    if text.startswith(("{", "[", "```")):
-        raise LlmError("a narração veio em formato de dados, não em prosa")
-    if len(text) > MAX_CHARS:
-        raise LlmError(f"narração longa demais ({len(text)} caracteres)")
+    _check_prose(text)
     return text
+
+
+class _Sentences:
+    """Junta o que chega em streaming e entrega frase por frase, já limpa e conferida."""
+
+    def __init__(self, on_piece: Callable[[str], None]) -> None:
+        self._on_piece = on_piece
+        self._raw = ""
+        self._sent = 0  # até onde de ``_raw`` já foi entregue
+
+    def feed(self, delta: str) -> None:
+        self._raw += delta
+        _check_prose(clean_text(self._raw))
+        while end := SENTENCE_END.search(self._raw, self._sent):
+            self._emit(end.end())
+
+    def finish(self) -> None:
+        self._emit(len(self._raw))
+
+    def _emit(self, until: int) -> None:
+        piece = clean_text(self._raw[self._sent : until])
+        self._sent = until
+        if piece:
+            self._on_piece(piece)
 
 
 def narrate_with_llm(
@@ -97,9 +128,19 @@ def narrate_with_llm(
     state: GameState,
     event_texts: Sequence[str],
     recap: Recap | None = None,
+    *,
+    on_piece: Callable[[str], None] | None = None,
 ) -> str:
-    """Um parágrafo para o lote de eventos. ``LlmError`` em qualquer falha."""
-    raw = client.complete(
-        build_narration_messages(campaign, state, event_texts, recap), temperature=0.8
-    )
-    return clean_narration(raw)
+    """Um parágrafo para o lote de eventos. ``LlmError`` em qualquer falha.
+
+    Com ``on_piece``, pede streaming e entrega cada frase assim que ela termina; juntas com um
+    espaço, são o texto devolvido. Um ``LlmError`` pode vir depois de frases já entregues.
+    """
+    messages = build_narration_messages(campaign, state, event_texts, recap)
+    if on_piece is None:
+        return clean_narration(client.complete(messages, temperature=0.8))
+    sentences = _Sentences(on_piece)
+    raw = client.stream(messages, on_text=sentences.feed, temperature=0.8)
+    text = clean_narration(raw)
+    sentences.finish()
+    return text

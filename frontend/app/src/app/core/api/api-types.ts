@@ -7,5 +7,7 @@ export interface EventsQuery {
   sinceTalk: number;
   sinceChat: number;
   sinceSpeaking: string;
+  /** O `draft_seq` já visto: a espera acorda quando a narração em escrita muda. */
+  sinceDraft: number;
   wait: number;
 }

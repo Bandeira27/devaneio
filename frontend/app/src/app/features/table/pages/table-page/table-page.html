@@ -155,6 +155,8 @@
                 [openAtTop]="store.finished()"
                 [items]="store.feedItems()"
                 [scene]="store.dice()"
+                [draft]="store.draft()"
+                [still]="store.still()"
                 (sceneClosed)="store.closeDice($event)"
               />
               @if (store.masterReading(); as reading) {

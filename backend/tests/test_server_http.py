@@ -792,6 +792,27 @@ def test_since_talk_must_be_a_non_negative_integer(client, value):
     assert (status, body["error"]["code"]) == (400, "bad_request")
 
 
+def test_since_draft_reaches_the_reader_over_http(client, monkeypatch):
+    table_id, _, _, bia, _ = play_setup(client)
+    asked = []
+    monkeypatch.setattr(client.service.storage, "enter_wait", asked.append)
+    client.service.storage.presentation(table_id).add_piece("Uma frase.")
+    path = f"/tables/{table_id}/events?since=999&wait=10"
+    status, view, _ = client.call("GET", f"{path}&since_draft=0", auth=bia)
+    assert status == 200
+    assert view["draft"]["pieces"] == ["Uma frase."]
+    assert asked == []  # o rascunho é novidade para quem informa o que já viu
+    client.call("GET", f"{path}&since_draft={view['draft_seq']}", auth=bia)
+    assert asked == [table_id]
+
+
+@pytest.mark.parametrize("value", ["-1", "x", "9" * 17])
+def test_since_draft_must_be_a_non_negative_integer(client, value):
+    table_id, _, _, bia, _ = play_setup(client)
+    status, body, _ = client.call("GET", f"/tables/{table_id}/events?since_draft={value}", auth=bia)
+    assert (status, body["error"]["code"]) == (400, "bad_request")
+
+
 def test_the_chat_routes_over_http(client):
     table_id, _, host, bia, _ = play_setup(client)
     status, sent, _ = client.call(

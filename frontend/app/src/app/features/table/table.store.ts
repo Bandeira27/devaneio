@@ -24,6 +24,7 @@ import { plainNote, usableWeapons } from '@shared/game/rules';
 import { TableActions } from './table.actions';
 import { TableBook } from './table.book';
 import { TableChat } from './table.chat';
+import { DraftTracker } from './table.draft';
 import { masterReading } from './table.master-reading';
 import {
   blockedReasonOf,
@@ -86,13 +87,26 @@ export class TableStore implements OnDestroy {
   readonly liveStatus = computed<LiveStatus>(() => this.feed()?.status() ?? 'connecting');
   readonly events = computed<EventView[]>(() => this.feed()?.events() ?? []);
   readonly talk = computed<TalkView[]>(() => this.feed()?.talk() ?? []);
-  /** Quem o mestre de IA está lendo agora, dita para quem olha a tela; vazio se ninguém fala com ele. */
-  readonly masterReading = computed(() =>
-    masterReading(
-      this.feed()?.speaking() ?? null,
-      this.table()?.you ?? '',
-      this.table()?.players ?? [],
+  private readonly drafting = new DraftTracker();
+  /** A narração que o mestre ainda está escrevendo, ou `null`. */
+  readonly draft = computed(() =>
+    this.drafting.view(
+      this.feed()?.draft() ?? null,
+      this.storyIdle(),
+      this.feed()?.revision() ?? 0,
     ),
+  );
+  /** Os itens que já foram lidos enquanto eram escritos: entram sem animar de novo. */
+  readonly still = signal<ReadonlySet<string>>(new Set());
+  /** Quem o mestre de IA está lendo agora, dita para quem olha a tela; vazio se ninguém fala com ele ou já escreve. */
+  readonly masterReading = computed(() =>
+    this.draft()?.pieces.length
+      ? ''
+      : masterReading(
+          this.feed()?.speaking() ?? null,
+          this.table()?.you ?? '',
+          this.table()?.players ?? [],
+        ),
   );
   /** O chat da mesa: mensagens, não lidas e envio. */
   readonly chat = new TableChat(
@@ -248,7 +262,11 @@ export class TableStore implements OnDestroy {
     const status = this.liveStatus();
     const revision = live?.revision() ?? 0;
     const idle = this.queue.idle();
+    const draft = this.draft();
     untracked(() => {
+      if (draft !== null) {
+        this.drafting.see(draft.pieces, revision);
+      }
       if (!this.seeded) {
         if (status === 'live') {
           // A primeira leitura de cada abertura é o histórico: entra de uma vez, sem fila.
@@ -394,6 +412,12 @@ export class TableStore implements OnDestroy {
       const keys = [...carry, item.key];
       carry = [];
       keys.forEach((key) => this.known.add(key));
+      if (item.type === 'event' && this.drafting.claims(item.narration)) {
+        this.still.update((set) => new Set([...set, item.key]));
+        this.released.update((set) => new Set([...set, ...keys]));
+        this.showFall(item);
+        continue;
+      }
       const scene = item.type === 'event' ? this.rollScene(item) : null;
       this.queue.enqueue(
         revealTextLength(item),

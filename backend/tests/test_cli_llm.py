@@ -4,7 +4,11 @@ import subprocess
 import sys
 
 from conftest import CAMPAIGN_PATH
-from fakes import FakeLlmServer
+from devaneio.engine import add_character, initial_state
+from devaneio.game import format_output
+from devaneio.llm import LlmError
+from devaneio.narration import Narrator, load_builtin_pack
+from fakes import FakeLlmServer, ScriptedClient, sse
 
 KEY = "chave-de-teste-123"
 PROPOSAL = json.dumps(
@@ -97,6 +101,15 @@ def test_free_text_end_to_end(tmp_path):
     assert len(server.requests) == 3
 
 
+def test_a_streamed_narration_is_printed_once(tmp_path):
+    save = make_save(tmp_path)
+    streamed = sse("A névoa sobe. ", "O grupo avança.")
+    with FakeLlmServer(lambda _body: (200, streamed)) as server:
+        result = play(save, 'entrar aria "Aria"\nsair\n', llm_env(server))
+    assert result.stdout.count("A névoa sobe.") == 1
+    assert "A névoa sobe. O grupo avança. \n  [" in result.stdout
+
+
 def test_known_commands_never_reach_the_llm_for_interpretation(tmp_path):
     save = make_save(tmp_path)
     with FakeLlmServer(respond) as server:
@@ -162,3 +175,48 @@ def test_a_key_that_would_travel_in_the_clear_is_warned_at_the_start(tmp_path):
     with FakeLlmServer(respond) as server:  # http em 127.0.0.1 com chave: a máquina de quem joga
         local = play(save, "sair\n", llm_env(server))
     assert "sem criptografia" not in local.stderr
+
+
+def one_event(campaign, rules):
+    """Uma partida antes e depois de um evento, com o narrador da gramática."""
+    before = initial_state(campaign, rules, 1)
+    after = add_character(before, campaign, rules, character_id="aria", name="Aria").state
+    narrator = Narrator(campaign, rules, load_builtin_pack("pt-br"))
+    return before, after, narrator
+
+
+class NoStreaming(ScriptedClient):
+    """Um servidor que ignora o pedido de streaming: devolve tudo de uma vez."""
+
+    def stream(self, messages, **_kwargs):
+        return self.complete(messages)
+
+
+def test_format_output_delivers_the_narration_in_pieces_and_does_not_repeat_it(campaign, rules):
+    before, after, narrator = one_event(campaign, rules)
+    pieces: list[str] = []
+    client = ScriptedClient(["A névoa sobe. ", "Fim."])
+    out = format_output(narrator, before, after, "", client, on_piece=pieces.append)
+    assert pieces == ["A névoa sobe.", "Fim."]
+    assert "A névoa sobe." not in out
+    assert out == f"  [{after.events[-1].text}]"
+
+
+def test_format_output_without_streaming_keeps_the_paragraph(campaign, rules):
+    before, after, narrator = one_event(campaign, rules)
+    pieces: list[str] = []
+    out = format_output(
+        narrator, before, after, "", NoStreaming("Inteira."), on_piece=pieces.append
+    )
+    assert pieces == []
+    assert out.startswith("Inteira.\n")
+
+
+def test_format_output_falls_back_when_the_stream_breaks(campaign, rules):
+    before, after, narrator = one_event(campaign, rules)
+    pieces: list[str] = []
+    client = ScriptedClient(["Metade. ", LlmError("caiu")])
+    out = format_output(narrator, before, after, "", client, on_piece=pieces.append)
+    assert pieces == ["Metade."]
+    assert "narração por LLM indisponível" in out
+    assert narrator.narrate(after.events[-1], 0, after).split()[0] in out

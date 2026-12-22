@@ -13,6 +13,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 
 from devaneio.engine import game_status, recap
 from devaneio.game import (
@@ -104,9 +105,16 @@ class SayDesk:
         self._speaking(
             table_id, player_id
         )  # a mesa vê quem o mestre está lendo, até o fim da chamada
+        with self._storage.lock(table_id):
+            self._storage.presentation(
+                table_id
+            ).end_draft()  # o rascunho interrompido da vez passada
         try:
             return self._think(table_id, (session, table, player, who, text), client, revision)
         finally:
+            with self._storage.lock(table_id):
+                # Qualquer saída sem gravar (recusa, erro) deixa o que foi escrito sem valer.
+                self._storage.presentation(table_id).interrupt_draft(revision)
             self._speaking(table_id, None)
 
     def _speaking(self, table_id: str, player_id: str | None) -> None:
@@ -145,7 +153,12 @@ class SayDesk:
             new_table = table.model_copy(update={"acted": {**table.acted, who: session.state.turn}})
             new_session, _, turn_ended = close_turn_if_all_acted(new_session, new_table, "")
         fresh_events = new_session.state.events[revision:]
-        narrations = self._narration(client, new_session, revision) if fresh_events else {}
+        narrations = {}
+        if fresh_events:
+            stream = not self._rolls_dice(new_session, revision)
+            narrations = self._narration(
+                client, new_session, revision, partial(self._piece, table_id) if stream else None
+            )
 
         with self._storage.lock(table_id):  # fase 3
             current = self._load(table_id)
@@ -158,6 +171,10 @@ class SayDesk:
             if fresh_events:
                 self._save(table_id, replace(new_session, table=new_table))
                 self._storage.presentation(table_id).store_narrations(narrations)
+            if narrations:
+                self._storage.presentation(table_id).end_draft()
+            else:
+                self._storage.presentation(table_id).interrupt_draft(len(new_session.state.events))
             if (
                 freeform.say
             ):  # a fala vai a todos, com ou sem evento novo; vem antes dos eventos da ação
@@ -217,8 +234,26 @@ class SayDesk:
             working, _, turn_ended = close_turn_if_all_acted(working, table, "")
         return working, table, turn_ended
 
+    def _piece(self, table_id: str, text: str) -> None:
+        with self._storage.lock(table_id):
+            self._storage.presentation(table_id).add_piece(text)
+            self._storage.announce_change(table_id)
+
     @staticmethod
-    def _narration(client: ChatClient, session: Session, start: int) -> dict[int, str]:
+    def _rolls_dice(session: Session, start: int) -> bool:
+        """Se a mesa vai encenar um dado neste lote: a narração não pode contar o resultado antes dele."""
+        if not session.campaign.dice_animation:
+            return False
+        events = events_view(session, start, role="host", own=frozenset())
+        return any(e.d20 is not None or e.d6 is not None for e in events)
+
+    @staticmethod
+    def _narration(
+        client: ChatClient,
+        session: Session,
+        start: int,
+        on_piece: Callable[[str], None] | None = None,
+    ) -> dict[int, str]:
         """A narração do LLM no primeiro evento novo que os jogadores veem.
 
         O parágrafo é igual para todos os jogadores, então não pode citar o que só o anfitrião vê (evento sobre NPC escondido). Se
@@ -237,7 +272,12 @@ class SayDesk:
             hide_events=hidden | frozenset(range(start, len(state.events))),
         )
         paragraph, note = narrate_batch(
-            client, session.campaign, state, [state.events[i].text for i in visible], memory
+            client,
+            session.campaign,
+            state,
+            [state.events[i].text for i in visible],
+            memory,
+            on_piece=on_piece,
         )
         if paragraph is None:
             print(f"llm: {note}", file=sys.stderr)

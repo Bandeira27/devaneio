@@ -4,6 +4,7 @@ import json
 import threading
 import urllib.error
 import urllib.request
+from dataclasses import replace
 from itertools import count
 
 import pytest
@@ -21,7 +22,7 @@ from devaneio.server.models import (
     SayRequest,
 )
 from devaneio.server.presentation import MAX_NARRATIONS, MAX_TALK
-from fakes import FakeLlmServer
+from fakes import FakeLlmServer, sse
 
 TOKENS = count(1)
 PROPOSER_MARK = "APENAS com um objeto JSON"
@@ -45,6 +46,7 @@ class Script:
         self.narration_status = 200
         self.proposer_status = 200
         self.before_reply = None  # chamado no meio da chamada ao LLM (fora do lock da mesa)
+        self.before_narration = None  # o mesmo, na chamada da narração
         self.requests = []
 
     def respond(self, body):
@@ -57,6 +59,8 @@ class Script:
                 return self.proposer_status, "falhou"
             reply = self.proposals.pop(0) if self.proposals else proposal()
             return 200, reply
+        if self.before_narration:
+            self.before_narration()
         return self.narration_status, self.narration
 
     def proposer_calls(self):
@@ -1062,3 +1066,199 @@ def test_a_reader_that_does_not_report_the_speaker_is_not_woken_by_it(desk, scri
     view = desk.service.get_events(desk.id, desk.host, since, wait=1)
     assert view.speaking is None
     assert desk.service.storage.version(desk.id) > before
+
+
+# --- narração em pedaços ------------------------------------------------------------
+
+
+def published(desk, monkeypatch):
+    """Cada rascunho que os clientes puderam ler, na ordem em que a mesa os anunciou."""
+    storage = desk.service.storage
+    drafts = []
+    announce = storage.announce_change
+
+    def spy(table_id):
+        draft, _ = storage.presentation(table_id).draft()
+        if draft is not None and (not drafts or drafts[-1] != draft):
+            drafts.append(draft)
+        announce(table_id)
+
+    monkeypatch.setattr(storage, "announce_change", spy)
+    return drafts
+
+
+def campaign_without_dice_animation(desk, monkeypatch):
+    say = desk.service._say
+    load = say._load
+
+    def quiet(table_id):
+        session = load(table_id)
+        campaign = session.campaign.model_copy(update={"dice_animation": False})
+        return replace(session, campaign=campaign)
+
+    monkeypatch.setattr(say, "_load", quiet)
+
+
+def test_the_narration_reaches_the_table_sentence_by_sentence(desk, script, monkeypatch):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("A névoa sobe. ", "O grupo ", "avança.")
+    result = desk.say(bia, "vamos para a floresta")
+    assert [list(d.pieces) for d in drafts] == [
+        ["A névoa sobe."],
+        ["A névoa sobe.", "O grupo avança."],
+    ]
+    assert result.events[0].narration == "A névoa sobe. O grupo avança."
+    assert desk.view(bia).draft is None
+
+
+def test_without_streaming_there_is_no_draft(desk, script, monkeypatch):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    result = desk.say(bia, "vamos para a floresta")
+    assert drafts == []
+    assert result.events[0].narration == "O vento muda de direção."
+
+
+def test_a_narration_cut_midway_leaves_an_interrupted_draft(desk, script, monkeypatch, capsys):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Metade. ", done=False)
+    result = desk.say(bia, "vamos para a floresta")
+    assert result.events[0].narration is None
+    draft = desk.view(bia).draft
+    assert draft.interrupted
+    assert draft.pieces == []
+    assert draft.after == result.revision
+
+
+def test_the_next_say_clears_the_interrupted_draft(desk, script, monkeypatch, capsys):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    script.proposals = [proposal(CHECK), proposal()]
+    script.narration = sse("Metade. ", done=False)
+    desk.say(bia, "vamos para a floresta")
+    desk.say(bia, "olho em volta")
+    assert desk.view(bia).draft is None
+
+
+def test_a_roll_the_table_animates_is_not_told_before_the_dice(desk, script, monkeypatch):
+    bia = desk.player("Bia")
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Bia consegue. ")
+    desk.say(bia, "luto")
+    assert drafts == []
+    assert "stream" not in script.requests[-1]
+
+
+def test_a_roll_is_streamed_when_the_campaign_shows_no_dice(desk, script, monkeypatch):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Bia consegue. ")
+    desk.say(bia, "luto")
+    assert [list(d.pieces) for d in drafts] == [["Bia consegue."]]
+
+
+def would_wait(desk, token, monkeypatch, **known):
+    """Se a leitura com espera fica esperando (sem relógio: a vaga de espera é negada e anotada)."""
+    asked = []
+    monkeypatch.setattr(desk.service.storage, "enter_wait", asked.append)
+    desk.service.get_events(desk.id, token, 999, wait=10, **known)
+    return bool(asked)
+
+
+def test_a_new_piece_wakes_who_is_waiting_for_the_table(desk, monkeypatch):
+    bia = desk.player("Bia")
+    presentation = desk.service.storage.presentation(desk.id)
+    seen = desk.view(bia).draft_seq
+    assert would_wait(desk, bia, monkeypatch, since_draft=seen)
+    presentation.add_piece("Uma frase.")
+    assert not would_wait(desk, bia, monkeypatch, since_draft=seen)
+    view = desk.view(bia)
+    assert view.draft.pieces == ["Uma frase."]
+    assert view.draft_seq > seen
+
+
+def test_a_reader_that_does_not_report_the_draft_is_not_woken_by_it(desk, monkeypatch):
+    bia = desk.player("Bia")
+    desk.service.storage.presentation(desk.id).add_piece("Uma frase.")
+    assert would_wait(desk, bia, monkeypatch)
+
+
+def test_a_table_that_moves_while_the_narration_is_written_interrupts_the_draft(
+    desk, script, monkeypatch
+):
+    desk.cmd(desk.host, 'entrar ana "Ana"')
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Bia consegue. ")
+    script.before_narration = lambda: desk.cmd(desk.host, "ir floresta")
+    result = desk.say(bia, "luto")
+    assert [list(d.pieces) for d in drafts if not d.interrupted] == [["Bia consegue."]]
+    assert [e.narration for e in result.events] == [None] * len(result.events)
+    draft = desk.view(bia).draft
+    assert draft.interrupted
+    assert draft.pieces == []
+    assert draft.after == result.revision
+
+
+def test_a_say_refused_after_the_writing_started_interrupts_the_draft(desk, script, monkeypatch):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    before = desk.revision(bia)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Bia consegue. ")
+
+    def pause():
+        request = LifecycleRequest(action="pause", revision=desk.revision(desk.host))
+        desk.service.set_phase(desk.id, desk.host, request)
+
+    script.before_narration = pause
+    assert desk.refused(bia, "luto").code == "paused"
+    assert [list(d.pieces) for d in drafts if not d.interrupted] == [["Bia consegue."]]
+    view = desk.view(bia)
+    assert view.draft.interrupted
+    assert view.draft.pieces == []
+    assert view.draft.after == before
+    assert view.speaking is None
+
+
+def test_an_unexpected_failure_after_the_writing_does_not_leave_the_draft_alive(
+    desk, script, monkeypatch
+):
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    script.proposals = [proposal(CHECK)]
+    script.narration = sse("Bia consegue. ")
+
+    def broken_disk(table_id, session):
+        raise OSError("disco cheio")
+
+    monkeypatch.setattr(desk.service._say, "_save", broken_disk)
+    with pytest.raises(OSError, match="disco cheio"):
+        desk.say(bia, "luto")
+    assert desk.view(bia).draft.interrupted
+    assert desk.view(bia).speaking is None
+
+
+def test_a_batch_only_the_host_sees_never_becomes_a_draft(desk, script, monkeypatch):
+    desk.cmd(desk.host, 'entrar ana "Ana" FOR=5 AGI=1 MEN=1 PRE=1')
+    bia = desk.player("Bia")
+    campaign_without_dice_animation(desk, monkeypatch)
+    drafts = published(desk, monkeypatch)
+    script.proposals = [proposal(HIDDEN_ATTACK)]
+    script.narration = sse("O sacerdote cambaleia. ")
+    desk.say(desk.host, "ataco o sacerdote à distância")
+    assert drafts == []
+    assert desk.view(bia).draft is None

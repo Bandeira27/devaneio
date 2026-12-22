@@ -21,6 +21,8 @@ const eventsView = (revision: number): EventsView => ({
   chat: [],
   chat_seq: 0,
   speaking: null,
+  draft: null,
+  draft_seq: 0,
 });
 const bookView = (over: Partial<BookView> = {}): BookView => ({
   locations: [

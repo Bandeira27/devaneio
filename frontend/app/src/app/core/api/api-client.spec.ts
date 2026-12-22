@@ -73,13 +73,21 @@ describe('ApiClient', () => {
 
   it('monta a consulta do long-poll', () => {
     void firstValueFrom(
-      api.events(TABLE, { since: 7, sinceTalk: 3, sinceChat: 5, sinceSpeaking: 'p3', wait: 20 }),
+      api.events(TABLE, {
+        since: 7,
+        sinceTalk: 3,
+        sinceChat: 5,
+        sinceSpeaking: 'p3',
+        sinceDraft: 4,
+        wait: 20,
+      }),
     );
     const request = http.expectOne((r) => r.url === `/tables/${TABLE}/events`);
     expect(request.request.params.get('since')).toBe('7');
     expect(request.request.params.get('since_talk')).toBe('3');
     expect(request.request.params.get('since_chat')).toBe('5');
     expect(request.request.params.get('since_speaking')).toBe('p3');
+    expect(request.request.params.get('since_draft')).toBe('4');
     expect(request.request.params.get('wait')).toBe('20');
   });
 

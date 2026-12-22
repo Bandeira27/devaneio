@@ -96,7 +96,8 @@ COPILOT_COOLDOWN = 5.0  # segundos entre duas consultas ao copiloto da mesa
 def _news(view: EventsView, cursor: Cursor) -> bool:
     """Se a leitura tem algo que o cliente ainda não viu (e que acorda a espera)."""
     spoke = cursor.speaking is not None and (view.speaking or "") != cursor.speaking
-    return bool(view.events or view.talk or view.chat or spoke)
+    drafted = cursor.draft is not None and view.draft_seq != cursor.draft
+    return bool(view.events or view.talk or view.chat or spoke or drafted)
 
 
 class Cursor(NamedTuple):
@@ -110,6 +111,8 @@ class Cursor(NamedTuple):
     chat: int = 0
     # Quem o cliente sabe que fala com o mestre ("" = ninguém); ``None`` se ele não informa: então isso não acorda a espera.
     speaking: str | None = None
+    # O ``draft_seq`` que o cliente já viu; ``None`` se ele não informa: então o rascunho não acorda a espera.
+    draft: int | None = None
 
 
 LLM_NOTICE = (
@@ -397,6 +400,7 @@ class TableService:
         since_talk: int = 0,
         since_chat: int | None = None,
         since_speaking: str | None = None,
+        since_draft: int | None = None,
     ) -> EventsView:
         """Eventos e falas novos desde a última leitura, com espera opcional.
 
@@ -413,11 +417,14 @@ class TableService:
         ``since_speaking`` é o jogador que o cliente sabe estar falando com o mestre (vazio se ninguém): se a
         mesa já está diferente, ou muda durante a espera, a resposta volta na hora com o ``speaking`` novo. Sem
         ele, quem fala com o mestre nunca acorda a espera (o ``speaking`` só vem junto do que a acordou).
+
+        ``since_draft`` é o ``draft_seq`` que o cliente já viu: cada frase nova da narração em escrita o muda e
+        acorda a espera. Sem ele, o rascunho só vem junto do que a acordou.
         """
         # Antes da carga: uma gravação entre as duas deixaria a visão velha com a versão nova.
         # Só com mesa existente, porque ``version`` cria entrada e o id ainda não foi validado.
         seen = self.storage.version(table_id) if self.storage.exists(table_id) else 0
-        cursor = Cursor(since, since_talk, since_chat or 0, since_speaking)
+        cursor = Cursor(since, since_talk, since_chat or 0, since_speaking, since_draft)
         view = self._events_view(table_id, token, cursor)
         if wait > 0 and since_talk == 0:
             cursor = cursor._replace(talk=view.talk_seq)
@@ -433,12 +440,20 @@ class TableService:
             self.storage.leave_wait(table_id)
 
     def _events_view(self, table_id: str, token: Credential | None, cursor: Cursor) -> EventsView:
+        # O rascunho antes dos eventos: a gravação tira um depois de pôr o outro, nunca some com os dois.
+        draft, draft_seq = (
+            self.storage.presentation(table_id).draft()
+            if self.storage.exists(table_id)
+            else (None, 0)
+        )
         session, table, player_id, player = self._open(table_id, token)
         presentation = self.storage.presentation(table_id)
         talk, talk_seq = presentation.talk_since(cursor.talk)
         chat = self._chat.since(table_id, cursor.chat, player_id, table)
         return EventsView(
             speaking=self.storage.speaking(table_id),
+            draft=draft,
+            draft_seq=draft_seq,
             revision=len(session.state.events),
             events=events_view(
                 session,

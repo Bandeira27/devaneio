@@ -283,6 +283,7 @@ class Handler(AccountHandlers):
         since_talk = self._query_int("since_talk", default=0, max_digits=16)
         since_chat = self._query_int("since_chat", default=-1, max_digits=16)
         since_speaking = self._query_text("since_speaking", max_length=64)
+        since_draft = self._query_int("since_draft", default=-1, max_digits=16)
         wait = self._query_int("wait", default=0)
         if wait > MAX_WAIT:
             raise ApiFailure(400, "bad_request", f"'wait' vai de 0 a {MAX_WAIT} segundos")
@@ -294,6 +295,7 @@ class Handler(AccountHandlers):
             since_talk=since_talk,
             since_chat=None if since_chat < 0 else since_chat,
             since_speaking=since_speaking,
+            since_draft=None if since_draft < 0 else since_draft,
         )
 
     # --- editor (só da própria máquina) -------------------------------------------

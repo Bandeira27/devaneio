@@ -431,6 +431,8 @@ export interface EventsView {
   chat: ChatMessageView[];
   chat_seq: number;
   speaking: string | null;
+  draft: DraftView | null;
+  draft_seq: number;
 }
 /**
  * Uma fala do mestre ou de um NPC.
@@ -456,6 +458,17 @@ export interface ChatMessageView {
   to: string | null;
   to_name: string | null;
   at: number;
+}
+/**
+ * A narração que o mestre ainda está escrevendo, antes de virar ``narration`` de um evento.
+ *
+ * ``pieces`` são as frases prontas, na ordem. ``interrupted``: o que chegou não vale (o mestre falhou ou
+ * a mesa mudou no meio) e ``after`` é a revisão em que ficou o resumo que vale no lugar.
+ */
+export interface DraftView {
+  pieces: string[];
+  interrupted: boolean;
+  after: number;
 }
 /**
  * Mensagens do chat desde a posição pedida, com a última posição para a próxima leitura.

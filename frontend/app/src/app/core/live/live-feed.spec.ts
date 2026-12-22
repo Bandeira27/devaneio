@@ -58,6 +58,8 @@ function view(
     chat,
     chat_seq: chatSeq,
     speaking: null,
+    draft: null,
+    draft_seq: 0,
   };
 }
 
@@ -141,6 +143,7 @@ describe('LiveFeed', () => {
       sinceTalk: 0,
       sinceChat: 0,
       sinceSpeaking: '',
+      sinceDraft: 0,
       wait: 0,
     });
     expect(env.queries[1]).toEqual({
@@ -148,6 +151,7 @@ describe('LiveFeed', () => {
       sinceTalk: 0,
       sinceChat: 0,
       sinceSpeaking: '',
+      sinceDraft: 0,
       wait: LONG_POLL_SECONDS,
     });
     expect(env.queries[2]).toEqual({
@@ -155,6 +159,7 @@ describe('LiveFeed', () => {
       sinceTalk: 0,
       sinceChat: 0,
       sinceSpeaking: '',
+      sinceDraft: 0,
       wait: LONG_POLL_SECONDS,
     });
     feed.stop();
@@ -424,7 +429,7 @@ describe('LiveFeed', () => {
       const env = new FakeEnv(
         view(1),
         { ...view(1), speaking: 'p3' },
-        { ...view(1), speaking: null },
+        { ...view(1), speaking: null, draft: null, draft_seq: 0 },
       );
       const feed = new LiveFeed(env, 1);
       const done = feed.run();
@@ -466,5 +471,22 @@ describe('LiveFeed', () => {
       expect(env.queries).toHaveLength(0);
       expect(feed.status()).toBe('connecting');
     });
+  });
+
+  it('guarda a narração em escrita e devolve o número dela na espera seguinte', async () => {
+    const draft = { pieces: ['A névoa sobe.'], interrupted: false, after: 0 };
+    const env = new FakeEnv(
+      { ...view(3), draft, draft_seq: 9 },
+      { ...view(3), draft: null, draft_seq: 10 },
+    );
+    const feed = new LiveFeed(env, 3);
+    const seen: unknown[] = [];
+    const running = feed.run();
+    await vi.waitFor(() => expect(env.queries.length).toBeGreaterThanOrEqual(3));
+    seen.push(...env.queries.map((q) => q.sinceDraft));
+    expect(seen).toEqual([0, 9, 10]);
+    expect(feed.draft()).toBeNull();
+    feed.stop();
+    await running;
   });
 });
