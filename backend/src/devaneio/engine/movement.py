@@ -20,6 +20,16 @@ class MoveResult:
     text: str
 
 
+def starting_location(state: GameState) -> str:
+    """Onde o grupo estava antes do primeiro evento do log.
+
+    É de onde o primeiro ``move`` saiu ou, sem nenhum, onde o grupo está agora. Sai do próprio log, e não do local
+    inicial da campanha, que o autor pode mudar com a partida em andamento.
+    """
+    first = next((e for e in state.events if e.kind == "move"), None)
+    return str(first.data["from_location_id"]) if first else state.current_location_id
+
+
 def move(state: GameState, campaign: Campaign, *, to_location_id: str) -> MoveResult:
     """O grupo anda junto (``current_location_id`` é do estado).
 

@@ -26,6 +26,7 @@ from devaneio.schema import (
 )
 
 from .errors import EngineError
+from .movement import starting_location
 
 # Os graus em que um teste conta como passado (acerto, condição ``check_passed``).
 HIT = (CheckOutcome.SUCCESS, CheckOutcome.CRITICAL_SUCCESS)
@@ -93,11 +94,10 @@ def _check_passed(condition: CheckPassed, state: GameState) -> bool:
     O local do teste sai do próprio log: o grupo está onde o último ``move`` o deixou, e antes de
     qualquer ``move`` está onde o primeiro saiu (ou onde está agora, se nunca se moveu).
     """
-    moves = [e for e in state.events if e.kind == "move"]
-    here = moves[0].data.get("from_location_id") if moves else state.current_location_id
+    here = starting_location(state)
     for event in state.events:
         if event.kind == "move":
-            here = event.data.get("to_location_id")
+            here = str(event.data["to_location_id"])
         elif (
             event.kind == "check"
             and event.data.get("actor_kind") == "character"

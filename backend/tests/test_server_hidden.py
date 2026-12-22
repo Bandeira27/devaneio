@@ -156,7 +156,7 @@ def test_hidden_events_follow_where_the_group_was_when_it_happened(session):
     state, _ = execute(state, "ir floresta")
     state, _ = execute(state, "ir ruinas")
     state, _ = execute(state, 'ferir sacerdote 1 "c"')  # agora o grupo está lá: visível
-    hidden = hidden_events(state.state, state.campaign)
+    hidden = hidden_events(state.state)
     damages = [i for i, e in enumerate(state.state.events) if e.kind == "damage"]
     assert len(damages) == 3
     assert hidden == {damages[0]}
@@ -165,7 +165,7 @@ def test_hidden_events_follow_where_the_group_was_when_it_happened(session):
 def test_events_without_an_npc_are_never_hidden(session):
     state, _ = execute(session, "ir floresta")
     state, _ = execute(state, "bia: testar lutar normal")
-    assert hidden_events(state.state, state.campaign) == frozenset()
+    assert hidden_events(state.state) == frozenset()
 
 
 # --- a invariante contra eventos reais do motor ------------------------------------
@@ -232,7 +232,7 @@ def test_an_event_that_names_a_hidden_npc_is_hidden(tmp_path):
     state, _ = execute(base, 'entrar bia "Bia"')
     for line in ('ferir sacerdote 5 "a"', 'curar sacerdote 2 "b"', 'ferir sacerdote 99 "c"'):
         state, _ = execute(state, line)  # o grupo está na vila; o sacerdote, nas ruínas
-    hidden = hidden_events(state.state, state.campaign)
+    hidden = hidden_events(state.state)
     named = [i for i, e in enumerate(state.state.events) if "Irmão Vael" in e.text]
     assert len(named) == 3
     assert set(named) <= hidden
@@ -243,7 +243,7 @@ def test_an_event_that_names_a_hidden_npc_is_hidden(tmp_path):
 
 def test_the_host_hides_nothing_and_events_view_needs_a_role(session):
     state, _ = execute(session, 'ferir sacerdote 2 "a"')  # escondido do grupo, que está na vila
-    assert hidden_events(state.state, state.campaign) == {2}
+    assert hidden_events(state.state) == {2}
     assert hidden_for("host", state, own=frozenset()) == frozenset()
     assert hidden_for("player", state, own=frozenset()) == {2}
     host_indexes = [e.index for e in events_view(state, 0, role="host", own=frozenset())]
@@ -265,7 +265,7 @@ def test_npc_heal_rest_and_director_events_with_a_visible_npc_reach_the_player(s
     seen = {e.kind for e in events_view(state, 0, role="player", own=frozenset())}
     assert {"heal", "rest"} <= seen
     assert "director" not in seen  # o resumo do diretor é do anfitrião
-    assert hidden_events(state.state, state.campaign) == frozenset()
+    assert hidden_events(state.state) == frozenset()
 
 
 def test_player_views_list_the_npcs_of_the_current_location(session):
@@ -291,7 +291,7 @@ def test_a_hidden_event_stays_hidden_if_the_npc_moves_afterwards(tmp_path):
     npcs["sacerdote"] = npcs["sacerdote"].model_copy(update={"location_id": "vila"})
     moved = state.state.model_copy(update={"npcs": npcs})  # um dia NPCs poderão andar
     damages = [i for i, e in enumerate(moved.events) if e.kind == "damage"]
-    assert hidden_events(moved, state.campaign) == {damages[0]}  # o evento guardou onde ele estava
+    assert hidden_events(moved) == {damages[0]}  # o evento guardou onde ele estava
 
 
 def test_an_old_event_without_the_recorded_location_uses_the_current_one(tmp_path):
@@ -304,7 +304,7 @@ def test_an_old_event_without_the_recorded_location_uses_the_current_one(tmp_pat
         events.append(event.model_copy(update={"data": data}))
     old = state.state.model_copy(update={"events": events})
     damage = next(i for i, e in enumerate(old.events) if e.kind == "damage")
-    assert hidden_events(old, state.campaign) == {damage}
+    assert hidden_events(old) == {damage}
 
 
 def without_place(session, npc_id):
@@ -318,7 +318,7 @@ def without_place(session, npc_id):
 def test_an_npc_without_a_place_is_out_of_sight(session, line):
     after, text = execute(without_place(session, "sacerdote"), line)
     index = len(after.state.events) - 1
-    assert index in hidden_events(after.state, after.campaign)
+    assert index in hidden_events(after.state)
     assert index in hidden_from_everyone(after)
     assert visible_text(text, after, index, role="player", own=frozenset({"bia"})) == ""
 
@@ -328,7 +328,19 @@ def test_an_npc_that_gets_a_place_later_keeps_the_old_events_hidden(session):
     npcs = dict(after.state.npcs)
     npcs["sacerdote"] = npcs["sacerdote"].model_copy(update={"location_id": "vila"})
     placed = after.state.model_copy(update={"npcs": npcs})
-    assert hidden_events(placed, after.campaign) == {len(placed.events) - 1}
+    assert hidden_events(placed) == {len(placed.events) - 1}
+
+
+@pytest.mark.parametrize("walk", [[], ["ir floresta"]], ids=["parado", "andou"])
+def test_changing_where_the_campaign_starts_does_not_reveal_the_past(session, walk):
+    after, _ = execute(session, 'ferir sacerdote 2 "a"')  # nas ruínas, com o grupo na vila
+    after, _ = execute(after, 'ferir ferreiro 1 "b"')  # na vila, à vista
+    for line in walk:
+        after, _ = execute(after, line)
+    before = hidden_from_everyone(after)
+    edited = after.campaign.model_copy(update={"start_location_id": "ruinas"})
+    assert hidden_from_everyone(replace(after, campaign=edited)) == before
+    assert len(hidden_events(after.state)) == 1
 
 
 def test_a_disposition_change_is_only_for_the_host(session):

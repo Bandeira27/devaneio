@@ -16,6 +16,7 @@ from devaneio.engine import (
     event_npc_ids,
     game_status,
     npc_ids_at,
+    starting_location,
 )
 from devaneio.game import (
     CommandError,
@@ -64,17 +65,17 @@ def prefixed(actor: str, rest: str) -> str:
 HOST_ONLY_KINDS = frozenset({"disposition_changed", "rule_limit", "rule_skipped", "director"})
 
 
-def hidden_events(state: GameState, campaign: Campaign) -> frozenset[int]:
+def hidden_events(state: GameState) -> frozenset[int]:
     """Índices dos eventos sobre NPC que o grupo não via quando eles aconteceram.
 
-    O local do grupo em cada momento vem de reproduzir os ``move`` desde o início da campanha, e o
-    do NPC, do que o próprio evento gravou
+    O local do grupo em cada momento vem de reproduzir os ``move`` do log, a partir de onde ele
+    começou (``starting_location``), e o do NPC, do que o próprio evento gravou
     (``data["npc_locations"]``; evento antigo sem o campo usa o local atual do NPC). NPC que não
     está em lugar nenhum não está à vista. Assim um evento escondido continua escondido depois que
-    o grupo chega ao NPC, mesmo que o NPC se mova: a visão só cresce
+    o grupo chega ao NPC, mesmo que o NPC se mova ou o autor mude a campanha: a visão só cresce
     por eventos novos, e quem lê com ``since`` não perde nada.
     """
-    here = campaign.start_location_id
+    here = starting_location(state)
     hidden: set[int] = set()
     for index, event in enumerate(state.events):
         if event.kind == "move":
@@ -102,11 +103,7 @@ def hidden_for(role: Role, session: Session, *, own: frozenset[str]) -> frozense
     host_only = frozenset(
         i for i, e in enumerate(session.state.events) if e.kind in HOST_ONLY_KINDS
     )
-    return (
-        hidden_events(session.state, session.campaign)
-        | _private_resource_events(session, own)
-        | host_only
-    )
+    return hidden_events(session.state) | _private_resource_events(session, own) | host_only
 
 
 def _private_resource_events(session: Session, own: frozenset[str]) -> frozenset[int]:

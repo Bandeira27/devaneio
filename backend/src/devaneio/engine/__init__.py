@@ -23,7 +23,7 @@ from .inventory import InventoryResult, give_item, take_item
 from .known import known_npc_ids, note_known
 from .library_fit import Fit, SavedCharacter, fit_saved_character
 from .lookup import PARTICIPANT_KEYS, event_npc_ids, npc_ids_at, npc_locations
-from .movement import MoveResult, move
+from .movement import MoveResult, move, starting_location
 from .recap import recap
 from .resources import ResourceResult, change_resource, set_resource
 from .reveal import RevealResult, reveal_fact, reveal_facts
@@ -104,6 +104,7 @@ __all__ = [
     "reveal_fact",
     "reveal_facts",
     "set_resource",
+    "starting_location",
     "sync_resources",
     "take_item",
     "talk",

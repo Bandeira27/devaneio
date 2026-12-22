@@ -193,12 +193,12 @@ def test_the_ai_master_cannot_propose_a_talk(session):
 
 def test_a_talk_is_hidden_from_players_when_the_npc_was_out_of_sight(session):
     after, _ = execute(session, "falar ferreiro oficio")
-    assert hidden_events(after.state, after.campaign) == frozenset()
+    assert hidden_events(after.state) == frozenset()
     elsewhere = after.state.events[-1].model_copy(
         update={"data": {**after.state.events[-1].data, "npc_locations": {"ferreiro": "ruinas"}}}
     )
     moved = after.state.model_copy(update={"events": [*after.state.events[:-1], elsewhere]})
-    assert hidden_events(moved, after.campaign) == frozenset({len(moved.events) - 1})
+    assert hidden_events(moved) == frozenset({len(moved.events) - 1})
 
 
 # --- o autor decide se a conversa gasta a ação ---------------------------------------------

@@ -68,7 +68,8 @@ de outro local responde como alvo inexistente (senão o ataque revela nome e hp 
 `entrar` limita argumentos (30) e o tamanho de cada um (40).
 **Log filtrado**: o jogador comum não vê eventos sobre NPC que o grupo não via quando eles aconteceram (o `text`
 cita nome e hp: `ferir sacerdote` do anfitrião). NPC sem local não está à vista de ninguém. `server/turns.hidden_events`
-reproduz os `move` para saber onde o grupo estava em cada evento, então o que é escondido continua escondido depois que o grupo chega ao NPC e `since`
+reproduz os `move` para saber onde o grupo estava em cada evento, a partir de onde o próprio log diz que ele começou (não
+do local inicial da campanha, que o autor pode mudar com a mesa aberta), então o que é escondido continua escondido depois que o grupo chega ao NPC e `since`
 nunca perde evento visível; `EventView.index` mantém o índice original (a lista tem buracos) e `revision` conta todos
 os eventos. O comando `log` é do anfitrião; o jogador lê `GET .../events`. A narração compartilhada do LLM e o
 prompt de proposta (`hide_events`) só recebem eventos que os jogadores veem, porque a fala do modelo vai a todos.
