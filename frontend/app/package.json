@@ -39,7 +39,7 @@
     "@storybook/addon-docs": "11.0.7",
     "@storybook/angular-vite": "11.0.7",
     "@types/node": "^24.19.4",
-    "angular-eslint": "^22.7.0",
+    "angular-eslint": "^22.8.0",
     "axe-core": "4.14.1",
     "eslint": "^10.15.0",
     "eslint-plugin-jsdoc": "^65.4.2",
