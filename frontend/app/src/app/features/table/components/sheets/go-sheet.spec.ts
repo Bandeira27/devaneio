@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { accessibleName, allByRole, byRole } from '../../../../testing/query';
 import { SHEET_DATA, SheetRef } from '@shared/ui/sheet/sheet';
 import { GoSheet, type GoSheetData } from './go-sheet';
 
@@ -21,13 +22,13 @@ const EXITS = [
 ];
 
 function primary(el: HTMLElement): HTMLButtonElement {
-  return el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
+  return el.querySelector('button[type="submit"]') as HTMLButtonElement;
 }
 
 describe('GoSheet', () => {
   it('abre com a primeira saída marcada e o botão diz para onde vai', () => {
     const { el } = mount({ exits: EXITS });
-    const options = Array.from(el.querySelectorAll('.option .label')).map((o) => o.textContent);
+    const options = allByRole(el, 'radio').map(accessibleName);
     expect(options).toEqual(['Floresta', 'Pântano']);
     expect(primary(el).textContent?.trim()).toBe('Ir para Floresta');
   });
@@ -44,8 +45,7 @@ describe('GoSheet', () => {
 
   it('Cancelar fecha sem escolher', () => {
     const { el, close } = mount({ exits: EXITS });
-    const cancel = el.querySelector('.dv-sheet__foot .dv-button:not(.dv-button--primary)');
-    (cancel as HTMLButtonElement).click();
+    byRole(el, 'button', 'Cancelar')?.click();
     expect(close).toHaveBeenCalledWith();
   });
 
@@ -53,6 +53,8 @@ describe('GoSheet', () => {
     const { el } = mount({ exits: [] });
     expect(el.textContent).toContain('Não há saídas daqui.');
     expect(el.querySelector('input[type="radio"]')).toBeNull();
-    expect(el.querySelector('.dv-sheet__foot .dv-button')?.textContent?.trim()).toBe('Fechar');
+    expect(
+      byRole(el.querySelector('dv-sheet-foot') as HTMLElement, 'button', 'Fechar'),
+    ).not.toBeNull();
   });
 });

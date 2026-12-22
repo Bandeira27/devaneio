@@ -8,6 +8,7 @@ import {
   tableView,
 } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
+import { allByRole, byRole } from '../../../../testing/query';
 
 const eventsView = (revision: number): EventsView => ({
   revision,
@@ -65,16 +66,16 @@ describe('Página do Livro', () => {
     await app.settle();
     const root = app.root();
     expect(root.querySelector('h1')?.textContent).toContain('Livro');
-    expect(root.querySelector('a.dv-back')?.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
+    expect(byRole(root, 'link', 'Voltar à mesa')?.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
     expect(root.textContent).toContain('Bram');
-    const tab = Array.from(root.querySelectorAll<HTMLButtonElement>('.book__tab')).map((t) =>
-      t.textContent?.replace(/\s+/g, ' ').trim(),
+    const tab = allByRole(byRole(root, 'group', 'Partes do Livro') as HTMLElement, 'button').map(
+      (t) => t.textContent?.replace(/\s+/g, ' ').trim(),
     );
     expect(tab).toContain('Crônica (1)');
     // o Livro não tem outro título "Livro" dentro dele
     expect(root.querySelectorAll('h2').length).toBe(0);
     // os filtros de NPC (caídos e hostis) são do anfitrião: o jogador não os ganha
-    expect(root.querySelectorAll('.book__filter').length).toBe(0);
+    expect(byRole(root, 'button', 'Só os caídos')).toBeNull();
   });
 
   it('com falha na leitura mostra o motivo e "Tentar de novo" lê outra vez', async () => {

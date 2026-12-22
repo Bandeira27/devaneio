@@ -1,5 +1,6 @@
 import type { EventsView, TableView } from '@contract/api_responses';
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
+import { allByRole, byRole } from '../../../../testing/query';
 import { setup } from '../../../../testing/setup';
 
 const eventsView = (revision: number): EventsView => ({
@@ -67,7 +68,7 @@ async function open(view: TableView = table()) {
     .expectOne((r) => r.url === `/tables/${TABLE_ID}/events` && r.params.get('wait') === '0')
     .flush(eventsView(3));
   await app.settle();
-  const sheet = (): HTMLElement | null => document.querySelector('.dv-sheet');
+  const sheet = (): HTMLElement | null => allByRole(document.body, 'dialog').at(-1) ?? null;
   const press = async (label: string): Promise<void> => {
     const button = Array.from(app.root().querySelectorAll('dv-action-dock button')).find(
       (b) => b.textContent?.trim() === label,
@@ -129,15 +130,13 @@ describe('Ações da mesa', () => {
 
     it('a barra tem o botão Conversa, que abre a conversa', async () => {
       const app = await open();
-      const button = app
-        .root()
-        .querySelector('dv-action-dock .dock__row .dock__chat') as HTMLButtonElement;
+      const button = app.root().querySelector('[data-chat-toggle]') as HTMLButtonElement;
       expect(button.textContent).toContain('Conversa');
       expect(button.getAttribute('aria-expanded')).toBe('false');
       button.focus(); // um toque de verdade leva o foco ao botão
       button.click();
       await app.settle();
-      expect(app.root().querySelector('dv-chat-dock .chat__card')).not.toBeNull();
+      expect(byRole(app.root(), 'region', 'Conversa')).not.toBeNull();
       // o foco vai ao campo da conversa, como ao abrir pela pílula
       expect(document.activeElement?.getAttribute('aria-label')).toBe('Mensagem para o grupo');
     });
@@ -145,16 +144,16 @@ describe('Ações da mesa', () => {
 
   it('na tela larga a conversa flutua: a barra não tem o botão Conversa', async () => {
     const app = await open();
-    expect(app.root().querySelector('dv-action-dock .dock__chat')).toBeNull();
+    expect(app.root().querySelector('[data-chat-toggle]')).toBeNull();
   });
 
   it('Ir é um botão da própria barra, fora do menu Ações, e abre a folha com os destinos', async () => {
     const app = await open();
-    const ir = Array.from(app.root().querySelectorAll('dv-action-dock .dock__row button')).find(
-      (b) => b.textContent?.trim() === 'Ir',
-    );
-    expect(ir).toBeDefined();
-    expect(app.root().querySelector('.dock__menu')?.textContent).not.toContain('Ir');
+    const ir = byRole(app.root(), 'button', 'Ir');
+    expect(ir).not.toBeNull();
+    const menu =
+      byRole(app.root(), 'list', 'Ações do turno') ?? app.root().querySelector('#dock-menu');
+    expect(menu?.textContent).not.toContain('Ir');
     await app.press('Ir');
     expect(app.sheet()?.querySelectorAll('input[type="radio"]').length).toBeGreaterThan(0);
   });
@@ -239,9 +238,9 @@ describe('Ações da mesa', () => {
   it('sem mestre de IA, Ações é o botão em destaque', async () => {
     const semIa = await open();
     const primary = (app: typeof semIa) =>
-      Array.from(app.root().querySelectorAll('dv-action-dock .dv-button--primary')).map((b) =>
-        b.textContent?.trim(),
-      );
+      Array.from(app.root().querySelectorAll('dv-action-dock button'))
+        .filter((b) => b.classList.contains('dv-button--primary'))
+        .map((b) => b.textContent?.trim());
     expect(primary(semIa)).toEqual(['Ações']);
   });
 
@@ -249,7 +248,7 @@ describe('Ações da mesa', () => {
     const menu = (app: Awaited<ReturnType<typeof open>>) =>
       app.root().querySelector('#dock-menu') as HTMLElement;
     const toggle = (app: Awaited<ReturnType<typeof open>>) =>
-      app.root().querySelector('.dock__toggle') as HTMLButtonElement;
+      byRole(app.root(), 'button', /^Ações/) as HTMLButtonElement;
 
     it('nasce fechado, abre e fecha no botão Ações, com o estado dito ao leitor de tela', async () => {
       const app = await open();
@@ -434,7 +433,8 @@ describe('Ações da mesa', () => {
       Array.from(dock.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
     expect(button('Atacar')?.getAttribute('aria-disabled')).toBeNull();
     expect(button('Conversar')?.getAttribute('aria-disabled')).toBeNull();
-    expect(dock.querySelector('.dock__item-reason')).toBeNull();
+    expect(button('Atacar')?.getAttribute('aria-describedby')).toBeNull(); // sem motivo escrito
+    expect(button('Conversar')?.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('um botão bloqueado não abre a folha', async () => {
@@ -512,13 +512,17 @@ describe('Ações da mesa', () => {
     const request = app.http.expectOne(`/tables/${TABLE_ID}/say`);
     expect(request.request.body).toEqual({ text: 'Olho o altar.', revision: 3 });
     expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('pensando');
-    expect(app.root().querySelector('.dock__said')?.textContent).toContain('Você: “Olho o altar.”'); // o eco do que disse
+    expect(app.root().querySelector('dv-action-dock')?.textContent).toContain(
+      'Você: “Olho o altar.”',
+    ); // o eco do que disse
     request.flush({ ...commandResult(), say: 'O altar range.', commands: [] });
     await answerReread(app);
     expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain('O altar range.');
     await app.reveal();
     expect(app.root().querySelector('dv-action-dock')?.textContent).toContain('O altar range.');
-    expect(app.root().querySelector('.dock__said')).toBeNull(); // o eco some quando o mestre responde
+    expect(app.root().querySelector('dv-action-dock')?.textContent).not.toContain(
+      'Você: “Olho o altar.”',
+    ); // o eco some quando o mestre responde
   });
 
   it('se o texto livre é recusado, a folha volta com o texto e o motivo para reenviar', async () => {

@@ -1,6 +1,16 @@
 import type { BookView, EventsView, TableView } from '@contract/api_responses';
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
+import { allByRole, byRole } from '../../../../testing/query';
 import { setup } from '../../../../testing/setup';
+
+/** Os botões das partes do Livro (NPCs, Locais...): o grupo `Partes do Livro` da barra. */
+const bookTabs = (aside: HTMLElement | null | undefined): HTMLButtonElement[] =>
+  aside
+    ? (allByRole(
+        byRole(aside, 'group', 'Partes do Livro') as HTMLElement,
+        'button',
+      ) as HTMLButtonElement[])
+    : [];
 
 const url = `/mesa/${TABLE_ID}`;
 const eventsView = (revision: number): EventsView => ({
@@ -55,7 +65,7 @@ async function open(table: TableView = tableView({ you: 'p2' })) {
   await app.settle();
   const aside = (): HTMLElement | null => app.root().querySelector('dv-book-aside');
   const toggle = (): HTMLButtonElement =>
-    app.root().querySelector('.table__book') as HTMLButtonElement;
+    byRole(app.root(), 'button', /^Livro/) as HTMLButtonElement;
   const openBook = async (view: BookView = bookView()): Promise<void> => {
     toggle().click();
     await app.settle();
@@ -76,8 +86,8 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
 
   it('o anfitrião não tem o botão do Livro: o dele é a seção do painel', async () => {
     const app = await open(tableView({ role: 'host', you: 'p1' }));
-    expect(app.root().querySelector('.table__book')).toBeNull();
-    expect(app.root().querySelector('.table__host')).not.toBeNull();
+    expect(byRole(app.root(), 'button', /^Livro/)).toBeNull();
+    expect(byRole(app.root(), 'button', /Anfitrião/)).not.toBeNull();
   });
 
   it('abre mostrando a leitura e depois o que o grupo conheceu', async () => {
@@ -99,9 +109,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
   it('as partes são NPCs, Locais, Fatos, Marcos e Crônica, nunca Facções', async () => {
     const app = await open();
     await app.openBook();
-    const tabs = Array.from(app.aside()?.querySelectorAll('.book__tab') ?? []).map((t) =>
-      t.textContent?.replace(/\s+/g, ' ').trim(),
-    );
+    const tabs = bookTabs(app.aside()).map((t) => t.textContent?.replace(/\s+/g, ' ').trim());
     expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Fatos (1)', 'Marcos (1)', 'Crônica (1)']);
   });
 
@@ -109,9 +117,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
     const app = await open();
     await app.openBook();
     const tab = (label: string) =>
-      Array.from(app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? []).find((b) =>
-        b.textContent?.includes(label),
-      );
+      bookTabs(app.aside()).find((b) => b.textContent?.includes(label));
     tab('Fatos')?.click();
     await app.settle();
     expect(app.aside()?.textContent).toContain('Bram é do culto.');
@@ -185,9 +191,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
     await app.settle();
     app.http.expectOne(`/tables/${TABLE_ID}/book`).flush(bookView({ facts: [] }));
     await app.settle();
-    const tab = Array.from(app.aside()?.querySelectorAll('.book__tab') ?? []).map((t) =>
-      t.textContent?.replace(/\s+/g, ' ').trim(),
-    );
+    const tab = bookTabs(app.aside()).map((t) => t.textContent?.replace(/\s+/g, ' ').trim());
     expect(tab).toContain('Fatos (0)');
   });
   it('tem um título só ("Livro") e a busca tem rótulo', async () => {
@@ -238,9 +242,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
   it('a Crônica é uma parte do Livro e mostra o texto da página como texto', async () => {
     const app = await open();
     await app.openBook();
-    const tab = Array.from(
-      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
-    ).find((t) => t.textContent?.includes('Crônica'));
+    const tab = bookTabs(app.aside()).find((t) => t.textContent?.includes('Crônica'));
     expect(tab?.textContent).toContain('Crônica (1)');
     tab?.click();
     await app.settle();
@@ -252,9 +254,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
   it('sem páginas, a Crônica diz que está vazia', async () => {
     const app = await open();
     await app.openBook(bookView({ lore: [] }));
-    const tab = Array.from(
-      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
-    ).find((t) => t.textContent?.includes('Crônica'));
+    const tab = bookTabs(app.aside()).find((t) => t.textContent?.includes('Crônica'));
     tab?.click();
     await app.settle();
     expect(app.aside()?.textContent).toContain('A crônica ainda não tem páginas.');
@@ -263,9 +263,7 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
   it('busca sem resultado na Crônica diz que nenhuma página corresponde e conta zero', async () => {
     const app = await open();
     await app.openBook();
-    const tab = Array.from(
-      app.aside()?.querySelectorAll<HTMLButtonElement>('.book__tab') ?? [],
-    ).find((t) => t.textContent?.includes('Crônica'));
+    const tab = bookTabs(app.aside()).find((t) => t.textContent?.includes('Crônica'));
     tab?.click();
     await app.settle();
     const input = app.aside()?.querySelector('input[type=search]') as HTMLInputElement;
@@ -279,7 +277,11 @@ describe('Livro do jogador (flutua sobre a mesa)', () => {
   it('"Tela cheia" leva à página do Livro e fecha a barra', async () => {
     const app = await open();
     await app.openBook();
-    const link = app.aside()?.querySelector('a.book-aside__page') as HTMLAnchorElement;
+    const link = byRole(
+      app.aside() as HTMLElement,
+      'link',
+      'Abrir o Livro em tela cheia',
+    ) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}/livro`);
     link.click();
     await app.settle();

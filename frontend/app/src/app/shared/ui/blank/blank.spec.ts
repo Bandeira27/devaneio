@@ -2,6 +2,13 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DvBlank, type BlankOption } from './blank';
 import { DvBlankField } from './blank-field';
+import { allByRole, openSheet } from '../../../testing/query';
+
+/** As escolhas da folha aberta (cada uma se diz pressionada ou não). */
+const choicesOpen = (): HTMLButtonElement[] =>
+  allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
+    b.hasAttribute('aria-pressed'),
+  ) as HTMLButtonElement[];
 
 @Component({
   imports: [DvBlank],
@@ -37,7 +44,7 @@ async function render(wide = false) {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
-  const blank = () => el.querySelector('button.blank') as HTMLButtonElement;
+  const blank = () => allByRole(el, 'button')[0] as HTMLButtonElement;
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
@@ -89,7 +96,7 @@ describe('DvBlank', () => {
     expect(blank().getAttribute('aria-haspopup')).toBe('dialog');
     blank().click();
     await settle();
-    const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'));
+    const choices = choicesOpen();
     expect(choices.map((c) => c.querySelector('span')?.textContent?.trim())).toEqual([
       'essa pessoa',
       'cada personagem',
@@ -103,7 +110,7 @@ describe('DvBlank', () => {
     choices[0]?.click();
     await settle();
     expect(host.value()).toBe('each');
-    expect(document.querySelector('.choice')).not.toBeNull(); // a folha continua aberta
+    expect(choicesOpen().length).toBeGreaterThan(0); // a folha continua aberta
     choices[2]?.click();
     await settle();
     expect(host.value()).toBe('bram');
@@ -158,7 +165,7 @@ describe('DvBlank como ação', () => {
     blank.click();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-    document.querySelector<HTMLButtonElement>('.choice')?.click();
+    choicesOpen()[0]?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
     expect(fixture.componentInstance.picked()).toBe('at_location');

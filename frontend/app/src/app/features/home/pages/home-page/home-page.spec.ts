@@ -1,5 +1,13 @@
 import { INVITE, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
+import { allByRole, byRole } from '../../../../testing/query';
+
+const main = (root: HTMLElement): HTMLElement => byRole(root, 'main') as HTMLElement;
+/** Os cards de campanha da lista (os links que abrem uma campanha; "Nova campanha" é à parte). */
+const cardsOf = (root: HTMLElement): HTMLElement[] =>
+  allByRole(main(root), 'link').filter((a) =>
+    /^\/c\/(?!nova\/)/.test(a.getAttribute('href') ?? ''),
+  );
 
 const CAMPAIGNS = [
   { id: 'sombra-do-vale', title: 'A Sombra do Vale', premise: 'Um culto desperta.' },
@@ -38,7 +46,7 @@ describe('Home', () => {
   it('lista as campanhas do servidor em cards que abrem a campanha', async () => {
     const { root } = await open();
     expect(root().querySelector('h1')?.textContent).toContain('Suas campanhas');
-    const cards = Array.from(root().querySelectorAll('a.card'));
+    const cards = cardsOf(root());
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/c/sombra-do-vale', '/c/outra']);
     expect(cards[0]?.textContent).toContain('A Sombra do Vale');
     expect(cards[0]?.textContent).toContain('Um culto desperta.');
@@ -60,14 +68,14 @@ describe('Home', () => {
         app.session.save('1111111111111111', saved({ savedAt: 5 })); // sem o id: casa pelo título
       },
     });
-    const [first, second] = Array.from(root().querySelectorAll('a.card'));
+    const [first, second] = cardsOf(root());
     expect(first?.textContent).toContain('2 mesas');
     expect(second?.textContent).not.toContain('mesa');
   });
 
   it('com mesa guardada oferece continuar a mais recente; sem mesa, a seção nem aparece', async () => {
     const none = await open();
-    expect(none.root().querySelector('.home__resume')).toBeNull();
+    expect(byRole(none.root(), 'region', 'Continuar de onde parou')).toBeNull();
   });
 
   it('"Continuar de onde parou" leva à mesa guardada mais recente', async () => {
@@ -80,35 +88,34 @@ describe('Home', () => {
         );
       },
     });
-    const link = root().querySelector('.home__resume a') as HTMLAnchorElement;
+    const resume = byRole(root(), 'region', 'Continuar de onde parou') as HTMLElement;
+    const link = byRole(resume, 'link', /^Continuar a mesa/) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
-    expect(root().querySelector('.home__resume')?.textContent).toContain('Nova');
-    expect(root().querySelector('.home__resume')?.textContent).toContain('anfitrião');
+    expect(resume.textContent).toContain('Nova');
+    expect(resume.textContent).toContain('anfitrião');
   });
 
   describe('editor de campanhas', () => {
     it('com o editor ligado o último card é "Nova campanha"', async () => {
       const { root } = await open({ editor: true });
-      const card = root().querySelector('a.card--new') as HTMLAnchorElement;
+      const card = byRole(main(root()), 'link', /Nova campanha/) as HTMLAnchorElement;
       expect(card.getAttribute('href')).toBe('/c/nova/roteiro');
       expect(card.textContent).toContain('Nova campanha');
     });
 
     it('sem o editor (404) a lista não oferece a campanha nova', async () => {
       const { root } = await open();
-      expect(root().querySelector('a.card--new')).toBeNull();
+      expect(byRole(main(root()), 'link', /Nova campanha/)).toBeNull();
     });
 
     it('sem o editor, a tela diz que só quem hospeda o servidor cria campanhas', async () => {
       const { root } = await open();
-      expect(root().querySelector('.home__authors')?.textContent).toContain(
-        'Só quem hospeda o servidor cria campanhas',
-      );
+      expect(main(root()).textContent).toContain('Só quem hospeda o servidor cria campanhas');
     });
 
     it('com o editor ligado o aviso não aparece', async () => {
       const { root } = await open({ editor: true });
-      expect(root().querySelector('.home__authors')).toBeNull();
+      expect(main(root()).textContent).not.toContain('Só quem hospeda o servidor cria campanhas');
     });
   });
 
@@ -124,7 +131,7 @@ describe('Home', () => {
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     app.http.expectOne('/editor/campaigns').flush(NOT_FOUND, { status: 404, statusText: 'x' });
     await app.settle();
-    expect(app.root().querySelector('a.card')).not.toBeNull();
+    expect(cardsOf(app.root()).length).toBeGreaterThan(0);
   });
 
   it('um servidor sem campanhas avisa em vez de mostrar uma grade vazia', async () => {
@@ -133,7 +140,7 @@ describe('Home', () => {
     app.http.expectOne('/editor/campaigns').flush(NOT_FOUND, { status: 404, statusText: 'x' });
     await app.settle();
     expect(app.root().textContent).toContain('Ainda não há campanhas');
-    expect(app.root().querySelector('a.card')).toBeNull();
+    expect(cardsOf(app.root())).toHaveLength(0);
   });
 
   describe('convite', () => {

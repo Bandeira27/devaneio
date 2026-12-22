@@ -1,6 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DvListEditor, type ListMove } from './list-editor';
+import { byRole } from '../../../testing/query';
+
+const addButton = (el: HTMLElement) => byRole(el, 'button', /^Acrescentar /) as HTMLButtonElement;
 
 @Component({
   imports: [DvListEditor],
@@ -76,7 +79,7 @@ describe('DvListEditor', () => {
 
   it('acrescentar avisa o pai e o item novo abre sozinho', async () => {
     const { el, settle, host } = await render();
-    (el.querySelector('.add') as HTMLButtonElement).click();
+    addButton(el).click();
     expect(host.adds).toBe(1);
     host.items.update((list) => [...list, 'Novo local']);
     await settle();
@@ -86,7 +89,7 @@ describe('DvListEditor', () => {
 
   it('o botão de acrescentar diz o que acrescenta; sem itens mostra o vazio', async () => {
     const { el, settle, host } = await render();
-    expect(el.querySelector('.add')?.textContent).toContain('Acrescentar local');
+    expect(addButton(el).textContent).toContain('Acrescentar local');
     host.items.set([]);
     await settle();
     expect(el.textContent).toContain('Sem locais.');
@@ -95,7 +98,7 @@ describe('DvListEditor', () => {
 
   it('depois de remover, o foco vai ao botão de acrescentar', async () => {
     const { el, settle, host } = await render();
-    const add = el.querySelector('.add') as HTMLButtonElement;
+    const add = addButton(el);
     document.body.append(el);
     host.items.update((list) => list.filter((_, i) => i !== 1));
     await settle();
@@ -139,7 +142,7 @@ describe('DvListEditor', () => {
 
   it('no teto de itens o botão de acrescentar bloqueia e diz o motivo', async () => {
     const { el, host, settle } = await render();
-    const add = () => el.querySelector<HTMLButtonElement>('button.add') as HTMLButtonElement;
+    const add = () => addButton(el);
     expect(add().disabled).toBe(false);
     host.max.set(3);
     await settle();

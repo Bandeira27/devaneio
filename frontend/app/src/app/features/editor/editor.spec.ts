@@ -1,5 +1,6 @@
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
+import { byRole, okNotices, sheetButton } from '../../testing/query';
 import { LIST, OK, finding, issue, open, sleep } from './editor.testing';
 
 describe('Editor de campanhas: edição', () => {
@@ -98,9 +99,9 @@ describe('Editor de campanhas: edição', () => {
     await answer();
     expect(validations.at(-1)?.id).toBe('com-mesa-copia');
     expect(root().querySelector('h1')?.textContent).toContain('Nova campanha');
-    expect(root().querySelector('.toast')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
+    expect(document.querySelector('[data-toast-id]')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
     expect(text()).toContain('escolha o título e grave'); // e a instrução fica fixa na página
-    expect(root().querySelector('dv-notice.notice--ok')).toBeNull();
+    expect(okNotices(root())).toHaveLength(0);
   });
 
   it('sair com alterações não gravadas pede confirmação, e "Voltar" fica onde está', async () => {
@@ -117,10 +118,7 @@ describe('Editor de campanhas: edição', () => {
       harness.detectChanges();
     }
     expect(document.body.textContent).toContain('Descartar alterações?');
-    const back = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-    ).find((b) => b.textContent?.includes('Voltar'));
-    back?.click();
+    sheetButton('Voltar')?.click();
     expect(await leaving).toBe(false);
     expect(router.url).toBe('/c/nova/roteiro');
   });
@@ -129,7 +127,7 @@ describe('Editor de campanhas: edição', () => {
     const { text, button, answer, root } = await open('/c/nova/roteiro', { report: 'fail' });
     expect(text()).toContain('Não consegui conferir a campanha agora');
     expect(text()).not.toContain('erros');
-    expect(root().querySelector('.editor__problems')).toBeNull();
+    expect(root().querySelector('dv-notice ul')).toBeNull();
     expect(text()).toContain('tente conferir de novo');
     (button('Conferir de novo') as HTMLButtonElement).click();
     await answer(OK);
@@ -169,9 +167,9 @@ describe('Editor de campanhas: edição', () => {
     const { root, type, answer } = await open('/c/nova/roteiro', { report });
     await type('dv-overview-section input[type="text"]', 'Minha aventura');
     await answer();
-    expect(root().querySelector('.editor__problems')?.textContent).toContain('Locais › Início:');
+    expect(root().querySelector('dv-notice')?.textContent).toContain('Locais › Início:');
     // a linha leva até a seção onde o erro mora
-    expect(root().querySelector('.editor__problems a')?.getAttribute('href')).toBe(
+    expect(byRole(root(), 'link', /^Locais › Início:/)?.getAttribute('href')).toBe(
       '/c/nova/roteiro/locais',
     );
   });
@@ -412,7 +410,7 @@ describe('Editor de campanhas: edição', () => {
       report,
     });
     await click('a[href="/c/c/roteiro/cronica"]');
-    const add = root().querySelector('dv-lore-section .add') as HTMLButtonElement;
+    const add = byRole(root(), 'button', 'Acrescentar página') as HTMLButtonElement;
     expect(add.disabled).toBe(true);
     expect(root().querySelector('dv-lore-section')?.textContent).toContain('Limite de 20 atingido');
     expect(root().textContent).toContain('Crônica › Página 0');
@@ -527,7 +525,7 @@ describe('Editor de campanhas: edição', () => {
           },
         ],
       });
-      const items = Array.from(root().querySelectorAll('ol.rules li')).map((li) =>
+      const items = Array.from(root().querySelectorAll('dv-preview-section ol li')).map((li) =>
         Array.from(li.querySelectorAll('p')).map((p) =>
           (p.textContent ?? '').replace(/\s+/g, ' ').trim(),
         ),
@@ -547,7 +545,7 @@ describe('Editor de campanhas: edição', () => {
 
     it('sem regras, a prévia diz que não há nenhuma', async () => {
       const { root, text } = await openPreview();
-      expect(root().querySelector('ol.rules')).toBeNull();
+      expect(root().querySelector('dv-preview-section ol')).toBeNull();
       expect(text()).toContain('Nem o sistema de regras nem a campanha têm regras');
       expect(text()).toContain('reagir sozinho');
     });
@@ -678,11 +676,9 @@ describe('Editor de campanhas: mesas que travam a campanha', () => {
   it('a faixa conta as mesas, sem listá-las nem mostrar ids, e aponta para a página Mesas', async () => {
     const { text, root } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
     expect(text()).toContain('1 mesa usa esta campanha, por isso ela não pode ser regravada.');
-    const link = Array.from(root().querySelectorAll('.editor__locked a')).find((a) =>
-      a.textContent?.includes('Ver a mesa'),
-    );
+    const link = byRole(root(), 'link', /Ver a mesa/);
     expect(link?.getAttribute('href')).toBe('/c/com-mesa/mesas');
-    expect(root().querySelector('.editor__locked li')).toBeNull();
+    expect(link?.parentElement?.parentElement?.querySelector('li')).toBeNull(); // a faixa não lista as mesas
     expect(text()).not.toContain('Mesa de Ana');
     expect(text()).not.toContain(TABLE.table_id);
   });
@@ -692,14 +688,15 @@ describe('Editor de campanhas: mesas que travam a campanha', () => {
     const { text, root } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: many });
     expect(text()).toContain('25 mesas usam esta campanha');
     expect(text()).toContain('Ver as 25 mesas');
-    expect(root().querySelectorAll('.editor__locked button, .editor__locked a').length).toBe(2);
+    expect(byRole(root(), 'link', /Ver as 25 mesas/)).not.toBeNull();
+    expect(byRole(root(), 'button', 'Editar uma cópia')).not.toBeNull();
   });
 
   it('o caminho principal é "Editar uma cópia" (botão de destaque) e não há arquivar nem assumir aqui', async () => {
     const { root, text } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
-    expect(root().querySelector('.editor__locked .dv-button--primary')?.textContent).toContain(
-      'Editar uma cópia',
-    );
+    expect(
+      byRole(root(), 'button', 'Editar uma cópia')?.classList.contains('dv-button--primary'),
+    ).toBe(true);
     expect(text()).not.toContain('Arquivar');
     expect(text()).not.toContain('Assumir como anfitrião');
   });

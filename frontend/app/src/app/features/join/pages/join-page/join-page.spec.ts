@@ -1,5 +1,6 @@
 import { INVITE, TABLE_ID, tableJoined } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
+import { byRole } from '../../../../testing/query';
 
 describe('Entrar na mesa', () => {
   const url = `/entrar/${TABLE_ID}/${INVITE}`;
@@ -13,19 +14,15 @@ describe('Entrar na mesa', () => {
       expect(request.request.body).toEqual({ invite_code: INVITE });
       request.flush({ title: 'A Sombra do Vale' });
       await settle();
-      expect(root().querySelector('.dv-stage__context strong')?.textContent).toBe(
-        'A Sombra do Vale',
-      );
+      expect(root().textContent).toContain('Você foi convidado para A Sombra do Vale.');
     });
 
     it('um título com HTML aparece como texto, sem virar elemento', async () => {
       const { root, http, settle } = await setup(url);
       http.expectOne(preview).flush({ title: '<img src=x onerror=alert(1)>' });
       await settle();
-      expect(root().querySelector('.dv-stage__context img')).toBeNull();
-      expect(root().querySelector('.dv-stage__context strong')?.textContent).toBe(
-        '<img src=x onerror=alert(1)>',
-      );
+      expect(root().querySelector('main img')).toBeNull();
+      expect(root().textContent).toContain('Você foi convidado para <img src=x onerror=alert(1)>.');
     });
 
     it('convite recusado (401) avisa na tela e mantém o texto genérico', async () => {
@@ -38,7 +35,7 @@ describe('Entrar na mesa', () => {
         );
       await settle();
       expect(root().querySelector('dv-notice')?.textContent).toContain('Esse convite não vale');
-      expect(root().querySelector('.dv-stage__context strong')).toBeNull();
+      expect(root().textContent).toContain('Você foi convidado para uma mesa de RPG'); // o texto genérico, sem o nome
     });
 
     it('se o aviso do convite já está na tela, o erro do envio não o duplica', async () => {
@@ -67,7 +64,7 @@ describe('Entrar na mesa', () => {
       http.expectOne(preview).error(new ProgressEvent('error'));
       await settle();
       expect(root().querySelector('dv-notice')).toBeNull(); // falha de rede não acusa o convite
-      expect(root().querySelector('.dv-stage__context strong')).toBeNull();
+      expect(root().textContent).toContain('Você foi convidado para uma mesa de RPG'); // o texto genérico, sem o nome
       expect(root().querySelector('form button[type="submit"]')).not.toBeNull();
     });
 
@@ -169,8 +166,8 @@ describe('Entrar na mesa', () => {
     expect(root().querySelector('dv-steps li[aria-current="step"]')?.textContent).toContain(
       'Convite',
     );
-    expect(root().querySelector('.dv-stage__context h1')?.textContent).toContain('Entrar na mesa');
-    expect(root().querySelector('.dv-stage form')).not.toBeNull();
+    expect(byRole(root(), 'heading', /Entrar na mesa/)).not.toBeNull();
+    expect(root().querySelector('main form')).not.toBeNull();
   });
 
   it('sempre há saída: Voltar ao início, abaixo do formulário', async () => {

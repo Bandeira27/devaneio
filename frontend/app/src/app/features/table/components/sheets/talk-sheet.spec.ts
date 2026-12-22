@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { byRole } from '../../../../testing/query';
 import type { ConversationView } from '@contract/api_responses';
 import { SHEET_DATA, SheetRef } from '@shared/ui/sheet/sheet';
 import { TalkSheet, type TalkSheetData } from './talk-sheet';
@@ -57,8 +58,7 @@ const TWO = {
 /** Os assuntos são opções de uma escolha única (a primeira entre as do NPC, se houver mais de um NPC). */
 const topicRadios = (el: HTMLElement) =>
   Array.from(el.querySelectorAll<HTMLInputElement>('.topics input[type="radio"]'));
-const confirm = (el: HTMLElement) =>
-  el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
+const confirm = (el: HTMLElement) => el.querySelector('button[type="submit"]') as HTMLButtonElement;
 
 describe('TalkSheet', () => {
   it('lê a conversa do NPC e lista os assuntos, com o que cada um exige', async () => {
@@ -141,7 +141,9 @@ describe('TalkSheet', () => {
     fixture.detectChanges();
     const count = el.querySelector('dv-field .dv-sheet__count');
     expect(count?.textContent?.trim()).toBe('2/300');
-    expect(el.querySelector('.dv-sheet__foot .dv-note')).toBeNull();
+    expect(
+      byRole(el, 'button', 'Cancelar')?.closest('dv-sheet-foot')?.querySelector('.dv-note'),
+    ).toBeNull();
   });
 
   it('assunto e texto são um ou outro: escrever tira a escolha, e escolher apaga o texto', async () => {

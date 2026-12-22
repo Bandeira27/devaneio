@@ -3,6 +3,7 @@ import type { RulesView, TableView } from '@contract/api_responses';
 import { TABLE_ID, hostCampaign, hostState, rulesView, tableView } from '../../../testing/fixtures';
 import { setup } from '../../../testing/setup';
 import { TableStore } from '../table.store';
+import { allByRole, byRole } from '../../../testing/query';
 
 const url = `/mesa/${TABLE_ID}/anfitriao`;
 
@@ -69,12 +70,24 @@ async function open(
 
 /** Clica no botão primário da folha de confirmação aberta. */
 async function confirm(settle: () => Promise<void>, label: string): Promise<void> {
-  const button = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-  ).find((b) => b.textContent?.includes(label));
-  button?.click();
+  sheetButton(label)?.click();
   await settle();
 }
+
+/** O botão de uma folha aberta, pelo texto. */
+function sheetButton(label: string): HTMLButtonElement | undefined {
+  const dialog = allByRole(document.body, 'dialog')[0];
+  return dialog
+    ? (allByRole(dialog, 'button').find((b) => b.textContent?.includes(label)) as
+        HTMLButtonElement | undefined)
+    : undefined;
+}
+
+const bookTabs = (root: HTMLElement) =>
+  allByRole(byRole(root, 'group', 'Partes do Livro') as HTMLElement, 'button');
+const bookFilter = (root: HTMLElement, name: string) => byRole(root, 'button', name);
+const drawerTabs = (root: HTMLElement) =>
+  allByRole(byRole(root, 'group', 'Partes do painel') as HTMLElement, 'button');
 
 describe('Painel do anfitrião (flutua sobre a mesa)', () => {
   it('abre como painel sobre a mesa, com as seções e a partida no topo', async () => {
@@ -185,10 +198,9 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       app: Awaited<ReturnType<typeof open>>,
       label: string,
     ): Promise<HTMLElement> => {
-      const button = Array.from(
-        app.root().querySelectorAll<HTMLButtonElement>('dv-book-panel .book__tab'),
-      ).find((b) => b.textContent?.includes(label));
-      button?.click();
+      bookTabs(app.root())
+        .find((b) => b.textContent?.includes(label))
+        ?.click();
       await app.settle();
       return app.root().querySelector('dv-book-panel') as HTMLElement;
     };
@@ -198,9 +210,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
 
     it('abre nos NPCs, com a contagem de cada parte', async () => {
       const app = await open();
-      const tabs = Array.from(app.root().querySelectorAll('dv-book-panel .book__tab')).map((t) =>
-        t.textContent?.replace(/\s+/g, ' ').trim(),
-      );
+      const tabs = bookTabs(app.root()).map((t) => t.textContent?.replace(/\s+/g, ' ').trim());
       expect(tabs).toEqual(['NPCs (2)', 'Locais (2)', 'Facções (0)', 'Crônica (0)']);
       const names = Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
         n.textContent?.trim(),
@@ -210,7 +220,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
 
     it('"Abrir em tela cheia" leva à página do Livro e fecha o painel', async () => {
       const app = await open();
-      const link = app.root().querySelector('a.drawer__page') as HTMLAnchorElement;
+      const link = byRole(app.root(), 'link', 'Abrir o Livro em tela cheia') as HTMLAnchorElement;
       expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}/livro`);
       link.click();
       await app.settle();
@@ -239,14 +249,13 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
 
     it('o filtro de caídos deixa só quem está caído e o botão diz que está ligado', async () => {
       const app = await open();
-      await app.click('dv-book-panel .book__filter');
+      bookFilter(app.root(), 'Só os caídos')?.click();
+      await app.settle();
       const names = Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
         n.textContent?.trim(),
       );
       expect(names).toEqual(['Vael']);
-      expect(
-        app.root().querySelector('dv-book-panel .book__filter')?.getAttribute('aria-pressed'),
-      ).toBe('true');
+      expect(bookFilter(app.root(), 'Só os caídos')?.getAttribute('aria-pressed')).toBe('true');
     });
 
     it('sem NPC caído o filtro diz isso, e não fala em busca', async () => {
@@ -255,16 +264,22 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
         npc.alive = true;
       }
       const app = await open(hostTable({ state }));
-      await app.click('dv-book-panel .book__filter');
+      bookFilter(app.root(), 'Só os caídos')?.click();
+      await app.settle();
       expect(app.text()).toContain('Nenhum NPC caído. Desligue o filtro');
       expect(app.text()).not.toContain('corresponde à busca');
     });
 
     describe('filtro de hostis', () => {
       const filters = (app: { root: () => HTMLElement }) =>
-        Array.from(app.root().querySelectorAll('dv-book-panel .book__filter')).map((b) =>
-          b.textContent?.trim(),
-        );
+        allByRole(
+          byRole(app.root(), 'group', 'Partes do Livro')?.parentElement as HTMLElement,
+          'button',
+        )
+          .filter(
+            (b) => b.getAttribute('aria-pressed') !== null && !bookTabs(app.root()).includes(b),
+          )
+          .map((b) => b.textContent?.trim());
       const names = (app: { root: () => HTMLElement }) =>
         Array.from(app.root().querySelectorAll('dv-book-panel .item__name')).map((n) =>
           n.textContent?.trim(),
@@ -283,19 +298,16 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
       it('fica ao lado de "Só os caídos" e deixa só quem está hostil', async () => {
         const app = await open(withHostile(), 'host', rules(-2));
         expect(filters(app)).toEqual(['Só os caídos', 'Hostis']);
-        await app.click('dv-book-panel .book__filter:nth-of-type(2)');
+        bookFilter(app.root(), 'Hostis')?.click();
+        await app.settle();
         expect(names(app)).toEqual(['Vael']);
-        expect(
-          app
-            .root()
-            .querySelector('dv-book-panel .book__filter:nth-of-type(2)')
-            ?.getAttribute('aria-pressed'),
-        ).toBe('true');
+        expect(bookFilter(app.root(), 'Hostis')?.getAttribute('aria-pressed')).toBe('true');
       });
 
       it('segue a regra do motor: caído com disposição baixa não é hostil', async () => {
         const app = await open(hostTable(), 'host', rules(-2)); // o monge está caído
-        await app.click('dv-book-panel .book__filter:nth-of-type(2)');
+        bookFilter(app.root(), 'Hostis')?.click();
+        await app.settle();
         expect(names(app)).toEqual([]);
         expect(app.text()).toContain('Nenhum NPC hostil. Desligue o filtro');
         expect(app.text()).not.toContain('corresponde à busca');
@@ -343,12 +355,13 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
 
   it('encerrar a partida fica à parte, sob um filete, e continua pedindo confirmação', async () => {
     const { root } = await open();
-    const end = root().querySelector('.tools--end') as HTMLElement;
-    expect(end.querySelector('button')?.textContent?.trim()).toBe('Encerrar a partida');
-    expect(end.querySelector('button')?.classList.contains('dv-button--danger')).toBe(true);
-    expect(
-      root().querySelectorAll('dv-lifecycle-tools .tools:not(.tools--end) button'),
-    ).toHaveLength(1); // só Pausar na outra linha
+    const end = byRole(root(), 'button', 'Encerrar a partida') as HTMLElement;
+    expect(end.classList.contains('dv-button--danger')).toBe(true);
+    const others = allByRole(
+      root().querySelector('dv-lifecycle-tools') as HTMLElement,
+      'button',
+    ).filter((b) => b !== end);
+    expect(others).toHaveLength(1); // só Pausar na outra linha
   });
 
   it('o copiloto manda a pergunta e mostra a resposta como texto, só na página', async () => {
@@ -364,9 +377,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     request.flush({ text: 'Ative <img src=x onerror=alert(1)> o altar.\nDepois fale com Bram.' });
     await settle();
     expect(panel.querySelector('img')).toBeNull();
-    expect(panel.querySelector('.copilot__answer')?.textContent).toContain(
-      '<img src=x onerror=alert(1)>',
-    );
+    expect(panel.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(panel.textContent).toContain('Sobre: Qual o próximo marco?');
     expect(panel.querySelector('textarea')?.value).toBe('');
     expect(JSON.stringify(localStorage)).not.toContain('altar');
@@ -401,10 +412,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     await settle();
     http.expectNone(`/tables/${TABLE_ID}/commands`);
     expect(document.body.textContent).toContain('Encerra o turno 4 para todos');
-    const confirm = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-    ).find((b) => b.textContent?.includes('Encerrar o turno'));
-    confirm?.click();
+    sheetButton('Encerrar o turno')?.click();
     await settle();
     expect(http.expectOne(`/tables/${TABLE_ID}/commands`).request.body.line).toBe('fim');
   });
@@ -421,7 +429,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     await settle();
     expect(document.querySelector('dv-host-aside')).toBeNull();
     // Fechada, a mesa avisa que há resposta nova (texto, não só cor) e o leitor de tela é avisado.
-    const toggle = page().querySelector<HTMLButtonElement>('.table__host');
+    const toggle = byRole(page(), 'button', /Anfitrião/) as HTMLButtonElement | null;
     expect(toggle?.textContent).toContain('resposta nova');
     expect(page().querySelector('[role="status"].dv-visually-hidden')?.textContent).toContain(
       'A resposta do copiloto chegou.',
@@ -433,20 +441,19 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
   });
 
   it('no celular as partes do painel se escolhem (Agora, Trama, Livro); uma de cada vez', async () => {
-    const { root, click } = await open();
+    const { root, settle } = await open();
     const off = () =>
       Array.from(root().querySelectorAll('.drawer__part')).map((el) =>
         el.classList.contains('drawer__part--off'),
-      );
+      ); // a parte escondida é estado visual, sem papel
     expect(off()).toEqual([false, true, true]); // abre em "Agora"
-    const tabs = Array.from(root().querySelectorAll<HTMLButtonElement>('.drawer__tab'));
+    const tabs = drawerTabs(root());
     expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Agora', 'Trama', 'Livro']);
     expect(tabs[0]?.getAttribute('aria-pressed')).toBe('true');
-    await click('.drawer__tab:nth-child(2)');
+    tabs[1]?.click();
+    await settle();
     expect(off()).toEqual([true, false, true]);
-    expect(root().querySelector('.drawer__tab:nth-child(2)')?.getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(drawerTabs(root())[1]?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('cada botão repetido tem nome próprio (o marco ou o fato a que se refere)', async () => {
@@ -580,7 +587,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
     await app.settle();
-    const toggle = () => app.root().querySelector<HTMLButtonElement>('.table__host');
+    const toggle = () => byRole(app.root(), 'button', /Anfitrião/) as HTMLButtonElement | null;
     const panel = () => app.root().querySelector('dv-host-aside');
     return { app, toggle, panel };
   }
@@ -593,7 +600,9 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     expect(panel()).not.toBeNull(); // a classe de entrada sai sozinha: o jsdom não tem animação
     expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('.cdk-overlay-backdrop')).toBeNull(); // sem fundo: a cena segue à vista
-    expect(app.root().querySelector('.host-aside__title')?.getAttribute('tabindex')).toBe('-1'); // recebe o foco ao abrir
+    expect(byRole(app.root(), 'heading', 'Painel do anfitrião')?.getAttribute('tabindex')).toBe(
+      '-1',
+    ); // recebe o foco ao abrir
     app
       .root()
       .querySelector<HTMLButtonElement>('dv-host-aside [aria-label="Fechar o painel"]')
@@ -607,7 +616,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     const { app, toggle, panel } = await openTable();
     toggle()?.click();
     await app.settle();
-    (app.root().querySelector('.host-aside__title') as HTMLElement).dispatchEvent(
+    (byRole(app.root(), 'heading', 'Painel do anfitrião') as HTMLElement).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
     await app.settle();
@@ -677,7 +686,7 @@ describe('Painel do anfitrião (flutua sobre a mesa)', () => {
     app.http.expectOne(`/tables/${TABLE_ID}/rules`).flush(rulesView());
     app.http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(hostCampaign);
     await app.settle();
-    const toggle = () => app.root().querySelector<HTMLButtonElement>('.table__host');
+    const toggle = () => byRole(app.root(), 'button', /Anfitrião/) as HTMLButtonElement | null;
     toggle()?.click();
     await app.settle();
     const field = () =>

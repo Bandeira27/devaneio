@@ -1,5 +1,6 @@
 import { found } from '../../testing/found';
 import { setup } from '../../testing/setup';
+import { byRole, openSheet, sheetButton } from '../../testing/query';
 
 const ANA = { id: 'u1', handle: 'ana', display_name: 'Ana' };
 const TABLE = 'a1b2c3d4e5f60718';
@@ -101,9 +102,7 @@ function button(app: App, text: string): HTMLButtonElement {
 /** Confirma a folha de confirmação aberta, pelo texto do botão. */
 async function confirmSheet(app: App, label: string): Promise<void> {
   await app.settle();
-  const found = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-  ).find((b) => b.textContent?.includes(label));
+  const found = sheetButton(label);
   if (found === undefined) {
     throw new Error(`botão da folha não achado: ${label}`);
   }
@@ -501,10 +500,7 @@ describe('Conta: guardar assentos de convidado', () => {
     await app.settle();
     button(app, 'Guardar na conta').click();
     await app.settle();
-    const cancel = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-    ).find((b) => b.textContent?.includes('Cancelar'));
-    cancel?.click();
+    sheetButton('Cancelar')?.click();
     await app.settle();
     app.http.expectNone(`/tables/${TABLE}/claim`);
     expect(app.session.get(TABLE)?.token).toBe('segredo-do-convidado');
@@ -618,11 +614,8 @@ describe('Conta: amigos', () => {
     const app = await withFriends({ friends: [CAIO], incoming: [], outgoing: [] });
     button(app, 'Desfazer amizade').click();
     await app.settle();
-    expect(document.querySelector('.dv-sheet__foot')).not.toBeNull();
-    const cancel = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
-    ).find((b) => b.textContent?.includes('Cancelar'));
-    cancel?.click();
+    expect(openSheet()).not.toBeNull();
+    sheetButton('Cancelar')?.click();
     await app.settle();
     app.http.expectNone('/accounts/me/friends/u2');
     button(app, 'Desfazer amizade').click();
@@ -828,14 +821,14 @@ describe('Conta: meus personagens (biblioteca)', () => {
     const app = await withLibrary([BIA]);
     button(app, 'Editar').click();
     await app.settle();
-    const name = document.querySelector<HTMLInputElement>('.dv-sheet input');
-    const items = document.querySelector<HTMLTextAreaElement>('.dv-sheet textarea');
+    const name = openSheet()?.querySelector<HTMLInputElement>('input');
+    const items = openSheet()?.querySelector<HTMLTextAreaElement>('textarea');
     found(name).value = 'Bia, a Ladina';
     found(name).dispatchEvent(new Event('input'));
     found(items).value = 'mapa\n\n  corda  ';
     found(items).dispatchEvent(new Event('input'));
     await app.settle();
-    found(document.querySelector<HTMLButtonElement>('.dv-sheet button[type="submit"]')).click();
+    found(openSheet()?.querySelector<HTMLButtonElement>('button[type="submit"]')).click();
     await app.settle();
     const put = app.http.expectOne('/accounts/me/characters/lib1');
     expect(put.request.method).toBe('PUT');
@@ -847,18 +840,18 @@ describe('Conta: meus personagens (biblioteca)', () => {
     put.flush({ ...BIA, name: 'Bia, a Ladina', inventory: ['mapa', 'corda'] });
     await app.settle();
     expect(app.root().textContent).toContain('Bia, a Ladina');
-    expect(document.querySelector('.dv-sheet')).toBeNull();
+    expect(openSheet()).toBeNull();
   });
 
   it('a recusa do servidor aparece na folha, que continua aberta', async () => {
     const app = await withLibrary([BIA]);
     button(app, 'Editar').click();
     await app.settle();
-    found(document.querySelector<HTMLButtonElement>('.dv-sheet button[type="submit"]')).click();
+    found(openSheet()?.querySelector<HTMLButtonElement>('button[type="submit"]')).click();
     await app.settle();
     app.http.expectOne('/accounts/me/characters/lib1').flush(...failure('library_not_found', 404));
     await app.settle();
-    expect(document.querySelector('.dv-sheet')?.textContent).toContain('já não está');
+    expect(openSheet()?.textContent).toContain('já não está');
   });
 
   it('apagar pede confirmação, tira a linha e devolve o foco ao título', async () => {
@@ -921,16 +914,14 @@ describe('Conta: meus personagens (biblioteca)', () => {
     button(app, 'Editar').click();
     await app.settle();
     const back = () =>
-      Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-sheet button')).find(
-        (b) => b.textContent?.trim() === 'Voltar',
-      );
+      byRole(openSheet() as HTMLElement, 'button', 'Voltar') as HTMLButtonElement | null;
     found(back()).click();
     await app.settle();
-    expect(document.querySelector('.dv-sheet')).toBeNull();
+    expect(openSheet()).toBeNull();
 
     button(app, 'Editar').click();
     await app.settle();
-    const name = found(document.querySelector<HTMLInputElement>('.dv-sheet input'));
+    const name = found(openSheet()?.querySelector<HTMLInputElement>('input'));
     name.value = 'Outro nome';
     name.dispatchEvent(new Event('input'));
     await app.settle();
@@ -938,11 +929,11 @@ describe('Conta: meus personagens (biblioteca)', () => {
     await app.settle();
     expect(document.body.textContent).toContain('Descartar as alterações?');
     await confirmSheet(app, 'Continuar editando');
-    expect(document.querySelector('.dv-sheet input')).not.toBeNull(); // a edição segue aberta
+    expect(openSheet()?.querySelector('input')).not.toBeNull(); // a edição segue aberta
     found(back()).click();
     await app.settle();
     await confirmSheet(app, 'Descartar');
-    expect(document.querySelector('.dv-sheet')).toBeNull();
+    expect(openSheet()).toBeNull();
     app.http.expectNone('/accounts/me/characters/lib1');
   });
 

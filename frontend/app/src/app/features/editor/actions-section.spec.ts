@@ -1,6 +1,13 @@
 import type { Action, Campaign, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { issue, open } from './editor.testing';
+import { allByRole, openSheet } from '../../testing/query';
+
+/** As escolhas da folha aberta (cada uma se diz pressionada ou não). */
+const choicesOpen = (): HTMLButtonElement[] =>
+  allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
+    b.hasAttribute('aria-pressed'),
+  ) as HTMLButtonElement[];
 
 const feitico: Action = {
   id: 'feitico',
@@ -47,13 +54,13 @@ async function openActions(options: { report?: ValidationReport; action?: boolea
     app.root().querySelector('dv-action-section, dv-actions-section') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
   const pick = async (blank: string, choice: string) => {
-    const button = Array.from(section().querySelectorAll<HTMLButtonElement>('button.blank')).find(
+    const button = allByRole(section(), 'button').find(
       (b) => b.getAttribute('aria-label') === blank,
     );
     button?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'))
+    choicesOpen()
       .find((b) => b.querySelector('span')?.textContent?.trim() === choice)
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
@@ -133,7 +140,7 @@ describe('Editor de campanhas: ações', () => {
 
   it('acrescentar um passo põe o passo na ação', async () => {
     const { last, pick, section } = await openActions({ action: true });
-    expect(section().querySelector('button.blank[aria-label^="Acrescentar passo"]')).not.toBeNull();
+    expect(allByRole(section(), 'button', /^Acrescentar passo/).length).toBeGreaterThan(0);
     await pick('Acrescentar passo', 'Mover o grupo');
     expect(last().actions[0]?.steps.map((s) => s.effect)).toEqual(['check', 'move']);
   });

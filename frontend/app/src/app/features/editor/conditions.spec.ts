@@ -1,6 +1,16 @@
 import type { Campaign, Resource, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
+import { accessibleName, allByRole, byRole, openSheet } from '../../testing/query';
 import { issue, open } from './editor.testing';
+
+/** Os botões de escolha da folha aberta (cada um se diz pressionado ou não). */
+const choicesOpen = (): HTMLButtonElement[] =>
+  allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
+    b.hasAttribute('aria-pressed'),
+  ) as HTMLButtonElement[];
+
+/** Os grupos nomeados da árvore: o primeiro é a lista, os seguintes são os grupos de condições. */
+const groupsOf = (tree: HTMLElement): HTMLElement[] => allByRole(tree, 'group');
 
 const resource = (id: string, name: string, visible: Resource['visible_to']): Resource => ({
   id,
@@ -25,14 +35,14 @@ async function openBeats(
   /** A primeira árvore de condições do primeiro marco ("Condições para começar"). */
   const tree = () => app.root().querySelector('dv-beats-section dv-condition-tree') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
-  const blanks = () => Array.from(tree().querySelectorAll<HTMLButtonElement>('button.blank'));
+  const blanks = () => allByRole(tree(), 'button') as HTMLButtonElement[];
   /** Abre a lacuna pelo começo do nome acessível (a `n`-ésima que casar) e toca na escolha da folha. */
   const choose = async (blank: string, choice: string, n = 0) => {
     const matching = blanks().filter((b) => b.getAttribute('aria-label')?.startsWith(blank));
     matching[n]?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'))
+    choicesOpen()
       .find((b) => b.querySelector('span')?.textContent?.trim() === choice)
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
@@ -45,7 +55,7 @@ async function openBeats(
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
-    const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'));
+    const choices = choicesOpen();
     const read = choices.map((c) => ({
       label: c.querySelector('span')?.textContent?.trim(),
       disabled: c.getAttribute('aria-disabled') === 'true',
@@ -154,21 +164,21 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
         ],
       },
     ]);
-    const groupAdds = tree().querySelectorAll(
-      '.group .group button[aria-label="Acrescentar grupo"]',
-    );
+    const groupAdds = groupsOf(tree())
+      .slice(2)
+      .flatMap((group) => allByRole(group, 'button', 'Acrescentar grupo'));
     expect(groupAdds.length).toBe(0);
   });
 
   it('a última condição de um grupo não sai (tira-se o grupo), e o × do grupo tira tudo', async () => {
     const { tree, last, settle, answer, choose } = await openBeats();
     await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    const inner = tree().querySelector('.group button[aria-label="Tirar a condição 1"]');
+    const inner = byRole(groupsOf(tree())[1] as HTMLElement, 'button', 'Tirar a condição 1');
     expect(inner?.getAttribute('aria-disabled')).toBe('true');
     expect(tree().textContent).toContain('Para tirar esta, tire o grupo.');
     const note = tree().querySelector(`#${inner?.getAttribute('aria-describedby')}`);
     expect(note?.textContent).toContain('tire o grupo');
-    (tree().querySelector('button[aria-label="Tirar o grupo 1"]') as HTMLButtonElement).click();
+    byRole(tree(), 'button', 'Tirar o grupo 1')?.click();
     await settle();
     await answer();
     expect(last().beats[0]?.activate_when).toEqual([]);
@@ -189,7 +199,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     };
     const { tree, choose, last } = await openBeats(campaign);
     expect(tree().textContent).toContain('ao menos uma destas');
-    expect(tree().querySelector('.group dv-rule-condition')).not.toBeNull();
+    expect(groupsOf(tree())[1]?.querySelector('dv-rule-condition')).not.toBeNull();
     await choose('Acrescentar condição', 'O grupo estiver num lugar', 1);
     expect(last().beats[0]?.activate_when[0]).toEqual(group);
   });
@@ -204,12 +214,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     await settle();
     const tree = root().querySelector('dv-facts-section dv-condition-tree') as HTMLElement;
     expect(tree.textContent).toContain('Condições para revelar');
-    Array.from(tree.querySelectorAll<HTMLButtonElement>('button.blank'))
-      .find((b) => b.getAttribute('aria-label') === 'Acrescentar condição')
-      ?.click();
+    byRole(tree, 'button', 'Acrescentar condição')?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'))
+    choicesOpen()
       .find((b) => b.querySelector('span')?.textContent?.trim() === 'Um NPC estiver caído')
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
@@ -262,10 +270,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
         cycles: [],
         actions: [],
       });
-      const lines = tree().querySelectorAll('.group dv-rule-condition');
+      const lines = (groupsOf(tree())[1] as HTMLElement).querySelectorAll('dv-rule-condition');
       expect(lines[0]?.textContent).not.toContain("npc 'ferreiro' não existe");
       expect(lines[1]?.textContent).toContain("npc 'ferreiro' não existe");
-      expect(lines[1]?.querySelector('button.blank')?.getAttribute('aria-invalid')).toBe('true');
+      expect(lines[1]?.querySelector('button[aria-invalid="true"]')).not.toBeNull();
     });
   }
 
@@ -273,7 +281,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     const { choose, last, tree } = await openBeats();
     await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
     await choose('Acrescentar condição', 'O turno for tal');
-    expect(tree().querySelector('.group__head')?.textContent).toContain('valer:');
+    expect(accessibleName(groupsOf(tree())[1] as HTMLElement)).toContain('valer:');
     await choose('Como se juntam', 'nem todas estas');
     const inside = [
       { kind: 'at_location', location_id: 'vila' },
@@ -282,7 +290,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     expect(last().beats[0]?.activate_when).toEqual([
       { kind: 'not', condition: { kind: 'all', of: inside } },
     ]);
-    expect(tree().querySelector('.group__head')?.textContent).toContain('valerem:');
+    expect(accessibleName(groupsOf(tree())[1] as HTMLElement)).toContain('valerem:');
     await choose('Como se juntam', 'todas estas');
     expect(last().beats[0]?.activate_when).toEqual([{ kind: 'all', of: inside }]);
   });
@@ -291,9 +299,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     const { tree, choose, settle, answer, validations } = await openBeats();
     await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
     const count = validations.length;
-    (
-      tree().querySelector('.group button[aria-label="Tirar a condição 1"]') as HTMLButtonElement
-    ).click();
+    byRole(groupsOf(tree())[1] as HTMLElement, 'button', 'Tirar a condição 1')?.click();
     await settle();
     await answer();
     expect(validations.length).toBe(count);
@@ -302,7 +308,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   it('tirar um grupo oferece desfazer, e desfazer o põe de volta', async () => {
     const { tree, choose, settle, answer, last, root, text } = await openBeats();
     await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    (tree().querySelector('button[aria-label="Tirar o grupo 1"]') as HTMLButtonElement).click();
+    byRole(tree(), 'button', 'Tirar o grupo 1')?.click();
     await settle();
     await answer();
     expect(last().beats[0]?.activate_when).toEqual([]);
@@ -330,7 +336,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     } as Campaign;
     const { tree, choose, last } = await openBeats(campaign);
     expect(tree().textContent).toContain('mais fundo do que a tela monta, com 1 condição');
-    expect(tree().querySelector('.group .group .group')).toBeNull();
+    expect(groupsOf(tree()).length).toBeLessThanOrEqual(3); // a lista, o grupo e um só grupo dentro dele
     await choose('Acrescentar condição', 'O turno for tal', 2); // a lista de fora vem por último
     expect(last().beats[0]?.activate_when).toEqual([deep, { kind: 'turn_at_least', turn: 1 }]);
   });
@@ -387,7 +393,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
     await choose('Acrescentar condição', 'O turno for tal');
     await settle();
-    const rows = tree().querySelectorAll('.group .rows > .row');
+    const rows = (groupsOf(tree())[1] as HTMLElement).querySelectorAll('dv-rule-condition');
     expect(rows[1]?.contains(document.activeElement)).toBe(true);
   });
 
@@ -397,7 +403,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     const name = tree().querySelector(`#${list?.getAttribute('aria-labelledby')}`);
     expect(name?.textContent).toBe('Condições para começar');
     await choose('Acrescentar grupo', 'Um grupo de “nenhuma destas”');
-    const group = tree().querySelector('.group[role="group"]');
+    const group = groupsOf(tree())[1];
     const head = tree().querySelector(`#${group?.getAttribute('aria-labelledby')}`);
     expect(head?.textContent).toContain('nenhuma destas');
   });
@@ -412,12 +418,12 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     await settle();
     const tree = root().querySelector('dv-facts-section dv-condition-tree') as HTMLElement;
     const tap = async (blank: string, choice?: string) => {
-      Array.from(tree.querySelectorAll<HTMLButtonElement>('button.blank'))
+      allByRole(tree, 'button')
         .find((b) => b.getAttribute('aria-label')?.startsWith(blank))
         ?.click();
       await new Promise((resolve) => setTimeout(resolve));
       await settle();
-      const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'));
+      const choices = choicesOpen();
       if (choice !== undefined) {
         choices.find((b) => b.querySelector('span')?.textContent?.trim() === choice)?.click();
         await new Promise((resolve) => setTimeout(resolve));

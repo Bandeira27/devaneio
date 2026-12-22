@@ -193,3 +193,20 @@ export function byRole(root: ParentNode, role: string, name?: Name): HTMLElement
   }
   return found[0] ?? null;
 }
+
+/** A folha (diálogo) aberta por último, ou `null`. As folhas moram no overlay, fora da árvore da tela. */
+export const openSheet = (): HTMLElement | null =>
+  allByRole(document.body, 'dialog').at(-1) ?? null;
+
+/** O botão da folha aberta cujo texto contém `label`. */
+export function sheetButton(label: string): HTMLButtonElement | undefined {
+  const sheet = openSheet();
+  return sheet
+    ? (allByRole(sheet, 'button').find((b) => b.textContent?.includes(label)) as
+        HTMLButtonElement | undefined)
+    : undefined;
+}
+
+/** Os avisos de sucesso fixos na página (o sucesso passageiro vai para o toast, não para um aviso). */
+export const okNotices = (root: ParentNode): Element[] =>
+  [...root.querySelectorAll('dv-notice')].filter((n) => n.classList.contains('notice--ok'));

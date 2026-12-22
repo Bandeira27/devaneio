@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AccountStore } from '@core/account/account-store';
 import { AccountMenu } from './account-menu';
+import { byRole } from '../../testing/query';
 
 describe('AccountMenu', () => {
   async function render(setup: (store: AccountStore) => void = () => undefined) {
@@ -133,7 +134,7 @@ describe('AccountMenu', () => {
 
   it('endereço inseguro troca a entrada por um botão que explica, sem formulário', async () => {
     const { root, settle } = await render((store) => store.state.set('insecure'));
-    const button = root.querySelector('button.off') as HTMLButtonElement;
+    const button = byRole(root, 'button', 'Sem conta aqui') as HTMLButtonElement;
     expect(button.textContent).toContain('Sem conta aqui');
     // No celular o texto some da vista; o nome acessível fica.
     expect(button.getAttribute('aria-label')).toBe('Sem conta aqui');
@@ -145,7 +146,7 @@ describe('AccountMenu', () => {
 
   it('servidor sem contas explica que o jogo segue como convidado', async () => {
     const { root, settle } = await render((store) => store.state.set('unavailable'));
-    (root.querySelector('button.off') as HTMLButtonElement).click();
+    byRole(root, 'button', 'Sem conta aqui')?.click();
     await settle();
     expect(root.querySelector('#aviso-conta')?.textContent).toContain('não ligou as contas');
   });

@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { DvToastRegion } from './toast-region';
 import { Toasts } from './toasts';
+import { allByRole, byRole } from '../../../testing/query';
 
 describe('DvToastRegion', () => {
   let fixture: ComponentFixture<DvToastRegion>;
@@ -37,15 +38,15 @@ describe('DvToastRegion', () => {
       toasts.show({ message });
       await settle();
     }
-    expect(root().querySelectorAll('.toast')).toHaveLength(1);
-    expect(root().querySelector('.toast')?.textContent).toContain('Três.');
+    expect(root().querySelectorAll('[data-toast-id]')).toHaveLength(1);
+    expect(root().querySelector('[data-toast-id]')?.textContent).toContain('Três.');
   });
 
   it('a ação roda ao clicar e o toast some', async () => {
     const run = vi.fn();
     toasts.show({ message: 'Esquecida.', action: { label: 'Desfazer', run } });
     await settle();
-    root().querySelector<HTMLButtonElement>('.toast__action')?.click();
+    byRole(root(), 'button', 'Desfazer')?.click();
     await settle();
     expect(run).toHaveBeenCalledOnce();
     expect(toasts.items()).toHaveLength(0);
@@ -54,15 +55,15 @@ describe('DvToastRegion', () => {
   it('o botão de dispensar tem nome e fecha o toast; Esc também', async () => {
     toasts.show({ message: 'Um.' });
     await settle();
-    const close = root().querySelector<HTMLButtonElement>('.toast__close');
-    expect(close?.getAttribute('aria-label')).toBe('Dispensar o aviso rápido');
+    const close = byRole(root(), 'button', 'Dispensar o aviso rápido');
+    expect(close).not.toBeNull();
     close?.click();
     await settle();
     expect(toasts.items()).toHaveLength(0);
     toasts.show({ message: 'Dois.' });
     await settle();
     root()
-      .querySelector('.toast')
+      .querySelector('[data-toast-id]')
       ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle();
     expect(toasts.items()).toHaveLength(0);
@@ -105,7 +106,7 @@ describe('DvToastRegion', () => {
   it('o ponteiro que sai não solta o tempo se o foco de teclado ainda está no toast', async () => {
     const id = toasts.show({ message: 'x', action: { label: 'Desfazer', run: () => undefined } });
     await settle();
-    const toast = root().querySelector('.toast') as HTMLElement;
+    const toast = root().querySelector('[data-toast-id]') as HTMLElement;
     const hold = vi.spyOn(toasts, 'hold');
     const release = vi.spyOn(toasts, 'release');
     toast.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
@@ -120,7 +121,7 @@ describe('DvToastRegion', () => {
   it('sem ação não há botão de ação, só o de dispensar', async () => {
     toasts.show({ message: 'Feito.' });
     await settle();
-    expect(root().querySelector('.toast__action')).toBeNull();
-    expect(root().querySelectorAll('.toast button')).toHaveLength(1);
+    expect(byRole(root(), 'button', 'Desfazer')).toBeNull();
+    expect(allByRole(root(), 'button')).toHaveLength(1);
   });
 });

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { byRole } from '../../../../testing/query';
 import { SHEET_DATA, SheetRef } from '@shared/ui/sheet/sheet';
 import { AttackSheet, type AttackSheetData } from './attack-sheet';
 
@@ -35,7 +36,7 @@ describe('AttackSheet', () => {
   it('o botão do rodapé diz quem será atacado, avisa o custo e devolve o comando', () => {
     const { el, close } = mount(DATA);
     expect(el.textContent).toContain('Gasta a sua ação.');
-    const attack = el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
+    const attack = el.querySelector('button[type="submit"]') as HTMLButtonElement;
     expect(attack.textContent?.trim()).toBe('Atacar Lobo');
     attack.click();
     expect(close).toHaveBeenCalledWith('atacar punhos lobo');
@@ -49,15 +50,13 @@ describe('AttackSheet', () => {
         { id: 'punhos', name: 'Punhos', damage: '1d3', attribute: 'FOR' },
       ] as never,
     });
-    (el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement).click();
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
     expect(close).toHaveBeenCalledWith('atacar adaga lobo');
   });
 
   it('Cancelar fecha sem atacar', () => {
     const { el, close } = mount(DATA);
-    (
-      el.querySelector('.dv-sheet__foot .dv-button:not(.dv-button--primary)') as HTMLButtonElement
-    ).click();
+    byRole(el, 'button', 'Cancelar')?.click();
     expect(close).toHaveBeenCalledWith();
   });
 });

@@ -8,6 +8,7 @@ import {
   rulesView,
   tableView,
 } from '../../testing/fixtures';
+import { allByRole, byRole } from '../../testing/query';
 import { setup } from '../../testing/setup';
 
 const BIA: Character = {
@@ -246,9 +247,9 @@ describe('Pausa e fim', () => {
     const player = await open(mesa, table('paused', 'player', [BIA]));
     expect(player.text()).toContain('Partida pausada pelo anfitrião');
     expect(player.text()).toContain('não agir');
-    const go = Array.from(player.root().querySelectorAll<HTMLButtonElement>('.dock button')).find(
-      (b) => b.textContent?.includes('Ir'),
-    );
+    const go = Array.from(
+      player.root().querySelectorAll<HTMLButtonElement>('dv-action-dock button'),
+    ).find((b) => b.textContent?.includes('Ir'));
     expect(go?.getAttribute('aria-disabled')).toBe('true');
     expect(player.root().querySelector('dv-play-clock')?.textContent).toContain('Pausada');
   });
@@ -256,16 +257,18 @@ describe('Pausa e fim', () => {
   it('pausada: o anfitrião continua podendo agir', async () => {
     const host = await open(mesa, table('paused', 'host', [{ ...BIA, id: 'ana', name: 'Ana' }]));
     expect(host.text()).toContain('Você ainda pode agir');
-    const check = Array.from(host.root().querySelectorAll<HTMLButtonElement>('.dock button')).find(
-      (b) => b.textContent?.includes('Testar habilidade'),
-    );
+    const check = Array.from(
+      host.root().querySelectorAll<HTMLButtonElement>('dv-action-dock button'),
+    ).find((b) => b.textContent?.includes('Testar habilidade'));
     expect(check?.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('encerrada: aviso, ninguém age (nem o anfitrião) e a história fica para ler', async () => {
     const host = await open(mesa, table('ended', 'host', [{ ...BIA, id: 'ana', name: 'Ana' }]));
     expect(host.text()).toContain('Partida encerrada.');
-    const buttons = Array.from(host.root().querySelectorAll<HTMLButtonElement>('.dock button'));
+    const buttons = Array.from(
+      host.root().querySelectorAll<HTMLButtonElement>('dv-action-dock button'),
+    );
     for (const label of ['Ir', 'Testar habilidade', 'Atacar']) {
       const button = buttons.find((b) => b.textContent?.trim() === label);
       expect(button?.getAttribute('aria-disabled')).toBe('true');
@@ -304,17 +307,16 @@ describe('Controles da partida (barra do anfitrião)', () => {
     const app = await open(painel, table('running', 'host', [BIA]));
     (app.buttons('Encerrar a partida')[0] as HTMLButtonElement).click();
     await app.settle();
-    const sheet = Array.from(document.querySelectorAll<HTMLElement>('.dv-sheet')).at(
-      -1,
-    ) as HTMLElement;
+    const sheet = allByRole(document.body, 'dialog').at(-1) as HTMLElement;
     expect(sheet.textContent).toContain('não dá para reabri-la');
-    (sheet.querySelector('[aria-label="Fechar"]') as HTMLButtonElement).click();
+    byRole(sheet, 'button', 'Fechar')?.click();
     await app.settle();
     app.http.expectNone(`/tables/${TABLE_ID}/lifecycle`);
     (app.buttons('Encerrar a partida')[0] as HTMLButtonElement).click();
     await app.settle();
-    const confirm = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot .dv-button--primary'),
+    const confirm = allByRole(
+      allByRole(document.body, 'dialog').at(-1) as HTMLElement,
+      'button',
     ).find((b) => b.textContent?.trim() === 'Encerrar');
     confirm?.click();
     await app.settle();

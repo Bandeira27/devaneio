@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { accessibleName, allByRole, byRole } from '../../../../testing/query';
 import type { ActionInfo } from '@contract/api_responses';
 import { SHEET_DATA, SheetRef } from '@shared/ui/sheet/sheet';
 import { UseSheet, type UseSheetData } from './use-sheet';
@@ -54,7 +55,7 @@ const WORLD = {
 };
 
 function primary(el: HTMLElement): HTMLButtonElement {
-  return el.querySelector('.dv-sheet__foot .dv-button--primary') as HTMLButtonElement;
+  return el.querySelector('button[type="submit"]') as HTMLButtonElement;
 }
 function radios(el: HTMLElement): HTMLInputElement[] {
   return Array.from(el.querySelectorAll('input[type="radio"]'));
@@ -64,8 +65,8 @@ describe('UseSheet', () => {
   it('lista as ações e, para a que pede alvo, os NPCs do local; o botão diz o que acontece', () => {
     const { el } = mount({ actions: [SPELL, PRAYER], ...WORLD });
     expect(el.textContent).toContain('Um golpe de magia.');
-    expect(Array.from(el.querySelectorAll('.option .label')).map((o) => o.textContent)).toEqual([
-      'Lançar feitiço',
+    expect(allByRole(el, 'radio').map(accessibleName)).toEqual([
+      expect.stringContaining('Lançar feitiço'),
       'Fazer uma prece',
       'Bram',
       'Vael',
@@ -117,6 +118,8 @@ describe('UseSheet', () => {
   it('sem ações só avisa e oferece Fechar', () => {
     const { el } = mount({ actions: [], ...WORLD });
     expect(el.textContent).toContain('Este sistema não tem ações próprias.');
-    expect(el.querySelector('.dv-sheet__foot .dv-button')?.textContent?.trim()).toBe('Fechar');
+    expect(
+      byRole(el.querySelector('dv-sheet-foot') as HTMLElement, 'button', 'Fechar'),
+    ).not.toBeNull();
   });
 });

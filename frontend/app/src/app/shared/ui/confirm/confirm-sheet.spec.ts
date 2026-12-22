@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SHEET_DATA, SheetRef } from '../sheet/sheet';
 import { ConfirmSheet, type ConfirmSheetData } from './confirm-sheet';
+import { allByRole } from '../../../testing/query';
 
 function mount(data: ConfirmSheetData) {
   const close = vi.fn();
@@ -26,7 +27,7 @@ describe('ConfirmSheet', () => {
     const { el, close } = mount(data);
     expect(el.textContent).toContain('Encerra o turno.');
     const [back, confirm] = Array.from(
-      el.querySelectorAll<HTMLButtonElement>('.dv-sheet__foot button'),
+      allByRole(el.querySelector('dv-sheet-foot') as HTMLElement, 'button') as HTMLButtonElement[],
     );
     back?.click();
     expect(close).toHaveBeenLastCalledWith();

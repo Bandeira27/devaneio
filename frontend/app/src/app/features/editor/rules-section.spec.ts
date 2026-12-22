@@ -1,6 +1,13 @@
 import type { Campaign, Resource, Rule, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { issue, open } from './editor.testing';
+import { allByRole, openSheet } from '../../testing/query';
+
+/** As escolhas da folha aberta (cada uma se diz pressionada ou não). */
+const choicesOpen = (): HTMLButtonElement[] =>
+  allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
+    b.hasAttribute('aria-pressed'),
+  ) as HTMLButtonElement[];
 
 const stress: Resource = {
   id: 'ESTRESSE',
@@ -57,21 +64,20 @@ async function openRules(
   const last = () => app.validations.at(-1) as Campaign;
   /** Abre a lacuna pelo começo do nome acessível e toca na escolha da folha. */
   const choose = async (blank: string, choice: string) => {
-    const button = Array.from(section().querySelectorAll<HTMLButtonElement>('button.blank')).find(
-      (b) => b.getAttribute('aria-label')?.startsWith(blank),
+    const button = allByRole(section(), 'button').find((b) =>
+      b.getAttribute('aria-label')?.startsWith(blank),
     );
     button?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.choice'))
+    choicesOpen()
       .find((b) => b.querySelector('span')?.textContent?.trim() === choice)
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
     await app.answer();
   };
-  const labels = () =>
-    Array.from(section().querySelectorAll('button.blank')).map((b) => b.getAttribute('aria-label'));
+  const labels = () => allByRole(section(), 'button').map((b) => b.getAttribute('aria-label'));
   return { ...app, section, last, choose, labels };
 }
 
@@ -152,7 +158,7 @@ describe('Editor de campanhas: regras', () => {
     expect(labels()).toContain('Quem: essa pessoa');
     await choose('Quando:', 'O turno acabar');
     expect(last().rules[0]?.on).toEqual({ event: 'turn_end' });
-    const who = Array.from(section().querySelectorAll('button.blank')).find(
+    const who = allByRole(section(), 'button').find(
       (b) => b.getAttribute('aria-label') === 'Quem: essa pessoa',
     );
     expect(who?.getAttribute('aria-invalid')).toBe('true');

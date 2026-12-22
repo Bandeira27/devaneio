@@ -3,6 +3,7 @@ import type { Character, RulesView } from '@contract/api_responses';
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
 import { found } from '../../../../testing/found';
 import { setup } from '../../../../testing/setup';
+import { byRole } from '../../../../testing/query';
 
 const eventsView = (revision: number): EventsView => ({
   revision,
@@ -60,7 +61,7 @@ describe('Ficha do personagem', () => {
   it('mostra o nome, a vida e os atributos de quem já tem personagem, com volta à mesa', async () => {
     const { root } = await open(withCharacter());
     expect(root().querySelector('h1')?.textContent).toContain('Dara');
-    expect(root().querySelector('a.dv-back')?.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
+    expect(byRole(root(), 'link', /Voltar à mesa/)?.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
     const text = root().textContent ?? '';
     expect(text).toContain('Força');
     expect(text).toContain('3');
