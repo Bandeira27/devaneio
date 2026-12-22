@@ -20,7 +20,7 @@ O jogo funciona inteiro sem LLM. Quando configurado, ele faz três papéis, e **
    A prosa chega **frase a frase**, no terminal e na mesa (todos veem a mesma), quando o servidor do LLM aceita
    `stream`; se recusa (HTTP 400/422) ou ignora, chega inteira, como antes. O estado continua mudando só pelo motor.
    Se a narração falha no meio ou a mesa muda, o que foi escrito é descartado e vale a gramática. Na mesa, um lote com
-   rolagem de dado que a campanha anima **não** vem em pedaços, para o texto não contar o resultado antes do dado.
+   rolagem de dado **não** vem em pedaços, para o texto não contar um resultado que ainda não foi gravado.
 
 **Memória da partida.** Além dos 6 últimos eventos de jogo (sem as anotações do diretor e de fim de turno), o mestre e o
 narrador recebem um resumo do que o grupo já viveu: onde o grupo está e como está, a história com quem está no local,

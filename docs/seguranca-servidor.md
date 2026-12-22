@@ -116,9 +116,8 @@ A narração em streaming sai pelo mesmo `GET .../events` (`draft`, `draft_seq`)
 entrega; fica em memória e cobre os mesmos eventos visíveis a todos. O cliente LLM limita o total de texto, a linha e o prazo total do stream
 (duas vezes o `DEVANEIO_LLM_TIMEOUT`, que sozinho vale por leitura).
 
-Limite conhecido: a prosa em pedaços sai **antes** da gravação. Se a mesa muda nesse meio tempo, os comandos são
-reaplicados sobre o estado novo (ou recusados) e o texto já lido é descartado; numa campanha sem animação de dado, um
-teste pode então ser rolado de novo com outro resultado.
+A prosa em pedaços sai antes da gravação, por isso um lote que rolou dado não vem em pedaços: se a mesa mudasse nesse
+meio tempo, o teste seria rolado de novo, e o que foi lido não valeria. Nos demais lotes, o texto já lido é descartado.
 
 ### Item 20
 

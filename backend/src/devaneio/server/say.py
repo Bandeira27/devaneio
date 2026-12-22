@@ -241,9 +241,10 @@ class SayDesk:
 
     @staticmethod
     def _rolls_dice(session: Session, start: int) -> bool:
-        """Se a mesa vai encenar um dado neste lote: a narração não pode contar o resultado antes dele."""
-        if not session.campaign.dice_animation:
-            return False
+        """Se o lote rolou dado: a narração não pode contar o resultado antes de ele ser gravado.
+
+        Antes disso a mesa ainda pode mudar, e o teste ser rolado de novo com outro resultado.
+        """
         events = events_view(session, start, role="host", own=frozenset())
         return any(e.d20 is not None or e.d6 is not None for e in events)
 

@@ -34,6 +34,7 @@ def proposal(*actions, say=""):
 
 CHECK = {"kind": "check", "skill": "lutar", "difficulty": "normal"}
 REST = {"kind": "rest"}
+MOVE = {"kind": "move", "to": "floresta"}  # gera evento sem rolar dado
 HIDDEN_ATTACK = {"kind": "attack", "weapon": "punhos", "target": "sacerdote"}
 
 
@@ -1101,9 +1102,8 @@ def campaign_without_dice_animation(desk, monkeypatch):
 
 def test_the_narration_reaches_the_table_sentence_by_sentence(desk, script, monkeypatch):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
     drafts = published(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     script.narration = sse("A névoa sobe. ", "O grupo ", "avança.")
     result = desk.say(bia, "vamos para a floresta")
     assert [list(d.pieces) for d in drafts] == [
@@ -1116,9 +1116,8 @@ def test_the_narration_reaches_the_table_sentence_by_sentence(desk, script, monk
 
 def test_without_streaming_there_is_no_draft(desk, script, monkeypatch):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
     drafts = published(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     result = desk.say(bia, "vamos para a floresta")
     assert drafts == []
     assert result.events[0].narration == "O vento muda de direção."
@@ -1126,8 +1125,7 @@ def test_without_streaming_there_is_no_draft(desk, script, monkeypatch):
 
 def test_a_narration_cut_midway_leaves_an_interrupted_draft(desk, script, monkeypatch, capsys):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     script.narration = sse("Metade. ", done=False)
     result = desk.say(bia, "vamos para a floresta")
     assert result.events[0].narration is None
@@ -1139,32 +1137,24 @@ def test_a_narration_cut_midway_leaves_an_interrupted_draft(desk, script, monkey
 
 def test_the_next_say_clears_the_interrupted_draft(desk, script, monkeypatch, capsys):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
-    script.proposals = [proposal(CHECK), proposal()]
+    script.proposals = [proposal(MOVE), proposal()]
     script.narration = sse("Metade. ", done=False)
     desk.say(bia, "vamos para a floresta")
     desk.say(bia, "olho em volta")
     assert desk.view(bia).draft is None
 
 
-def test_a_roll_the_table_animates_is_not_told_before_the_dice(desk, script, monkeypatch):
+@pytest.mark.parametrize("animated", [True, False])
+def test_a_roll_is_never_told_before_it_is_saved(desk, script, monkeypatch, animated):
     bia = desk.player("Bia")
+    if not animated:
+        campaign_without_dice_animation(desk, monkeypatch)
     drafts = published(desk, monkeypatch)
     script.proposals = [proposal(CHECK)]
     script.narration = sse("Bia consegue. ")
     desk.say(bia, "luto")
     assert drafts == []
     assert "stream" not in script.requests[-1]
-
-
-def test_a_roll_is_streamed_when_the_campaign_shows_no_dice(desk, script, monkeypatch):
-    bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
-    drafts = published(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
-    script.narration = sse("Bia consegue. ")
-    desk.say(bia, "luto")
-    assert [list(d.pieces) for d in drafts] == [["Bia consegue."]]
 
 
 def would_wait(desk, token, monkeypatch, **known):
@@ -1198,11 +1188,10 @@ def test_a_table_that_moves_while_the_narration_is_written_interrupts_the_draft(
 ):
     desk.cmd(desk.host, 'entrar ana "Ana"')
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
     drafts = published(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     script.narration = sse("Bia consegue. ")
-    script.before_narration = lambda: desk.cmd(desk.host, "ir floresta")
+    script.before_narration = lambda: desk.cmd(desk.host, "ferir bia 1")
     result = desk.say(bia, "luto")
     assert [list(d.pieces) for d in drafts if not d.interrupted] == [["Bia consegue."]]
     assert [e.narration for e in result.events] == [None] * len(result.events)
@@ -1214,10 +1203,9 @@ def test_a_table_that_moves_while_the_narration_is_written_interrupts_the_draft(
 
 def test_a_say_refused_after_the_writing_started_interrupts_the_draft(desk, script, monkeypatch):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
     drafts = published(desk, monkeypatch)
     before = desk.revision(bia)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     script.narration = sse("Bia consegue. ")
 
     def pause():
@@ -1238,8 +1226,7 @@ def test_an_unexpected_failure_after_the_writing_does_not_leave_the_draft_alive(
     desk, script, monkeypatch
 ):
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
-    script.proposals = [proposal(CHECK)]
+    script.proposals = [proposal(MOVE)]
     script.narration = sse("Bia consegue. ")
 
     def broken_disk(table_id, session):
@@ -1255,7 +1242,7 @@ def test_an_unexpected_failure_after_the_writing_does_not_leave_the_draft_alive(
 def test_a_batch_only_the_host_sees_never_becomes_a_draft(desk, script, monkeypatch):
     desk.cmd(desk.host, 'entrar ana "Ana" FOR=5 AGI=1 MEN=1 PRE=1')
     bia = desk.player("Bia")
-    campaign_without_dice_animation(desk, monkeypatch)
+    monkeypatch.setattr(desk.service._say, "_rolls_dice", lambda *_: False)
     drafts = published(desk, monkeypatch)
     script.proposals = [proposal(HIDDEN_ATTACK)]
     script.narration = sse("O sacerdote cambaleia. ")
