@@ -1,5 +1,6 @@
 import type { Campaign, EventView, EventsView, TableView } from '@contract/api_responses';
 import { TABLE_ID, campaignView, rulesView, tableView } from '../../../../testing/fixtures';
+import { byRole } from '../../../../testing/query';
 import { setup } from '../../../../testing/setup';
 
 const url = `/mesa/${TABLE_ID}`;
@@ -97,18 +98,17 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     const { root, events, settle } = await open(withCharacter({ acted: { bia: 2 } }));
     events('0').flush(eventsView(3));
     await settle();
-    const turn = root().querySelector('.table__turn') as HTMLElement;
+    const turn = byRole(root(), 'status', /^Turno 2/) as HTMLElement;
     expect(turn.textContent).toContain('Turno 2');
     expect(turn.textContent).toContain('Você já agiu'); // Zed está fora de combate
     expect(turn.textContent).not.toContain('falta');
-    expect(turn.getAttribute('role')).toBe('status');
   });
 
   it('o anfitrião tem "Convidar" no cabeçalho; o jogador comum não', async () => {
     const player = await open();
     player.events('0').flush(eventsView(3));
     await player.settle();
-    expect(player.root().querySelector('.table__bar .table__invite')).toBeNull();
+    expect(byRole(player.root(), 'link', /Convidar/)).toBeNull();
   });
 
   it('a ordem do HTML é a de leitura: situação e cena, a história, a minha ficha, as ações', async () => {
@@ -289,7 +289,7 @@ describe('Mesa: situação, novidades e acessibilidade', () => {
     const { root, events, settle } = await open();
     events('0').flush(eventsView(3, [event(1, 1)]));
     await settle();
-    const turn = root().querySelector('h3.feed__turn') as HTMLElement;
+    const turn = byRole(root(), 'heading', /Turno 1/) as HTMLElement;
     expect(turn.querySelector('dv-ornament')).not.toBeNull();
     expect(turn.textContent).toContain('Turno 1');
   });
@@ -404,7 +404,7 @@ describe('Mesa', () => {
     const host = await open(withCharacter({ role: 'host' }));
     host.events('0').flush(eventsView(3));
     await host.settle();
-    const toggle = host.root().querySelector('.table__host');
+    const toggle = byRole(host.root(), 'button', /Anfitrião/);
     expect(toggle?.textContent).toContain('Anfitrião');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false'); // fechado por padrão: o conteúdo é privado
     expect(host.root().querySelector('dv-host-aside')).toBeNull();
@@ -414,7 +414,7 @@ describe('Mesa', () => {
     const { root, events, settle } = await open();
     events('0').flush(eventsView(3));
     await settle();
-    expect(root().querySelector('.table__host')).toBeNull();
+    expect(byRole(root(), 'button', /Anfitrião/)).toBeNull();
   });
 
   it('a nota de como foi resolvido sai em palavras de quem joga, sem códigos nem símbolos', async () => {
