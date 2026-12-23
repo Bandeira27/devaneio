@@ -36,6 +36,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 |                        | Quem entra com a campanha já iniciada cai direto no jogo                                                      |
 |                        | Conversar com um NPC por um assunto do autor, sem LLM: sem campo livre, e a fala chega ao feed dos dois       |
 | `barra-lateral.e2e.ts` | A barra recolhe e lembra a escolha, a gaveta do celular, e o painel do anfitrião que flutua sem mexer na mesa |
+| `folha.e2e.ts`         | No celular, fechar a folha do pé roda a animação de saída                                                     |
 
 ## Escrevendo um teste novo
 

@@ -39,7 +39,8 @@
   animation: dv-sheet-in var(--dv-duration-slow) var(--dv-ease-emphasized) both;
 }
 
-.dv-sheet--leaving {
+/* Com as duas classes do painel: só `.dv-sheet--leaving` perderia para a regra de entrada, acima, e a saída não rodaria. */
+.cdk-overlay-pane.dv-sheet.dv-sheet--leaving {
   animation: dv-sheet-out var(--dv-duration-fast) var(--dv-ease-accelerate) both;
 }
 
@@ -105,6 +106,17 @@
    a folha volta suave com os tokens de movimento, que o movimento reduzido já encurta. */
 .cdk-overlay-pane.dv-sheet.dv-sheet--dragged:not(.dv-sheet--leaving) {
   animation: none;
+}
+
+/* Solta para fechar: desce de onde o dedo a deixou até sair da tela, sem apagar no caminho. */
+.cdk-overlay-pane.dv-sheet.dv-sheet--dragged.dv-sheet--leaving {
+  animation: dv-sheet-drop var(--dv-duration-base) var(--dv-ease-standard) both;
+}
+
+@keyframes dv-sheet-drop {
+  to {
+    transform: translateY(100%);
+  }
 }
 
 .dv-sheet--dragging {
@@ -216,7 +228,7 @@
   animation-name: dv-dialog-in;
 }
 
-.dv-sheet--dialog.dv-sheet--leaving {
+.cdk-overlay-pane.dv-sheet--dialog.dv-sheet--leaving {
   animation-name: dv-dialog-out;
 }
 
@@ -251,7 +263,7 @@
   height: 100%;
 }
 
-.dv-sheet--side.dv-sheet--leaving {
+.cdk-overlay-pane.dv-sheet--side.dv-sheet--leaving {
   animation-name: dv-side-out;
 }
 
