@@ -27,3 +27,27 @@ test('no celular a folha do pé sai com a animação de saída, e não com a de 
   expect(leaving).toBe('dv-sheet-out');
   await expect(sheet).toHaveCount(0);
 });
+
+test('com pouca altura (teclado aberto) a conversa mostra as mensagens e não deixa o campo vazar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 310 });
+  await page.goto('/#/c/sombra-do-vale/nova-mesa');
+  await page.getByLabel('Seu nome').fill('Ana');
+  await page.getByRole('button', { name: 'Criar mesa' }).click();
+  await page.getByLabel('Nome do personagem').fill('Mira');
+  await page.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
+  await page.getByRole('button', { name: 'Iniciar campanha' }).click();
+  await page.getByRole('button', { name: /^Conversa/ }).click();
+
+  const log = page.getByRole('log', { name: 'Mensagens da conversa' });
+  const field = page.getByRole('textbox', { name: 'Mensagem para o grupo' });
+  const card = page.getByRole('region', { name: 'Conversa' });
+  await expect(async () => {
+    const [messages, input, box] = await Promise.all(
+      [log, field, card].map((part) => part.boundingBox()),
+    );
+    expect(messages?.height).toBeGreaterThan(30);
+    expect((input?.y ?? 0) + (input?.height ?? 0)).toBeLessThan((box?.y ?? 0) + (box?.height ?? 0));
+  }).toPass();
+});
