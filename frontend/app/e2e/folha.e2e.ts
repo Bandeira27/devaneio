@@ -28,10 +28,10 @@ test('no celular a folha do pé sai com a animação de saída, e não com a de 
   await expect(sheet).toHaveCount(0);
 });
 
-test('com pouca altura (teclado aberto) a conversa mostra as mensagens e não deixa o campo vazar', async ({
+test('no celular a conversa é uma folha: abre sem focar o campo e o campo fica dentro dela', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 310 });
+  await page.setViewportSize({ width: 390, height: 310 }); // a altura que sobra com o teclado aberto
   await page.goto('/#/c/sombra-do-vale/nova-mesa');
   await page.getByLabel('Seu nome').fill('Ana');
   await page.getByRole('button', { name: 'Criar mesa' }).click();
@@ -40,14 +40,14 @@ test('com pouca altura (teclado aberto) a conversa mostra as mensagens e não de
   await page.getByRole('button', { name: 'Iniciar campanha' }).click();
   await page.getByRole('button', { name: /^Conversa/ }).click();
 
-  const log = page.getByRole('log', { name: 'Mensagens da conversa' });
-  const field = page.getByRole('textbox', { name: 'Mensagem para o grupo' });
-  const card = page.getByRole('region', { name: 'Conversa' });
-  await expect(async () => {
-    const [messages, input, box] = await Promise.all(
-      [log, field, card].map((part) => part.boundingBox()),
-    );
-    expect(messages?.height).toBeGreaterThan(30);
-    expect((input?.y ?? 0) + (input?.height ?? 0)).toBeLessThan((box?.y ?? 0) + (box?.height ?? 0));
-  }).toPass();
+  const sheet = page.getByRole('dialog', { name: 'Conversa' });
+  const field = sheet.getByRole('textbox', { name: 'Mensagem para o grupo' });
+  await expect(sheet.getByRole('log')).toBeFocused();
+  await field.fill('bora');
+  await sheet.getByRole('button', { name: 'Enviar' }).click();
+  await expect(sheet.getByRole('log')).toContainText('bora');
+  await expect(field).toBeInViewport();
+
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
 });

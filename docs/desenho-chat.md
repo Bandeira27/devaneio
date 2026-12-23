@@ -62,16 +62,16 @@ motor, o `game` e o LLM não sabem que o chat existe. O contrato ganha `ChatRequ
 
 ## Interface
 
-Um chat **flutuante e não modal** (`dv-chat-dock`). Recolhido é uma pílula "Conversa" com o contador de mensagens
-novas (o histórico que já existia ao abrir a mesa não conta); aberto é um cartão que não escurece nem prende o foco,
-para a história e as ações seguirem à vista. Foi escolhido no lugar de uma folha modal: conversar não pode bloquear o
-jogo.
+`dv-chat-dock`, com o mesmo conteúdo (`dv-chat-thread`) em duas formas. Recolhido, é uma pílula "Conversa" com o
+contador de mensagens novas (o histórico que já existia ao abrir a mesa não conta).
 
-- **Celular:** o cartão fica abaixo do cabeçalho e da linha de situação.
-- **Tela larga (64rem):** cartão estreito no canto inferior direito; com a barra do anfitrião aberta (80rem), cede o
-  canto e fica à esquerda dela.
-- **Acessibilidade:** o cartão é uma região com nome; abrir leva o foco ao campo (ou ao cartão, se a mesa acabou),
-  Esc recolhe e devolve o foco à pílula; a lista é um `log` educado; a pílula traz as mensagens novas no próprio nome.
+- **Celular (abaixo de 64rem):** o botão mora na barra de ações e abre a **folha do pé**, como as outras, com alça e
+  arrasto. O foco começa nas mensagens, para abrir não subir o teclado. A escolha do cartão flutuante foi revista na
+  #166: no aparelho ele ficava solto e, com o teclado, espremido.
+- **Tela larga:** cartão estreito e **não modal** no canto inferior direito, que não escurece nem prende o foco, para a
+  história e as ações seguirem à vista; com a barra do anfitrião aberta, cede o canto e fica à esquerda dela.
+- **Acessibilidade:** o cartão é uma região com nome e abrir leva o foco ao campo (ou ao cartão, se a mesa acabou);
+  a folha é um diálogo com nome. Esc recolhe e devolve o foco à pílula; a lista é um `log` educado; a pílula traz as mensagens novas no próprio nome.
 - Campo de uma linha, Enter envia. Nomes longos quebram, nunca estouram.
 
 Alternativas avaliadas e deixadas de lado: aba "História / Conversa" no feed (esconde a cena enquanto se conversa),

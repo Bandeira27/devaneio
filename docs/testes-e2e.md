@@ -37,7 +37,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 |                        | Conversar com um NPC por um assunto do autor, sem LLM: sem campo livre, e a fala chega ao feed dos dois       |
 | `barra-lateral.e2e.ts` | A barra recolhe e lembra a escolha, a gaveta do celular, e o painel do anfitrião que flutua sem mexer na mesa |
 | `folha.e2e.ts`         | No celular, fechar a folha do pé roda a animação de saída                                                     |
-|                        | Com pouca altura (teclado aberto), a conversa mostra as mensagens e o campo fica dentro do cartão             |
+|                        | No celular a conversa é uma folha: abre sem focar o campo, envia e fecha com Esc                              |
 
 ## Escrevendo um teste novo
 

@@ -56,7 +56,7 @@ import * as outcomeS from '../features/table/pages/table-page/outcome.stories';
 import * as lobbyS from '../features/table/pages/table-page/lobby.stories';
 import * as tablePageS from '../features/table/pages/table-page/table-page.stories';
 import * as talkingS from '../features/table/pages/table-page/talking.stories';
-import * as chatSheetS from '../features/table/components/chat-dock/chat-sheet.stories';
+import * as chatS from '../features/table/pages/table-page/chat.stories';
 import * as feedDraftS from '../features/table/components/feed-list/feed-draft.stories';
 import type { StoryRecipe } from './story';
 
@@ -122,7 +122,7 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'features/table/pages/book-page/book.stories.ts': bookS,
   'features/table/pages/table-page/table-page.stories.ts': tablePageS,
   'features/table/pages/table-page/talking.stories.ts': talkingS,
-  'features/table/components/chat-dock/chat-sheet.stories.ts': chatSheetS,
+  'features/table/pages/table-page/chat.stories.ts': chatS,
   'features/table/components/feed-list/feed-draft.stories.ts': feedDraftS,
 };
 

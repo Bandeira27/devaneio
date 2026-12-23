@@ -138,9 +138,9 @@ describe('Ações da mesa', () => {
       button.focus(); // um toque de verdade leva o foco ao botão
       button.click();
       await app.settle();
-      expect(byRole(app.root(), 'region', 'Conversa')).not.toBeNull();
-      // o foco vai ao campo da conversa, como ao abrir pela pílula
-      expect(document.activeElement?.getAttribute('aria-label')).toBe('Mensagem para o grupo');
+      expect(app.sheet()?.querySelector('[role="log"]')).not.toBeNull();
+      // abrir não sobe o teclado: o foco nunca vai ao campo (onde ele vai, o e2e/folha confere)
+      expect(document.activeElement?.tagName).not.toBe('INPUT');
     });
   });
 

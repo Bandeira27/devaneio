@@ -31,7 +31,20 @@ const message = (seq: number, over: Partial<ChatMessageView> = {}): ChatMessageV
   ...over,
 });
 
-function mount(opts: { messages?: ChatMessageView[]; canChat?: boolean; open?: boolean } = {}) {
+/** O jsdom não tem `matchMedia`: sem ele a tela é estreita (folha); aqui se diz a largura. */
+function screenIs(wide: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query.includes('min-width'),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+function mount(
+  opts: { messages?: ChatMessageView[]; canChat?: boolean; open?: boolean; wide?: boolean } = {},
+) {
+  screenIs(opts.wide ?? true);
   const messages = signal(opts.messages ?? []);
   const posted: string[] = [];
   const api = {
@@ -60,6 +73,8 @@ function mount(opts: { messages?: ChatMessageView[]; canChat?: boolean; open?: b
 const input = (el: HTMLElement) => el.querySelector('input') as HTMLInputElement;
 
 describe('ChatDock', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('recolhida é só a pílula, sem o cartão, e com o contador das mensagens novas', () => {
     const { el, fixture, messages } = mount({ open: false });
     expect(card(el)).toBeNull();
@@ -251,6 +266,31 @@ describe('ChatDock', () => {
       });
       expect(el.querySelector('select')).toBeNull();
       expect(reply(el)).toBeNull();
+    });
+  });
+
+  describe('no celular', () => {
+    const dialog = () => byRole(document.body, 'dialog', 'Conversa');
+
+    it('aberta, é uma folha e não o cartão, com o foco nas mensagens e não no campo', async () => {
+      const { el, fixture } = mount({ wide: false, messages: [message(1)] });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(card(el)).toBeNull();
+      expect(dialog()?.textContent).toContain('mensagem 1');
+      // o foco em si é do navegador (e2e/folha); aqui vale a marca que o CDK segue, e nunca o campo
+      expect(dialog()?.querySelector('[cdkFocusInitial]')?.getAttribute('role')).toBe('log');
+      expect(document.activeElement?.tagName).not.toBe('INPUT');
+    });
+
+    it('fechar a folha recolhe a conversa', async () => {
+      const { fixture, chat } = mount({ wide: false });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      (byRole(document.body, 'button', /Fechar/i) as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(chat.open()).toBe(false);
+      expect(dialog()).toBeNull();
     });
   });
 });
