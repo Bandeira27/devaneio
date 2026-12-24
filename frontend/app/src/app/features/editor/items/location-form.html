@@ -1,0 +1,36 @@
+@if (item(); as loc) {
+  @if (store.campaign(); as c) {
+    <dv-name-id-fields
+      kind="location"
+      [id]="loc.id"
+      [name]="loc.name"
+      [path]="'locations.' + position()"
+      (nameChange)="setName(position(), loc, $event)"
+    />
+    <dv-field
+      label="Descrição"
+      hint="O jogador lê isto ao chegar e no Livro. Segredo vai nas notas privadas."
+    >
+      <textarea
+        dvInput
+        rows="3"
+        [value]="loc.description"
+        (input)="patch(position(), loc, { description: fieldValue($event) })"
+      ></textarea>
+    </dv-field>
+    @if (c.locations.length > 1) {
+      <dv-check-list
+        legend="Daqui se vai para"
+        [options]="others(c.locations, loc.id)"
+        [selected]="loc.connections"
+        (selectedChange)="patch(position(), loc, { connections: [...$event] })"
+      />
+    }
+    <dv-lines-field
+      label="Notas privadas"
+      hint="Só o anfitrião vê. Uma por linha."
+      [lines]="loc.private_notes"
+      (linesChange)="patch(position(), loc, { private_notes: [...$event] })"
+    />
+  }
+}

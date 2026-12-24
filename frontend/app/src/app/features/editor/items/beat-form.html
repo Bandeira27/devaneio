@@ -1,0 +1,83 @@
+@if (item(); as beat) {
+  @if (store.campaign(); as c) {
+    <dv-item-problems word="marco" [id]="beat.id" />
+    <dv-name-id-fields
+      kind="beat"
+      label="Título"
+      field="title"
+      [id]="beat.id"
+      [name]="beat.title"
+      [path]="'beats.' + position()"
+      (nameChange)="setTitle(position(), beat, $event)"
+    />
+    <dv-field label="Descrição" hint="O que os jogadores leem quando o marco começa.">
+      <textarea
+        dvInput
+        rows="3"
+        [value]="beat.description"
+        (input)="patch(position(), beat, { description: fieldValue($event) })"
+      ></textarea>
+    </dv-field>
+    <dv-disclosure
+      label="Quando começa"
+      [open]="beat.requires.length > 0 || beat.activate_when.length > 0"
+    >
+      <div class="dv-stack">
+        @if (c.beats.length === 1) {
+          <p class="dv-note">
+            Com mais de um marco, você poderá exigir que um termine antes de outro.
+          </p>
+        }
+        @if (c.beats.length > 1) {
+          <dv-check-list
+            legend="Só começa depois de concluir"
+            hint="Sem nenhum marcado, este marco não exige nada."
+            [options]="others(c.beats, beat.id)"
+            [selected]="beat.requires"
+            (selectedChange)="patch(position(), beat, { requires: [...$event] })"
+          />
+        }
+        @if (choices(); as choices) {
+          @let words = vocabularyFor(beat.id);
+          @if (words) {
+            <dv-condition-tree
+              label="Condições para começar"
+              empty="Nenhuma condição. Começa assim que os requisitos estiverem concluídos."
+              [conditions]="asTree(beat.activate_when)"
+              [vocabulary]="words"
+              [ownBeatId]="beat.id"
+              [choices]="choices"
+              [path]="'beats.' + position() + '.activate_when'"
+              (conditionsChange)="patch(position(), beat, { activate_when: fromTree($event) })"
+            />
+          }
+        }
+      </div>
+    </dv-disclosure>
+    <dv-disclosure label="Quando termina" [open]="beat.complete_when.length > 0">
+      @if (choices(); as choices) {
+        @let words = vocabularyFor(beat.id);
+        @if (words) {
+          <dv-condition-tree
+            label="Condições para terminar"
+            empty="Nenhuma condição. Só o anfitrião conclui o marco."
+            [conditions]="asTree(beat.complete_when)"
+            [vocabulary]="words"
+            [ownBeatId]="beat.id"
+            [choices]="choices"
+            [path]="'beats.' + position() + '.complete_when'"
+            (conditionsChange)="patch(position(), beat, { complete_when: fromTree($event) })"
+          />
+        }
+      }
+    </dv-disclosure>
+    <dv-disclosure label="Notas privadas" [open]="beat.private_notes.length > 0">
+      <dv-lines-field
+        label="Notas privadas"
+        hint="Só o anfitrião vê. Uma por linha."
+        [lines]="beat.private_notes"
+        (linesChange)="patch(position(), beat, { private_notes: [...$event] })"
+      />
+    </dv-disclosure>
+  }
+}

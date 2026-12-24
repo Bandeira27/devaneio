@@ -1,0 +1,37 @@
+@if (item(); as fact) {
+  <dv-item-problems word="fato" [id]="fact.id" />
+  <dv-name-id-fields
+    kind="fact"
+    label="O fato"
+    field="text"
+    follows="o texto"
+    [multiline]="true"
+    [id]="fact.id"
+    [name]="fact.text"
+    [path]="'facts.' + position()"
+    (nameChange)="setText(position(), fact, $event)"
+  />
+  <dv-select
+    label="Sobre quem ou o quê"
+    hint="Só para organizar: o fato continua escondido."
+    [announce]="false"
+    [options]="subjects()"
+    [value]="fact.about ?? ''"
+    [error]="store.errorAt('facts.' + position() + '.about')"
+    (valueChange)="patch(position(), fact, { about: $event === '' ? null : $event })"
+  />
+  @if (choices(); as choices) {
+    @let lexicon = words();
+    @if (lexicon) {
+      <dv-condition-tree
+        label="Condições para revelar"
+        empty="Nenhuma condição. Só o anfitrião revela o fato."
+        [conditions]="asTree(fact.reveal_when)"
+        [vocabulary]="lexicon"
+        [choices]="choices"
+        [path]="'facts.' + position() + '.reveal_when'"
+        (conditionsChange)="patch(position(), fact, { reveal_when: fromTree($event) })"
+      />
+    }
+  }
+}

@@ -1,0 +1,27 @@
+@if (item(); as page) {
+  <dv-name-id-fields
+    kind="lore"
+    label="Título"
+    field="title"
+    follows="o título"
+    [id]="page.id"
+    [name]="page.title"
+    [path]="'lore.' + position()"
+    (nameChange)="setTitle(position(), page, $event)"
+  />
+  <dv-field
+    label="Texto"
+    [announce]="false"
+    [hint]="
+      page.text.length + ' de ' + limits.text + ' caracteres. As quebras de linha são mantidas.'
+    "
+    [error]="store.errorAt('lore.' + position() + '.text')"
+  >
+    <textarea
+      dvInput
+      rows="6"
+      [value]="page.text"
+      (input)="setText(position(), page, fieldValue($event))"
+    ></textarea>
+  </dv-field>
+}

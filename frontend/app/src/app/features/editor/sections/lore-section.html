@@ -16,36 +16,7 @@
       (remove)="remove($event)"
       (move)="store.moveIn('lore', $event.index, $event.delta)"
     >
-      <ng-template let-page let-i="index">
-        <dv-name-id-fields
-          kind="lore"
-          label="Título"
-          field="title"
-          follows="o título"
-          [id]="page.id"
-          [name]="page.title"
-          [path]="'lore.' + i"
-          (nameChange)="setTitle(i, page, $event)"
-        />
-        <dv-field
-          label="Texto"
-          [announce]="false"
-          [hint]="
-            page.text.length +
-            ' de ' +
-            limits.text +
-            ' caracteres. As quebras de linha são mantidas.'
-          "
-          [error]="store.errorAt('lore.' + i + '.text')"
-        >
-          <textarea
-            dvInput
-            rows="6"
-            [value]="page.text"
-            (input)="setText(i, page, fieldValue($event))"
-          ></textarea>
-        </dv-field>
-      </ng-template>
+      <ng-template let-i="index"><dv-lore-form [position]="i" /></ng-template>
     </dv-list-editor>
   }
 </section>

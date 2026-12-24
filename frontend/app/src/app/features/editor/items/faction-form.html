@@ -1,0 +1,29 @@
+@if (item(); as faction) {
+  <dv-name-id-fields
+    kind="faction"
+    [id]="faction.id"
+    [name]="faction.name"
+    [path]="'factions.' + position()"
+    (nameChange)="setName(position(), faction, $event)"
+  />
+  <dv-field label="Descrição">
+    <textarea
+      dvInput
+      rows="3"
+      [value]="faction.description"
+      (input)="patch(position(), faction, { description: fieldValue($event) })"
+    ></textarea>
+  </dv-field>
+  <dv-lines-field
+    label="Metas"
+    hint="O que a facção quer. Uma por linha."
+    [lines]="faction.goals"
+    (linesChange)="patch(position(), faction, { goals: [...$event] })"
+  />
+  <dv-lines-field
+    label="Notas privadas"
+    hint="Só o anfitrião vê. Uma por linha."
+    [lines]="faction.private_notes"
+    (linesChange)="patch(position(), faction, { private_notes: [...$event] })"
+  />
+}

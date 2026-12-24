@@ -1,12 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import type { LoreEntry } from '@contract/api_responses';
-import { LORE_LIMITS, replaceAt } from '@shared/game/campaign-edit';
-import { DvField } from '@shared/ui/field/field';
-import { fieldValue } from '@shared/ui/field/field-value';
-import { DvInput } from '@shared/ui/field/input';
 import { DvListEditor } from '@shared/ui/list-editor/list-editor';
-import { NameIdFields } from '../components/name-id-fields';
+import { LORE_LIMITS } from '@shared/game/campaign-edit';
 import { EditorStore } from '../editor.store';
+import { LoreForm } from '../items/lore-form';
 
 /**
  * A crônica: a história do mundo, em páginas que **todo jogador lê** no Livro. É o lugar de contar o que o grupo
@@ -15,27 +12,14 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-lore-section',
-  imports: [DvField, DvInput, DvListEditor, NameIdFields],
+  imports: [DvListEditor, LoreForm],
   templateUrl: './lore-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoreSection {
   protected readonly store = inject(EditorStore);
-  protected readonly fieldValue = fieldValue;
   protected readonly limits = LORE_LIMITS;
   protected readonly nameOf = (page: LoreEntry): string => page.title || page.id;
-
-  /** O título da página; o id acompanha o título enquanto o autor não o escreve. */
-  protected setTitle(index: number, page: LoreEntry, title: string): void {
-    this.store.rename('lore', page.id, title, (c) => ({
-      ...c,
-      lore: replaceAt(c.lore, index, { ...page, title }),
-    }));
-  }
-
-  protected setText(index: number, page: LoreEntry, text: string): void {
-    this.store.replaceIn('lore', index, { ...page, text });
-  }
 
   protected remove(index: number): void {
     const page = this.store.campaign()?.lore[index];
