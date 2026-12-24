@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import type { Resource } from '@contract/api_responses';
 import type { ItemKind } from '@shared/game/references';
 import { filter, map } from 'rxjs';
 import { SECTIONS, pathOfItem, sectionOfKind, type EditorPart } from './editor-sections';
@@ -125,6 +126,19 @@ export class EditorDesk {
     }
   }
 
+  /** Cria uma regra que dispara quando um recurso muda, e a abre. */
+  createReaction(resource: Resource): void {
+    const position = this.store.add('rule', `Quando ${resource.name || resource.id} mudar`);
+    const rule = position === null ? undefined : this.store.campaign()?.rules[position];
+    if (position !== null && rule !== undefined) {
+      this.store.replaceIn('rules', position, {
+        ...rule,
+        on: { event: 'resource_changed', resource: resource.id, direction: null },
+      });
+      this.show('rule', position, 'name');
+    }
+  }
+
   /** Sobe (-1) ou desce (1) um item e segue com ele. */
   move(kind: ItemKind, position: number, delta: -1 | 1): void {
     const target = position + delta;
@@ -159,9 +173,7 @@ export class EditorDesk {
 
   private show(kind: ItemKind, position: number, focus: FocusTarget, replaceUrl = false): void {
     this.revision.update((n) => n + 1);
-    if (sectionOfKind(kind).byPosition) {
-      this.focus.set({ target: focus, kind, position }); // as listas numa página só cuidam do próprio foco
-    }
+    this.focus.set({ target: focus, kind, position });
     this.showOpen();
     void this.router.navigate(this.itemLink(kind, position), { replaceUrl });
   }

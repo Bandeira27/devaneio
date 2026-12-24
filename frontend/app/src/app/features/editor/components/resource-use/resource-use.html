@@ -1,0 +1,87 @@
+@let one = resource();
+<section>
+  <h3 class="dv-note">Como fica</h3>
+  @if (broken(one)) {
+    <p>Acerte os números para ver como fica.</p>
+  } @else {
+    <div class="meter" aria-hidden="true">
+      <span>{{ one.min }}</span>
+      <span class="meter__track"><span class="meter__fill" [style.width.%]="start()"></span></span>
+      <span>{{ one.max }}</span>
+    </div>
+    <p>{{ describe(one) }}</p>
+  }
+</section>
+@for (group of groups(); track group.title) {
+  <section>
+    <h3 class="dv-note">{{ group.title }}</h3>
+    @if (group.items.length > 0) {
+      <ul>
+        @for (use of group.items; track use.kind + use.index) {
+          <li>
+            <a [routerLink]="desk.itemLink(use.kind, use.index)">
+              <dv-icon [name]="use.icon" size="sm" /><span>{{ use.name }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="none">{{ group.none }}</p>
+    }
+  </section>
+}
+@if (!store.locked()) {
+  <button
+    dvButton
+    dvSize="sm"
+    type="button"
+    [dvBlocked]="one.visible_to !== 'all'"
+    [attr.aria-describedby]="one.visible_to !== 'all' ? 'por-que-regra' : null"
+    (click)="desk.createReaction(one)"
+  >
+    <dv-icon name="add" size="sm" />Criar regra que reage a ele
+  </button>
+  @if (one.visible_to !== 'all') {
+    <p id="por-que-regra" class="dv-note">Só dá para reagir a um valor que todos veem.</p>
+  }
+}
+<section>
+  <h3 class="dv-note">NPCs que começam com outro valor</h3>
+  @for (npc of special(); track npc.position) {
+    <div class="npc">
+      <dv-field [label]="npc.name" [announce]="false" [error]="problem(npc.value)">
+        <input
+          dvInput
+          type="number"
+          step="1"
+          [value]="npc.value"
+          [disabled]="store.locked()"
+          (input)="type(npc.position, $event)"
+          (blur)="restore($event, npc.value)"
+        />
+      </dv-field>
+      @if (!store.locked()) {
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          [attr.aria-label]="npc.name + ' volta ao padrão'"
+          (click)="setStart(npc.position, null)"
+        >
+          <dv-icon name="close" size="sm" />
+        </button>
+      }
+    </div>
+  } @empty {
+    <p class="none">Todos começam em {{ one.default }}.</p>
+  }
+  @if (!store.locked() && usual().length > 1) {
+    <dv-select
+      label="Dar outro valor a"
+      [announce]="false"
+      [options]="usual()"
+      value=""
+      (valueChange)="$event !== '' && setStart(+$event, one.default)"
+    />
+  }
+</section>

@@ -1,4 +1,7 @@
 <h2 #heading class="dv-section">{{ section().title }}</h2>
+@if (fromSystem(); as system) {
+  <p class="dv-note">{{ system }}</p>
+}
 @if (count() === 0) {
   <dv-state chest>
     {{ section().empty }}

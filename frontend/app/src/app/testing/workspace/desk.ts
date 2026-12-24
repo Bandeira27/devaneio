@@ -21,6 +21,7 @@ import { addAction } from '@shared/game/action-edit';
 import { addRule, type Choices } from '@shared/game/rule-edit';
 import type { IconName } from '@shared/ui/icon/icon';
 import { vocabulary } from '../../features/editor/components/rule-vocabulary';
+import type { EditorStore } from '../../features/editor/editor.store';
 import { SYSTEM, VALE } from './campaign';
 
 /** Os tipos que se escrevem no Mundo e os que se montam na Lógica. */
@@ -404,4 +405,18 @@ export class Desk {
         return [];
     }
   });
+}
+
+/** O pouco do `EditorStore` que o roteiro de verdade usa, lido da mesa do protótipo (sem servidor, sem erros). */
+export function storeOf(desk: Desk): Partial<EditorStore> {
+  return {
+    campaign: desk.campaign,
+    rules: signal(SYSTEM),
+    vocabulary: desk.words as unknown as EditorStore['vocabulary'],
+    conditionChoices: desk.choices as unknown as EditorStore['conditionChoices'],
+    eventsWithActor: () => SYSTEM.events_with_actor,
+    errors: signal([]),
+    errorAt: () => '',
+    locked: desk.locked,
+  } as unknown as Partial<EditorStore>;
 }

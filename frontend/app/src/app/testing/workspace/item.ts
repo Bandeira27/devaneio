@@ -21,7 +21,7 @@ import { LinesField } from '../../features/editor/components/lines-field';
 import { conditionsOf } from '../../features/editor/components/rule-vocabulary';
 import { SYSTEM } from './campaign';
 import { Desk, GROUPS, type WorldKind } from './desk';
-import { DemoScript } from './script';
+import { Script } from '../../features/editor/components/script/script';
 
 const NEW = '\u0000novo';
 
@@ -135,7 +135,7 @@ export class DemoPick {
 @Component({
   selector: 'dv-demo-item',
   imports: [
-    DemoScript,
+    Script,
     DemoPick,
     DvButton,
     DvChoice,
@@ -286,19 +286,21 @@ export class DemoPick {
                 (input)="desk.patch('beats', id, { description: text($event) })"
               ></textarea>
             </dv-field>
-            <dv-demo-script
+            <dv-script
+              label="Condições"
               head="começa quando"
               empty="assim que os marcos anteriores terminarem"
-              [conditions]="one.activate_when"
+              [doc]="one.activate_when"
               [ownBeatId]="id"
-              (conditionsChange)="when('beats', 'activate_when', $event)"
+              (docChange)="when('beats', 'activate_when', conditionsOf($event))"
             />
-            <dv-demo-script
+            <dv-script
+              label="Condições"
               head="termina quando"
               empty="só o anfitrião conclui"
-              [conditions]="one.complete_when"
+              [doc]="one.complete_when"
               [ownBeatId]="id"
-              (conditionsChange)="when('beats', 'complete_when', $event)"
+              (docChange)="when('beats', 'complete_when', conditionsOf($event))"
             />
           }
         }
@@ -320,11 +322,12 @@ export class DemoPick {
               [value]="one.about ?? ''"
               (valueChange)="desk.patch('facts', id, { about: $event || null })"
             />
-            <dv-demo-script
+            <dv-script
+              label="Condições"
               head="o grupo descobre quando"
               empty="só o anfitrião revela"
-              [conditions]="one.reveal_when"
-              (conditionsChange)="when('facts', 'reveal_when', $event)"
+              [doc]="one.reveal_when"
+              (docChange)="when('facts', 'reveal_when', conditionsOf($event))"
             />
           }
         }
@@ -408,6 +411,7 @@ export class DemoPick {
   `,
 })
 export class DemoItem {
+  protected readonly conditionsOf = conditionsOf;
   protected readonly desk = inject(Desk);
   protected readonly text = fieldValue;
   protected readonly weapons = [

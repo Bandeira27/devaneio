@@ -1,5 +1,6 @@
 import type { Campaign, SheetField } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
+import { byRole } from '../../testing/query';
 import { issue, open } from './editor.testing';
 
 const classe: SheetField = {
@@ -15,13 +16,18 @@ const classe: SheetField = {
 const base: Campaign = { ...hostCampaign, id: 'c' };
 const withClasse: Campaign = { ...base, sheet: [classe], starting_kit: ['corda'] };
 
-/** Abre o roteiro na seção da ficha, com o primeiro campo aberto se houver. */
-async function openSheet(campaign: Campaign = withClasse, report?: Parameters<typeof open>[1]) {
+/** Abre o roteiro na Ficha, já na página do primeiro campo se houver; com `kit`, fica na página dela. */
+async function openSheet(
+  campaign: Campaign = withClasse,
+  report?: Parameters<typeof open>[1],
+  kit = false,
+) {
   const app = await open('/c/c/roteiro/ficha', { campaign, ...report });
   await app.click('a[href="/c/c/roteiro/ficha"]');
-  app.root().querySelector<HTMLElement>('dv-sheet-section summary')?.click();
-  await app.settle();
-  const section = () => app.root().querySelector('dv-sheet-section') as HTMLElement;
+  if (campaign.sheet.length > 0 && !kit) {
+    await app.click('a[href="/c/c/roteiro/ficha/0"]');
+  }
+  const section = () => app.root().querySelector('dv-item-page, dv-sheet-section') as HTMLElement;
   const field = <T extends Element>(selector: string, n = 0): T =>
     section().querySelectorAll<T & Element>(selector)[n] as T;
   const write = async (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {
@@ -43,7 +49,7 @@ describe('Editor de campanhas: ficha do personagem', () => {
 
   it('um campo novo nasce como texto curto que todos veem, com id a partir do nome', async () => {
     const { button, settle, answer, field, write, last } = await openSheet(base);
-    button('Acrescentar campo')?.click();
+    button('Criar campo')?.click();
     await settle();
     await answer();
     expect(last().sheet).toEqual([
@@ -70,6 +76,10 @@ describe('Editor de campanhas: ficha do personagem', () => {
     await answer();
     await vi.waitFor(() => expect(section().textContent).toContain('Opções'));
     await write(field<HTMLTextAreaElement>('textarea', 1), 'Guerreiro\nLadino');
+    // Ao lado, o campo como o jogador o preenche.
+    expect(byRole(section(), 'complementary', 'Como o jogador vê')?.textContent).toContain(
+      'Ladino',
+    );
     expect(last().sheet[0]).toMatchObject({ kind: 'choice', options: ['Guerreiro', 'Ladino'] });
     await click('input[type="radio"][value="note"]');
     await answer();
@@ -97,7 +107,7 @@ describe('Editor de campanhas: ficha do personagem', () => {
   });
 
   it('o kit são linhas e vai para a campanha; as armas do sistema entram pelo id', async () => {
-    const { section, write, last, button, settle, answer } = await openSheet();
+    const { section, write, last, button, settle, answer } = await openSheet(withClasse, {}, true);
     const kit = () =>
       Array.from(section().querySelectorAll('textarea')).at(-1) as HTMLTextAreaElement;
     await write(kit(), 'corda\ntocha');
@@ -124,7 +134,7 @@ describe('Editor de campanhas: ficha do personagem', () => {
 
   it('remover um campo oferece desfazer', async () => {
     const { button, settle, answer, last, root } = await openSheet();
-    button('Remover')?.click();
+    button('Remover campo')?.click();
     await settle();
     await answer();
     expect(last().sheet).toEqual([]);

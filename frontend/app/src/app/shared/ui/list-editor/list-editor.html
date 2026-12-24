@@ -1,9 +1,5 @@
 @if (items().length === 0) {
-  @if (chest()) {
-    <dv-state chest>{{ empty() }}</dv-state>
-  } @else {
-    <p class="dv-note">{{ empty() }}</p>
-  }
+  <p class="dv-note">{{ empty() }}</p>
 } @else {
   <ul class="list">
     @for (item of items(); track $index; let i = $index; let first = $first; let last = $last) {
@@ -63,7 +59,6 @@
   dvButton
   type="button"
   class="add"
-  [class.add--center]="chest() && items().length === 0"
   [disabled]="full()"
   [attr.aria-describedby]="full() ? 'list-max' : null"
   (click)="add.emit()"

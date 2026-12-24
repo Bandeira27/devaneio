@@ -1,5 +1,6 @@
-import type { Campaign, Resource, Rule } from '@contract/api_responses';
+import type { Action, Campaign, Resource, Rule } from '@contract/api_responses';
 import { hostCampaign, rulesView } from '../../testing/fixtures';
+import { allByRole, byRole } from '../../testing/query';
 import { issue, open } from './editor.testing';
 
 const stress: Resource = {
@@ -32,14 +33,14 @@ const estafa: Rule = {
 
 const withStress: Campaign = { ...hostCampaign, id: 'c', resources: [stress], rules: [estafa] };
 
-/** Abre o roteiro na seção de Recursos, com o primeiro recurso aberto se houver. */
+/** Abre o roteiro nos Recursos, já na página do primeiro se houver. */
 async function openResources(campaign: Campaign = withStress) {
   const app = await open('/c/c/roteiro/recursos', { campaign });
   await app.click('a[href="/c/c/roteiro/recursos"]');
-  const summary = app.root().querySelector<HTMLElement>('dv-resources-section summary');
-  summary?.click();
-  await app.settle();
-  const section = () => app.root().querySelector('dv-resources-section') as HTMLElement;
+  if (campaign.resources.length > 0) {
+    await app.click('a[href="/c/c/roteiro/recursos/0"]');
+  }
+  const section = () => app.root().querySelector('dv-item-page, dv-group-page') as HTMLElement;
   const field = <T extends Element>(selector: string, n = 0): T =>
     section().querySelectorAll<T & Element>(selector)[n] as T;
   /** Escreve num campo e espera a conferência. */
@@ -60,7 +61,7 @@ describe('Editor de campanhas: recursos', () => {
     });
     expect(section().textContent).toContain('O sistema Devaneio Básico não tem recursos');
     expect(section().textContent).toContain('Ainda não há recursos nesta campanha.');
-    button('Acrescentar recurso')?.click();
+    button('Criar recurso')?.click();
     await settle();
     await answer();
     expect(last().resources).toEqual([{ ...stress, id: 'NOVO_RECURSO', name: 'Novo recurso' }]);
@@ -72,11 +73,10 @@ describe('Editor de campanhas: recursos', () => {
     const { button, settle, answer, validations } = await open('/c/c/roteiro/recursos', {
       campaign: { ...hostCampaign, id: 'c' },
     });
-    button('Acrescentar recurso')?.focus();
-    button('Acrescentar recurso')?.click();
+    button('Criar recurso')?.click();
     await settle();
     expect((document.activeElement as HTMLInputElement).value).toBe('Novo recurso');
-    button('Acrescentar recurso')?.click();
+    byRole(document.body, 'button', 'Criar recurso')?.click(); // o "+" do índice
     await settle();
     await answer();
     expect(validations.at(-1)?.resources.map((r) => r.name)).toEqual([
@@ -90,7 +90,7 @@ describe('Editor de campanhas: recursos', () => {
       ...hostCampaign,
       id: 'c',
     });
-    button('Acrescentar recurso')?.click();
+    button('Criar recurso')?.click();
     await settle();
     await answer();
     await write(field<HTMLInputElement>('input[type="text"]'), 'For');
@@ -105,7 +105,7 @@ describe('Editor de campanhas: recursos', () => {
     await write(field<HTMLInputElement>('input[type="number"]', 2), '7');
     expect(last().resources[0]?.default).toBe(7);
     expect(start().closest('dv-field')?.textContent).toContain('Fora de 0 a 5.');
-    expect(section().textContent).toContain('Acerte os números acima para ver como fica.');
+    expect(section().textContent).toContain('Acerte os números para ver como fica.');
     const count = validations.length;
     await write(start(), '');
     await write(start(), '2.5');
@@ -117,7 +117,11 @@ describe('Editor de campanhas: recursos', () => {
 
   it('esconder um recurso que uma regra usa avisa o que vai dar erro', async () => {
     const { field, section, settle, answer, last } = await openResources();
-    expect(section().textContent).toContain('Regra Estafa');
+    // Muda o recurso e o usa na conta: aparece nos dois grupos.
+    const rules = allByRole(section(), 'link', 'Estafa');
+    expect(rules.map((a) => a.getAttribute('href'))).toEqual(
+      Array(2).fill('/c/c/roteiro/regras/0'),
+    );
     const owner = field<HTMLInputElement>('input[type="radio"]', 1);
     owner.click();
     await settle();
@@ -189,13 +193,13 @@ describe('Editor de campanhas: recursos', () => {
     field<HTMLInputElement>('input[type="radio"]', 1).click();
     await settle();
     await answer();
-    expect(section().textContent).toContain('Valor inicial de Bram');
+    expect(byRole(section(), 'textbox', 'Bram')).not.toBeNull();
     expect(section().textContent).not.toContain('Usam Estresse');
   });
 
   it('remover um recurso que só regras usam não fala de NPCs', async () => {
     const { section, settle, answer, text } = await openResources();
-    (section().querySelector('button[aria-label^="Remover"]') as HTMLButtonElement).click();
+    byRole(section(), 'button', 'Remover recurso')?.click();
     await settle();
     await answer();
     expect(text()).toContain('As regras e condições que o usam ficam com erro');
@@ -208,7 +212,7 @@ describe('Editor de campanhas: recursos', () => {
       npcs: withStress.npcs.map((n, i) => (i === 0 ? { ...n, resources: { ESTRESSE: 2 } } : n)),
     };
     const { root, section, settle, answer, last, text } = await openResources(campaign);
-    (section().querySelector('button[aria-label^="Remover"]') as HTMLButtonElement).click();
+    byRole(section(), 'button', 'Remover recurso')?.click();
     await settle();
     await answer();
     expect(last().resources).toEqual([]);
@@ -303,7 +307,7 @@ describe('Editor de campanhas: recursos', () => {
     field<HTMLInputElement>('input[type="radio"]', 1).click();
     await settle();
     await answer();
-    expect(section().textContent).toContain('Regra Estafa');
+    expect(byRole(section(), 'link', 'Estafa')).not.toBeNull();
     expect(section().textContent).not.toContain('Usam Estresse');
   });
 
@@ -349,5 +353,82 @@ describe('Editor de campanhas: recursos', () => {
     await settle();
     await answer();
     expect(validations.at(-1)?.npcs[0]?.resources).toEqual({ ESTRESSE: 3 });
+  });
+
+  describe('o que o recurso faz, ao lado da ficha', () => {
+    const heal: Action = {
+      id: 'benzer',
+      name: 'Benzer',
+      description: '',
+      role: 'action',
+      llm: false,
+      param: null,
+      steps: [
+        {
+          effect: 'check',
+          skill: 'lutar',
+          difficulty: 'normal',
+          on_pass: [
+            { effect: 'heal', target: 'actor', npc_id: null, amount: 'ESTRESSE', source: 'regra' },
+          ],
+          on_fail: [],
+        },
+      ],
+    };
+
+    it('separa quem o muda de quem depende dele, e a ação que o usa numa conta também conta', async () => {
+      const { section, field, settle, answer } = await openResources({
+        ...withStress,
+        actions: [heal],
+      });
+      const links = (title: string) =>
+        Array.from(
+          byRole(section(), 'heading', title)?.closest('section')?.querySelectorAll('a') ?? [],
+        ).map((a) => a.textContent?.trim());
+      expect(links('Quem o muda')).toEqual(['Estafa']);
+      expect(links('Depende dele')).toEqual(['Estafa', 'Benzer']);
+      field<HTMLInputElement>('input[type="radio"]', 1).click();
+      await settle();
+      await answer();
+      expect(section().textContent).toContain('Usam Estresse: regra Estafa, ação Benzer.');
+    });
+
+    it('um NPC ganha outro valor inicial dali, e volta ao padrão', async () => {
+      const { section, settle, answer, last, write } = await openResources();
+      const pick = byRole(section(), 'combobox', 'Dar outro valor a') as HTMLSelectElement;
+      pick.value = '0';
+      pick.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+      await answer();
+      expect(last().npcs[0]?.resources).toEqual({ ESTRESSE: 0 });
+      const value = () => byRole(section(), 'textbox', 'Bram') as HTMLInputElement;
+      await write(value(), '4');
+      expect(last().npcs[0]?.resources).toEqual({ ESTRESSE: 4 });
+      await write(value(), '99');
+      expect(value().closest('dv-field')?.textContent).toContain('Fora de 0 a 10.');
+      byRole(section(), 'button', 'Bram volta ao padrão')?.click();
+      await settle();
+      await answer();
+      expect(last().npcs[0]?.resources).toEqual({});
+    });
+
+    it('cria uma regra que reage a ele e a abre; escondido, diz por que não dá', async () => {
+      const { section, settle, answer, last, field, router } = await openResources();
+      field<HTMLInputElement>('input[type="radio"]', 2).click();
+      await settle();
+      const create = () => byRole(section(), 'button', 'Criar regra que reage a ele');
+      expect(create()?.getAttribute('aria-disabled')).toBe('true');
+      expect(section().textContent).toContain('Só dá para reagir a um valor que todos veem.');
+      field<HTMLInputElement>('input[type="radio"]', 0).click();
+      await settle();
+      create()?.click();
+      await settle();
+      await answer();
+      expect(last().rules[1]).toMatchObject({
+        name: 'Quando Estresse mudar',
+        on: { event: 'resource_changed', resource: 'ESTRESSE', direction: null },
+      });
+      expect(router.url).toBe('/c/c/roteiro/regras/1');
+    });
   });
 });

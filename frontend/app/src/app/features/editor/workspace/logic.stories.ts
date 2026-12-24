@@ -11,12 +11,11 @@ import {
   screen,
 } from '../../../testing/screen';
 import { VALE } from '../../../testing/workspace/campaign';
-import { desk } from '../../../testing/workspace/frame';
 
 /**
  * A Lógica do editor (#170): regras e ações como roteiro, em linhas com recuo que se leem como código. Clique nas partes
  * sublinhadas para trocar, ou no número da linha para escrever embaixo, mover e apagar. É a tela de verdade, ligada a um
- * servidor de mentira; nada é gravado. Recurso, campo da ficha e kit ainda são o protótipo (#176).
+ * servidor de mentira; nada é gravado.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Lógica' };
 export default meta;
@@ -117,14 +116,16 @@ export const SoLeitura: StoryObj = screen(locked, at('regras/2'), LINES, DESKTOP
 export const SoLeituraCelular: StoryObj = screen(locked, at('regras/2'), LINES, CELULAR);
 
 /** Um recurso inteiro: os números, quem o vê, como fica, quem o muda, quem depende dele e os NPCs com outro valor. */
-export const Recurso: StoryObj = desk('part="logica" open="resource:estresse"', DESKTOP);
-export const RecursoNotebook: StoryObj = desk('part="logica" open="resource:estresse"', NOTEBOOK);
-export const RecursoCelular: StoryObj = desk('part="logica" open="resource:estresse"', CELULAR);
+const USE = 'dv-resource-use';
+export const Recurso: StoryObj = screen(server, at('recursos/0'), USE, DESKTOP);
+export const RecursoNotebook: StoryObj = screen(server, at('recursos/0'), USE, NOTEBOOK);
+export const RecursoCelular: StoryObj = screen(server, at('recursos/0'), USE, CELULAR);
 
-/** Um campo da ficha, com a prévia do que o jogador preenche. */
-export const CampoDaFicha: StoryObj = desk('part="logica" open="sheet:postura"', DESKTOP);
-export const CampoDaFichaCelular: StoryObj = desk('part="logica" open="sheet:postura"', CELULAR);
-
-/** O kit com que todo personagem nasce, junto da Ficha no índice. */
-export const KitInicial: StoryObj = desk('part="logica" open="kit:kit"', DESKTOP);
-export const KitInicialCelular: StoryObj = desk('part="logica" open="kit:kit"', CELULAR);
+/** Um campo da ficha, com o que o jogador preenche ao lado. */
+export const CampoDaFicha: StoryObj = screen(server, at('ficha/0'), 'dv-sheet-form', DESKTOP);
+export const CampoDaFichaCelular: StoryObj = screen(
+  server,
+  at('ficha/0'),
+  'dv-sheet-form',
+  CELULAR,
+);

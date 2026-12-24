@@ -89,6 +89,66 @@ test('abrir uma campanha gravada não a muda: não há o que gravar', async ({ p
   );
 });
 
+test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igual', async ({
+  page,
+}) => {
+  const lines = (name: string) => page.getByRole('list', { name });
+  const line = (name: string, n: number) =>
+    lines(name).getByRole('button', { name: new RegExp(`^Linha ${n}(,|$)`) });
+  const write = async (text: string) => {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  };
+  await page.goto('/#/c/nova/roteiro');
+  await page.getByLabel('Título').fill(`Regras ${Date.now()}`);
+
+  await index(page).getByRole('button', { name: 'Criar NPC' }).click();
+  await expect(page.getByLabel('Nome', { exact: true })).toBeFocused();
+  await page.keyboard.type('Bram');
+  await page.getByRole('tab', { name: 'Lógica' }).click();
+  await index(page).getByRole('button', { name: 'Criar regra' }).click();
+  await expect(page.getByLabel(/^Nome/)).toBeFocused();
+  await page.keyboard.type('Vingança');
+
+  const rule = 'Roteiro da regra';
+  await line(rule, 2).focus(); // o "se"
+  await write('bram caido');
+  await expect(lines(rule)).toContainText('estiver caído');
+  await line(rule, 5).focus(); // o efeito com que a regra nasce
+  await write('dano 1d4');
+  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(2);
+  await line(rule, 5).focus();
+  await page.keyboard.press('Backspace');
+  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(1);
+  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveValue('1d4');
+  await page.keyboard.press('Control+z');
+  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(2);
+
+  await index(page).getByRole('button', { name: 'Criar ação' }).click();
+  await expect(page.getByLabel(/^Nome/)).toBeFocused();
+  await page.keyboard.type('Benzer');
+  const action = 'Roteiro da ação';
+  await line(action, 2).focus();
+  await write('testa');
+  await line(action, 4).focus(); // o "se passar" do teste
+  await write('quem usa recupera 2');
+  await expect(lines(action)).toContainText('recupera');
+  await expect(page.getByText('Como o jogo lê').locator('..')).toContainText('se passar');
+
+  await page.getByRole('button', { name: 'Criar campanha' }).click();
+  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(lines(action)).toContainText('recupera');
+  await index(page)
+    .getByRole('link', { name: /^Regras/ })
+    .click();
+  await index(page).getByRole('link', { name: 'Vingança' }).click();
+  await expect(line(rule, 6)).toBeVisible();
+  await expect(lines(rule)).toContainText('estiver caído');
+  await expect(page.getByText('Sem erros')).toBeVisible(); // reabrir não muda nada
+});
+
 test('no celular mostra uma coluna por vez, e gravar fica ao alcance', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/c/sombra-do-vale/roteiro/npcs');

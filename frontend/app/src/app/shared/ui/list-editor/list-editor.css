@@ -37,8 +37,3 @@
 .tools__remove {
   margin-inline-start: auto;
 }
-
-/* Com o baú, o botão é o próximo passo dele: no centro, logo abaixo. */
-.add--center {
-  justify-self: center;
-}

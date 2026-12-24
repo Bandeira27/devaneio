@@ -196,7 +196,7 @@ function formulasOf(e: Effect): string[] {
  * expor, como o servidor entende.
  */
 export interface Usage {
-  where: 'regra' | 'marco' | 'fato' | 'npc';
+  where: 'regra' | 'acao' | 'marco' | 'fato' | 'npc';
   name: string;
   exposes: boolean;
   /** A posição na lista do tipo (a regra 0 é a primeira), para a tela levar até ela. */
@@ -204,7 +204,7 @@ export interface Usage {
 }
 
 /**
- * Os lugares da campanha que citam um recurso: regras (gatilho, condição, efeito ou fórmula), condições de marcos e
+ * Os lugares da campanha que citam um recurso: regras (gatilho, condição, efeito ou fórmula), ações (passo ou fórmula), condições de marcos e
  * de fatos, e NPCs com valor inicial dele. "Cita" quer dizer que renomear o recurso mudaria aquele lugar: assim a
  * resposta usa o mesmo percurso do renomear e não pode discordar dele.
  */
@@ -213,14 +213,26 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
   const changes = <T>(value: T, rename: (v: T, r: Rename) => T): boolean =>
     JSON.stringify(rename(value, probe)) !== JSON.stringify(value);
   const cites = (list: AnyCondition[]): boolean => list.some((c) => changes(c, renameInCondition));
+  const inFormula = (effects: readonly Effect[]): boolean =>
+    effects.some((e) => formulasOf(e).some((f) => renameInFormula(f, id, probe.to) !== f));
   const exposes = (rule: Rule): boolean =>
-    changes(rule.on, renamedTrigger) ||
-    cites(rule.when) ||
-    rule.do.some((e) => formulasOf(e).some((f) => renameInFormula(f, id, probe.to) !== f));
+    changes(rule.on, renamedTrigger) || cites(rule.when) || inFormula(rule.do);
   return [
     ...campaign.rules.flatMap((rule, index): Usage[] =>
       changes(rule, renameInRule)
         ? [{ where: 'regra', name: rule.name || rule.id, exposes: exposes(rule), index }]
+        : [],
+    ),
+    ...campaign.actions.flatMap((action, index): Usage[] =>
+      changes(action, renameInAction)
+        ? [
+            {
+              where: 'acao',
+              name: action.name || action.id,
+              exposes: inFormula(effectsOf(action)),
+              index,
+            },
+          ]
         : [],
     ),
     ...campaign.beats.flatMap((b, index): Usage[] =>
@@ -240,4 +252,24 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
       return Object.hasOwn(n.resources, id) ? [{ where: 'npc', name, exposes: false, index }] : [];
     }),
   ];
+}
+
+/** Os efeitos de uma ação, inclusive os de dentro dos testes. */
+function effectsOf(action: Action): Effect[] {
+  return action.steps.flatMap((step): Effect[] => {
+    const steps = step.effect === 'check' ? [...step.on_pass, ...step.on_fail] : [step];
+    return steps.filter((s): s is Effect & typeof s => s.effect !== 'move');
+  });
+}
+
+/** O lugar que cita o recurso também o muda (uma regra ou ação com um efeito sobre ele)? */
+export function changesResource(campaign: Campaign, use: Usage, id: string): boolean {
+  const action = campaign.actions[use.index];
+  const effects =
+    use.where === 'regra'
+      ? (campaign.rules[use.index]?.do ?? [])
+      : use.where === 'acao' && action
+        ? effectsOf(action)
+        : [];
+  return effects.some((e) => 'resource' in e && e.resource === id);
 }

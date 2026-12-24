@@ -45,7 +45,9 @@ fieldset {
   background: var(--dv-surface-1);
 }
 
-.links dv-item-links {
+.links dv-item-links,
+.links dv-resource-use,
+.preview {
   width: 100%;
 }
 

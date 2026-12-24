@@ -6,7 +6,6 @@ import { GroupPage } from './pages/group-page/group-page';
 import { ItemPage } from './pages/item-page/item-page';
 import { ActionsSection } from './sections/actions-section';
 import { PreviewSection } from './sections/preview-section';
-import { ResourcesSection } from './sections/resources-section';
 import { RulesSection } from './sections/rules-section';
 import { SheetSection } from './sections/sheet-section';
 
@@ -32,8 +31,10 @@ export const EDITOR_ROUTES: Routes = [
     children: [
       { path: '', pathMatch: 'full', component: ItemPage },
       ...WORLD,
-      { path: 'recursos', component: ResourcesSection },
+      { path: 'recursos', component: GroupPage, data: { kind: 'resource' } },
+      { path: 'recursos/:posicao', component: ItemPage, data: { kind: 'resource' } },
       { path: 'ficha', component: SheetSection },
+      { path: 'ficha/:posicao', component: ItemPage, data: { kind: 'sheet' } },
       { path: 'regras', component: RulesSection },
       { path: 'regras/:posicao', component: ItemPage, data: { kind: 'rule' } },
       { path: 'acoes', component: ActionsSection },

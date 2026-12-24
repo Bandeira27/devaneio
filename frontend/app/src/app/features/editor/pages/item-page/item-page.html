@@ -3,7 +3,7 @@
     <div
       class="page"
       [class.page--closed]="!linksOpen()"
-      [class.page--alone]="section.part === 'logica'"
+      [class.page--alone]="section.kind === 'rule' || section.kind === 'action'"
     >
       <!-- Ficha e ligações recomeçam a cada item: nada do que se escrevia num pode ir parar no outro. -->
       @for (visit of [desk.visit()]; track visit) {
@@ -35,6 +35,12 @@
               }
               @case ('action') {
                 <dv-action-form [position]="item.position" />
+              }
+              @case ('resource') {
+                <dv-resource-form [position]="item.position" />
+              }
+              @case ('sheet') {
+                <dv-sheet-form [position]="item.position" />
               }
             }
             <div class="tools">
@@ -85,6 +91,15 @@
             @if (linksOpen()) {
               <dv-item-links [item]="item" [locked]="store.locked()" />
             }
+          </aside>
+        } @else if (resource(); as resource) {
+          <aside class="links" aria-label="O que o recurso faz">
+            <dv-resource-use [resource]="resource" />
+          </aside>
+        } @else if (field(); as field) {
+          <aside class="links" aria-label="Como o jogador vê">
+            <h3 class="dv-note">Como o jogador vê</h3>
+            <dv-sheet-fields class="preview" [fields]="[field]" [values]="{}" />
           </aside>
         }
       }

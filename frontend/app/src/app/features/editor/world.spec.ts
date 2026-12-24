@@ -1,4 +1,5 @@
 import type { Campaign } from '@contract/api_responses';
+import { addRule } from '@shared/game/rule-edit';
 import { hostCampaign } from '../../testing/fixtures';
 import { accessibleName, allByRole, byRole } from '../../testing/query';
 import { semanticProblems } from '../../testing/semantics';
@@ -312,11 +313,12 @@ describe('Mundo: grupos do índice e a coluna do celular', () => {
 
 describe('Mundo: só leitura', () => {
   it('a Lógica também não se edita', async () => {
-    const { inside } = await openAt('recursos', {
+    const { inside } = await openAt('regras/0', {
+      campaign: addRule(campaign, { skills: [], publicResources: [], items: [] }),
       list: [{ id: 'c', title: 'C', writable: false }],
     });
-    const add = byRole(inside('dv-resources-section'), 'button', 'Acrescentar recurso');
-    expect(add?.matches(':disabled')).toBe(true);
+    expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
+    expect(byRole(inside('dv-item-page'), 'button', /^\+/)).toBeNull();
   });
 
   it('com mesa usando a campanha os campos não se editam, e as ligações só levam', async () => {

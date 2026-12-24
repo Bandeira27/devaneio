@@ -133,47 +133,6 @@ describe('DvBlank', () => {
 });
 
 @Component({
-  imports: [DvBlank],
-  template: `<dv-blank
-    label="Acrescentar condição"
-    placeholder="condição"
-    [action]="true"
-    [options]="options"
-    (picked)="picked.set($event)"
-  />`,
-})
-class ActionHost {
-  readonly picked = signal('');
-  options: BlankOption[] = [
-    { value: 'at_location', label: 'O grupo estiver num lugar' },
-    { value: 'npc_down', label: 'Um NPC estiver caído', disabled: true, hint: 'Ainda não há NPCs' },
-  ];
-}
-
-describe('DvBlank como ação', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('é uma ação: nome só do rótulo, escolha sai por picked e a lacuna continua igual', async () => {
-    screen(false);
-    const fixture = TestBed.createComponent(ActionHost);
-    await fixture.whenStable();
-    const blank = (fixture.nativeElement as HTMLElement).querySelector(
-      'button.blank',
-    ) as HTMLButtonElement;
-    expect(blank.getAttribute('aria-label')).toBe('Acrescentar condição');
-    expect(blank.classList).toContain('blank--action');
-    blank.click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-    choicesOpen()[0]?.click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-    expect(fixture.componentInstance.picked()).toBe('at_location');
-    expect(blank.textContent?.trim()).toBe('condição');
-  });
-});
-
-@Component({
   imports: [DvBlankField],
   template: `<dv-blank-field label="Quanto" [invalid]="invalid()" [(value)]="value" />`,
 })

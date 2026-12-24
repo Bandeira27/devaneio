@@ -30,17 +30,17 @@ const server = editorServer({
   preview: PREVIEW,
 });
 
-/** Os recursos da campanha (Estresse e Mana): intervalo, valor de partida e quem os vê. */
+/** A página dos recursos: para que servem e o que vem do sistema (cada um tem a sua página). */
 export const Recursos: StoryObj = screen(
   server,
   { url: `${BASE}/recursos` },
-  '#recursos-titulo',
+  'dv-group-page',
   DESKTOP,
 );
 export const RecursosCelular: StoryObj = screen(
   server,
   { url: `${BASE}/recursos` },
-  '#recursos-titulo',
+  'dv-group-page',
   CELULAR,
 );
 
@@ -48,35 +48,40 @@ export const RecursosCelular: StoryObj = screen(
 export const RecursosVazio: StoryObj = screen(
   server,
   { url: `${BLANK}/recursos` },
-  '#recursos-titulo',
+  'dv-group-page',
   DESKTOP,
 );
 export const RecursosVazioCelular: StoryObj = screen(
   server,
   { url: `${BLANK}/recursos` },
-  '#recursos-titulo',
+  'dv-group-page',
   CELULAR,
 );
 
 /** A ficha do personagem: os campos do autor (texto, escolha, nota) e o kit inicial. */
-export const Ficha: StoryObj = screen(server, { url: `${BASE}/ficha` }, '#ficha-titulo', DESKTOP);
+export const Ficha: StoryObj = screen(
+  server,
+  { url: `${BASE}/ficha` },
+  'dv-sheet-section',
+  DESKTOP,
+);
 export const FichaCelular: StoryObj = screen(
   server,
   { url: `${BASE}/ficha` },
-  '#ficha-titulo',
+  'dv-sheet-section',
   CELULAR,
 );
 
 export const FichaVazia: StoryObj = screen(
   server,
   { url: `${BLANK}/ficha` },
-  '#ficha-titulo',
+  'dv-sheet-section',
   DESKTOP,
 );
 export const FichaVaziaCelular: StoryObj = screen(
   server,
   { url: `${BLANK}/ficha` },
-  '#ficha-titulo',
+  'dv-sheet-section',
   CELULAR,
 );
 

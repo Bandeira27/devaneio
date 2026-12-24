@@ -1,4 +1,4 @@
-import { CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkMenu, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -9,7 +9,6 @@ import {
   inject,
   input,
   model,
-  output,
   signal,
 } from '@angular/core';
 import { DvIcon } from '../icon/icon';
@@ -44,15 +43,13 @@ const MENU_FROM = '(min-width: 48rem)';
  * - `invalid`: o motivo de a escolha atual não valer mais (o gatilho mudou e "essa pessoa" sumiu): a lacuna fica com
  *   a cor de erro e um ícone, e o motivo aparece escrito logo depois dela (ligado por `aria-describedby`). Nunca só
  *   cor.
- * - `action`: em vez de guardar uma escolha, a lacuna é uma ação ("+ condição"): visual de ação, itens simples, nome
- *   acessível só o `label`; cada escolha sai por `picked` e a lacuna continua igual (o foco fica nela).
  *
  * Um valor que não está nas opções (um item que foi removido) aparece como "não existe mais", marcado como inválido.
  * Movimento: só a cor ao apontar; o menu e a folha têm o movimento deles.
  */
 @Component({
   selector: 'dv-blank',
-  imports: [CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger, DvIcon, NgTemplateOutlet],
+  imports: [CdkMenu, CdkMenuItemRadio, CdkMenuTrigger, DvIcon, NgTemplateOutlet],
   templateUrl: './blank.html',
   styleUrl: './blank.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,10 +59,7 @@ export class DvBlank {
   readonly options = input.required<readonly BlankOption[]>();
   readonly placeholder = input('escolha');
   readonly invalid = input('');
-  readonly action = input(false);
   readonly value = model('');
-  /** A escolha feita numa lacuna de ação. */
-  readonly picked = output<string>();
 
   private readonly sheet = inject(Sheet);
   private readonly injector = inject(Injector);
@@ -77,29 +71,19 @@ export class DvBlank {
   private readonly selected = computed(() => this.options().find((o) => o.value === this.value()));
   /** O valor aponta para algo que não está mais nas opções (foi removido). */
   private readonly gone = computed(() => this.value() !== '' && this.selected() === undefined);
-  protected readonly empty = computed(
-    () => !this.action() && this.value() === '' && this.selected() === undefined,
-  );
+  protected readonly empty = computed(() => this.value() === '' && this.selected() === undefined);
   /** O texto na frase: a escolha, "não existe mais" ou o `placeholder`. */
   protected readonly shown = computed(() => {
-    if (this.action()) {
-      return this.placeholder();
-    }
     if (this.gone()) {
       return 'não existe mais';
     }
     return this.selected()?.text ?? this.selected()?.label ?? this.placeholder();
   });
   /** Por que a escolha não vale: o motivo de quem usa, ou o item que foi removido. */
-  protected readonly problem = computed(() => {
-    if (this.action()) {
-      return '';
-    }
-    return this.invalid() || (this.gone() ? 'escolha outro' : '');
-  });
-  protected readonly accessibleName = computed(() =>
-    this.action() ? this.label() : `${this.label()}: ${this.shown()}`,
+  protected readonly problem = computed(
+    () => this.invalid() || (this.gone() ? 'escolha outro' : ''),
   );
+  protected readonly accessibleName = computed(() => `${this.label()}: ${this.shown()}`);
 
   constructor() {
     if (typeof matchMedia === 'function') {
@@ -111,11 +95,7 @@ export class DvBlank {
   }
 
   protected pick(value: string): void {
-    if (this.action()) {
-      this.picked.emit(value);
-    } else {
-      this.value.set(value);
-    }
+    this.value.set(value);
   }
 
   /** Tela estreita: as escolhas sobem numa folha; o foco volta à lacuna ao fechar (a `Sheet` cuida disso). */

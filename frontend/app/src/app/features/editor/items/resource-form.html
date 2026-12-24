@@ -1,0 +1,46 @@
+@if (item(); as resource) {
+  <dv-item-problems word="recurso" [id]="resource.id" [skip]="hiddenUse" />
+  <dv-name-id-fields
+    kind="resource"
+    [id]="resource.id"
+    [name]="resource.name"
+    [path]="'resources.' + position()"
+    (nameChange)="setName(resource, $event)"
+  />
+  <dv-field label="Para que serve" hint="Opcional." [announce]="false">
+    <textarea
+      dvInput
+      rows="2"
+      [value]="resource.description"
+      (input)="patch(resource, { description: fieldValue($event) })"
+    ></textarea>
+  </dv-field>
+  <div class="bounds">
+    @for (bound of bounds; track bound.field) {
+      <dv-field
+        [label]="bound.label"
+        [announce]="false"
+        [error]="boundError(resource, bound.field)"
+      >
+        <input
+          dvInput
+          type="number"
+          step="1"
+          [value]="resource[bound.field]"
+          (input)="setBound(resource, bound.field, $event)"
+          (blur)="restore($event, resource[bound.field])"
+        />
+      </dv-field>
+    }
+  </div>
+  <p class="dv-note">Só números inteiros.</p>
+  <dv-choice
+    legend="Quem vê o valor"
+    [options]="visibility"
+    [value]="resource.visible_to"
+    (valueChange)="setVisibility(resource, $event)"
+  />
+  @if (brokenIfHidden(); as broken) {
+    <dv-notice kind="warn">{{ broken }}</dv-notice>
+  }
+}

@@ -17,7 +17,7 @@
     @let section = group.section;
     <div class="group" role="group" [attr.aria-label]="section.title">
       <div class="head">
-        @if (section.byPosition && !searching()) {
+        @if (!searching()) {
           <button
             type="button"
             class="head__toggle"
@@ -40,7 +40,7 @@
           <span>{{ section.title }}</span>
           <span class="head__count">{{ group.total }}</span>
         </a>
-        @if (section.byPosition && !searching() && !store.locked()) {
+        @if (!searching() && !store.locked()) {
           <button
             dvButton
             dvSize="sm"

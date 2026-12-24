@@ -30,9 +30,17 @@ import { buildSidebar, type SidebarModel } from '../../layout/sidebar/sidebar-na
 import type { DESKTOP } from '../screen';
 import { story } from '../story';
 import { BROKEN, CROWDED, EMPTY, VALE } from './campaign';
-import { Desk, GROUPS, type Entry, type Kind, type LogicKind, type WorldKind } from './desk';
+import { EditorStore } from '../../features/editor/editor.store';
+import {
+  Desk,
+  storeOf,
+  GROUPS,
+  type Entry,
+  type Kind,
+  type LogicKind,
+  type WorldKind,
+} from './desk';
 import { DemoItem, DemoLinks } from './item';
-import { DemoLogic } from './logic';
 import { DemoMap } from './map';
 
 const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
@@ -309,7 +317,6 @@ class DemoTouch {}
     DemoIndex,
     DemoItem,
     DemoLinks,
-    DemoLogic,
     DemoMap,
     DemoTouch,
     DvBadge,
@@ -321,7 +328,7 @@ class DemoTouch {}
     DvState,
     DvTabs,
   ],
-  providers: [Desk],
+  providers: [Desk, { provide: EditorStore, useFactory: () => storeOf(inject(Desk)) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app">
@@ -448,21 +455,14 @@ class DemoTouch {}
                   </button>
                   @if (!exists()) {
                     <dv-state>
-                      {{
-                        desk.part() === 'mundo'
-                          ? 'Nada aberto. Escolha um item no índice, ou crie um com o +.'
-                          : 'Ainda não há regras. Uma regra diz o que acontece sozinho: “quando o grupo chegar à cripta, todos ganham 1 de Estresse”.'
-                      }}
+                      Nada aberto. Escolha um item no índice, ou crie um com o +.
                     </dv-state>
-                    @if (desk.part() === 'logica') {
-                      <button dvButton="primary" type="button" (click)="firstRule()">
-                        <dv-icon name="add" size="sm" />Criar a primeira regra
-                      </button>
-                    }
                   } @else if (desk.part() === 'mundo') {
                     <dv-demo-item />
                   } @else {
-                    <dv-demo-logic [writeAfter]="writeAfter()" [typed]="typed()" />
+                    <dv-state
+                      >A Lógica já é a tela do app: veja “Telas/Editor novo/Lógica”.</dv-state
+                    >
                   }
                 </section>
                 @if (desk.part() === 'mundo' && exists()) {
@@ -669,10 +669,6 @@ class DemoDesk implements OnInit {
   readonly locked = input(false);
   readonly byPlace = input(false);
   readonly creating = input(false);
-  /** No roteiro: a linha embaixo da qual a tela abre escrevendo, e o texto já digitado. */
-  readonly writeAfter = input('');
-  readonly typed = input('');
-
   protected readonly desk = inject(Desk);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -741,11 +737,6 @@ class DemoDesk implements OnInit {
     if (side && side.getBoundingClientRect().top < 0) {
       side.scrollIntoView({ block: 'start' });
     }
-  }
-
-  protected firstRule(): void {
-    this.desk.show({ kind: 'rule', id: this.desk.create('rule') });
-    this.focusName();
   }
 
   protected openMap(): void {

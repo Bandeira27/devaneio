@@ -1,0 +1,58 @@
+@if (item(); as field) {
+  <dv-name-id-fields
+    kind="sheet"
+    [id]="field.id"
+    [name]="field.name"
+    [path]="'sheet.' + position()"
+    (nameChange)="setName(field, $event)"
+  />
+  <dv-field label="Dica para o jogador" hint="Opcional." [announce]="false">
+    <textarea
+      dvInput
+      rows="2"
+      [value]="field.description"
+      (input)="patch(field, { description: fieldValue($event) })"
+    ></textarea>
+  </dv-field>
+  <dv-choice
+    legend="Tipo"
+    [options]="kinds"
+    [value]="field.kind"
+    (valueChange)="setKind(field, $event)"
+  />
+  @if (field.kind === 'choice') {
+    <dv-lines-field
+      label="Opções"
+      [hint]="
+        'Uma por linha, até ' + limits.options + ' opções de ' + limits.option + ' caracteres.'
+      "
+      [error]="store.errorAt('sheet.' + position() + '.options')"
+      [lines]="field.options"
+      (linesChange)="setOptions(field, $event)"
+    />
+  } @else {
+    <dv-field
+      label="Tamanho máximo"
+      [announce]="false"
+      [hint]="'Vazio vale ' + ceiling(field) + ', o máximo do tipo.'"
+      [error]="store.errorAt('sheet.' + position() + '.max_length')"
+    >
+      <input
+        dvInput
+        type="number"
+        step="1"
+        min="1"
+        [attr.max]="ceiling(field)"
+        [value]="field.max_length ?? ''"
+        [attr.placeholder]="textLimit(field)"
+        (input)="setLength(field, $event)"
+      />
+    </dv-field>
+  }
+  <dv-choice
+    legend="Quem lê o valor"
+    [options]="visibility"
+    [value]="field.visible_to"
+    (valueChange)="setVisibility(field, $event)"
+  />
+}

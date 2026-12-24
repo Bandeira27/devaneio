@@ -742,9 +742,7 @@ function sectionOf(path: string): string[] {
   if (section === undefined) {
     return [];
   }
-  return section.byPosition && /^\d+$/.test(index ?? '')
-    ? [section.path, index ?? '']
-    : [section.path];
+  return /^\d+$/.test(index ?? '') ? [section.path, index ?? ''] : [section.path];
 }
 
 /** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Campanha` para os campos dela, ou `''`. */

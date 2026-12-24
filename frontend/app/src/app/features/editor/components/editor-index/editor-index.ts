@@ -91,7 +91,7 @@ export class EditorIndex {
       return {
         section,
         total: items.length,
-        open: section.byPosition && (this.chosen().get(section.kind) ?? natural),
+        open: this.chosen().get(section.kind) ?? natural,
         full: section.max !== undefined && items.length >= section.max,
         parts: places ? byPlace(campaign) : [{ title: '', items }],
       };

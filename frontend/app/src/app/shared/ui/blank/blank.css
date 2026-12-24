@@ -8,6 +8,9 @@
   align-items: baseline;
   gap: var(--dv-space-1);
   max-width: 100%;
+  min-height: var(
+    --dv-space-6
+  ); /* 24 px: quando a frase quebra, uma lacuna fica logo acima da outra */
   margin: 0 var(--dv-space-1) 0 0;
   padding: 0 var(--dv-space-1);
   border: 0;
@@ -24,15 +27,6 @@
   .blank:hover {
     background: var(--dv-surface-3);
   }
-}
-
-/* Uma ação ("+ condição"): contorno sólido e o barro, como um botão; não é uma lacuna sem resposta. */
-.blank--action {
-  border: var(--dv-border-width) solid var(--dv-border-control);
-  background: transparent;
-  color: var(--dv-accent);
-  font-family: var(--dv-font-ui);
-  font-size: var(--dv-text-ui);
 }
 
 /* O motivo de a lacuna não valer, escrito ao lado dela (a cor sozinha não basta). */

@@ -1,4 +1,4 @@
-import { LORE_LIMITS } from '@shared/game/campaign-edit';
+import { LORE_LIMITS, SHEET_LIMITS } from '@shared/game/campaign-edit';
 import type { ItemKind } from '@shared/game/references';
 import type { IconName } from '@shared/ui/icon/icon';
 
@@ -24,9 +24,8 @@ export interface EditorSection {
   part: EditorPart;
   /** A lista da campanha (`npcs`). */
   list: ListName;
-  /** O endereço depois de `roteiro` (`npcs`); com `byPosition`, cada item tem o seu (`npcs/2`). */
+  /** O endereço depois de `roteiro` (`npcs`); cada item tem o seu (`npcs/2`). */
   path: string;
-  byPosition: boolean;
   title: string;
   /** Um só, para "Criar local". */
   one: string;
@@ -45,7 +44,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'locations',
     path: 'locais',
-    byPosition: true,
     title: 'Locais',
     one: 'local',
     icon: 'map',
@@ -57,7 +55,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'npcs',
     path: 'npcs',
-    byPosition: true,
     title: 'NPCs',
     one: 'NPC',
     icon: 'person',
@@ -69,7 +66,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'factions',
     path: 'faccoes',
-    byPosition: true,
     title: 'Facções',
     one: 'facção',
     icon: 'flag',
@@ -81,7 +77,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'beats',
     path: 'marcos',
-    byPosition: true,
     title: 'Marcos',
     one: 'marco',
     icon: 'go',
@@ -93,7 +88,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'facts',
     path: 'fatos',
-    byPosition: true,
     title: 'Fatos',
     one: 'fato',
     icon: 'info',
@@ -106,7 +100,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'mundo',
     list: 'lore',
     path: 'cronica',
-    byPosition: true,
     title: 'Crônica',
     one: 'página',
     icon: 'book',
@@ -119,7 +112,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'logica',
     list: 'rules',
     path: 'regras',
-    byPosition: true,
     title: 'Regras',
     one: 'regra',
     icon: 'scroll',
@@ -131,7 +123,6 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'logica',
     list: 'actions',
     path: 'acoes',
-    byPosition: true,
     title: 'Ações',
     one: 'ação',
     icon: 'attack',
@@ -143,24 +134,24 @@ export const SECTIONS: readonly EditorSection[] = [
     part: 'logica',
     list: 'resources',
     path: 'recursos',
-    byPosition: false,
     title: 'Recursos',
     one: 'recurso',
     icon: 'sheet',
-    about: 'Números que cada personagem e NPC carrega.',
-    empty: 'Ainda não há recursos.',
+    about:
+      'Números que cada personagem e NPC carrega, com mínimo e máximo: estresse, fé, munição. As regras e as fórmulas usam os que todos veem.',
+    empty: 'Ainda não há recursos nesta campanha.',
   },
   {
     kind: 'sheet',
     part: 'logica',
     list: 'sheet',
     path: 'ficha',
-    byPosition: false,
     title: 'Ficha',
     one: 'campo',
     icon: 'person',
-    about: 'Os campos que cada jogador preenche e o kit inicial.',
-    empty: 'Ainda não há campos.',
+    about: `Campos que cada jogador preenche ao criar o personagem, além dos atributos e recursos do sistema: classe, história, alcunha. Ele pode mudá-los depois. Até ${SHEET_LIMITS.fields} campos.`,
+    empty: 'Ainda não há campos. A ficha tem só os atributos e os recursos.',
+    max: SHEET_LIMITS.fields,
   },
 ];
 
@@ -173,8 +164,7 @@ export function sectionOfKind(kind: ItemKind): EditorSection {
   return found;
 }
 
-/** Os segmentos do endereço de um item, depois de `roteiro`: o próprio item, ou a página da seção se ela é uma só. */
+/** Os segmentos do endereço de um item, depois de `roteiro`. */
 export function pathOfItem(kind: ItemKind, position: number): string[] {
-  const section = sectionOfKind(kind);
-  return section.byPosition ? [section.path, String(position)] : [section.path];
+  return [sectionOfKind(kind).path, String(position)];
 }
