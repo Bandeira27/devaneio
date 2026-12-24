@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { canLink, type ItemRef } from '@shared/game/links';
-import type { MapCard } from '@shared/game/world-map';
+import { placesMap, plotMap, type MapCard } from '@shared/game/world-map';
 import { EditorDesk, type MapLayer } from '../../editor-desk';
 import { EditorStore } from '../../editor.store';
-import { MapPlaces } from './map-places';
 import { WorldMapView } from '../world-map/world-map';
+
+const EMPTY = { cards: [], lines: [], width: 0, height: 0, islandsTop: null };
 
 /**
  * O mapa do Mundo ligado à campanha aberta: escolher um cartão abre o item ao lado, ligar dois (com
@@ -19,8 +20,14 @@ import { WorldMapView } from '../world-map/world-map';
 export class EditorMap {
   protected readonly desk = inject(EditorDesk);
   protected readonly store = inject(EditorStore);
-  protected readonly places = inject(MapPlaces);
 
+  protected readonly map = computed(() => {
+    const campaign = this.store.campaign();
+    if (campaign === null) {
+      return EMPTY;
+    }
+    return this.desk.layer() === 'locais' ? placesMap(campaign) : plotMap(campaign);
+  });
   /** O item aberto, se tem posição. */
   protected readonly open = computed<ItemRef | null>(() => {
     const [section, position] = [this.desk.section(), this.desk.position()];

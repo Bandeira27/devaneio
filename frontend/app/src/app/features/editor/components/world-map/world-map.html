@@ -23,21 +23,6 @@
   }
   @if (!locked()) {
     <div class="bar__group">
-      @if (cards().length > 0) {
-        <button
-          dvButton
-          dvSize="sm"
-          type="button"
-          aria-describedby="mapa-arrumado"
-          [dvBlocked]="tidy()"
-          (click)="arrange()"
-        >
-          <dv-icon name="panel" size="sm" />Organizar
-        </button>
-        <span id="mapa-arrumado" class="dv-visually-hidden">{{
-          tidy() ? 'O mapa já está organizado.' : 'Volta à arrumação automática.'
-        }}</span>
-      }
       @if (cards().length > 1) {
         <button
           dvButton

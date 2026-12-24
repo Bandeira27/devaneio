@@ -44,9 +44,9 @@ export interface WorldMap {
 /** O tamanho de um cartão, igual para todos: é o que garante que nenhum cubra outro. */
 export const CARD = { width: 12, height: 5.25 };
 /** O vão entre colunas (por onde passam as linhas), entre linhas e nas bordas. */
-export const GAP = { x: 5, y: 1.5, edge: 1.5 };
+const GAP = { x: 5, y: 1.5, edge: 1.5 };
 /** O respiro antes da faixa do que não se alcança, onde vai o título dela. */
-export const BAND = 3.5;
+const BAND = 3.5;
 /** Quantas vezes se reordena cada coluna pela média dos vizinhos: mais que isso não muda quase nada. */
 const PASSES = 12;
 const NAMES = 2;
@@ -330,7 +330,7 @@ interface Spot {
 }
 
 /** De um cartão ao vizinho da coluna ou da fileira. */
-export const STEP = { x: CARD.width + GAP.x, y: CARD.height + GAP.y };
+const STEP = { x: CARD.width + GAP.x, y: CARD.height + GAP.y };
 
 /** Põe os grupos um embaixo do outro: o principal, os que se ligam entre si e, em linhas, os que não se ligam a nada. */
 function draw(

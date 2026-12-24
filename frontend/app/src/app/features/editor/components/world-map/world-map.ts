@@ -46,7 +46,7 @@ interface Linking {
  * vem pronto em `map` (`shared/game/world-map.ts`), e quem abre o item é a tela.
  *
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
- * cartão dele; editar ou ligar não o tira de onde a pessoa está. `holder` é o local em que está o NPC aberto, que não tem cartão.
+ * cartão dele; escrever na ficha não o tira de onde a pessoa está. Ligar rearruma o mapa, e o cartão aceso segue à vista. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
  * Ligar: o botão "Ligar" e um clique em cada cartão; o item aberto já conta como o primeiro, se há a quem ligá-lo. Enquanto isso,
  * só os que servem ficam acesos. Clicar de novo no primeiro o solta, e Esc ou "Cancelar" desiste.
@@ -70,16 +70,12 @@ export class WorldMapView {
   readonly locked = input(false);
   /** O que está ao lado do mapa já mostra o baú de vazio: aqui fica só a mensagem. */
   readonly plainEmpty = input(false);
-  /** Está tudo na arrumação calculada: não há o que organizar. */
-  readonly tidy = input(true);
   /** Dá para ligar o primeiro ao segundo? */
   readonly canLink = input<(from: ItemRef, to: ItemRef) => boolean>(() => false);
   readonly layerChange = output<MapLayer>();
   readonly picked = output<MapCard>();
   /** Escolheu dois cartões para ligar, nesta ordem. */
   readonly linked = output<{ from: MapCard; to: MapCard }>();
-  /** Pediu a arrumação calculada de volta. */
-  readonly organize = output();
   /** Pediu um local ou marco novo, conforme a camada. */
   readonly create = output();
 
@@ -105,14 +101,14 @@ export class WorldMapView {
   protected readonly at = linkedSignal(() => this.lit() ?? this.cards()[0] ?? null);
 
   /**
-   * Qual cartão está aceso, pela posição na lista e quantos há: o id não serve, porque acompanha o nome enquanto se digita, e
+   * Qual cartão está aceso, pela posição na lista, com quantos cartões e linhas há: o id não serve, porque acompanha o nome enquanto se digita, e
    * o quadro voltaria a ele a cada tecla.
    */
   private readonly litPlace = computed(() => {
     const card = this.lit();
     return card === null
       ? ''
-      : `${this.layer()} ${card.kind} ${card.position} ${this.cards().length}`;
+      : `${this.layer()} ${card.kind} ${card.position} ${this.cards().length} ${this.map().lines.length}`;
   });
 
   protected readonly linking = signal<Linking | null>(null);
@@ -187,13 +183,6 @@ export class WorldMapView {
       }
       frame.scrollLeft = (card.x + CARD.width / 2) * rem - frame.clientWidth / 2;
       frame.scrollTop = (card.y + CARD.height / 2) * rem - frame.clientHeight / 2;
-    }
-  }
-
-  protected arrange(): void {
-    if (!this.tidy()) {
-      this.organize.emit();
-      afterNextRender(() => this.center(this.lit()), { injector: this.injector });
     }
   }
 

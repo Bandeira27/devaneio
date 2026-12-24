@@ -116,16 +116,13 @@ A vista não vai ao endereço: recarregar volta à lista.
   o mesmo desenho. Uma linha que pula colunas reserva lugar entre os cartões do meio. O que não se alcança vai para a faixa "Sem caminho até aqui".
 - **Duas camadas:** os locais, com quem está neles e a seta nos caminhos só de ida, e a trama, com os fatos que os marcos revelam
   tracejados. A camada segue o item aberto.
-- **Editar não tira nenhum cartão do lugar** (`map-places.ts`). A arrumação calculada vale ao abrir o mapa e quando se pede, no
-  botão "Organizar"; depois, só o que é novo procura lugar, perto de quem o liga. Os lugares valem enquanto o editor está aberto.
-  Se a faixa "Sem caminho até aqui" se mistura com o resto, quem segue sem caminho diz isso no próprio cartão.
-- **A linha contorna os cartões** (`map-route.ts`): sai de um dos quatro lados e curva para não passar por trás de ninguém.
+- **O mapa se arruma sozinho** a cada ligação, e o item aberto segue à vista.
 - **Liga-se com "Ligar" e um clique em cada cartão:** dois locais, ida e volta, ou um marco depois do outro. O item aberto já conta
   como o primeiro. Fora disso, clicar abre. Só os destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. Esc ou
   "Cancelar" desiste, e toda ligação feita ali oferece desfazer. O "+" das ligações faz o mesmo.
 - **O quadro rola para os lados** em campanha grande (com 60 locais, umas cinco telas). O dono viu com 30 e 60 e aceitou.
 
-Descartado: ligar arrastando (foi feito e saiu a pedido do dono, para descomplicar); gravar a posição dos cartões na campanha (mais um dado para manter), aproximar e afastar (os nomes somem) e ligar marco a
+Descartado: ligar arrastando e manter os cartões no lugar com um botão "Organizar" (foram feitos e saíram a pedido do dono, para descomplicar); gravar a posição dos cartões na campanha (mais um dado para manter), aproximar e afastar (os nomes somem) e ligar marco a
 fato no mapa (é uma condição, e se escreve no roteiro do fato).
 
 ## Texto de apoio (2026-12-24)

@@ -390,32 +390,21 @@ describe('Mundo: o mapa', () => {
     expect(inside('dv-world-map').textContent).toContain('Sem caminho até aqui');
   });
 
-  it('ligar não tira os cartões do lugar, e "Organizar" volta à arrumação calculada', async () => {
-    const { press, inside, answer } = await openAt('locais/0');
+  it('ligar dois locais já arruma o mapa: quem não tinha caminho entra na coluna certa', async () => {
+    const { press, inside, answer, last } = await openAt('locais/0');
     await press('Mapa');
-    const map = () => inside('dv-world-map');
-    const spots = () =>
-      [...map().querySelectorAll<HTMLElement>('button[style]')].map((b) => b.style.cssText);
-    const organize = () => byRole(map(), 'button', 'Organizar');
     await press('Local', 'dv-world-map');
     await answer();
-    const before = spots();
-    expect(organize()?.getAttribute('aria-disabled')).toBe('true');
-
-    const links = inside('dv-item-links');
-    byRole(links, 'button', 'Ligar local')?.click();
+    const column = (name: string | undefined) =>
+      parseFloat(card(inside('.cols'), name)?.style.left ?? '');
+    const start = campaign.locations[0]?.name;
+    const before = card(inside('.cols'), 'Novo local')?.style.top;
+    await press('Ligar', 'dv-world-map'); // o local novo, aberto, é o primeiro
+    card(inside('.cols'), campaign.locations[0]?.name)?.click();
     await answer();
-    const field = links.querySelector('input') as HTMLInputElement;
-    field.value = campaign.locations[0]?.name ?? '';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    await answer();
-    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    await answer();
-    expect(card(inside('.cols'), 'Novo local')?.textContent).toContain('Liga-se a');
-    expect(spots()).toEqual(before);
-    await press('Organizar', 'dv-world-map');
-    expect(spots()).not.toEqual(before);
-    expect(organize()?.getAttribute('aria-disabled')).toBe('true');
+    expect(last().locations.at(-1)?.connections).toEqual([campaign.locations[0]?.id]);
+    expect(column('Novo local')).toBeGreaterThan(column(start)); // um passo depois do começo
+    expect(card(inside('.cols'), 'Novo local')?.style.top).not.toBe(before);
   });
 
   it('andar pelo mapa não muda a campanha', async () => {
