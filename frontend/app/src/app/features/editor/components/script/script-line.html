@@ -1,0 +1,77 @@
+@let one = body();
+@let words = store.vocabulary();
+@let campaign = store.campaign();
+@if (phrase(); as phrase) {
+  <p>
+    <strong class="word" [attr.data-tone]="phrase.tone">{{ phrase.word }}</strong>
+    {{ phrase.text }}
+  </p>
+} @else if (words && campaign) {
+  @switch (one.type) {
+    @case ('trigger') {
+      <div class="flow">
+        <strong class="word" data-tone="quando">quando</strong>&ngsp;
+        <dv-rule-trigger
+          [trigger]="one.trigger"
+          [vocabulary]="words"
+          (edited)="edited.emit($event)"
+        />
+      </div>
+    }
+    @case ('condition') {
+      <dv-rule-condition
+        [line]="one.line"
+        [actor]="actor()"
+        [vocabulary]="words"
+        [problem]="problem()"
+        (edited)="edited.emit($event)"
+      />
+    }
+    @case ('group') {
+      <div class="flow">
+        <dv-blank
+          label="Como se juntam"
+          [options]="modes"
+          [value]="one.mode"
+          (valueChange)="edited.emit($any($event))"
+        />&ngsp;
+        <span>{{ one.mode === 'all' || one.mode === 'notall' ? 'valerem:' : 'valer:' }}</span>
+      </div>
+    }
+    @case ('effect') {
+      <dv-rule-effect
+        [effect]="one.effect"
+        [actor]="actor()"
+        [campaign]="campaign"
+        [vocabulary]="words"
+        [problem]="problem()"
+        (edited)="edited.emit($event)"
+      />
+    }
+    @case ('step') {
+      @if (scope(); as scope) {
+        <dv-action-step
+          [step]="one.step"
+          [scope]="scope"
+          [campaign]="campaign"
+          [vocabulary]="words"
+          [difficulties]="difficulties()"
+          [problem]="problem()"
+          (edited)="edited.emit($event)"
+        />
+      }
+    }
+    @case ('closed') {
+      <p class="dv-note">
+        @if (one.count > 0) {
+          Um grupo feito no arquivo, mais fundo do que a tela monta, com {{ one.count }} condiç{{
+            one.count === 1 ? 'ão' : 'ões'
+          }}. Aqui só dá para apagá-lo; para mudá-lo, edite o arquivo.
+        } @else {
+          Uma combinação feita no arquivo (um “não” dentro de outro), que a tela não monta. Aqui só
+          dá para apagá-la.
+        }
+      </p>
+    }
+  }
+}

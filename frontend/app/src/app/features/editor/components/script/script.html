@@ -1,0 +1,119 @@
+<ol class="lines" role="list" [attr.aria-label]="label()">
+  @for (line of lines(); track line.key; let i = $index) {
+    @let on = line.key === current();
+    @let parent = parentOf(i);
+    <li class="line" [class.line--on]="on" [attr.data-key]="line.key">
+      <button
+        type="button"
+        class="number"
+        data-handle
+        [attr.aria-label]="'Linha ' + (i + 1) + (parent > 0 ? ', dentro da ' + parent : '')"
+        [attr.aria-expanded]="on"
+        [attr.tabindex]="on || (current() === '' && i === 0) ? 0 : -1"
+        (click)="current.set(on ? '' : line.key)"
+        (keydown)="keyOnHandle($event, line, i)"
+      >
+        {{ i + 1 }}
+      </button>
+      <div class="body" [style.--depth]="line.depth">
+        <dv-script-line
+          [body]="line.body"
+          [head]="head()"
+          [empty]="empty()"
+          [actionName]="actionName()"
+          [actor]="actor()"
+          [scope]="scope()"
+          [problem]="problemOf(line)"
+          (edited)="edit(line, $event)"
+        />
+        @if (on && !store.locked()) {
+          <div class="tools" role="group" [attr.aria-label]="'Linha ' + (i + 1)">
+            <button dvButton dvSize="sm" type="button" (click)="write('>' + line.key)">
+              <dv-icon name="add" size="sm" />Linha abaixo
+            </button>
+            @if (line.movable) {
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                aria-label="Subir a linha"
+                (click)="move(line, -1)"
+              >
+                <dv-icon name="up" size="sm" />
+              </button>
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                aria-label="Descer a linha"
+                (click)="move(line, 1)"
+              >
+                <dv-icon name="down" size="sm" />
+              </button>
+            }
+            @if (line.removable) {
+              <button dvButton="danger" dvSize="sm" type="button" (click)="erase(line, i)">
+                <dv-icon name="trash" size="sm" />Apagar
+              </button>
+            } @else if (line.stuck) {
+              <span class="dv-note" role="status">{{ line.stuck }}</span>
+            }
+          </div>
+        }
+      </div>
+    </li>
+    @if (writing() === '>' + line.key) {
+      <li class="line line--on">
+        <span class="number" aria-hidden="true">+</span>
+        <div class="body" [style.--depth]="line.next.depth">
+          @if (contextOf(line.next); as context) {
+            <dv-script-entry
+              [context]="context"
+              (picked)="place(line.next, $event)"
+              (cancelled)="cancel(line.key, $event)"
+            />
+          }
+        </div>
+      </li>
+    }
+    @if (!store.locked()) {
+      @for (tail of line.tails; track tail.list) {
+        <li class="line" [class.line--on]="writing() === '+' + tail.list">
+          @if (writing() === '+' + tail.list) {
+            <span class="number" aria-hidden="true">+</span>
+            <div class="body" [style.--depth]="tail.depth">
+              @if (contextOf(tail); as context) {
+                <dv-script-entry
+                  [context]="context"
+                  (picked)="place(tail, $event)"
+                  (cancelled)="cancel(line.key, $event)"
+                />
+              }
+            </div>
+          } @else {
+            <span class="number" aria-hidden="true"></span>
+            <div class="body" [style.--depth]="tail.depth">
+              <button type="button" class="add" (click)="write('+' + tail.list)">
+                + {{ tailLabel(tail) }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    }
+  }
+</ol>
+@if (!store.locked() && (!small() || past().length > 0)) {
+  <div class="foot">
+    <button dvButton dvSize="sm" type="button" [disabled]="past().length === 0" (click)="undo()">
+      <dv-icon name="undo" size="sm" />Desfazer
+    </button>
+    @if (!small()) {
+      <p class="dv-note keys">
+        No número da linha: <kbd>Enter</kbd> escreve embaixo, <kbd>Backspace</kbd> apaga,
+        <kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> move. <kbd>Ctrl</kbd> + <kbd>Z</kbd> desfaz.
+      </p>
+      <p class="dv-note touch">Toque no número da linha para mexer nela.</p>
+    }
+  </div>
+}

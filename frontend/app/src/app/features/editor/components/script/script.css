@@ -1,0 +1,120 @@
+:host {
+  display: grid;
+  gap: var(--dv-space-3);
+  min-width: 0;
+}
+
+.lines {
+  margin: 0;
+  padding: var(--dv-space-2) 0;
+  background: var(--dv-surface-1);
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.line--on {
+  background: var(--dv-surface-2);
+}
+
+.number {
+  min-height: var(--dv-control-height);
+  padding: 0 var(--dv-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--dv-text-muted);
+  font: inherit;
+  font-size: var(--dv-text-note);
+  line-height: var(--dv-control-height);
+  text-align: end;
+}
+
+button.number {
+  cursor: pointer;
+}
+
+.line--on .number {
+  color: var(--dv-accent);
+}
+
+/* O recuo é a estrutura, como num editor de código. */
+.body {
+  --step: 1.75rem;
+  display: grid;
+  align-content: center;
+  min-height: var(--dv-control-height);
+  margin-inline-start: calc(var(--depth) * var(--step));
+  padding: var(--dv-space-1) var(--dv-space-3) var(--dv-space-1) 0;
+}
+
+.add {
+  justify-self: start;
+  min-height: var(--dv-control-height-sm);
+  padding: 0 var(--dv-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--dv-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tools,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-2);
+}
+
+.tools {
+  padding: var(--dv-space-2) 0;
+}
+
+.foot p {
+  margin: 0;
+}
+
+.touch {
+  display: none;
+}
+
+kbd {
+  padding: 0 var(--dv-space-1);
+  border: var(--dv-border-width) solid var(--dv-line);
+  font: inherit;
+}
+
+@media (hover: hover) {
+  .add:hover {
+    color: var(--dv-accent);
+  }
+
+  button.number:hover {
+    color: var(--dv-text);
+  }
+}
+
+@media (max-width: 40rem) {
+  .body {
+    --step: 1rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .add,
+  .number {
+    min-height: var(--dv-touch);
+  }
+
+  .keys {
+    display: none;
+  }
+
+  .touch {
+    display: block;
+  }
+}

@@ -2,17 +2,17 @@
   display: inline;
 }
 
-/* A lacuna é texto da frase que se toca: sublinhado sólido (é controle), fundo de painel, a fonte da frase. */
+/* A lacuna é texto da frase que se toca: o sublinhado sólido diz que é controle; sem fundo nem seta, a linha lê como código. */
 .blank {
   display: inline-flex;
   align-items: baseline;
   gap: var(--dv-space-1);
   max-width: 100%;
-  margin: 0 var(--dv-space-1) var(--dv-space-1) 0;
+  margin: 0 var(--dv-space-1) 0 0;
   padding: 0 var(--dv-space-1);
   border: 0;
-  border-bottom: var(--dv-border-width-strong) solid var(--dv-accent);
-  background: var(--dv-surface-2);
+  border-bottom: var(--dv-border-width) solid var(--dv-accent);
+  background: transparent;
   color: var(--dv-text);
   font: inherit;
   text-align: left;
@@ -47,10 +47,6 @@
   overflow-wrap: anywhere;
 }
 
-.blank__caret {
-  color: var(--dv-accent);
-}
-
 .blank--empty {
   border-bottom-style: solid;
   color: var(--dv-text-muted);
@@ -58,10 +54,6 @@
 
 .blank--invalid {
   border-bottom-color: var(--dv-danger);
-  color: var(--dv-danger);
-}
-
-.blank--invalid .blank__caret {
   color: var(--dv-danger);
 }
 

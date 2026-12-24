@@ -1,0 +1,37 @@
+<input
+  type="text"
+  role="combobox"
+  autocomplete="off"
+  placeholder="escreva ou escolha…"
+  aria-label="Linha nova"
+  aria-autocomplete="list"
+  aria-expanded="true"
+  [attr.aria-controls]="id"
+  [attr.aria-activedescendant]="options().length > 0 ? id + '-' + at() : null"
+  [value]="query()"
+  (input)="query.set(fieldValue($event))"
+  (keydown)="key($event)"
+  (blur)="leave()"
+/>
+<!-- O ponteiro não tira o foco do campo: sem isso, sair dele fecharia a lista antes de o toque escolher. -->
+<ul role="listbox" aria-label="Sugestões" [id]="id" (mousedown)="$event.preventDefault()">
+  @for (option of options(); track $index; let i = $index) {
+    <li
+      role="option"
+      tabindex="-1"
+      [id]="id + '-' + i"
+      [attr.aria-selected]="i === at()"
+      [attr.aria-disabled]="option.piece === null || null"
+      (click)="pick(option)"
+      (keydown.enter)="pick(option)"
+    >
+      {{ option.label }}
+      @if (option.reason) {
+        <small>{{ option.reason }}</small>
+      }
+    </li>
+  }
+</ul>
+@if (options().length === 0) {
+  <p class="dv-note" role="status">Nada parecido. Tente o nome de um local, NPC ou recurso.</p>
+}

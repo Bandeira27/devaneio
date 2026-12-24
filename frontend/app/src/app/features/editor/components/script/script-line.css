@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+p {
+  margin: 0;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--dv-space-2);
+}
+
+.word {
+  font-weight: var(--dv-weight-regular);
+}
+
+/* As três cores do roteiro: quando acontece, sob que condição, e o que muda. */
+.word[data-tone='quando'] {
+  color: var(--dv-amber);
+}
+
+.word[data-tone='se'] {
+  color: var(--dv-dusk);
+}
+
+.word[data-tone='entao'] {
+  color: var(--dv-clay);
+}
