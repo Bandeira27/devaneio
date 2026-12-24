@@ -35,6 +35,15 @@ export class EditorMap {
       section && position !== null ? this.store.campaign()?.[section.list][position] : null;
     return section && item ? { kind: section.kind, id: item.id } : null;
   });
+  /** Ao lado está a página de um grupo sem itens, que já tem o próprio baú. */
+  protected readonly besideEmpty = computed(() => {
+    const section = this.desk.section();
+    return (
+      section !== null &&
+      this.desk.position() === null &&
+      this.store.campaign()?.[section.list].length === 0
+    );
+  });
   /** O local do NPC aberto: ele não tem cartão, mas o mapa mostra onde está. */
   protected readonly holder = computed(() => {
     const open = this.open();

@@ -87,13 +87,14 @@ export class CampaignShell implements OnInit {
 
   /**
    * Leva o conteúdo ao começo dele, e só se a página já tinha passado dali. Sem animação: é a mesma página, e a troca
-   * já tem a dela.
+   * já tem a dela. Uma tela que cuida da própria rolagem marca-se com `data-own-scroll` (o mapa do editor, em que abrir um
+   * item não vira a página).
    */
   private contentToTop(): void {
     afterNextRender(
       () => {
         const main = this.host.nativeElement.querySelector<HTMLElement>('.campaign__main');
-        if (main === null) {
+        if (main === null || main.querySelector('[data-own-scroll]') !== null) {
           return;
         }
         const top = main.getBoundingClientRect().top + window.scrollY;

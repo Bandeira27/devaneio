@@ -45,6 +45,12 @@
   overflow: auto;
 }
 
+.empty {
+  justify-items: center;
+  padding-inline: var(--dv-space-4);
+  text-align: center;
+}
+
 /* Um mapa pequeno fica no meio do quadro; um grande rola. */
 .map {
   position: relative;

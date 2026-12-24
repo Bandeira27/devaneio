@@ -209,6 +209,7 @@
               class="cols"
               [class.cols--index]="desk.showingIndex() && !mapped"
               [class.cols--map]="mapped"
+              [attr.data-own-scroll]="mapped ? '' : null"
             >
               @if (mapped) {
                 <dv-editor-map class="cols__map" />

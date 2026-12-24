@@ -24,7 +24,7 @@
   }
 </div>
 @if (cards().length === 0) {
-  <dv-state>
+  <dv-state class="empty" [chest]="!plainEmpty()">
     {{ layer() === 'locais' ? 'Ainda não há locais.' : 'Ainda não há marcos.' }}
   </dv-state>
 } @else {

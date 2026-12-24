@@ -4,6 +4,7 @@
   [open]="open()"
   [holder]="holder()"
   [locked]="store.locked()"
+  [plainEmpty]="besideEmpty()"
   [canLink]="canLink()"
   (layerChange)="show($event)"
   (picked)="desk.openFromMap($event.kind, $event.position)"

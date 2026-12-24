@@ -127,22 +127,36 @@ export class EditorPage implements OnInit {
         );
       }
     });
-    // Em tela estreita a ficha fica embaixo do mapa: abrir um item leva a página até ela.
     effect(() => {
-      if (this.desk.shown() > 0) {
-        afterNextRender(
-          () => {
-            const open =
-              this.host.nativeElement.querySelector<HTMLElement>('.cols--map .cols__open');
-            if (open && open.getBoundingClientRect().top > window.innerHeight / 2) {
-              open.scrollIntoView({ block: 'start' });
-            }
-          },
-          { injector: this.injector },
-        );
-      }
+      this.desk.visit();
+      this.desk.shown();
+      afterNextRender(() => this.showBesideMap(), { injector: this.injector });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.slowTimer));
+  }
+
+  /**
+   * No mapa, põe à vista o começo da ficha que acabou de abrir, e só se ele não está: ao lado do mapa, quando a página tinha
+   * descido numa ficha longa; embaixo dele, em tela estreita, quando ela começa da metade da janela para baixo.
+   */
+  private showBesideMap(): void {
+    const root = this.host.nativeElement;
+    const map = root.querySelector<HTMLElement>('.cols__map');
+    const open = root.querySelector<HTMLElement>('.cols--map .cols__open');
+    if (map === null || open === null) {
+      return;
+    }
+    const { top } = open.getBoundingClientRect();
+    if (top >= map.getBoundingClientRect().bottom) {
+      if (top > window.innerHeight / 2 || top < 0) {
+        open.scrollIntoView({ block: 'start' });
+      }
+      return;
+    }
+    const stuck = parseFloat(getComputedStyle(map).top) || 0; // onde o mapa se prende: a ficha começa na mesma altura
+    if (top < stuck) {
+      window.scrollBy({ top: top - stuck });
+    }
   }
 
   ngOnInit(): void {

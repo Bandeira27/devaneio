@@ -282,3 +282,45 @@ test('no mapa, cria um local, liga arrastando, desfaz, liga pelo teclado, grava 
   await expect(card('Início')).toHaveAccessibleName(/Liga-se a Moinho/);
   await expect(page.getByText('Não gravado')).toHaveCount(0);
 });
+
+test('escolher um cartão do mapa não faz a página pular; no celular, ela vai à ficha', async ({
+  page,
+}) => {
+  /** As alturas de rolagem por que a página passa, quadro a quadro, depois de escolher o cartão. */
+  const scrolls = async (name: string) => {
+    const seen = page.evaluate(
+      () =>
+        new Promise<number[]>((done) => {
+          const tops = [Math.round(scrollY)];
+          let frames = 0;
+          const look = () => {
+            if (tops.at(-1) !== Math.round(scrollY)) {
+              tops.push(Math.round(scrollY));
+            }
+            if (++frames < 40) {
+              requestAnimationFrame(look);
+            } else {
+              done(tops);
+            }
+          };
+          look();
+        }),
+    );
+    await page
+      .locator('dv-world-map')
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click();
+    return seen;
+  };
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.goto('/#/c/nova/roteiro');
+  await page.getByRole('button', { name: 'Mapa' }).click();
+  expect(await scrolls('Início')).toEqual([0]); // abre a ficha ao lado
+  expect(await scrolls('Início')).toEqual([0]); // e de novo, já aberta
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/c/sombra-do-vale/roteiro');
+  await page.getByRole('button', { name: 'Mapa' }).click();
+  expect((await scrolls('Vila de Pedra Alta')).length).toBeLessThanOrEqual(2); // um movimento só
+  await expect(page.locator('dv-item-page h2').first()).toBeInViewport();
+});

@@ -74,6 +74,8 @@ export class WorldMapView {
   /** O id do local em que está o NPC aberto, ou `''`. */
   readonly holder = input('');
   readonly locked = input(false);
+  /** O que está ao lado do mapa já mostra o baú de vazio: aqui fica só a mensagem. */
+  readonly plainEmpty = input(false);
   /** Dá para ligar o primeiro ao segundo? */
   readonly canLink = input<(from: ItemRef, to: ItemRef) => boolean>(() => false);
   readonly layerChange = output<MapLayer>();
@@ -164,11 +166,19 @@ export class WorldMapView {
     return card.links.length === 0 ? 'Não se liga a nada.' : `Liga-se a ${card.links.join(', ')}.`;
   }
 
-  /** Rola só o quadro, sem mexer na página, até o cartão ficar no meio. */
+  /** Se o cartão não está inteiro à vista, rola só o quadro, sem mexer na página, até ele ficar no meio. */
   private center(card: MapCard | null): void {
     const frame = this.frame()?.nativeElement;
     if (frame && card !== null) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const inside = (from: number, size: number, scrolled: number, room: number): boolean =>
+        from * rem >= scrolled && (from + size) * rem <= scrolled + room;
+      if (
+        inside(card.x, CARD.width, frame.scrollLeft, frame.clientWidth) &&
+        inside(card.y, CARD.height, frame.scrollTop, frame.clientHeight)
+      ) {
+        return; // quem clica num cartão não o vê fugir do ponteiro
+      }
       frame.scrollLeft = (card.x + CARD.width / 2) * rem - frame.clientWidth / 2;
       frame.scrollTop = (card.y + CARD.height / 2) * rem - frame.clientHeight / 2;
     }
