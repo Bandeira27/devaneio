@@ -103,10 +103,10 @@
   text-align: center;
 }
 
-/* O sprite do baú (`tools/gerar_bau.py`): um quadro de 48, cada pixel dele vale um da identidade. */
+/* O sprite do baú (`tools/gerar_bau.py`): um quadro de 64, cada pixel dele vale um da identidade. */
 .chest {
-  width: calc(48 * var(--dv-pixel));
-  height: calc(48 * var(--dv-pixel));
+  width: calc(64 * var(--dv-pixel));
+  height: calc(64 * var(--dv-pixel));
   image-rendering: pixelated;
 }
 

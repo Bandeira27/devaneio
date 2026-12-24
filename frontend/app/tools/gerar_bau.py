@@ -1,7 +1,7 @@
 """Gera o baú aberto e vazio (public/sprites/bau.png), no renderizador da mão, do dado e da vela, sem Blender.
 
 É o desenho do estado vazio (`dv-state` com `chest`): um baú de madeira com ferragens de bronze, a tampa curva tombada
-para trás e o fundo no escuro do contorno, sem nada dentro além de duas teias de aranha nos cantos da tampa. Um quadro só, parado, de 48 x 48; o navegador amplia sem
+para trás e o fundo no escuro do contorno, sem nada dentro além de teias de aranha, na tampa, no vão e entre o baú e o chão. Um quadro só, parado, de 64 x 64; o navegador amplia sem
 suavizar (image-rendering: pixelated).
 
 Uso: python3 gerar_bau.py
@@ -12,14 +12,14 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from geometria import OUTLINE, apply, axis_angle, matmul, tres_tons
 from malha import IDENT, Malha, Xf, ponto, renderizar
 
-SIZE = 48
+SIZE = 64
 ESCALA = 14.0  # pixels por unidade do mundo
-ENQUADRA = (-0.5, 14.0)
+ENQUADRA = (-1.5, 17.0)
 # Um pouco de lado e de cima: aparecem a frente, uma lateral na sombra e o vão vazio.
 VISTA = matmul(axis_angle((1, 0, 0), 0.56), axis_angle((0, 1, 0), -0.36))
 ABERTURA = axis_angle((1, 0, 0), -1.75)  # a tampa passa um pouco da vertical
@@ -35,6 +35,9 @@ E = 0.1  # espessura das tábuas
 CINTAS = (-0.72, 0.72)  # onde passam as cintas de bronze, no x
 ARCO = 0.42  # a altura da curva da tampa
 GOMOS = 6  # faces da curva
+CEDE = 0.6  # quanto o fio que liga dois outros cai para o canto da teia
+
+Ponto = tuple[float, float]
 
 
 def caixa(malha: Malha) -> None:
@@ -83,30 +86,58 @@ def tampa(malha: Malha) -> None:
         malha.caixa(xf, (lado * (L / 2 - E / 2), 0.03, P / 2), (E + 0.04, 0.1, P), BRONZE)
 
 
-def teia(img: Image.Image, lado: int, raio: float, voltas: tuple[float, ...]) -> None:
-    """Uma teia no canto de cima da tampa (`lado` -1 é o esquerdo): um fio que sai do canto e os que o cruzam.
+def tela(x: float, y: float, z: float) -> tuple[float, float]:
+    """O pixel do quadro em que cai um ponto do mundo."""
+    v = apply(VISTA, (x, y, z))
+    return SIZE / 2 + ENQUADRA[0] + v[0] * ESCALA, SIZE / 2 + ENQUADRA[1] - v[1] * ESCALA
 
-    `voltas` são os fios que cruzam, em fração do raio: a teia pequena só comporta um, com dois vira borrão.
+
+def teia(img: Image.Image, canto: Ponto, pontas: list[Ponto], voltas: tuple[float, ...], raios: slice) -> None:
+    """Uma teia: os fios saem do `canto` até as `pontas`, e cada volta liga um ao outro cedendo para o canto.
+
+    `raios` diz quais fios desenhar: os que correm rente a uma borda do baú ficam de fora, porque a borda faz o papel deles.
     É desenhada por cima do quadro pronto: um fio tem 1 pixel, fino demais para o z-buffer não o picotar.
     """
-    tampa_xf: Xf = (ABERTURA, (0.0, A + 0.05, -P / 2))
-    canto = (lado * (L / 2 - E), P - 0.1)
+    for ponta in pontas[raios]:
+        _curva(img, canto, _entre(canto, ponta, 0.5), ponta)
+    for r in voltas:
+        for a, b in zip(pontas, pontas[1:], strict=False):
+            _curva(img, _entre(canto, a, r), _entre(canto, _entre(a, b, 0.5), r * CEDE), _entre(canto, b, r))
 
-    def tela(angulo: float, r: float) -> tuple[int, int]:
-        x = canto[0] - lado * r * math.cos(angulo)
-        z = canto[1] - r * math.sin(angulo)
-        v = apply(VISTA, ponto(tampa_xf, (x, 0.0, z)))
-        return (
-            math.floor(SIZE / 2 + ENQUADRA[0] + v[0] * ESCALA),
-            math.floor(SIZE / 2 + ENQUADRA[1] - v[1] * ESCALA),
-        )
 
-    pincel = ImageDraw.Draw(img)
-    angulos = (0.0, math.pi / 4, math.pi / 2)
-    pincel.line([tela(angulos[1], 0.0), tela(angulos[1], raio)], fill=(*FIO, 255))
-    for r in (raio * v for v in voltas):
-        # O fio entre dois raios cede para o canto: por isso o do meio fica mais perto dele.
-        pincel.line([tela(a, r * (0.8 if a == angulos[1] else 1)) for a in angulos], fill=(*FIO, 255))
+def _entre(a: Ponto, b: Ponto, u: float) -> Ponto:
+    return a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
+
+
+def _curva(img: Image.Image, a: Ponto, puxa: Ponto, b: Ponto) -> None:
+    """Uma curva de `a` a `b`, puxada para `puxa`, com 1 pixel de espessura e sem degrau dobrado."""
+    pontos: list[tuple[int, int]] = []
+    for i in range(65):
+        x, y = _entre(_entre(a, puxa, i / 64), _entre(puxa, b, i / 64), i / 64)
+        novo = (round(x), round(y))
+        if pontos and pontos[-1] == novo:
+            continue
+        if len(pontos) > 1 and max(abs(novo[0] - pontos[-2][0]), abs(novo[1] - pontos[-2][1])) == 1:
+            pontos.pop()  # o canto da escada: sem ele, a diagonal fica fina
+        pontos.append(novo)
+    for ponto_ in pontos:
+        img.putpixel(ponto_, (*FIO, 255))
+
+
+def teias(img: Image.Image) -> None:
+    """Uma na tampa e uma no vão, presas às bordas, e uma de cada lado, do baú ao chão."""
+    x, y = tela(-L / 2 + E, A + 1.12, -P / 2 - 0.1)
+    teia(img, (x, y), [(x, y + 12), (x + 8, y + 9), (x + 14, y + 2)], (0.5, 1), slice(1, 2))
+    x, y = tela(L / 2 - E, A, -P / 2 + E)
+    x -= 1
+    teia(img, (x, y), [(x - 14, y - 3), (x - 12, y + 4), (x - 5, y + 6)], (0.55, 1), slice(1, 2))
+    # Do lado direito, no canto de trás; do esquerdo, no da frente: são os que encostam no fundo da imagem.
+    x, y = tela(L / 2, 0, -P / 2)
+    y += 1
+    teia(img, (x, y), [(x, y - 13), (x + 8, y - 8), (x + 12, y)], (0.5, 1), slice(1, 3))
+    x, y = tela(-L / 2, 0, P / 2)
+    x -= 1
+    teia(img, (x, y), [(x, y - 10), (x - 6, y - 6), (x - 9, y)], (0.5, 1), slice(1, 3))
 
 
 def main() -> None:
@@ -114,8 +145,7 @@ def main() -> None:
     caixa(malha)
     tampa(malha)
     img = renderizar(malha, VISTA, SIZE, ESCALA, ENQUADRA)
-    teia(img, -1, 0.86, (0.45, 0.95))
-    teia(img, 1, 0.5, (0.9,))
+    teias(img)
     borda = img.getbbox()
     assert borda is not None and min(borda[:2]) > 0 and max(borda[2:]) < SIZE, "o baú vaza do quadro"
     destino = Path(__file__).resolve().parent.parent / "public" / "sprites" / "bau.png"
