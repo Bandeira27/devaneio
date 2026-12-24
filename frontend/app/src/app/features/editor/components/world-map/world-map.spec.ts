@@ -177,21 +177,42 @@ describe('WorldMapView', () => {
     expect(fresh()).toEqual([false, false, true]);
   });
 
-  it('editar não tira o quadro de onde a pessoa está; abrir outro cartão, sim', async () => {
-    const { root, host, fixture } = await render();
-    const frame = root.querySelector('[data-frame]') as HTMLElement;
-    frame.scrollLeft = 77;
-    const [first, ...others] = campaign.locations;
-    const renamed = {
-      ...campaign,
-      locations: [{ ...first, id: 'vila-nova', name: 'Vila nova' }, ...others],
-    };
-    host.map.set(placesMap(renamed as typeof campaign));
-    host.open.set({ kind: 'location', id: 'vila-nova' });
-    await fixture.whenStable();
-    expect(frame.scrollLeft).toBe(77);
-    host.open.set({ kind: 'location', id: 'ponte' });
-    await fixture.whenStable();
-    expect(frame.scrollLeft).not.toBe(77);
+  describe('rolar o quadro até o cartão aberto', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** O mapa já aberto, com o que se pediu de rolagem ao quadro (o jsdom não rola). */
+    async function scrolling(reduced = false) {
+      vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
+      const view = await render();
+      const scrollTo = vi.fn();
+      (view.root.querySelector('[data-frame]') as HTMLElement).scrollTo = scrollTo;
+      const open = async (id: string) => {
+        view.host.open.set({ kind: 'location', id });
+        await view.fixture.whenStable();
+      };
+      return { ...view, scrollTo, open };
+    }
+
+    it('editar não o tira de onde a pessoa está; abrir outro cartão, sim, suavemente', async () => {
+      const { host, scrollTo, open } = await scrolling();
+      const [first, ...others] = campaign.locations;
+      const renamed = {
+        ...campaign,
+        locations: [{ ...first, id: 'vila-nova', name: 'Vila nova' }, ...others],
+      };
+      host.map.set(placesMap(renamed as typeof campaign));
+      await open('vila-nova');
+      expect(scrollTo).not.toHaveBeenCalled();
+      await open('ponte');
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ behavior: 'smooth' }),
+      );
+    });
+
+    it('com movimento reduzido, vai direto', async () => {
+      const { scrollTo, open } = await scrolling(true);
+      await open('ponte');
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+    });
   });
 });

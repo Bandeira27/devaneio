@@ -148,6 +148,9 @@ export class WorldMapView {
     return from ? `Escolha a quem ligar “${from.label}”.` : 'Escolha o primeiro dos dois.';
   });
 
+  /** A camada em que o quadro já parou uma vez. */
+  private shownLayer: MapLayer | null = null;
+
   constructor() {
     effect(() => {
       if (this.litPlace() !== '' && this.frame() !== undefined) {
@@ -189,9 +192,14 @@ export class WorldMapView {
     return card.links.length === 0 ? 'Não se liga a nada.' : `Liga-se a ${card.links.join(', ')}.`;
   }
 
-  /** Se o cartão não está inteiro à vista, rola só o quadro, sem mexer na página, até ele ficar no meio. */
+  /**
+   * Se o cartão não está inteiro à vista, rola só o quadro, sem mexer na página, até ele ficar no meio. Com o mapa já à vista a
+   * rolagem é suave, para se ver de onde se saiu; ao abrir, ao trocar de camada e com movimento reduzido, direta.
+   */
   private center(card: MapCard | null): void {
     const frame = this.frame()?.nativeElement;
+    const smooth = this.shownLayer === this.layer() && !prefersStillness();
+    this.shownLayer = this.layer();
     if (frame && card !== null) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const inside = (from: number, size: number, scrolled: number, room: number): boolean =>
@@ -202,8 +210,11 @@ export class WorldMapView {
       ) {
         return; // quem clica num cartão não o vê fugir do ponteiro
       }
-      frame.scrollLeft = (card.x + CARD.width / 2) * rem - frame.clientWidth / 2;
-      frame.scrollTop = (card.y + CARD.height / 2) * rem - frame.clientHeight / 2;
+      frame.scrollTo?.({
+        left: (card.x + CARD.width / 2) * rem - frame.clientWidth / 2,
+        top: (card.y + CARD.height / 2) * rem - frame.clientHeight / 2,
+        behavior: smooth ? 'smooth' : 'auto',
+      });
     }
   }
 
@@ -264,6 +275,10 @@ export class WorldMapView {
       this.focusCard(next);
     }
   }
+}
+
+function prefersStillness(): boolean {
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
 /** O cartão mais perto numa direção: vale mais estar na mesma linha (ou coluna) do que perto em linha reta. */
