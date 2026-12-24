@@ -11,14 +11,14 @@ interface Spot {
 }
 
 /** Os quatro lados de um cartão: para onde cada um olha, e como fica a seta que chega nele. */
-export const SIDES: readonly { x: number; y: number; turn: MapArrow['turn'] }[] = [
+const SIDES: readonly { x: number; y: number; turn: MapArrow['turn'] }[] = [
   { x: 1, y: 0, turn: 'left' },
   { x: -1, y: 0, turn: 'right' },
   { x: 0, y: -1, turn: 'down' },
   { x: 0, y: 1, turn: 'up' },
 ];
 
-/** O meio de um lado de um cartão: de onde saem as linhas, e onde se puxa uma nova. */
+/** O meio de um lado de um cartão: de onde saem as linhas. */
 export function edgeOf(card: Spot, side: { x: number; y: number }): Spot {
   return {
     x: card.x + (CARD.width * (1 + side.x)) / 2,

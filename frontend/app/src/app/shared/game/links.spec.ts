@@ -311,7 +311,7 @@ describe('linkItems: ligar dois itens', () => {
   });
 });
 
-describe('canLink: o que se liga arrastando no mapa', () => {
+describe('canLink: o que se liga no mapa', () => {
   const base = emptyCampaign('c', 'C');
   const at = (id: string, connections: string[]) => ({ ...location(id, id), connections });
   const step = (id: string, requires: string[]) => ({ ...beat(id, id), requires });
@@ -340,7 +340,7 @@ describe('canLink: o que se liga arrastando no mapa', () => {
     ]);
   });
 
-  it('coisas de tipos diferentes não se ligam arrastando', () => {
+  it('coisas de tipos diferentes não se ligam no mapa', () => {
     expect(canLink(base, ref('location', 'a'), ref('beat', 'a'))).toBe(false);
   });
 });

@@ -332,7 +332,7 @@ export class EditorStore {
 
   /**
    * Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). Com `message`, oferece desfazer: é o caso
-   * do arrasto no mapa, fácil de errar.
+   * do mapa, onde é fácil errar o cartão.
    */
   link(from: ItemRef, to: ItemRef, message = ''): void {
     const before = this.campaign();

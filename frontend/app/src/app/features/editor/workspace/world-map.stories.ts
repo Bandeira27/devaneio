@@ -4,8 +4,8 @@ import { CELULAR, DESKTOP, NOTEBOOK, pressing, screen } from '../../../testing/s
 import { CROWDED, EMPTY, VALE } from '../../../testing/workspace/campaign';
 
 /**
- * O mapa (#171): uma vista do Mundo, com a mesma ficha ao lado. Puxe do ponto na borda de um cartão até outro para
- * ligá-los. É a tela de verdade, ligada a um servidor de mentira; nada é gravado.
+ * O mapa (#171): uma vista do Mundo, com a mesma ficha ao lado. Use “Ligar” e clique em dois cartões
+ * para ligá-los. É a tela de verdade, ligada a um servidor de mentira; nada é gravado.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Mapa' };
 export default meta;

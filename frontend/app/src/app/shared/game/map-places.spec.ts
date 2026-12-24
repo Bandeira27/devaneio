@@ -1,7 +1,7 @@
 import type { Campaign } from '@contract/api_responses';
 import { beat, emptyCampaign, location } from './campaign-edit';
 import { settled } from './map-places';
-import { SIDES, edgeOf, route } from './map-route';
+import { edgeOf, route } from './map-route';
 import { CARD, placesMap, plotMap, type WorldMap } from './world-map';
 
 /** Uma campanha com os caminhos dados (ida e volta); o primeiro local é o começo. */
@@ -148,7 +148,6 @@ describe('a linha entre dois cartões', () => {
       Object.values(edgeOf(right, { x: -1, y: 0 })),
     );
     expect(start(route(a, below, [a, below]).d)).toEqual(side(0, 1));
-    expect(SIDES).toHaveLength(4);
   });
 
   it('fica a de antes, a não ser que alguém tenha entrado na frente dela', () => {

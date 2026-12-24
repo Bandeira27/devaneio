@@ -233,23 +233,12 @@ test('trocar de aba ou de item não cobre a tela nem vira a página; sair do edi
   expect(leaving.key).toBe(true);
 });
 
-test('no mapa, cria um local, liga arrastando, desfaz, liga pelo teclado, grava e reabre', async ({
+test('no mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, grava e reabre', async ({
   page,
 }) => {
   const map = page.locator('dv-world-map');
   const card = (name: string) => map.getByRole('button', { name: new RegExp(`^${name}`) });
-  /** Puxa do ponto na borda de um cartão até o meio de outro. */
-  const drag = async (from: string, to: string) => {
-    await card(from).scrollIntoViewIfNeeded();
-    const [start, end] = [await card(from).boundingBox(), await card(to).boundingBox()];
-    if (start === null || end === null) {
-      throw new Error('O cartão não está na tela.');
-    }
-    await page.mouse.move(start.x + start.width, start.y + start.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
-    await page.mouse.up();
-  };
+  const link = map.getByRole('button', { name: 'Ligar', exact: true });
   await page.goto('/#/c/nova/roteiro');
   await page.getByLabel('Título').fill(`Mapa ${Date.now()}`);
   await page.getByRole('button', { name: 'Mapa' }).click();
@@ -260,18 +249,19 @@ test('no mapa, cria um local, liga arrastando, desfaz, liga pelo teclado, grava 
   await expect(card('Moinho')).toBeVisible();
   await expect(map.getByText('Sem caminho até aqui')).toBeVisible();
 
-  await drag('Moinho', 'Início');
+  await link.click(); // o Moinho, aberto, é o primeiro
+  await card('Início').click();
   await expect(card('Moinho')).toHaveAccessibleName(/Liga-se a Início/);
   await expect(map.getByText('Sem caminho até aqui')).toHaveCount(0);
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(card('Moinho')).not.toHaveAccessibleName(/Liga-se/);
 
-  // O mesmo sem arrastar: o cartão abre a ficha, e o "+" dos caminhos liga.
-  await card('Moinho').focus();
+  // O mesmo só pelo teclado: o foco vai ao mapa, e a seta, ao outro cartão.
+  await link.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Moinho' })).toBeVisible();
-  await links(page).getByRole('button', { name: 'Ligar local' }).press('Enter');
-  await page.keyboard.type('Início');
+  await expect(card('Moinho')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(card('Início')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(card('Moinho')).toHaveAccessibleName(/Liga-se a Início/);
 

@@ -275,7 +275,7 @@ function citing(campaign: Campaign, ref: ItemRef): ItemEntry[] {
 }
 
 /**
- * Dá para ligar `from` a `to` arrastando no mapa? Dois locais que ainda não têm caminho de ida e volta, ou dois marcos sem
+ * Dá para ligar `from` a `to` no mapa? Dois locais que ainda não têm caminho de ida e volta, ou dois marcos sem
  * fechar uma roda (um marco que espera por si mesmo nunca começa).
  */
 export function canLink(campaign: Campaign, from: ItemRef, to: ItemRef): boolean {

@@ -1,22 +1,26 @@
 <div class="bar">
-  <div class="bar__group" role="group" aria-label="O que o mapa mostra">
-    <button
-      type="button"
-      class="layer"
-      [attr.aria-pressed]="layer() === 'locais'"
-      (click)="layerChange.emit('locais')"
-    >
-      <dv-icon name="map" size="sm" />Locais
-    </button>
-    <button
-      type="button"
-      class="layer"
-      [attr.aria-pressed]="layer() === 'trama'"
-      (click)="layerChange.emit('trama')"
-    >
-      <dv-icon name="go" size="sm" />Trama
-    </button>
-  </div>
+  @if (linking() !== null) {
+    <p class="bar__ask" role="status">{{ ask() }}</p>
+  } @else {
+    <div class="bar__group" role="group" aria-label="O que o mapa mostra">
+      <button
+        type="button"
+        class="layer"
+        [attr.aria-pressed]="layer() === 'locais'"
+        (click)="layerChange.emit('locais')"
+      >
+        <dv-icon name="map" size="sm" />Locais
+      </button>
+      <button
+        type="button"
+        class="layer"
+        [attr.aria-pressed]="layer() === 'trama'"
+        (click)="layerChange.emit('trama')"
+      >
+        <dv-icon name="go" size="sm" />Trama
+      </button>
+    </div>
+  }
   @if (!locked()) {
     <div class="bar__group">
       @if (cards().length > 0) {
@@ -34,6 +38,20 @@
           tidy() ? 'O mapa já está organizado.' : 'Volta à arrumação automática.'
         }}</span>
       }
+      @if (cards().length > 1) {
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          [dvBlocked]="nothingToLink()"
+          [dvTooltip]="nothingToLink() ? 'Não há o que ligar.' : ''"
+          (click)="toggleLink()"
+        >
+          <dv-icon [name]="linking() ? 'close' : 'go'" size="sm" />{{
+            linking() ? 'Cancelar' : 'Ligar'
+          }}
+        </button>
+      }
       <button dvButton dvSize="sm" type="button" (click)="create.emit()">
         <dv-icon name="add" size="sm" />{{ layer() === 'locais' ? 'Local' : 'Marco' }}
       </button>
@@ -47,9 +65,8 @@
 } @else {
   <div #frame class="frame" data-frame>
     <div
-      #canvas
       class="map"
-      [class.map--dragging]="drag() !== null"
+      [class.map--linking]="linking() !== null"
       [style.width.rem]="map().width"
       [style.height.rem]="map().height"
     >
@@ -62,62 +79,40 @@
             }
           </g>
         }
-        @if (thread(); as d) {
-          <path class="line thread" [attr.d]="d" />
-        }
       </svg>
       @if (map().islandsTop; as top) {
         <h3 class="dv-note islands" [style.top.rem]="top - 2">Sem caminho até aqui</h3>
       }
       @for (card of cards(); track card.kind + card.id) {
-        <div class="spot">
-          <button
-            type="button"
-            class="card"
-            [class.card--fact]="card.kind === 'fact'"
-            [class.card--lit]="card === lit()"
-            [class.card--target]="drag()?.targets?.has(card)"
-            [class.card--from]="card === drag()?.from"
-            [class.card--over]="card === drag()?.over"
-            [style.left.rem]="card.x"
-            [style.top.rem]="card.y"
-            [style.width.rem]="size.width"
-            [style.height.rem]="size.height"
-            [attr.aria-current]="isOpen(card) ? 'true' : null"
-            [attr.tabindex]="card === at() ? 0 : -1"
-            (click)="picked.emit(card)"
-            (focus)="at.set(card)"
-            (keydown)="key($event, card)"
-          >
-            <span class="card__name">{{ card.label }}</span>
-            @if (card.note) {
-              <small>{{ card.note }}</small>
-            }
-            <span class="dv-visually-hidden">
-              {{
-                card.kind === 'location' && card.id === holder()
-                  ? 'É onde está o NPC aberto. '
-                  : ''
-              }}{{ linksOf(card) }}
-            </span>
-          </button>
-          @if (hasPort(card)) {
-            @for (side of sides; track side.turn) {
-              @let edge = edgeOf(card, side);
-              <span
-                class="port"
-                [attr.data-port]="card.id"
-                aria-hidden="true"
-                dvTooltip="Arraste até outro para ligar"
-                [class.port--first]="$first"
-                [class.port--on]="card === lit() || card === drag()?.from"
-                [style.left.rem]="edge.x"
-                [style.top.rem]="edge.y"
-                (pointerdown)="startDrag($event, card, side)"
-              ></span>
-            }
+        <button
+          type="button"
+          class="card"
+          [class.card--fact]="card.kind === 'fact'"
+          [class.card--lit]="card === lit()"
+          [class.card--choice]="choices().has(card)"
+          [class.card--from]="card === linking()?.from"
+          [attr.aria-disabled]="
+            linking() && card !== linking()?.from && !choices().has(card) ? 'true' : null
+          "
+          [style.left.rem]="card.x"
+          [style.top.rem]="card.y"
+          [style.width.rem]="size.width"
+          [style.height.rem]="size.height"
+          [attr.aria-current]="isOpen(card) ? 'true' : null"
+          [attr.tabindex]="card === at() ? 0 : -1"
+          (click)="choose(card)"
+          (focus)="at.set(card)"
+          (keydown)="key($event, card)"
+        >
+          <span class="card__name">{{ card.label }}</span>
+          @if (card.note) {
+            <small>{{ card.note }}</small>
           }
-        </div>
+          <span class="dv-visually-hidden">
+            {{ card.kind === 'location' && card.id === holder() ? 'É onde está o NPC aberto. ' : ''
+            }}{{ linksOf(card) }}
+          </span>
+        </button>
       }
     </div>
   </div>

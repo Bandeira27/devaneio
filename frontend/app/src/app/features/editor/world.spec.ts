@@ -395,7 +395,7 @@ describe('Mundo: o mapa', () => {
     await press('Mapa');
     const map = () => inside('dv-world-map');
     const spots = () =>
-      [...map().querySelectorAll<HTMLElement>('[data-port]')].map((p) => p.style.cssText);
+      [...map().querySelectorAll<HTMLElement>('button[style]')].map((b) => b.style.cssText);
     const organize = () => byRole(map(), 'button', 'Organizar');
     await press('Local', 'dv-world-map');
     await answer();
@@ -437,6 +437,6 @@ describe('Mundo: o mapa', () => {
     });
     await press('Mapa');
     expect(byRole(inside('dv-world-map'), 'button', 'Local')).toBeNull();
-    expect(inside('[data-port]')).toBeNull();
+    expect(byRole(inside('dv-world-map'), 'button', 'Ligar')).toBeNull();
   });
 });

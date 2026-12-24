@@ -101,93 +101,67 @@ describe('WorldMapView', () => {
     expect(byRole(root, 'button', 'Local')).toBeNull();
   });
 
-  describe('arrastar para ligar', () => {
-    /** Puxa do ponto de um cartão até o meio de outro (ou até um lugar vazio), em pixels de 16 por rem. */
-    async function drag(from: string, to: string | null, end: 'up' | 'Escape' = 'up') {
+  describe('ligar', () => {
+    /** Aperta "Ligar" com um item aberto (a Ponte é a única que se liga a algo, e só à Forja). */
+    async function linking(open: string) {
       const view = await render();
-      const { root, fixture, host } = view;
-      const spot = (id: string) => host.map().cards.find((c) => c.id === id) as MapCard;
-      const port = root.querySelector(`[data-port="${from}"]`) as HTMLElement;
-      const at = to === null ? { x: 0, y: 0 } : { x: spot(to).x + 6, y: spot(to).y + 2 };
-      const send = async (type: string, x: number, y: number) => {
-        const init = {
-          clientX: x * 16,
-          clientY: y * 16,
-          button: 0,
-          bubbles: true,
-          cancelable: true,
-        };
-        port.dispatchEvent(new MouseEvent(type, init));
+      const { root, host, fixture } = view;
+      host.open.set({ kind: 'location', id: open });
+      await fixture.whenStable();
+      const click = async (button: HTMLElement | null) => {
+        button?.click();
         await fixture.whenStable();
       };
-      await send('pointerdown', spot(from).x + 12, spot(from).y + 2);
-      await send('pointermove', at.x, at.y);
-      return {
-        ...view,
-        finish: async () => {
-          if (end === 'up') {
-            await send('pointerup', at.x, at.y);
-          } else {
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: end, bubbles: true }));
-            await fixture.whenStable();
-          }
-        },
-      };
+      const toggle = () => byRole(root, 'button', /^(Ligar|Cancelar)$/);
+      await click(toggle());
+      return { ...view, click, toggle, ask: () => byRole(root, 'status')?.textContent?.trim() };
     }
 
-    it('soltar em quem aceita liga os dois; durante o arrasto ele fica aceso', async () => {
-      const { card, host, finish } = await drag('ponte', 'forja');
-      expect(card('Forja').classList).toContain('card--over');
-      await finish();
+    it('o item aberto é o primeiro, e o clique no outro liga, sem abrir nada', async () => {
+      const { card, click, host, ask } = await linking('ponte');
+      expect(ask()).toBe('Escolha a quem ligar “Ponte”.');
+      expect(card('Vila').getAttribute('aria-disabled')).toBe('true');
+      await click(card('Vila')); // não serve: continua esperando
+      expect(host.linked()).toBe('');
+      await click(card('Forja'));
+      expect([host.linked(), host.picked(), ask()]).toEqual(['ponte>forja', null, undefined]);
+      await click(card('Forja')); // de volta ao normal: abre
+      expect(host.picked()?.id).toBe('forja');
+    });
+
+    it('se o aberto não tem a quem se ligar, escolhem-se os dois; clicar de novo no primeiro o solta', async () => {
+      const { card, click, host, ask } = await linking('vila');
+      expect(ask()).toBe('Escolha o primeiro dos dois.');
+      await click(card('Ponte'));
+      expect(ask()).toBe('Escolha a quem ligar “Ponte”.');
+      await click(card('Ponte'));
+      expect(ask()).toBe('Escolha o primeiro dos dois.');
+      await click(card('Ponte'));
+      await click(card('Forja'));
       expect(host.linked()).toBe('ponte>forja');
-      expect(card('Forja').classList).not.toContain('card--over');
     });
 
-    it('soltar em quem não aceita, ou no vazio, não liga nada', async () => {
-      for (const to of ['vila', null]) {
-        const { host, finish } = await drag('ponte', to);
-        await finish();
-        expect(host.linked()).toBe('');
-      }
-    });
-
-    it('Esc desiste no meio', async () => {
-      const { card, host, finish } = await drag('ponte', 'forja', 'Escape');
-      await finish();
-      expect(card('Forja').classList).not.toContain('card--over');
-      expect(host.linked()).toBe('');
-    });
-
-    it('um toque no ponto, sem andar, não liga', async () => {
-      const { root, host, fixture } = await render();
-      const port = root.querySelector('[data-port="ponte"]') as HTMLElement;
-      const forja = host.map().cards.find((c) => c.id === 'forja') as MapCard;
-      // O quadro pode ter rolado até o ponto cair sobre outro cartão: o dedo é que não andou.
-      const init = { clientX: (forja.x + 6) * 16, clientY: (forja.y + 2) * 16, bubbles: true };
-      port.dispatchEvent(new MouseEvent('pointerdown', init));
-      port.dispatchEvent(new MouseEvent('pointerup', init));
+    it('"Cancelar", Esc ou o mapa mudar desistem', async () => {
+      const { card, click, toggle, press, host, fixture, ask } = await linking('ponte');
+      expect(toggle()?.textContent).toContain('Cancelar');
+      await click(toggle());
+      expect(ask()).toBeUndefined();
+      await click(toggle());
+      await press('Escape');
+      expect(ask()).toBeUndefined();
+      await click(toggle());
+      host.map.set(placesMap(campaign));
       await fixture.whenStable();
+      expect(ask()).toBeUndefined();
+      await click(card('Forja'));
       expect(host.linked()).toBe('');
     });
 
-    it('se o mapa muda ou sai da tela no meio, o arrasto acaba, e o Esc volta a ser dos outros', async () => {
-      for (const end of ['muda', 'sai'] as const) {
-        const { host, fixture, finish } = await drag('ponte', 'forja');
-        if (end === 'muda') {
-          host.map.set(placesMap(campaign));
-          await fixture.whenStable();
-        } else {
-          fixture.destroy();
-        }
-        const heard = vi.fn();
-        document.body.addEventListener('keydown', heard, { once: true });
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        expect(heard).toHaveBeenCalled();
-        if (end === 'muda') {
-          await finish();
-        }
-        expect(host.linked()).toBe('');
-      }
+    it('pelo teclado: o foco vai ao mapa, e as setas levam ao outro', async () => {
+      const { card, press } = await linking('ponte');
+      expect(document.activeElement).toBe(card('Ponte'));
+      await press('ArrowDown');
+      expect(document.activeElement).toBe(card('Forja'));
     });
   });
 

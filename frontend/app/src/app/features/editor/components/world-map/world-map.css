@@ -20,6 +20,15 @@
   border-bottom: var(--dv-border-width) solid var(--dv-line);
 }
 
+.bar__ask {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--dv-control-height); /* a mesma altura das camadas, para o mapa não descer */
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .layer {
   display: inline-flex;
   align-items: center;
@@ -142,72 +151,22 @@ svg {
   border-color: var(--dv-accent);
 }
 
-/* Só agrupa: passar o mouse no cartão ou num ponto dele mostra os quatro. */
-.spot {
-  display: contents;
-}
-
-/* O ponto de que se puxa a ligação: um pixel grande na borda, com alvo maior que ele. O toque aqui arrasta, não rola. */
-.port {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: var(--dv-space-6);
-  height: var(--dv-space-6);
-  transform: translate(-50%, -50%);
-  touch-action: none;
-  cursor: grab;
-}
-
-.port::before {
-  width: var(--dv-space-2);
-  height: var(--dv-space-2);
-  border: var(--dv-border-width) solid var(--dv-surface-0);
-  background: var(--dv-bronze);
-  content: '';
-}
-
-/* À vista em todo cartão fica um ponto; os outros três, no cartão aceso ou sob o mouse, para não encher o mapa. */
-.port:not(.port--first, .port--on) {
-  visibility: hidden;
-}
-
-.port--on::before,
-.map--dragging .port--on::before {
-  background: var(--dv-accent);
-}
-
-.thread {
-  stroke: var(--dv-accent);
-  stroke-dasharray: 4 4;
-}
-
-/* Arrastando, só quem aceita a ligação fica aceso; a forma do ponteiro e o contorno dizem o mesmo que o brilho. */
-.map--dragging,
-.map--dragging .port {
-  cursor: grabbing;
-}
-
-.map--dragging .card:not(.card--target, .card--from) {
+/* Ligando, só os que servem ficam acesos; o tracejado marca o primeiro e o que se vai escolher. */
+.map--linking .card:not(.card--choice, .card--from) {
   opacity: 0.4;
+  cursor: default;
 }
 
-.map--dragging .port:not(.port--on) {
-  visibility: hidden;
-}
-
-.card--over {
+.map--linking .card--from,
+.map--linking .card--choice:focus-visible {
   outline: var(--dv-border-width-strong) dashed var(--dv-accent);
   outline-offset: var(--dv-space-1);
 }
 
 @media (hover: hover) {
-  .map:not(.map--dragging) .spot:hover .port {
-    visibility: visible;
-  }
-
-  .port:hover::before {
-    background: var(--dv-accent);
+  .map--linking .card--choice:hover {
+    outline: var(--dv-border-width-strong) dashed var(--dv-accent);
+    outline-offset: var(--dv-space-1);
   }
 
   .card:hover {
@@ -220,9 +179,8 @@ svg {
 }
 
 @media (pointer: coarse) {
-  .port {
-    width: var(--dv-touch);
-    height: var(--dv-touch);
+  .bar__ask {
+    min-height: var(--dv-touch);
   }
 
   .layer {

@@ -119,16 +119,14 @@ A vista não vai ao endereço: recarregar volta à lista.
 - **Editar não tira nenhum cartão do lugar** (`map-places.ts`). A arrumação calculada vale ao abrir o mapa e quando se pede, no
   botão "Organizar"; depois, só o que é novo procura lugar, perto de quem o liga. Os lugares valem enquanto o editor está aberto.
   Se a faixa "Sem caminho até aqui" se mistura com o resto, quem segue sem caminho diz isso no próprio cartão.
-- **A linha contorna os cartões** (`map-route.ts`): sai de um dos quatro lados e curva para não passar por trás de ninguém. O lado
-  é escolhido pela posição, e não se guarda por qual ponto se puxou.
-- **Liga-se arrastando** de um ponto em qualquer dos quatro lados do cartão (`map-drag.ts`): dois locais, ida e volta, ou um marco
-  depois do outro. Só os destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. O arrasto sai do ponto, e não
-  do cartão, para o clique abrir e o dedo rolar. Toda ligação feita ali oferece desfazer.
-- **O arrasto nunca é o único caminho:** o "+" das ligações faz o mesmo por teclado, leitor de tela e toque simples.
+- **A linha contorna os cartões** (`map-route.ts`): sai de um dos quatro lados e curva para não passar por trás de ninguém.
+- **Liga-se com "Ligar" e um clique em cada cartão:** dois locais, ida e volta, ou um marco depois do outro. O item aberto já conta
+  como o primeiro. Fora disso, clicar abre. Só os destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. Esc ou
+  "Cancelar" desiste, e toda ligação feita ali oferece desfazer. O "+" das ligações faz o mesmo.
 - **O quadro rola para os lados** em campanha grande (com 60 locais, umas cinco telas). O dono viu com 30 e 60 e aceitou.
 
-Descartado: gravar a posição dos cartões na campanha (mais um dado para manter), aproximar e afastar (os nomes somem) e ligar marco a
-fato arrastando (é uma condição, e se escreve no roteiro do fato).
+Descartado: ligar arrastando (foi feito e saiu a pedido do dono, para descomplicar); gravar a posição dos cartões na campanha (mais um dado para manter), aproximar e afastar (os nomes somem) e ligar marco a
+fato no mapa (é uma condição, e se escreve no roteiro do fato).
 
 ## Texto de apoio (2026-12-24)
 

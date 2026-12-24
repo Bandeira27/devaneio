@@ -7,7 +7,7 @@ import { MapPlaces } from './map-places';
 import { WorldMapView } from '../world-map/world-map';
 
 /**
- * O mapa do Mundo ligado à campanha aberta: escolher um cartão abre o item ao lado, arrastar de um a outro os liga (com
+ * O mapa do Mundo ligado à campanha aberta: escolher um cartão abre o item ao lado, ligar dois (com
  * desfazer) e o "+" cria um local ou marco, já aberto e com o nome selecionado.
  */
 @Component({

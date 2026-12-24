@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -23,13 +22,11 @@ import {
   type MapLine,
   type WorldMap,
 } from '@shared/game/world-map';
-import { SIDES, edgeOf } from '@shared/game/map-route';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvState } from '@shared/ui/state/state';
 import type { MapLayer } from '../../editor-desk';
-import { dragOnMap, type MapPoint } from './map-drag';
 
 /** As três pontas de uma seta, a partir de onde ela encosta. */
 const HEAD: Record<MapArrow['turn'], string> = {
@@ -39,15 +36,9 @@ const HEAD: Record<MapArrow['turn'], string> = {
   up: 'l-0.45 0.7h0.9z',
 };
 
-type Side = (typeof SIDES)[number];
-
-/** Um arrasto em curso. */
-interface Drag {
-  from: MapCard;
-  start: MapPoint;
-  tip: MapPoint;
-  targets: ReadonlySet<MapCard>;
-  over: MapCard | null;
+/** Uma ligação em curso: o primeiro cartão escolhido, ou `null` se falta escolhê-lo. */
+interface Linking {
+  from: MapCard | null;
 }
 
 /**
@@ -57,9 +48,8 @@ interface Drag {
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
  * cartão dele; editar ou ligar não o tira de onde a pessoa está. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
- * Ligar: arrasta-se do ponto num dos quatro lados de um cartão até outro. Enquanto se arrasta, só os que `canLink` aceita ficam acesos;
- * soltar no vazio, ou Esc, desiste. O ponto é só do ponteiro: por teclado e leitor de tela liga-se pelo "+" das ligações, ao
- * lado, que faz o mesmo.
+ * Ligar: o botão "Ligar" e um clique em cada cartão; o item aberto já conta como o primeiro, se há a quem ligá-lo. Enquanto isso,
+ * só os que servem ficam acesos. Clicar de novo no primeiro o solta, e Esc ou "Cancelar" desiste.
  *
  * Teclado: o mapa é uma parada só; as setas vão ao cartão mais perto naquela direção e Enter o abre. Leitor de tela: cada
  * cartão diz quem está nele e a que se liga; as linhas são decoração. Tudo o que está aqui também está na vista em lista.
@@ -86,7 +76,7 @@ export class WorldMapView {
   readonly canLink = input<(from: ItemRef, to: ItemRef) => boolean>(() => false);
   readonly layerChange = output<MapLayer>();
   readonly picked = output<MapCard>();
-  /** Arrastou de um cartão até outro. */
+  /** Escolheu dois cartões para ligar, nesta ordem. */
   readonly linked = output<{ from: MapCard; to: MapCard }>();
   /** Pediu a arrumação calculada de volta. */
   readonly organize = output();
@@ -94,12 +84,9 @@ export class WorldMapView {
   readonly create = output();
 
   private readonly injector = inject(Injector);
-  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
   private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
   protected readonly size = CARD;
   protected readonly head = HEAD;
-  protected readonly sides = SIDES;
-  protected readonly edgeOf = edgeOf;
 
   /** Os cartões na ordem em que se leem: por coluna, de cima para baixo. */
   protected readonly cards = computed(() =>
@@ -128,18 +115,20 @@ export class WorldMapView {
       : `${this.layer()} ${card.kind} ${card.position} ${this.cards().length}`;
   });
 
-  /** Um dedo já puxa um ponto: outro não começa um segundo arrasto. */
-  private dragging = false;
-  /** Encerra o arrasto em curso, se há um. */
-  private cancelDrag: () => void = () => undefined;
-  /** O arrasto em curso: de onde sai, onde está a ponta, quem aceita e quem está embaixo dela. */
-  protected readonly drag = signal<Drag | null>(null);
-  protected readonly thread = computed(() => {
-    const drag = this.drag();
-    if (drag === null) {
-      return '';
-    }
-    return `M${drag.start.x} ${drag.start.y}L${drag.tip.x} ${drag.tip.y}`;
+  protected readonly linking = signal<Linking | null>(null);
+  /** Os cartões que se ligam a algum outro que ainda não têm. */
+  private readonly starters = computed(
+    () => new Set(this.cards().filter((card) => this.targetsOf(card).size > 0)),
+  );
+  protected readonly nothingToLink = computed(() => this.starters().size === 0);
+  /** Os que se podem escolher agora, ligando: o primeiro cartão ou, com ele, a quem ele se liga. */
+  protected readonly choices = computed<ReadonlySet<MapCard>>(() => {
+    const linking = this.linking();
+    return linking?.from ? this.targetsOf(linking.from) : this.starters();
+  });
+  protected readonly ask = computed(() => {
+    const from = this.linking()?.from;
+    return from ? `Escolha a quem ligar “${from.label}”.` : 'Escolha o primeiro dos dois.';
   });
 
   constructor() {
@@ -148,12 +137,23 @@ export class WorldMapView {
         afterNextRender(() => this.center(untracked(this.lit)), { injector: this.injector });
       }
     });
-    // Os cartões de um arrasto são os do mapa em que ele começou: se o mapa muda, ele acaba.
+    // Os cartões escolhidos são os do mapa em que se começou: se o mapa muda, a ligação acaba.
     effect(() => {
       this.map();
-      this.cancelDrag();
+      untracked(() => this.linking.set(null));
     });
-    inject(DestroyRef).onDestroy(() => this.cancelDrag());
+    effect((onCleanup) => {
+      if (this.linking() !== null) {
+        const leave = (event: KeyboardEvent): void => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            this.linking.set(null);
+          }
+        };
+        document.addEventListener('keydown', leave, true);
+        onCleanup(() => document.removeEventListener('keydown', leave, true));
+      }
+    });
   }
 
   protected isOpen(card: MapCard): boolean {
@@ -197,38 +197,44 @@ export class WorldMapView {
     }
   }
 
-  /** O ponto só aparece em cartão que se liga arrastando: local e marco, não fato. */
-  protected hasPort(card: MapCard): boolean {
-    return !this.locked() && card.kind !== 'fact';
+  private targetsOf(from: MapCard): ReadonlySet<MapCard> {
+    return new Set(this.cards().filter((card) => this.canLink()(from, card)));
   }
 
-  protected startDrag(event: PointerEvent, from: MapCard, side: Side): void {
-    const [frame, canvas] = [this.frame()?.nativeElement, this.canvas()?.nativeElement];
-    if (event.button !== 0 || !frame || !canvas || this.dragging) {
-      return;
+  /** O botão "Ligar", que ligando é "Cancelar". O foco vai ao mapa, para as setas acharem o cartão. */
+  protected toggleLink(): void {
+    if (this.linking() !== null) {
+      this.linking.set(null);
+    } else if (!this.nothingToLink()) {
+      const lit = this.lit();
+      this.linking.set({ from: lit !== null && this.starters().has(lit) ? lit : null });
+      const at = this.at();
+      if (at !== null) {
+        this.focusCard(at);
+      }
     }
-    const targets = new Set(this.cards().filter((card) => this.canLink()(from, card)));
-    const at = (tip: MapPoint): Drag => {
-      const over = [...targets].find((card) => holds(card, tip)) ?? null;
-      return { from, start: edgeOf(from, side), tip, targets, over };
-    };
-    this.dragging = true;
-    this.cancelDrag = dragOnMap(event, frame, canvas, {
-      moved: (tip) => this.drag.set(at(tip)),
-      dropped: (tip) => {
-        const { over } = at(tip);
-        this.endDrag();
-        if (over !== null) {
-          this.linked.emit({ from, to: over });
-        }
-      },
-      cancelled: () => this.endDrag(),
-    });
   }
 
-  private endDrag(): void {
-    this.dragging = false;
-    this.drag.set(null);
+  /** Um clique num cartão abre-o ou, ligando, escolhe-o. */
+  protected choose(card: MapCard): void {
+    const linking = this.linking();
+    if (linking === null) {
+      this.picked.emit(card);
+    } else if (card === linking.from) {
+      this.linking.set({ from: null });
+    } else if (this.choices().has(card)) {
+      if (linking.from === null) {
+        this.linking.set({ from: card });
+      } else {
+        this.linking.set(null);
+        this.linked.emit({ from: linking.from, to: card });
+      }
+    }
+  }
+
+  private focusCard(card: MapCard): void {
+    const cards = this.frame()?.nativeElement.querySelectorAll<HTMLElement>('.card');
+    cards?.[this.cards().indexOf(card)]?.focus();
   }
 
   protected key(event: KeyboardEvent, from: MapCard): void {
@@ -245,14 +251,9 @@ export class WorldMapView {
     const next = nearest(this.cards(), from, turn[0] ?? 0, turn[1] ?? 0);
     if (next !== null) {
       this.at.set(next);
-      const index = this.cards().indexOf(next);
-      this.frame()?.nativeElement.querySelectorAll<HTMLElement>('.card')[index]?.focus();
+      this.focusCard(next);
     }
   }
-}
-
-function holds(card: MapCard, { x, y }: MapPoint): boolean {
-  return x >= card.x && x <= card.x + CARD.width && y >= card.y && y <= card.y + CARD.height;
 }
 
 /** O cartão mais perto numa direção: vale mais estar na mesma linha (ou coluna) do que perto em linha reta. */
