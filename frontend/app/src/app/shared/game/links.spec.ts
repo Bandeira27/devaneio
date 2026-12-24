@@ -1,0 +1,220 @@
+import type { Campaign } from '@contract/api_responses';
+import { beat, emptyCampaign, faction, fact, location, npc } from './campaign-edit';
+import { factSubject, linkItems, linksOf, type ItemRef } from './links';
+
+/** Vila e ponte ligadas nos dois sentidos; da ponte se cai na gruta, que não tem volta. */
+function world(over: Partial<Campaign> = {}): Campaign {
+  return {
+    ...emptyCampaign('c', 'C'),
+    locations: [
+      { ...location('vila', 'Vila'), connections: ['ponte'] },
+      { ...location('ponte', 'Ponte'), connections: ['vila', 'gruta'] },
+      location('gruta', 'Gruta'),
+    ],
+    factions: [faction('culto', 'Culto')],
+    npcs: [
+      { ...npc('bram', 'Bram'), location_id: 'vila', faction_id: 'culto' },
+      { ...npc('vael', 'Vael'), location_id: 'ponte' },
+    ],
+    beats: [
+      beat('chegada', 'A chegada'),
+      {
+        ...beat('queda', 'A queda'),
+        requires: ['chegada'],
+        activate_when: [{ kind: 'at_location', location_id: 'gruta' }],
+      },
+    ],
+    facts: [
+      { ...fact('lider', 'Bram lidera.'), about: 'bram' },
+      {
+        ...fact('tunel', 'Há um túnel.'),
+        reveal_when: [
+          {
+            kind: 'any',
+            of: [
+              { kind: 'npc_down', npc_id: 'bram' },
+              { kind: 'beat_done', beat_id: 'chegada' },
+            ],
+          },
+        ],
+      },
+    ],
+    ...over,
+  } as Campaign;
+}
+
+/** Os grupos em texto: `Título: item, item`. */
+function shown(campaign: Campaign, ref: ItemRef): string[] {
+  return linksOf(campaign, ref).map(
+    (g) => `${g.title}: ${g.items.map((i) => i.label).join(', ') || '-'}`,
+  );
+}
+
+describe('linksOf: o que se liga a um item', () => {
+  it('de um local: quem está nele, para onde se vai e de onde só se chega', () => {
+    expect(shown(world(), { kind: 'location', id: 'ponte' })).toEqual([
+      'NPCs aqui: Vael',
+      'Caminhos: Vila, Gruta',
+      'Fatos sobre isto: -',
+    ]);
+    expect(shown(world(), { kind: 'location', id: 'gruta' })).toEqual([
+      'NPCs aqui: -',
+      'Caminhos: -',
+      'Chega-se de: Ponte',
+      'Fatos sobre isto: -',
+      'Citado em: A queda',
+    ]);
+  });
+
+  it('de um NPC: onde está, a facção, os fatos dele e quem o cita, mesmo dentro de um grupo', () => {
+    expect(shown(world(), { kind: 'npc', id: 'bram' })).toEqual([
+      'Onde está: Vila',
+      'Facção: Culto',
+      'Fatos sobre isto: Bram lidera.',
+      'Citado em: Há um túnel.',
+    ]);
+  });
+
+  it('de um marco: o que vem antes, o que ele abre e quem o cita', () => {
+    expect(shown(world(), { kind: 'beat', id: 'chegada' })).toEqual([
+      'Vem depois de: -',
+      'Abre caminho para: A queda',
+      'Fatos sobre isto: -',
+      'Citado em: Há um túnel.',
+    ]);
+  });
+
+  it('de uma facção, os membros; de um fato, o assunto; de uma página da crônica, nada', () => {
+    const campaign = world({ lore: [{ id: 'origem', title: 'Origem', text: '' }] });
+    expect(shown(campaign, { kind: 'faction', id: 'culto' })).toEqual([
+      'Membros: Bram',
+      'Fatos sobre isto: -',
+    ]);
+    expect(shown(campaign, { kind: 'fact', id: 'lider' })).toEqual(['Sobre: Bram']);
+    expect(shown(campaign, { kind: 'lore', id: 'origem' })).toEqual([]);
+  });
+
+  it('acha o item citado numa regra, numa ação e na conversa de um NPC', () => {
+    const campaign = world({
+      rules: [
+        {
+          id: 'r',
+          name: 'Medo',
+          description: '',
+          on: { event: 'move', to_location_id: 'gruta', from_location_id: null },
+          when: [],
+          do: [{ effect: 'reveal_fact', fact_id: 'tunel' }],
+          cycle_ack: null,
+        },
+      ],
+      actions: [
+        {
+          id: 'a',
+          name: 'Descer',
+          description: '',
+          role: 'action',
+          llm: false,
+          param: null,
+          steps: [{ effect: 'move', to_location_id: 'gruta' }],
+        },
+      ],
+    });
+    const talking: Campaign = {
+      ...campaign,
+      npcs: campaign.npcs.map((n) =>
+        n.id === 'vael'
+          ? {
+              ...n,
+              talk: {
+                mode: 'lines',
+                voice: '',
+                topics: [
+                  {
+                    id: 't',
+                    label: 'A gruta',
+                    text: '',
+                    text_fail: '',
+                    when: [{ kind: 'at_location', location_id: 'gruta' }],
+                    once: false,
+                    parley: false,
+                    costs_action: false,
+                    check: null,
+                  },
+                ],
+              },
+            }
+          : n,
+      ),
+    };
+    expect(shown(talking, { kind: 'location', id: 'gruta' }).at(-1)).toBe(
+      'Citado em: Vael, A queda, Medo, Descer',
+    );
+  });
+
+  it('cada item diz o tipo e a posição, para a tela levar até ele', () => {
+    const [here] = linksOf(world(), { kind: 'location', id: 'ponte' });
+    expect(here?.items).toEqual([{ kind: 'npc', id: 'vael', position: 1, label: 'Vael' }]);
+  });
+
+  it('item sem nome aparece pelo id', () => {
+    const campaign = world({ npcs: [{ ...npc('x', ''), location_id: 'vila' }] });
+    expect(shown(campaign, { kind: 'location', id: 'vila' })[0]).toBe('NPCs aqui: x');
+  });
+});
+
+describe('factSubject', () => {
+  it('com ids iguais em tipos diferentes, o assunto é um só: o fato não aparece nos dois', () => {
+    const campaign = world({
+      npcs: [npc('vila', 'Vila, a guarda')],
+      facts: [{ ...fact('f', 'Algo.'), about: 'vila' }],
+    });
+    expect(factSubject(campaign, 'vila')?.kind).toBe('location');
+    expect(shown(campaign, { kind: 'npc', id: 'vila' })).toContain('Fatos sobre isto: -');
+  });
+
+  it('assunto que não existe mais é nenhum', () => {
+    expect(factSubject(world(), 'ninguem')).toBeNull();
+    expect(factSubject(world(), null)).toBeNull();
+  });
+});
+
+describe('linkItems: ligar dois itens', () => {
+  const link = (from: ItemRef, to: ItemRef): Campaign => linkItems(world(), from, to);
+
+  it('um NPC a um local ou a uma facção', () => {
+    const gruta = link({ kind: 'location', id: 'gruta' }, { kind: 'npc', id: 'bram' });
+    expect(gruta.npcs[0]?.location_id).toBe('gruta');
+    const culto = link({ kind: 'faction', id: 'culto' }, { kind: 'npc', id: 'vael' });
+    expect(culto.npcs[1]?.faction_id).toBe('culto');
+  });
+
+  it('dois locais, nos dois sentidos e sem repetir o caminho que já havia', () => {
+    const after = link({ kind: 'location', id: 'gruta' }, { kind: 'location', id: 'ponte' });
+    expect(after.locations.map((l) => l.connections)).toEqual([
+      ['ponte'],
+      ['vila', 'gruta'],
+      ['ponte'],
+    ]);
+  });
+
+  it('um fato ao assunto dele e um marco ao que vem antes', () => {
+    const about = link({ kind: 'location', id: 'vila' }, { kind: 'fact', id: 'tunel' });
+    expect(about.facts[1]?.about).toBe('vila');
+    const twice = linkItems(
+      link({ kind: 'beat', id: 'queda' }, { kind: 'beat', id: 'chegada' }),
+      { kind: 'beat', id: 'queda' },
+      { kind: 'beat', id: 'chegada' },
+    );
+    expect(twice.beats[0]?.requires).toEqual(['queda']);
+  });
+
+  it('um item a ele mesmo, ou um par que não se liga, não muda nada, e a entrada fica intacta', () => {
+    const before = world();
+    const text = JSON.stringify(before);
+    const vila: ItemRef = { kind: 'location', id: 'vila' };
+    expect(linkItems(before, vila, vila)).toBe(before);
+    expect(linkItems(before, vila, { kind: 'lore', id: 'x' })).toBe(before);
+    linkItems(before, vila, { kind: 'npc', id: 'vael' });
+    expect(JSON.stringify(before)).toBe(text);
+  });
+});

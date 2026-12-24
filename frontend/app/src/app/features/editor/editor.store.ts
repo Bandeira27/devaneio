@@ -42,6 +42,8 @@ import {
   replaceAt,
   type ItemKind,
 } from '@shared/game/campaign-edit';
+import { entriesOf } from '@shared/game/campaign-index';
+import { linkItems, type ItemRef } from '@shared/game/links';
 import { slugify, uniqueId } from '@shared/game/names';
 import { addAction } from '@shared/game/action-edit';
 import { addRule, type Choices } from '@shared/game/rule-edit';
@@ -313,41 +315,71 @@ export class EditorStore {
     this.update((c) => ({ ...c, id }));
   }
 
-  /** Acrescenta um item novo ao fim da lista do tipo; o id dele acompanha o nome até o autor escrevê-lo à mão. */
-  add(kind: ItemKind): void {
+  /**
+   * Acrescenta um item ao fim da lista do tipo (com o nome padrão, se não vier um) e devolve a posição dele, ou `null`
+   * sem campanha aberta. O id acompanha o nome até o autor escrevê-lo à mão.
+   */
+  add(kind: ItemKind, name?: string): number | null {
+    return this.create(kind, name, (campaign) => campaign);
+  }
+
+  /**
+   * Acrescenta um item já ligado a `to`, numa edição só. Com `reversed`, a ligação vai do novo para `to` (o marco novo
+   * vem antes dele).
+   */
+  addLinked(kind: ItemKind, name: string, to: ItemRef, reversed = false): number | null {
+    return this.create(kind, name, (campaign, created) =>
+      reversed ? linkItems(campaign, created, to) : linkItems(campaign, to, created),
+    );
+  }
+
+  /** Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). */
+  link(from: ItemRef, to: ItemRef): void {
+    this.update((c) => linkItems(c, from, to));
+  }
+
+  private create(
+    kind: ItemKind,
+    name: string | undefined,
+    connect: (campaign: Campaign, created: ItemRef) => Campaign,
+  ): number | null {
     const current = this.campaign();
     if (current === null) {
-      return;
+      return null;
     }
-    const next = {
-      location: addLocation,
-      npc: addNpc,
-      faction: addFaction,
-      beat: addBeat,
-      fact: addFact,
-      lore: addLore,
-      sheet: addSheetField,
-      resource: (c: Campaign) => addResource(c, undefined, this.systemNames()),
-      rule: (c: Campaign) => addRule(c, this.ruleChoices(), this.systemRuleIds()),
-      action: (c: Campaign) => addAction(c, this.ruleChoices(), this.systemActionIds()),
-    }[kind](current);
-    const list = {
-      location: next.locations,
-      npc: next.npcs,
-      faction: next.factions,
-      beat: next.beats,
-      fact: next.facts,
-      lore: next.lore,
-      sheet: next.sheet,
-      resource: next.resources,
-      rule: next.rules,
-      action: next.actions,
-    }[kind];
-    const created = list.at(-1);
-    if (created !== undefined) {
-      this.setAuto(key(kind, created.id), true);
+    const next = this.withNew(current, kind, name);
+    const created = entriesOf(next, kind).at(-1);
+    if (created === undefined) {
+      return null;
     }
-    this.update(() => next);
+    this.setAuto(key(kind, created.id), true);
+    this.update(() => connect(next, { kind, id: created.id }));
+    return created.position;
+  }
+
+  private withNew(campaign: Campaign, kind: ItemKind, name?: string): Campaign {
+    switch (kind) {
+      case 'location':
+        return addLocation(campaign, name);
+      case 'npc':
+        return addNpc(campaign, name);
+      case 'faction':
+        return addFaction(campaign, name);
+      case 'beat':
+        return addBeat(campaign, name);
+      case 'fact':
+        return addFact(campaign, name);
+      case 'lore':
+        return addLore(campaign, name);
+      case 'sheet':
+        return addSheetField(campaign, name);
+      case 'resource':
+        return addResource(campaign, name, this.systemNames());
+      case 'rule':
+        return addRule(campaign, this.ruleChoices(), this.systemRuleIds(), name);
+      case 'action':
+        return addAction(campaign, this.ruleChoices(), this.systemActionIds(), name);
+    }
   }
 
   /**
