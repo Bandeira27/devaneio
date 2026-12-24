@@ -51,7 +51,9 @@ export const VALE: Campaign = {
     },
   ],
   npcs: [
-    ...RULES_CAMPAIGN.npcs.map((n) => (n.id === 'bram' ? { ...n, location_id: 'forja' } : n)),
+    ...RULES_CAMPAIGN.npcs.map((n) =>
+      n.id === 'bram' ? { ...n, location_id: 'forja', resources: { estresse: 4 } } : n,
+    ),
     {
       ...npc('marta', 'Marta'),
       description: 'A taverneira. Ouve tudo e repete pouco.',

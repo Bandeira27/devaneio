@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Desk } from './desk';
+import { DemoResource, DemoSheetField } from './details';
 import { DemoScript } from './script';
 
-/** O centro da Lógica: a regra ou a ação aberta, como roteiro. */
+/** O centro da Lógica: a regra ou a ação como roteiro, o recurso ou o campo da ficha em formulário. */
 @Component({
   selector: 'dv-demo-logic',
-  imports: [DemoScript],
+  imports: [DemoResource, DemoScript, DemoSheetField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (rule(); as one) {
@@ -15,12 +16,10 @@ import { DemoScript } from './script';
       <h2 class="dv-section">{{ one.name }}</h2>
       <p class="dv-note">{{ one.description }}</p>
       <dv-demo-script [action]="one" [writeAfter]="writeAfter()" [typed]="typed()" />
+    } @else if (desk.open().kind === 'resource') {
+      <dv-demo-resource />
     } @else {
-      <h2 class="dv-section">{{ other()?.name }}</h2>
-      <p class="dv-note">
-        {{ other()?.description }} Recursos e ficha continuam em formulário, como hoje: o protótipo
-        não os redesenha.
-      </p>
+      <dv-demo-sheet-field />
     }
   `,
   styles: `
@@ -35,7 +34,7 @@ import { DemoScript } from './script';
 export class DemoLogic {
   readonly writeAfter = input('');
   readonly typed = input('');
-  private readonly desk = inject(Desk);
+  protected readonly desk = inject(Desk);
   private readonly id = computed(() => this.desk.open().id);
   protected readonly rule = computed(() =>
     this.desk.open().kind === 'rule'
@@ -46,10 +45,5 @@ export class DemoLogic {
     this.desk.open().kind === 'action'
       ? this.desk.campaign().actions.find((a) => a.id === this.id())
       : undefined,
-  );
-  protected readonly other = computed(() =>
-    [...this.desk.campaign().resources, ...this.desk.campaign().sheet].find(
-      (one) => one.id === this.id(),
-    ),
   );
 }

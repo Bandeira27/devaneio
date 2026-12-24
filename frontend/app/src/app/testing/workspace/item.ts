@@ -50,7 +50,9 @@ const NEW = '\u0000novo';
           />
         </dv-field>
         <div class="new__foot">
-          <button dvButton dvSize="sm" type="button" (click)="creating.set(false)">Cancelar</button>
+          <button dvButton dvSize="sm" type="button" (click)="creating.set(false)">
+            <dv-icon name="close" size="sm" />Cancelar
+          </button>
           <button
             dvButton="primary"
             dvSize="sm"
@@ -500,7 +502,9 @@ export class DemoItem {
               />
             </dv-field>
             <div class="foot">
-              <button dvButton dvSize="sm" type="button" (click)="adding.set('')">Cancelar</button>
+              <button dvButton dvSize="sm" type="button" (click)="adding.set('')">
+                <dv-icon name="close" size="sm" />Cancelar
+              </button>
               <button
                 dvButton="primary"
                 dvSize="sm"
@@ -508,7 +512,7 @@ export class DemoItem {
                 [disabled]="name().trim() === ''"
                 (click)="make(group.create)"
               >
-                Criar
+                <dv-icon name="add" size="sm" />Criar
               </button>
             </div>
           } @else {

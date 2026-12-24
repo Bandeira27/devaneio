@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvState } from '@shared/ui/state/state';
@@ -39,24 +39,23 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bar">
-      <div class="bar__group" role="group" aria-label="O que o mapa mostra">
+      <div class="bar__group" role="group" aria-labelledby="mapa-mostra">
+        <span class="dv-note" id="mapa-mostra">Mostrar no mapa:</span>
         <button
-          dvButton
-          dvSize="sm"
           type="button"
+          class="layer"
           [attr.aria-pressed]="desk.layer() === 'locais'"
           (click)="layer('locais')"
         >
-          Locais
+          <dv-icon name="flag" size="sm" />Locais e caminhos
         </button>
         <button
-          dvButton
-          dvSize="sm"
           type="button"
+          class="layer"
           [attr.aria-pressed]="desk.layer() === 'trama'"
           (click)="layer('trama')"
         >
-          Trama
+          <dv-icon name="ok" size="sm" />Trama
         </button>
       </div>
       @if (!desk.locked()) {
@@ -96,7 +95,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
               [style.left.%]="node.x"
               [style.top.%]="node.y"
               [attr.aria-current]="desk.isOpen(node) ? 'true' : null"
-              (click)="desk.show(node)"
+              (click)="desk.show(node); picked.emit()"
             >
               <span>{{ node.label }}</span>
               @if (node.note) {
@@ -119,7 +118,6 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
     :host {
       display: grid;
       align-content: start;
-      gap: var(--dv-space-3);
       min-width: 0;
     }
     .bar,
@@ -128,20 +126,45 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
       flex-wrap: wrap;
       gap: var(--dv-space-2);
     }
+    /* A barra é do quadro do mapa (mesma superfície, colada nele): diz o que ele mostra, não troca de tela. */
     .bar {
+      align-items: center;
       justify-content: space-between;
+      padding: var(--dv-space-2) var(--dv-space-3);
+      border-bottom: var(--dv-border-width) solid var(--dv-line);
+      background: var(--dv-surface-1);
     }
-    [aria-pressed='true'] {
-      box-shadow: var(--dv-frame-button-on-shadow);
+    .bar__group {
+      align-items: center;
+    }
+    .layer {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--dv-space-2);
+      min-height: var(--dv-control-height);
+      padding: 0 var(--dv-space-2);
+      border: 0;
+      border-bottom: var(--dv-border-width-strong) solid transparent;
+      background: transparent;
+      color: var(--dv-text-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+    .layer[aria-pressed='true'] {
+      border-color: var(--dv-accent);
+      color: var(--dv-text);
     }
     .scroll {
-      overflow-x: auto;
+      overflow: auto;
       background: var(--dv-surface-1);
     }
     .map {
       position: relative;
       min-width: 44rem;
       height: 32rem;
+    }
+    .dv-note:last-child {
+      padding-top: var(--dv-space-2);
     }
     svg {
       position: absolute;
@@ -191,9 +214,31 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
       color: var(--dv-text-muted);
       font-size: var(--dv-text-note);
     }
+    @media (pointer: coarse) {
+      .layer {
+        min-height: var(--dv-touch);
+      }
+    }
+    /* Com a ficha ao lado, o mapa acompanha a página: uma ficha longa não deixa um vazio embaixo dele. */
+    @media (min-width: 56rem) {
+      :host {
+        position: sticky;
+        top: calc(var(--dv-bar-height) + var(--dv-space-3));
+        align-self: start;
+      }
+      .map {
+        height: clamp(
+          20rem,
+          calc(100dvh - 21rem),
+          40rem
+        ); /* cabe inteiro já ao abrir, com o título e as abas acima */
+      }
+    }
   `,
 })
 export class DemoMap {
+  /** Escolheu um item: a ficha dele, ao lado, precisa aparecer do começo. */
+  readonly picked = output();
   protected readonly desk = inject(Desk);
 
   protected readonly nodes = computed<Node[]>(() => {

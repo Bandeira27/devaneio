@@ -2,6 +2,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnInit,
   computed,
   inject,
@@ -62,10 +63,10 @@ const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
               (click)="toggle(group.kind)"
             >
               <dv-icon [name]="group.open ? 'down' : 'go'" size="sm" />
-              <span>{{ group.title }}</span>
+              <dv-icon [name]="group.icon" size="sm" /><span>{{ group.title }}</span>
               <span class="count">{{ group.total }}</span>
             </button>
-            @if (!desk.locked() && desk.part() === 'mundo') {
+            @if (!desk.locked()) {
               <button
                 dvButton
                 dvSize="sm"
@@ -86,7 +87,7 @@ const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
                 [attr.aria-pressed]="desk.byPlace()"
                 (click)="desk.byPlace.set(!desk.byPlace())"
               >
-                Agrupar por local
+                <dv-icon name="map" size="sm" />Agrupar por local
               </button>
             }
             @for (part of group.parts; track part.title) {
@@ -248,9 +249,7 @@ class DemoIndex {
   }
 
   protected add(kind: WorldKind | LogicKind): void {
-    const one = GROUPS.mundo.find((g) => g.kind === kind)?.one ?? 'item';
-    const world = kind as WorldKind;
-    this.desk.show({ kind, id: this.desk.create(world, `Novo item (${one})`) });
+    this.desk.show({ kind, id: this.desk.create(kind) });
   }
 
   protected broken(item: Entry): boolean {
@@ -329,7 +328,7 @@ class DemoIndex {
             <dv-notice kind="error">
               <p id="por-que">{{ problem.where }}: {{ problem.message }}</p>
               <button dvButton dvSize="sm" type="button" (click)="desk.show(problem.ref)">
-                Ir até lá
+                <dv-icon name="go" size="sm" />Ir até lá
               </button>
             </dv-notice>
           }
@@ -348,7 +347,7 @@ class DemoIndex {
                   [attr.aria-pressed]="desk.view() === 'lista'"
                   (click)="desk.view.set('lista')"
                 >
-                  Lista
+                  <dv-icon name="menu" size="sm" />Lista
                 </button>
                 <button
                   dvButton
@@ -363,7 +362,7 @@ class DemoIndex {
             }
             @if (desk.part() === 'mundo' && desk.view() === 'mapa') {
               <div class="cols cols--map">
-                <dv-demo-map />
+                <dv-demo-map (picked)="toTop()" />
                 @if (exists()) {
                   <aside class="side" aria-label="Item escolhido no mapa">
                     <dv-demo-item />
@@ -392,7 +391,7 @@ class DemoIndex {
                       }}
                     </dv-state>
                     @if (desk.part() === 'logica') {
-                      <button dvButton="primary" type="button">
+                      <button dvButton="primary" type="button" (click)="firstRule()">
                         <dv-icon name="add" size="sm" />Criar a primeira regra
                       </button>
                     }
@@ -493,6 +492,9 @@ class DemoIndex {
     .links > dv-demo-links {
       width: 100%;
     }
+    .side {
+      scroll-margin-top: calc(var(--dv-bar-height) + var(--dv-space-3));
+    }
     .links,
     .side {
       padding: var(--dv-space-3);
@@ -569,6 +571,7 @@ class DemoDesk implements OnInit {
   readonly typed = input('');
 
   protected readonly desk = inject(Desk);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly collapsed = signal(true);
   protected readonly parts = [
     { id: 'mundo', label: 'Mundo' },
@@ -613,6 +616,18 @@ class DemoDesk implements OnInit {
     this.desk.pane.set('index');
     const first = GROUPS[next].flatMap((g) => this.desk.entries(g.kind))[0];
     this.desk.open.set(first ?? { kind: next === 'mundo' ? 'location' : 'rule', id: '' });
+  }
+
+  /** A página pode estar rolada até o fim da ficha anterior: a nova começa do alto, com o mapa ainda à vista. */
+  protected toTop(): void {
+    const side = this.host.nativeElement.querySelector('.cols--map .side');
+    if (side && side.getBoundingClientRect().top < 0) {
+      side.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  protected firstRule(): void {
+    this.desk.show({ kind: 'rule', id: this.desk.create('rule') });
   }
 
   protected openMap(): void {

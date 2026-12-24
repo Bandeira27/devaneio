@@ -7,10 +7,18 @@ import {
   addLocation,
   addLore,
   addNpc,
+  addResource,
+  addSheetField,
   removeItem,
 } from '@shared/game/campaign-edit';
-import { renameInCondition, renameInRule, type Rename } from '@shared/game/references';
-import type { Choices } from '@shared/game/rule-edit';
+import {
+  renameInAction,
+  renameInCondition,
+  renameInRule,
+  type Rename,
+} from '@shared/game/references';
+import { addAction } from '@shared/game/action-edit';
+import { addRule, type Choices } from '@shared/game/rule-edit';
 import type { IconName } from '@shared/ui/icon/icon';
 import { vocabulary } from '../../features/editor/components/rule-vocabulary';
 import { SYSTEM, VALE } from './campaign';
@@ -47,25 +55,32 @@ export const GROUPS: Record<
     { kind: 'location', title: 'Locais', one: 'local', icon: 'map' },
     { kind: 'npc', title: 'NPCs', one: 'NPC', icon: 'person' },
     { kind: 'faction', title: 'Facções', one: 'facção', icon: 'flag' },
-    { kind: 'beat', title: 'Marcos', one: 'marco', icon: 'go' },
+    { kind: 'beat', title: 'Marcos', one: 'marco', icon: 'ok' },
     { kind: 'fact', title: 'Fatos', one: 'fato', icon: 'info' },
     { kind: 'lore', title: 'Crônica', one: 'página', icon: 'book' },
   ],
   logica: [
     { kind: 'rule', title: 'Regras', one: 'regra', icon: 'scroll' },
-    { kind: 'action', title: 'Ações', one: 'ação', icon: 'go' },
+    { kind: 'action', title: 'Ações', one: 'ação', icon: 'play' },
     { kind: 'resource', title: 'Recursos', one: 'recurso', icon: 'sheet' },
     { kind: 'sheet', title: 'Ficha', one: 'campo', icon: 'person' },
   ],
 };
 
-const ADD: Record<WorldKind, (c: Campaign, name: string) => Campaign> = {
+const ADD: Record<
+  WorldKind | LogicKind,
+  (c: Campaign, name: string | undefined, choices: Choices) => Campaign
+> = {
   location: addLocation,
   npc: addNpc,
   faction: addFaction,
   beat: addBeat,
   fact: addFact,
   lore: addLore,
+  resource: (c, name) => addResource(c, name),
+  sheet: (c, name) => addSheetField(c, name),
+  rule: (c, name, choices) => addRule(c, choices, [], name),
+  action: (c, name, choices) => addAction(c, choices, [], name),
 };
 
 /** O estado do protótipo: a campanha na memória, o item aberto e como a tela está. Nada é gravado. */
@@ -182,9 +197,10 @@ export class Desk {
     }));
   }
 
-  /** Cria um item com o nome dado e devolve o id dele; não sai de onde a pessoa está. */
-  create(kind: WorldKind, name: string): string {
-    this.campaign.update((c) => ADD[kind](c, name));
+  /** Cria um item (sem nome, com o de sempre) e devolve o id dele; não sai de onde a pessoa está. */
+  create(kind: WorldKind | LogicKind, name?: string): string {
+    const choices = this.choices();
+    this.campaign.update((c) => ADD[kind](c, name, choices));
     return this.entries(kind).at(-1)?.id ?? '';
   }
 
@@ -248,10 +264,12 @@ export class Desk {
     );
     const facts = c.facts.filter((f) => f.reveal_when.some((x) => changes(x, renameInCondition)));
     const rules = c.rules.filter((r) => changes(r, renameInRule));
+    const actions = c.actions.filter((a) => changes(a, renameInAction));
     return [
       ...beats.map((b): Entry => ({ kind: 'beat', id: b.id, label: b.title })),
       ...facts.map((f): Entry => ({ kind: 'fact', id: f.id, label: f.text })),
       ...rules.map((r): Entry => ({ kind: 'rule', id: r.id, label: r.name })),
+      ...actions.map((a): Entry => ({ kind: 'action', id: a.id, label: a.name })),
     ];
   }
 

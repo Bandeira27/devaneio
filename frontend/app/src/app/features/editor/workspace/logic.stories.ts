@@ -37,6 +37,15 @@ export const LinhaEscolhidaCelular: StoryObj = desk(GROUP, CELULAR, seventh);
 export const AcaoComTeste: StoryObj = desk(ACTION, DESKTOP);
 export const AcaoComTesteCelular: StoryObj = desk(ACTION, CELULAR);
 
+/** Um recurso inteiro: os números, quem o vê, como fica, quem o muda, quem depende dele e os NPCs com outro valor. */
+export const Recurso: StoryObj = desk('part="logica" open="resource:estresse"', DESKTOP);
+export const RecursoNotebook: StoryObj = desk('part="logica" open="resource:estresse"', NOTEBOOK);
+export const RecursoCelular: StoryObj = desk('part="logica" open="resource:estresse"', CELULAR);
+
+/** Um campo da ficha, com a prévia do que o jogador preenche. */
+export const CampoDaFicha: StoryObj = desk('part="logica" open="sheet:postura"', DESKTOP);
+export const CampoDaFichaCelular: StoryObj = desk('part="logica" open="sheet:postura"', CELULAR);
+
 /** Nenhuma regra ainda: o que é uma regra, com um exemplo. */
 export const SemRegras: StoryObj = desk('data="vazia" part="logica" open="rule:"', DESKTOP);
 export const SemRegrasCelular: StoryObj = desk('data="vazia" part="logica" open="rule:"', CELULAR);
