@@ -26,8 +26,7 @@ const NEAR_LIMIT = 0.8;
  * "quando… então…" em frases (na ordem em que o motor as aplica, só leitura até o editor por blocos), o LLM só com
  * o público e o LLM com os segredos (o que ele recebe se o anfitrião ligar `--segredos-no-llm`), para o autor conferir
  * que nenhuma nota privada nem fato oculto vaza para onde não deve; e o tamanho do contexto do copiloto frente ao
- * teto. Tudo é texto. A prévia é pedida ao servidor quando a campanha não tem erros e fica marcada como antiga depois
- * de uma edição.
+ * teto. Tudo é texto. Ela se atualiza sozinha quando a campanha muda e não tem erros.
  */
 @Component({
   selector: 'dv-preview-section',
@@ -80,18 +79,15 @@ export class PreviewSection {
       }
     });
     effect(() => {
-      // A primeira vez que a campanha está sem erros, a prévia vem sozinha; depois de uma falha ou de uma prévia antiga,
-      // só pelo botão (o erro não some sozinho numa edição).
+      // Sem erros na campanha, a prévia vem sozinha: ao abrir e sempre que a que se tem é de antes de uma mudança. Depois
+      // de uma falha, só pelo "Tentar de novo": insistir sozinho martelaria o servidor.
       if (
         this.ready() &&
-        untracked(
-          () =>
-            this.store.preview() === null &&
-            !this.store.previewing() &&
-            this.store.previewError() === '',
-        )
+        !this.store.previewing() &&
+        (this.store.preview() === null || this.store.previewStale()) &&
+        this.store.previewError() === ''
       ) {
-        void this.store.loadPreview();
+        untracked(() => void this.store.loadPreview());
       }
     });
   }

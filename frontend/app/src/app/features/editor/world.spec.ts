@@ -1,4 +1,5 @@
 import type { Campaign } from '@contract/api_responses';
+import { npc } from '@shared/game/campaign-edit';
 import { addRule } from '@shared/game/rule-edit';
 import { hostCampaign } from '../../testing/fixtures';
 import { accessibleName, allByRole, byRole } from '../../testing/query';
@@ -105,10 +106,10 @@ describe('Mundo: criar', () => {
 
   it('pelas ligações, o NPC nasce no local aberto, sem sair dele', async () => {
     const { press, type, router, answer, last, inside } = await openAt('locais/1');
-    await press('Criar NPC', 'dv-item-links');
-    expect(document.activeElement).toBe(inside('dv-item-links [data-new-name]'));
-    await type('dv-item-links [data-new-name]', 'Marta');
-    await press('Criar e ligar');
+    await press('Ligar NPC', 'dv-item-links');
+    expect(document.activeElement).toBe(inside('dv-item-links input'));
+    await type('dv-item-links input', 'Marta');
+    byRole(inside('dv-item-links'), 'option', 'Criar “Marta”')?.click();
     await answer();
     expect(router.url).toBe(`${BASE}/locais/1`);
     expect(last().npcs.at(-1)).toMatchObject({
@@ -116,7 +117,7 @@ describe('Mundo: criar', () => {
       location_id: campaign.locations[1]?.id,
     });
     expect(byRole(inside('dv-item-links'), 'link', 'Marta')).not.toBeNull();
-    expect(document.activeElement?.textContent).toContain('Criar NPC'); // pronto para criar outro
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Ligar NPC'); // pronto para outro
   });
 });
 
@@ -232,10 +233,10 @@ describe('Mundo: índice', () => {
 describe('Mundo: trocar de item não leva nada do anterior', () => {
   it('o nome que se escrevia nas ligações não vai para o item seguinte', async () => {
     const { press, type, click, inside } = await openAt('npcs/0');
-    await press('Criar fato', 'dv-item-links');
-    await type('dv-item-links [data-new-name]', 'Segredo do primeiro');
+    await press('Ligar fato', 'dv-item-links');
+    await type('dv-item-links input', 'Segredo do primeiro');
     await click(`dv-editor-index a[href="${BASE}/npcs/1"]`);
-    expect(inside('dv-item-links [data-new-name]')).toBeNull();
+    expect(inside('dv-item-links input')).toBeNull();
   });
 
   it('o erro de identificador fica no item em que aconteceu', async () => {
@@ -249,16 +250,34 @@ describe('Mundo: trocar de item não leva nada do anterior', () => {
     expect(inside('dv-npc-form').textContent).not.toContain('Já existe outro item');
   });
 
-  it('depois de ligar, o seletor volta a oferecer uma escolha', async () => {
-    const { inside, settle, answer, last } = await openAt('locais/1');
-    const select = inside('dv-item-links select') as HTMLSelectElement;
-    select.value = campaign.npcs[0]?.id ?? '';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    select.dispatchEvent(new Event('input', { bubbles: true }));
+  it('o mesmo campo acha um item que já existe e o liga', async () => {
+    const { inside, press, type, answer, last, settle } = await openAt('locais/1');
+    const name = campaign.npcs[0]?.name ?? '';
+    await press('Ligar NPC', 'dv-item-links');
+    await type('dv-item-links input', name.slice(0, 3).toLowerCase());
+    byRole(inside('dv-item-links'), 'option', name)?.click();
     await settle();
     await answer();
     expect(last().npcs[0]?.location_id).toBe(campaign.locations[1]?.id);
-    expect(inside('dv-item-links').textContent).not.toContain('não encontrado');
+    expect(last().npcs).toHaveLength(campaign.npcs.length); // ligou, não criou
+    expect(inside('dv-item-links input')).toBeNull();
+  });
+
+  it('um grupo grande mostra os cinco primeiros e diz quantos faltam', async () => {
+    const crowd = Array.from({ length: 12 }, (_, i) => ({
+      ...npc(`n${i}`, `Aldeão ${i}`),
+      location_id: campaign.locations[1]?.id ?? null,
+    }));
+    const { inside, press } = await openAt('locais/1', {
+      campaign: { ...campaign, npcs: [...campaign.npcs, ...crowd] },
+    });
+    const here = () => inside('dv-item-links [data-group="here"]');
+    expect(allByRole(here(), 'link')).toHaveLength(5);
+    expect(here().querySelector('h3')?.textContent).toMatch(/NPCs aqui\s+1[2-4]/);
+    await press(/^Mostrar mais/, 'dv-item-links');
+    expect(allByRole(here(), 'link').length).toBeGreaterThanOrEqual(12);
+    await press('Mostrar menos', 'dv-item-links');
+    expect(allByRole(here(), 'link')).toHaveLength(5);
   });
 });
 
@@ -326,7 +345,7 @@ describe('Mundo: só leitura', () => {
       list: [{ id: 'c', title: 'C', writable: false }],
     });
     expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
-    expect(byRole(inside('dv-item-links'), 'button', /^(Criar|Desligar)/)).toBeNull();
+    expect(byRole(inside('dv-item-links'), 'button', /^(Ligar|Desligar)/)).toBeNull();
     expect(byRole(inside('dv-editor-index'), 'button', /^Criar/)).toBeNull();
     expect(allByRole(inside('dv-item-links'), 'link').length).toBeGreaterThan(0);
   });

@@ -1,3 +1,4 @@
+import { plain } from './plain';
 import type { Campaign } from '@contract/api_responses';
 import type { ItemKind } from './references';
 
@@ -91,11 +92,4 @@ export function byPlace(campaign: Campaign): { title: string; items: ItemEntry[]
     ...places.map((p) => ({ title: p.label, items: npcs.filter((n) => placeOf(n) === p.id) })),
     { title: 'Sem local', items: npcs.filter((n) => !known.has(placeOf(n))) },
   ].filter((group) => group.items.length > 0);
-}
-
-function plain(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 }

@@ -8,7 +8,7 @@ const links = (page: Page) => page.getByRole('complementary', { name: 'Ligaçõe
 /** Cria um item ligado ao que está aberto, pelo grupo de ligações. */
 async function createLinked(page: Page, one: string, name: string): Promise<void> {
   await links(page)
-    .getByRole('button', { name: `Criar ${one}` })
+    .getByRole('button', { name: `Ligar ${one}` })
     .first()
     .click();
   await page.keyboard.type(name);

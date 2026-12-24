@@ -579,24 +579,22 @@ describe('Editor de campanhas: edição', () => {
       expect(text()).toContain('A prévia precisa de uma campanha sem erros');
     });
 
-    it('depois de uma edição a prévia fica marcada como antiga e "Atualizar" pede outra', async () => {
-      const { root, http, click, type, answer, settle, button, text } = await openPreview();
+    it('depois de uma edição, abrir a prévia já traz a nova, sem botão', async () => {
+      const { root, http, click, type, answer, settle, button } = await openPreview();
       await click('a[href="/c/c/roteiro"]');
       await type('dv-campaign-form input[type="text"]', 'Outro título');
       await answer();
       await click('a[href="/c/c/roteiro/previa"]');
-      expect(text()).toContain('Esta prévia é de antes das últimas alterações');
-      (button('Atualizar prévia') as HTMLButtonElement).click();
-      await settle();
+      expect(button('Atualizar prévia')).toBeUndefined();
       http
         .expectOne('/editor/preview')
         .flush({ ...PREVIEW, player: { ...PREVIEW.player, title: 'Outro título' } });
       await settle();
-      expect(root().textContent).not.toContain('antes das últimas alterações');
       expect(root().textContent).toContain('Outro título');
+      http.expectNone('/editor/preview'); // em dia, não pede de novo
     });
 
-    it('editar enquanto a prévia é pedida deixa a prévia marcada como antiga quando ela chega', async () => {
+    it('editar enquanto a prévia é pedida faz pedir outra ao voltar: a que chegou é de antes', async () => {
       const { http, root, harness, settle, answer } = await open('/c/c/roteiro', {
         campaign: { ...hostCampaign, id: 'c' },
       });
@@ -616,8 +614,12 @@ describe('Editor de campanhas: edição', () => {
       await settle();
       await answer();
       (root().querySelector('a[href="/c/c/roteiro/previa"]') as HTMLElement).click();
+      await sleep();
+      harness.detectChanges();
+      const again = http.expectOne('/editor/preview');
+      expect((again.request.body as { campaign: Campaign }).campaign.title).toBe('Mudei no meio');
+      again.flush(PREVIEW);
       await settle();
-      expect(root().textContent).toContain('Esta prévia é de antes das últimas alterações');
     });
 
     it('voltar à aba da prévia não pede de novo (a prévia já está na memória)', async () => {

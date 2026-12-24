@@ -9,43 +9,40 @@ import {
   inject,
   input,
   signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { linkable, linksOf, type ItemRef, type LinkGroup } from '@shared/game/links';
 import type { ItemKind } from '@shared/game/references';
 import type { ItemEntry } from '@shared/game/campaign-index';
+import { plain } from '@shared/game/plain';
+import { DvSuggest, type SuggestOption } from '@shared/ui/suggest/suggest';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvButton } from '@shared/ui/button/button';
-import { DvField } from '@shared/ui/field/field';
-import { fieldValue } from '@shared/ui/field/field-value';
-import { DvInput } from '@shared/ui/field/input';
 import { DvIcon, type IconName } from '@shared/ui/icon/icon';
-import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { EditorDesk } from '../../editor-desk';
 import { sectionOfKind } from '../../editor-sections';
 import { EditorStore } from '../../editor.store';
 
-/** O que o seletor de cada grupo diz: ligar um item que já existe, no vocabulário daquele grupo. */
-const JOIN_LABEL: Partial<Record<LinkGroup['id'], string>> = {
-  here: 'Trazer um NPC para cá',
-  ways: 'Ligar a um local que já existe',
-  members: 'Trazer um NPC para a facção',
-  before: 'Pôr depois de outro marco',
-  after: 'Pôr outro marco depois deste',
-  about: 'Ligar um fato sem assunto',
-};
+/** Quantos itens um grupo mostra antes de "Mostrar mais". */
+const FIRST = 5;
+/** Quantos itens que já existem o campo de ligar sugere. */
+const SUGGESTED = 6;
+
+/** O que se escolhe no campo de ligar: um item que existe, pelo id, ou o nome de um novo. */
+type Choice = { id: string } | { name: string };
 
 /**
- * O que se liga ao item aberto, em grupos: cada linha leva ao item, e os grupos que aceitam oferecem criar um já ligado ou
- * ligar um que existe, sem sair dali; o × de cada linha a desliga, com desfazer. Com `locked` (campanha só para ler) ficam só os links.
+ * O que se liga ao item aberto, em grupos com a contagem: cada linha leva ao item e tem um × que a desliga, com desfazer. O "+"
+ * do grupo abre um campo que busca entre os itens que existem ou cria um já ligado, sem sair dali. Com `locked` (campanha só
+ * para ler) ficam só os links.
  *
- * Estados: grupo vazio que oferece algo diz "Nada ainda."; o que não oferece some. Teclado: links, seletor nativo e, ao
- * criar, um campo em que Enter confirma.
+ * Conteúdo que cresce: um grupo mostra os 5 primeiros e "Mostrar mais"; aberto, a lista rola dentro de um teto. Grupo vazio é
+ * só o título com o "+"; o que não oferece ligar some. Foco: depois de ligar, criar ou desistir, volta ao "+" do grupo; depois
+ * de desligar, ao × que ocupou o lugar.
  */
 @Component({
   selector: 'dv-item-links',
-  imports: [DvButton, DvField, DvIcon, DvInput, DvSelect, RouterLink, DvTooltip],
+  imports: [DvButton, DvIcon, DvSuggest, DvTooltip, RouterLink],
   templateUrl: './item-links.html',
   styleUrl: './item-links.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,61 +53,75 @@ export class ItemLinks {
 
   protected readonly desk = inject(EditorDesk);
   private readonly store = inject(EditorStore);
-  protected readonly fieldValue = fieldValue;
-  /** O grupo em que se está criando, e o nome já digitado. */
+  /** O grupo em que se está ligando, e os que se mostram inteiros. */
   protected readonly adding = signal<LinkGroup['id'] | null>(null);
-  protected readonly name = signal('');
+  private readonly expanded = signal<ReadonlySet<LinkGroup['id']>>(new Set());
   protected readonly groups = computed(() => {
     const campaign = this.store.campaign();
     if (campaign === null) {
       return [];
     }
-    return linksOf(campaign, this.item()).map((group) => ({
-      ...group,
-      join: linkable(campaign, this.item(), group).map((e): SelectOption => ({
-        value: e.id,
-        label: e.label,
-      })),
-      joinLabel: JOIN_LABEL[group.id] ?? '',
-      one: group.adds ? sectionOfKind(group.adds).one : '',
-    }));
+    return linksOf(campaign, this.item()).map((group) => {
+      const long = group.items.length > FIRST + 1; // esconder um só gastaria a mesma linha
+      const whole = this.expanded().has(group.id);
+      const free = linkable(campaign, this.item(), group);
+      return {
+        ...group,
+        whole,
+        shown: whole || !long ? group.items : group.items.slice(0, FIRST),
+        more: long ? group.items.length - FIRST : 0,
+        one: group.adds ? sectionOfKind(group.adds).one : '',
+        suggest: (query: string) => suggestions(free, query),
+      };
+    });
   });
+
+  protected toggle(id: LinkGroup['id']): void {
+    this.expanded.update((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
+  }
 
   protected icon(kind: ItemKind): IconName {
     return sectionOfKind(kind).icon;
   }
 
-  protected link(group: LinkGroup, id: string): void {
-    if (group.adds !== undefined && id !== '') {
-      const other: ItemRef = { kind: group.adds, id };
+  /** Liga o item escolhido, ou cria um com o nome escrito, já ligado. */
+  protected choose(group: LinkGroup, choice: Choice): void {
+    if (group.adds === undefined) {
+      return;
+    }
+    if ('name' in choice) {
+      this.store.addLinked(group.adds, choice.name, this.item(), group.reversed);
+    } else {
+      const other: ItemRef = { kind: group.adds, id: choice.id };
       const [from, to] = group.reversed ? [other, this.item()] : [this.item(), other];
       this.store.link(from, to);
     }
+    this.close(group, true);
   }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly newName = viewChild<ElementRef<HTMLInputElement>>('newName');
-
   private readonly view = inject(ChangeDetectorRef);
 
-  /** Desenha e foca o nome já: esperar o próximo quadro perderia as letras de quem digita logo depois de pedir. */
-  private focusName(): void {
-    this.view.detectChanges();
-    this.newName()?.nativeElement.focus();
-  }
-
-  /** Fecha o nome e devolve o foco ao "Criar" do grupo. */
-  protected close(group: LinkGroup): void {
+  /** Fecha o campo; pelo teclado, ou depois de ligar, o foco volta ao "+" do grupo. */
+  protected close(group: LinkGroup, focus: boolean): void {
     this.adding.set(null);
-    afterNextRender(
-      () =>
-        this.host.nativeElement.querySelector<HTMLElement>(`[data-start="${group.id}"]`)?.focus(),
-      { injector: this.injector },
-    );
+    if (focus) {
+      afterNextRender(
+        () =>
+          this.host.nativeElement.querySelector<HTMLElement>(`[data-start="${group.id}"]`)?.focus(),
+        { injector: this.injector },
+      );
+    }
   }
 
-  /** Desliga um item do grupo; o foco vai ao "Desligar" que ocupou o lugar, ou ao "Criar" do grupo. */
+  /** Desliga um item do grupo; o foco vai ao "Desligar" que ocupou o lugar, ou ao "+" do grupo. */
   protected unlink(group: LinkGroup, other: ItemEntry): void {
     const index = group.items.indexOf(other);
     this.store.unlink(
@@ -133,17 +144,25 @@ export class ItemLinks {
     );
   }
 
+  /** Desenha e foca o campo já: esperar o próximo quadro perderia as letras de quem digita logo depois de pedir. */
   protected start(group: LinkGroup): void {
-    this.name.set('');
     this.adding.set(group.id);
-    this.focusName();
+    this.view.detectChanges();
+    this.host.nativeElement.querySelector<HTMLElement>('dv-suggest input')?.focus();
   }
+}
 
-  protected create(group: LinkGroup): void {
-    const name = this.name().trim();
-    if (group.adds !== undefined && name !== '') {
-      this.store.addLinked(group.adds, name, this.item(), group.reversed);
-      this.close(group);
-    }
-  }
+/** Os itens que casam com o que se escreveu (os que começam por ele primeiro) e, no fim, criar um com esse nome. */
+function suggestions(free: readonly ItemEntry[], query: string): SuggestOption<Choice>[] {
+  const name = query.trim();
+  const wanted = plain(name);
+  const found = free.filter((e) => plain(e.label).includes(wanted));
+  const starts = (e: ItemEntry): boolean => plain(e.label).startsWith(wanted);
+  const ordered = [...found.filter(starts), ...found.filter((e) => !starts(e))];
+  return [
+    ...ordered
+      .slice(0, SUGGESTED)
+      .map((e) => ({ label: e.label, reason: '', value: { id: e.id } })),
+    ...(name === '' ? [] : [{ label: `Criar “${name}”`, reason: '', value: { name } }]),
+  ];
 }

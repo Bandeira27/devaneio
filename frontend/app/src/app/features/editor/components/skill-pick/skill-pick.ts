@@ -1,3 +1,4 @@
+import { plain } from '@shared/game/plain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -91,11 +92,4 @@ export class SkillPick {
     const now = this.selected();
     this.changed.emit(on ? [...now, id] : now.filter((one) => one !== id));
   }
-}
-
-function plain(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 }

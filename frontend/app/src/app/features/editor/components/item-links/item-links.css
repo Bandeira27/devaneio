@@ -1,26 +1,41 @@
 :host,
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--dv-space-4);
+  gap: var(--dv-space-1);
   min-width: 0;
 }
 
-.group {
-  justify-items: start;
+/* Um fio entre os grupos basta: o título e a contagem já dizem onde cada um começa. */
+.group + .group {
+  padding-top: var(--dv-space-2);
+  border-top: var(--dv-border-width) solid var(--dv-line);
+}
+
+:host {
   gap: var(--dv-space-2);
 }
 
-.group > dv-field,
-.group > dv-select,
-.group > ul,
-.foot {
-  width: 100%;
+.group > button {
+  justify-self: start;
 }
 
-.group h3,
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--dv-control-height-sm);
+}
+
+.head h3,
 .none {
   margin: 0;
+}
+
+.count {
+  margin-inline-start: var(--dv-space-1);
+  color: var(--dv-text);
 }
 
 .none {
@@ -33,24 +48,34 @@ ul {
   list-style: none;
 }
 
+/* Inteira, a lista rola dentro de um teto: o painel não cresce com a campanha. */
+.whole {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
 /* O nome leva ao item; o × na ponta o desliga. */
 .row {
   display: flex;
   align-items: center;
-  gap: var(--dv-space-1);
 }
 
 .link {
   flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--dv-space-2);
-  min-height: var(--dv-control-height);
-  padding: var(--dv-space-1);
+  min-width: 0;
+  min-height: var(--dv-control-height-sm);
   color: var(--dv-text);
-  overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+.link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .link dv-icon {
@@ -58,22 +83,41 @@ ul {
   color: var(--dv-text-muted);
 }
 
-/* Cancelar e confirmar nas pontas: encostados, fazem errar o toque. */
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--dv-space-2);
+.quiet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--dv-control-height-sm);
+  height: var(--dv-control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dv-text-muted);
+  cursor: pointer;
+}
+
+.head .quiet {
+  color: var(--dv-accent);
 }
 
 @media (hover: hover) {
-  .link:hover {
+  .link:hover,
+  .quiet:hover {
     background: var(--dv-surface-hover);
+  }
+
+  .row__unlink:hover {
+    color: var(--dv-danger);
   }
 }
 
 @media (pointer: coarse) {
   .link {
     min-height: var(--dv-touch);
+  }
+
+  .quiet {
+    width: var(--dv-touch);
+    height: var(--dv-touch);
   }
 }

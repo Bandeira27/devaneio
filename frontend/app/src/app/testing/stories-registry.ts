@@ -15,6 +15,7 @@ import * as tooltipS from '../shared/ui/tooltip/tooltip.stories';
 import * as recordS from '../shared/ui/record/record.stories';
 import * as keyValueS from '../shared/ui/key-value/key-value.stories';
 import * as disclosureS from '../shared/ui/disclosure/disclosure.stories';
+import * as suggestS from '../shared/ui/suggest/suggest.stories';
 import * as helpS from '../shared/ui/help/help.stories';
 import * as stateS from '../shared/ui/state/state.stories';
 import * as blankS from '../shared/ui/blank/blank.stories';
@@ -84,6 +85,7 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'shared/ui/key-value/key-value.stories.ts': keyValueS,
   'shared/ui/disclosure/disclosure.stories.ts': disclosureS,
   'shared/ui/help/help.stories.ts': helpS,
+  'shared/ui/suggest/suggest.stories.ts': suggestS,
   'shared/ui/state/state.stories.ts': stateS,
   'shared/ui/blank/blank.stories.ts': blankS,
   'shared/ui/choice/choice.stories.ts': choiceS,

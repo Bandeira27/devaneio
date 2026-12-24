@@ -1,3 +1,4 @@
+import { plain } from './plain';
 import type { Action } from '@contract/api_responses';
 import { MAX_STEPS, STEP_KINDS, newStep, scopeOf, stepCount, type Step } from './action-edit';
 import { GROUP_MODES, groupOf, type GroupMode } from './condition-tree';
@@ -73,12 +74,6 @@ const NO_TESTER = 'A ação do anfitrião não tem quem faça o teste';
 /** Quantas linhas que cabem e quantas que não cabem a lista mostra, no máximo. */
 const FITTING = 7;
 const MISFITS = 2;
-
-const plain = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 
 /** "dano 1d4" são as palavras "dano" e a quantia "1d4": o número do fim já entra na linha. */
 function read(query: string): { words: string[]; amount: string } {

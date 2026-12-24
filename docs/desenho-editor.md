@@ -91,6 +91,8 @@ JSON, e criar uma cena obrigava a trocar de seção várias vezes, porque os sel
   acompanha o nome enquanto se digita. `roteiro/npcs` é a página do grupo e `roteiro`, a própria campanha.
 - **`EditorDesk`** lê o que está aberto e é por onde se cria, move, remove e desfaz, para endereço e foco andarem com a
   campanha; o `EditorStore` não conhece rotas. Os tipos de item, com caminho e textos, estão em `editor-sections.ts`.
+- **Ligar é um "+" por grupo**: o campo (`dv-suggest`) acha um item que existe ou cria um com o nome escrito, já ligado. O grupo mostra a
+  contagem e os cinco primeiros; inteiro, rola dentro de um teto, para o painel não crescer com a campanha.
 - **Desligar** é o × de cada linha das ligações, com desfazer: tira a ligação e deixa os dois itens. Um caminho sai na ida e
   na volta, como foi ligado. "Citado em" não se desliga dali: é uma condição ou uma regra.
 - **Criar não tira da ficha.** `dv-item-pick` é o seletor com "+ Criar"; o item nasce com o nome dado e já escolhido.
@@ -155,8 +157,8 @@ As partes abaixo contam como o editor foi construído; onde falam de seção na 
    item.
 4. **Prévia** (feito): a aba mostra o que o jogador vê no começo da partida (`CampaignView`), o contexto que o mestre de IA
    recebe só com o público e o que recebe com `--segredos-no-llm`, e o tamanho do contexto do copiloto frente ao teto
-   ("cabe com folga", "perto do limite" a partir de 80%, "passa do limite"). É pedida ao servidor quando a campanha não
-   tem erros, fica marcada como antiga depois de uma edição e se atualiza pelo botão. Tudo é texto.
+   ("cabe com folga", "perto do limite" a partir de 80%, "passa do limite"). Vem sozinha quando a campanha não tem erros,
+   ao abrir e a cada mudança: só esta tela muda a campanha, então ela sabe quando pedir, sem websocket nem consulta periódica. Tudo é texto.
 5. **Recursos** (feito, fatia 6a do [épico](epico-editor.md)): a seção lista os recursos da campanha (os do sistema
    aparecem numa frase, só para ler) com nome, para que serve, mínimo, máximo, "começa em" e quem vê, uma frase de como
    fica e onde é usado. O nome nas fórmulas (`ESTRESSE`) acompanha o nome até o autor o escrever em "Avançado"; trocá-lo
