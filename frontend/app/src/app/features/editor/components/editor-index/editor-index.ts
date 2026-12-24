@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { byPlace, entriesOf, searchCampaign, type ItemEntry } from '@shared/game/campaign-index';
 import type { ItemKind } from '@shared/game/references';
@@ -26,7 +34,7 @@ const MANY_NPCS = 6;
 /**
  * O índice do editor: a campanha inteira em grupos que recolhem, com a contagem e o "+" de cada um. O título do grupo leva
  * à página dele, a seta o recolhe, e cada item é um link (o aberto leva `aria-current`). O grupo do item aberto abre
- * sozinho. A busca é na campanha toda, Mundo e Lógica: quem procura não precisa saber onde o item mora. Item com erro do
+ * sozinho a cada item em que se entra. A busca é na campanha toda, Mundo e Lógica: quem procura não precisa saber onde o item mora. Item com erro do
  * servidor leva um ícone e o texto para o leitor de tela.
  *
  * Teclado: tudo é link ou botão, na ordem em que se lê. Sem movimento. Em tela estreita ocupa a coluna inteira.
@@ -48,8 +56,19 @@ export class EditorIndex {
   protected readonly manyNpcs = computed(
     () => (this.store.campaign()?.npcs.length ?? 0) >= MANY_NPCS,
   );
-  /** Os grupos que a pessoa abriu ou recolheu à mão, contra o que aconteceria sozinho. */
-  private readonly flipped = signal<ReadonlySet<ItemKind>>(new Set());
+  /** O que a pessoa abriu (`true`) ou recolheu (`false`) à mão; sem escolha, só o grupo do item aberto fica aberto. */
+  private readonly chosen = signal<ReadonlyMap<ItemKind, boolean>>(new Map());
+
+  constructor() {
+    // Entrar num item abre o grupo dele, mesmo recolhido antes: o item aberto está sempre à vista no índice.
+    effect(() => {
+      this.desk.visit();
+      const kind = untracked(() => this.desk.section()?.kind);
+      if (kind !== undefined) {
+        untracked(() => this.reopen(kind));
+      }
+    });
+  }
 
   protected readonly groups = computed<IndexGroup[]>(() => {
     const campaign = this.store.campaign();
@@ -72,7 +91,7 @@ export class EditorIndex {
       return {
         section,
         total: items.length,
-        open: section.byPosition && natural !== this.flipped().has(section.kind),
+        open: section.byPosition && (this.chosen().get(section.kind) ?? natural),
         full: section.max !== undefined && items.length >= section.max,
         parts: places ? byPlace(campaign) : [{ title: '', items }],
       };
@@ -100,13 +119,14 @@ export class EditorIndex {
     return this.desk.section()?.kind === item.kind && this.desk.position() === item.position;
   }
 
-  protected toggle(kind: ItemKind): void {
-    this.flipped.update((set) => {
-      const next = new Set(set);
-      if (!next.delete(kind)) {
-        next.add(kind);
-      }
-      return next;
-    });
+  /** Esquece que o grupo foi recolhido à mão (o que foi aberto à mão continua aberto ao sair dele). */
+  private reopen(kind: ItemKind): void {
+    if (this.chosen().get(kind) === false) {
+      this.chosen.update((map) => new Map([...map].filter(([other]) => other !== kind)));
+    }
+  }
+
+  protected choose(kind: ItemKind, open: boolean): void {
+    this.chosen.update((map) => new Map(map).set(kind, open));
   }
 }

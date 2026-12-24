@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { DvButton } from '@shared/ui/button/button';
+import { focusElement } from '@shared/ui/focus';
 import { DvIcon } from '@shared/ui/icon/icon';
 import type { ItemKind } from '@shared/game/references';
 import { EditorDesk } from '../../editor-desk';
@@ -23,6 +34,20 @@ export class GroupPage {
 
   protected readonly desk = inject(EditorDesk);
   protected readonly store = inject(EditorStore);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+
+  constructor() {
+    // Removeu-se o último item: a ficha saiu da tela, e o foco vem para o título daqui.
+    effect(() => {
+      const request = this.desk.focus();
+      const heading = this.heading().nativeElement;
+      if (request?.kind === this.kind() && request.position === null) {
+        untracked(() => this.desk.focus.set(null));
+        focusElement(heading);
+      }
+    });
+  }
+
   protected readonly section = computed(() => sectionOfKind(this.kind()));
   protected readonly count = computed(
     () => this.store.campaign()?.[this.section().list].length ?? 0,

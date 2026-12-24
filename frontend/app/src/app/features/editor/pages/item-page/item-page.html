@@ -1,8 +1,8 @@
 @if (section(); as section) {
   @if (item(); as item) {
     <div class="page" [class.page--closed]="!linksOpen()">
-      <!-- A ficha recomeça quando a mesma posição passa a ser outro item (remover, desfazer). -->
-      @for (revision of [desk.revision()]; track revision) {
+      <!-- Ficha e ligações recomeçam a cada item: nada do que se escrevia num pode ir parar no outro. -->
+      @for (visit of [desk.visit()]; track visit) {
         <div class="form">
           <h2 class="dv-section">{{ title() }}</h2>
           <fieldset [disabled]="store.locked()">
@@ -60,22 +60,22 @@
             </div>
           </fieldset>
         </div>
+        <aside class="links" aria-label="Ligações do item">
+          <button
+            dvButton
+            dvSize="sm"
+            type="button"
+            class="links__toggle"
+            [attr.aria-expanded]="linksOpen()"
+            (click)="linksOpen.set(!linksOpen())"
+          >
+            Ligações<dv-icon [name]="linksOpen() ? 'down' : 'play'" size="sm" />
+          </button>
+          @if (linksOpen()) {
+            <dv-item-links [item]="item" [locked]="store.locked()" />
+          }
+        </aside>
       }
-      <aside class="links" aria-label="Ligações do item">
-        <button
-          dvButton
-          dvSize="sm"
-          type="button"
-          class="links__toggle"
-          [attr.aria-expanded]="linksOpen()"
-          (click)="linksOpen.set(!linksOpen())"
-        >
-          Ligações<dv-icon [name]="linksOpen() ? 'down' : 'play'" size="sm" />
-        </button>
-        @if (linksOpen()) {
-          <dv-item-links [item]="item" [locked]="store.locked()" />
-        }
-      </aside>
     </div>
   } @else {
     <div class="dv-stack">

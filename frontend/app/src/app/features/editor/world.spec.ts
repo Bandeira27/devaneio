@@ -228,7 +228,81 @@ describe('Mundo: índice', () => {
   });
 });
 
+describe('Mundo: trocar de item não leva nada do anterior', () => {
+  it('o nome que se escrevia nas ligações não vai para o item seguinte', async () => {
+    const { press, type, click, inside } = await openAt('npcs/0');
+    await press('Criar fato', 'dv-item-links');
+    await type('dv-item-links [data-new-name]', 'Segredo do primeiro');
+    await click(`dv-editor-index a[href="${BASE}/npcs/1"]`);
+    expect(inside('dv-item-links [data-new-name]')).toBeNull();
+  });
+
+  it('o erro de identificador fica no item em que aconteceu', async () => {
+    const { click, inside, settle } = await openAt('npcs/0');
+    const id = inside('dv-npc-form').querySelectorAll<HTMLInputElement>('input[type="text"]')[1];
+    (id as HTMLInputElement).value = campaign.npcs[1]?.id ?? '';
+    id?.dispatchEvent(new Event('change'));
+    await settle();
+    expect(inside('dv-npc-form').textContent).toContain('Já existe outro item');
+    await click(`dv-editor-index a[href="${BASE}/npcs/1"]`);
+    expect(inside('dv-npc-form').textContent).not.toContain('Já existe outro item');
+  });
+
+  it('depois de ligar, o seletor volta a oferecer uma escolha', async () => {
+    const { inside, settle, answer, last } = await openAt('locais/1');
+    const select = inside('dv-item-links select') as HTMLSelectElement;
+    select.value = campaign.npcs[0]?.id ?? '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    await answer();
+    expect(last().npcs[0]?.location_id).toBe(campaign.locations[1]?.id);
+    expect(inside('dv-item-links').textContent).not.toContain('não encontrado');
+  });
+});
+
+describe('Mundo: grupos do índice e a coluna do celular', () => {
+  it('abrir um grupo pela seta e entrar num item dele mantém o grupo aberto', async () => {
+    const { press, click, current } = await openAt('locais/0');
+    await press('Mostrar NPCs');
+    await click(`dv-editor-index a[href="${BASE}/npcs/1"]`);
+    expect(current()).toBe(campaign.npcs[1]?.name);
+  });
+
+  it('recolher o grupo do item aberto vale até entrar em outro item dele', async () => {
+    const { press, inside, click } = await openAt('npcs/0');
+    await press('Recolher NPCs');
+    expect(inside('dv-editor-index .items')).toBeNull();
+    await click(`dv-item-links a[href="${BASE}/locais/0"]`);
+    await click(`dv-item-links a[href="${BASE}/npcs/0"]`);
+    expect(inside('dv-editor-index .items [aria-current="page"]')).not.toBeNull();
+  });
+
+  it('do índice se volta à página da Lógica já aberta, mesmo sem mudar de endereço', async () => {
+    const { press, inside, click } = await openAt('recursos');
+    await press('Índice');
+    expect(inside('.cols--index')).not.toBeNull();
+    await click(`dv-editor-index a[href="${BASE}/recursos"]`);
+    expect(inside('.cols--index')).toBeNull();
+  });
+
+  it('remover o último item leva o foco ao título da página do grupo', async () => {
+    const one = { ...campaign, npcs: campaign.npcs.slice(0, 1) };
+    const { press, inside } = await openAt('npcs/0', { campaign: one });
+    await press('Remover NPC');
+    expect(document.activeElement).toBe(inside('dv-group-page h2'));
+  });
+});
+
 describe('Mundo: só leitura', () => {
+  it('a Lógica também não se edita', async () => {
+    const { inside } = await openAt('recursos', {
+      list: [{ id: 'c', title: 'C', writable: false }],
+    });
+    const add = byRole(inside('dv-resources-section'), 'button', 'Acrescentar recurso');
+    expect(add?.matches(':disabled')).toBe(true);
+  });
+
   it('com mesa usando a campanha os campos não se editam, e as ligações só levam', async () => {
     const { inside } = await openAt('locais/0', {
       list: [{ id: 'c', title: 'C', writable: false }],

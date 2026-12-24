@@ -1,6 +1,6 @@
 import type { Campaign } from '@contract/api_responses';
 import { beat, emptyCampaign, faction, fact, location, npc } from './campaign-edit';
-import { factSubject, linkItems, linksOf, type ItemRef } from './links';
+import { factSubject, linkable, linkItems, linksOf, type ItemRef } from './links';
 
 /** Vila e ponte ligadas nos dois sentidos; da ponte se cai na gruta, que não tem volta. */
 function world(over: Partial<Campaign> = {}): Campaign {
@@ -169,12 +169,53 @@ describe('factSubject', () => {
       facts: [{ ...fact('f', 'Algo.'), about: 'vila' }],
     });
     expect(factSubject(campaign, 'vila')?.kind).toBe('location');
-    expect(shown(campaign, { kind: 'npc', id: 'vila' })).toContain('Fatos sobre isto: -');
+    // Ligar um fato a este NPC o ligaria ao local: a tela não oferece o que não aconteceria.
+    expect(shown(campaign, { kind: 'npc', id: 'vila' })).toEqual([]);
   });
 
   it('assunto que não existe mais é nenhum', () => {
     expect(factSubject(world(), 'ninguem')).toBeNull();
     expect(factSubject(world(), null)).toBeNull();
+  });
+});
+
+describe('linkable: o que ainda dá para ligar', () => {
+  const offered = (campaign: Campaign, ref: ItemRef, group: string): string[] => {
+    const found = linksOf(campaign, ref).find((g) => g.id === group);
+    return found ? linkable(campaign, ref, found).map((e) => e.id) : [];
+  };
+
+  it('fora o próprio item e os que já estão ligados', () => {
+    expect(offered(world(), { kind: 'location', id: 'vila' }, 'ways')).toEqual(['gruta']);
+    expect(offered(world(), { kind: 'location', id: 'vila' }, 'here')).toEqual(['vael']);
+  });
+
+  it('dos fatos, só os que ainda não falam de ninguém', () => {
+    expect(offered(world(), { kind: 'location', id: 'vila' }, 'about')).toEqual(['tunel']);
+  });
+
+  it('dos marcos, nenhum que feche uma roda, nem passando por outros', () => {
+    const chain = world({
+      beats: [
+        beat('a', 'A'),
+        { ...beat('b', 'B'), requires: ['a'] },
+        { ...beat('c', 'C'), requires: ['b'] },
+        beat('solto', 'Solto'),
+      ],
+    });
+    expect(offered(chain, { kind: 'beat', id: 'a' }, 'before')).toEqual(['solto']);
+    expect(offered(chain, { kind: 'beat', id: 'c' }, 'after')).toEqual(['solto']);
+    expect(offered(chain, { kind: 'beat', id: 'c' }, 'before')).toEqual(['a', 'solto']);
+  });
+
+  it('marcos que já estão em roda não travam a conta', () => {
+    const loop = world({
+      beats: [
+        { ...beat('a', 'A'), requires: ['b'] },
+        { ...beat('b', 'B'), requires: ['a'] },
+      ],
+    });
+    expect(offered(loop, { kind: 'beat', id: 'a' }, 'before')).toEqual([]);
   });
 });
 

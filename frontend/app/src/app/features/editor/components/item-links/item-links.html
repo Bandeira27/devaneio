@@ -17,11 +17,12 @@
     @if (group.adds && !locked()) {
       @if (group.join.length > 0) {
         <dv-select
+          #join
           [announce]="false"
           [label]="group.joinLabel"
           [options]="group.join"
           value=""
-          (valueChange)="join(group, $event)"
+          (valueChange)="link(group, $event); join.value.set('')"
         />
       }
       @if (adding() === group.id) {

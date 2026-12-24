@@ -12,8 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { entriesOf } from '@shared/game/campaign-index';
-import { linksOf, type ItemRef, type LinkGroup } from '@shared/game/links';
+import { linkable, linksOf, type ItemRef, type LinkGroup } from '@shared/game/links';
 import type { ItemKind } from '@shared/game/references';
 import { DvButton } from '@shared/ui/button/button';
 import { DvField } from '@shared/ui/field/field';
@@ -66,7 +65,10 @@ export class ItemLinks {
     }
     return linksOf(campaign, this.item()).map((group) => ({
       ...group,
-      join: this.joinable(group),
+      join: linkable(campaign, this.item(), group).map((e): SelectOption => ({
+        value: e.id,
+        label: e.label,
+      })),
       joinLabel: JOIN_LABEL[group.id] ?? '',
       one: group.adds ? sectionOfKind(group.adds).one : '',
     }));
@@ -76,24 +78,7 @@ export class ItemLinks {
     return sectionOfKind(kind).icon;
   }
 
-  /** Os itens que já existem e podem entrar no grupo; fato, só o que ainda não fala de ninguém. */
-  private joinable(group: LinkGroup): SelectOption[] {
-    const campaign = this.store.campaign();
-    if (campaign === null || group.adds === undefined) {
-      return [];
-    }
-    const self = this.item();
-    // Um marco que já vem antes não pode também vir depois: seria uma roda que nunca começa.
-    const linked = linksOf(campaign, self)
-      .filter((g) => g.id === group.id || (group.adds === 'beat' && g.adds === 'beat'))
-      .flatMap((g) => g.items.map((i) => i.id));
-    return entriesOf(campaign, group.adds)
-      .filter((e) => !linked.includes(e.id) && !(e.kind === self.kind && e.id === self.id))
-      .filter((e) => e.kind !== 'fact' || campaign.facts[e.position]?.about === null)
-      .map((e) => ({ value: e.id, label: e.label }));
-  }
-
-  protected join(group: LinkGroup, id: string): void {
+  protected link(group: LinkGroup, id: string): void {
     if (group.adds !== undefined && id !== '') {
       const other: ItemRef = { kind: group.adds, id };
       const [from, to] = group.reversed ? [other, this.item()] : [this.item(), other];

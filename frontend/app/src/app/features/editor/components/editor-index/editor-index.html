@@ -8,7 +8,7 @@
       class="entry entry--root"
       [routerLink]="desk.link()"
       [attr.aria-current]="desk.atCampaign() ? 'page' : null"
-      (click)="desk.showingIndex.set(false)"
+      (click)="desk.showOpen()"
     >
       <dv-icon name="scroll" size="sm" />Campanha
     </a>
@@ -23,7 +23,7 @@
             class="head__toggle"
             [attr.aria-expanded]="group.open"
             [attr.aria-label]="(group.open ? 'Recolher ' : 'Mostrar ') + section.title"
-            (click)="toggle(section.kind)"
+            (click)="choose(section.kind, !group.open)"
           >
             <dv-icon [name]="group.open ? 'down' : 'play'" size="sm" />
           </button>
@@ -31,6 +31,7 @@
         <a
           class="head__title"
           [routerLink]="desk.link(section.path)"
+          (click)="section.part === 'logica' && desk.showOpen()"
           [attr.aria-current]="
             desk.section()?.kind === section.kind && desk.position() === null ? 'page' : null
           "
@@ -77,7 +78,7 @@
                     class="entry"
                     [routerLink]="desk.itemLink(item.kind, item.position)"
                     [attr.aria-current]="isOpen(item) ? 'page' : null"
-                    (click)="desk.showingIndex.set(false)"
+                    (click)="desk.showOpen()"
                   >
                     <span class="entry__text">{{ item.label }}</span>
                     @if (isBroken(item)) {

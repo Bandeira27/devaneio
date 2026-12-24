@@ -59,7 +59,20 @@ test('monta local, NPC, fato e marco com condição sem sair do Mundo, grava e r
 });
 
 test('abrir uma campanha gravada não a muda: não há o que gravar', async ({ page }) => {
-  await page.goto('/#/c/sombra-do-vale/roteiro/npcs/0');
+  // Uma cópia só deste teste: a original fica só para leitura assim que outro teste cria uma mesa com ela.
+  await page.goto('/');
+  const id = `copia-${Date.now()}`;
+  const created = await page.evaluate(async (copy) => {
+    const original = await (await fetch('/editor/campaigns/sombra-do-vale')).json();
+    const response = await fetch('/editor/campaigns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaign: { ...original, id: copy } }),
+    });
+    return response.status;
+  }, id);
+  expect(created).toBe(201);
+  await page.goto(`/#/c/${id}/roteiro/npcs/0`);
   await expect(page.getByText('Sem erros')).toBeVisible();
   for (const group of ['Locais', 'Marcos', 'Fatos']) {
     await index(page)

@@ -66,14 +66,14 @@ function groupsOf(campaign: Campaign, ref: ItemRef): LinkGroup[] {
   const withId = (kind: ItemKind, ids: readonly (string | null | undefined)[]): ItemEntry[] =>
     entriesOf(campaign, kind).filter((e) => ids.includes(e.id));
   const cited: LinkGroup = { id: 'cited', title: 'Citado em', items: citing(campaign, ref) };
+  // O fato só guarda o id do assunto. Se outro tipo tem o mesmo id e vem antes, o fato falaria dele: melhor não oferecer.
+  const subject = factSubject(campaign, ref.id);
+  const mine = subject?.kind === ref.kind;
   const about: LinkGroup = {
     id: 'about',
     title: 'Fatos sobre isto',
-    adds: 'fact',
-    items: pick('fact', (i) => {
-      const subject = factSubject(campaign, campaign.facts[i]?.about ?? null);
-      return subject?.kind === ref.kind && subject.id === ref.id;
-    }),
+    ...(mine ? { adds: 'fact' as const } : {}),
+    items: pick('fact', (i) => mine && campaign.facts[i]?.about === ref.id),
   };
   switch (ref.kind) {
     case 'location': {
@@ -147,6 +147,45 @@ function groupsOf(campaign: Campaign, ref: ItemRef): LinkGroup[] {
     default:
       return [];
   }
+}
+
+/**
+ * Os itens que já existem e ainda dá para ligar por um grupo: fora o próprio e os já ligados; dos fatos, só os que não
+ * falam de ninguém; dos marcos, nenhum que feche uma roda (um marco que espera por si mesmo nunca começa).
+ */
+export function linkable(campaign: Campaign, ref: ItemRef, group: LinkGroup): ItemEntry[] {
+  if (group.adds === undefined) {
+    return [];
+  }
+  const linked = new Set(group.items.map((item) => item.id));
+  const free = entriesOf(campaign, group.adds).filter(
+    (e) => !linked.has(e.id) && !(e.kind === ref.kind && e.id === ref.id),
+  );
+  switch (group.adds) {
+    case 'fact':
+      return free.filter((e) => campaign.facts[e.position]?.about === null);
+    case 'beat':
+      return free.filter((e) =>
+        group.reversed ? !needs(campaign, e.id, ref.id) : !needs(campaign, ref.id, e.id),
+      );
+    default:
+      return free;
+  }
+}
+
+/** O marco `beat` depende de `other`, direto ou passando por outros? */
+function needs(campaign: Campaign, beat: string, other: string): boolean {
+  const seen = new Set<string>();
+  const pending = [beat];
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    const requires = campaign.beats.find((b) => b.id === id)?.requires ?? [];
+    if (requires.includes(other)) {
+      return true;
+    }
+    seen.add(id);
+    pending.push(...requires.filter((next) => !seen.has(next)));
+  }
+  return false;
 }
 
 /**

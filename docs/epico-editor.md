@@ -63,7 +63,8 @@ o que se edita.
      celular, uma barra presa com a parte atual que abre uma folha com os grupos. O Roteiro ocupa a largura ao lado do
      menu, com teto de `--dv-measure-studio` (notas, avisos e campos de texto na medida de leitura); o quadro tem essa
      largura em toda a campanha, para o menu não mudar de lugar (visão geral e mesas ficam na medida de leitura). Trocar
-     de seção leva só o conteúdo ao começo dele, nunca o menu (decisões do dono nos protótipos).
+     de seção leva só o conteúdo ao começo dele, nunca o menu (decisões do dono nos protótipos). Substituída em
+     2026-12-24 pela tela única do épico #168 ([`desenho-editor.md`](desenho-editor.md)).
 
 Cada fatia que muda modelo regenera `contract/` e os tipos TS (skill `change-contract`). As que mudam comportamento passam
 por `test-engineer`; as que tocam a fronteira do LLM ou a visibilidade, por `security-reviewer`.

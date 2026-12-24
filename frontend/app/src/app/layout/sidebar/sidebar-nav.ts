@@ -11,7 +11,7 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   link: string[];
-  /** Só fica "atual" na rota exata (a visão geral e o começo do roteiro são prefixo das outras). */
+  /** Só fica "atual" na rota exata (a visão geral é prefixo das outras). */
   exact: boolean;
 }
 

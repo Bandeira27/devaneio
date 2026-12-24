@@ -154,7 +154,7 @@
               @for (line of store.errorLines(); track $index) {
                 <li>
                   @if (line.where) {
-                    <a [routerLink]="['/c', campaignId(), 'roteiro', ...line.section]"
+                    <a [routerLink]="desk.link(...line.section)" (click)="desk.showOpen()"
                       ><strong>{{ line.where }}:</strong></a
                     >
                   }
@@ -196,7 +196,14 @@
                 >
                   <dv-icon name="back" size="sm" />Índice
                 </button>
-                <router-outlet />
+                <!-- Só leitura: a ficha do Mundo se trava sozinha (as ligações seguem vivas); as telas da Lógica, por aqui. -->
+                <fieldset
+                  class="cols__lock"
+                  [disabled]="store.locked() && desk.part() === 'logica'"
+                >
+                  <legend class="dv-visually-hidden">O que está aberto</legend>
+                  <router-outlet />
+                </fieldset>
               </div>
             </div>
           </dv-tabs>

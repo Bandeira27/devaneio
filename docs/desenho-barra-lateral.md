@@ -25,12 +25,12 @@ já vale hoje está em [`desenho-ui.md`](desenho-ui.md).
 
 ### Escolha de padrão ([rule 13](../.agents/rules/13-escolha-de-padrao.md))
 
-| Pergunta                                   | Resposta                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Tira a pessoa do que está fazendo?         | Não: é navegação persistente, não rota nem folha modal (no computador).                                       |
-| Precisa ver o que está atrás enquanto usa? | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).                   |
-| Decisão única ou consulta repetida?        | Consulta repetida: persistente.                                                                               |
-| Já existe algo que resolva?                | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` e `SCRIPT` (hoje em `campaign-parts.ts`). Nada novo no CDK. |
+| Pergunta                                   | Resposta                                                                                      |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Tira a pessoa do que está fazendo?         | Não: é navegação persistente, não rota nem folha modal (no computador).                       |
+| Precisa ver o que está atrás enquanto usa? | Sim no computador (barra fixa que divide a tela); no celular, não (folha sobre o conteúdo).   |
+| Decisão única ou consulta repetida?        | Consulta repetida: persistente.                                                               |
+| Já existe algo que resolva?                | `Sheet` (folha), `dv-emblem`, `dvTooltip`, `PLAY` (em `campaign-parts.ts`). Nada novo no CDK. |
 
 Alternativas descartadas: **barra só dentro da campanha** (é o que existe, e deixa a home e a configuração órfãs);
 **barra que some em telas imersivas** (quebra "ou tem, ou não tem"); **menu no cabeçalho** (esconde a estrutura e não mostra
@@ -51,18 +51,18 @@ De cima para baixo. O botão de minimizar fica no cabeçalho da página (acima);
 ### 2. Campanhas
 
 Uma entrada por campanha do catálogo, com o emblema pequeno e o título, levando a `/c/:id`. **Só a campanha ativa
-expande**; as outras ficam recolhidas. A ativa mostra os grupos de hoje (`PLAY` e `SCRIPT`), com os mesmos ícones e destinos:
+expande**; as outras ficam recolhidas. A ativa mostra um grupo só (`PLAY` e `EDITOR`, em `campaign-parts.ts`):
 
-| Grupo    | Itens                                                                           | Só no computador do servidor? |
-| -------- | ------------------------------------------------------------------------------- | ----------------------------- |
-| Campanha | Visão geral (`/c/:id`, exato), Mesas (`/c/:id/mesas`)                           | não                           |
-| Roteiro  | Geral (`roteiro`, exato), Prévia (`roteiro/previa`)                             | sim                           |
-| Mundo    | Locais, NPCs, Facções (`roteiro/locais`, `roteiro/npcs`, `roteiro/faccoes`)     | sim                           |
-| História | Marcos, Fatos (`roteiro/marcos`, `roteiro/fatos`)                               | sim                           |
-| Mecânica | Recursos, Ficha, Regras (`roteiro/recursos`, `roteiro/ficha`, `roteiro/regras`) | sim                           |
+| Item        | Destino                    | Só no computador do servidor? |
+| ----------- | -------------------------- | ----------------------------- |
+| Visão geral | `/c/:id`, exato            | não                           |
+| Mesas       | `/c/:id/mesas`             | não                           |
+| Editor      | `/c/:id/roteiro` e o resto | sim                           |
 
-No fim da lista, e também só no computador do servidor, **Nova campanha** (`/c/nova/roteiro`). Com a campanha `nova` ativa a
-barra mostra só os grupos do roteiro, como o quadro faz hoje.
+O que há dentro do editor é do índice dele, na própria tela ([`desenho-editor.md`](desenho-editor.md)). Como ele precisa
+da largura, **a barra entra recolhida no editor**, sem mexer na escolha guardada: o botão a abre enquanto se está lá.
+
+No fim da lista, e também só no computador do servidor, **Nova campanha** (`/c/nova/roteiro`), que é uma entrada só.
 
 ### 3. Mesa atual
 

@@ -13,7 +13,8 @@ export type FocusTarget = 'name' | 'title' | 'up' | 'down';
 export interface FocusRequest {
   target: FocusTarget;
   kind: ItemKind;
-  position: number;
+  /** A posição do item, ou `null` para a página do grupo. */
+  position: number | null;
 }
 
 /** O que vem depois de `/c/<campanha>/roteiro` no endereço, sem a busca e a âncora. */
@@ -64,8 +65,10 @@ export class EditorDesk {
     computation: () => this.section()?.part === 'mundo' && this.position() === null,
   });
 
-  /** Muda quando o item na mesma posição passa a ser outro (remover, desfazer): a ficha recomeça. */
-  readonly revision = signal(0);
+  /** Muda quando o item na mesma posição passa a ser outro (remover, desfazer). */
+  private readonly revision = signal(0);
+  /** Identifica a visita ao item aberto: outro lugar, ou outro item no mesmo lugar. A ficha recomeça quando ela muda. */
+  readonly visit = computed(() => `${this.place().join('/')}#${this.revision()}`);
   /** O pedido de foco à espera da ficha do item dele. */
   readonly focus = signal<FocusRequest | null>(null);
   /** O último lugar de cada editor, para voltar a ele ao trocar de aba. */
@@ -90,6 +93,11 @@ export class EditorDesk {
   /** Os comandos do `routerLink` para um item. */
   itemLink(kind: ItemKind, position: number): string[] {
     return this.link(...pathOfItem(kind, position));
+  }
+
+  /** Mostra o que está aberto, saindo do índice: para o clique que leva ao lugar em que já se está. */
+  showOpen(): void {
+    this.showingIndex.set(false);
   }
 
   /** Troca de editor e volta ao lugar em que a pessoa estava nele. */
@@ -132,6 +140,7 @@ export class EditorDesk {
     this.gone = { kind, position, notice: this.store.removed() };
     const left = this.count(kind);
     if (left === 0) {
+      this.focus.set({ target: 'title', kind, position: null });
       void this.router.navigate(this.link(sectionOfKind(kind).path), { replaceUrl: true });
     } else {
       this.show(kind, Math.min(position, left - 1), 'title', true);
@@ -153,7 +162,7 @@ export class EditorDesk {
     if (sectionOfKind(kind).part === 'mundo') {
       this.focus.set({ target: focus, kind, position }); // as telas da Lógica cuidam do próprio foco
     }
-    this.showingIndex.set(false);
+    this.showOpen();
     void this.router.navigate(this.itemLink(kind, position), { replaceUrl });
   }
 

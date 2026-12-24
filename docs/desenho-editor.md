@@ -78,7 +78,33 @@ os testes de `test_subjects.py`; frase nova que fale de um item entra ali.
 
 Com `--sem-editor`, ou de fora da máquina do servidor, tudo isso é `404`. O corpo vai até 512 KiB. O catálogo passa a ver a campanha salva sem reiniciar.
 
+## A tela: Mundo e Lógica (#169, 2026-12-24)
+
+O editor é uma tela só, com duas abas: **Mundo** (escrever e ligar: campanha, locais, NPCs, facções, marcos, fatos e
+crônica) e **Lógica** (regras, ações, recursos e ficha). Antes eram 12 seções na barra lateral, quase uma por lista do
+JSON, e criar uma cena obrigava a trocar de seção várias vezes, porque os seletores só listavam o que já existia.
+
+- **Índice, ficha e ligações.** O índice (`dv-editor-index`) mostra a campanha em grupos que recolhem, com busca na
+  campanha inteira; a página do item (`dv-item-page`) traz a ficha e, ao lado, o que se liga a ele (`dv-item-links`),
+  com criar já ligado e ligar o que existe. Em tela estreita, uma coluna por vez.
+- **O item aberto mora no endereço, pela posição** (`roteiro/npcs/2`), como as regras já faziam. O id não serve: ele
+  acompanha o nome enquanto se digita. `roteiro/npcs` é a página do grupo e `roteiro`, a própria campanha.
+- **`EditorDesk`** lê o que está aberto e é por onde se cria, move, remove e desfaz, para endereço e foco andarem com a
+  campanha; o `EditorStore` não conhece rotas. Os tipos de item, com caminho e textos, estão em `editor-sections.ts`.
+- **Criar não tira da ficha.** `dv-item-pick` é o seletor com "+ Criar"; o item nasce com o nome dado e já escolhido.
+- **"Avançado"** guarda o menos usado (disposição, arma, vida, recursos do NPC; caminhos de um sentido só) e abre sozinho
+  se há erro dentro.
+- **Só leitura** desabilita os campos e esconde criar; as ligações continuam navegáveis.
+- **As ligações** (`shared/game/links.ts`) acham quem cita um item pelo mesmo percurso do renomear, então as duas coisas
+  não discordam.
+
+Descartado (rule 13): manter as seções na barra lateral com um "criar" em cada seletor (não dá visão do que se liga a
+quê); documento contínuo (ruim de achar coisa em campanha grande); o mapa como tela principal (o pior no celular; entra
+como vista do Mundo na #171). As condições seguem no componente de lacunas até a #170 trocar por roteiro em todo lugar.
+
 ## Partes
+
+As partes abaixo contam como o editor foi construído; onde falam de seção na barra lateral, vale a tela acima.
 
 1. **API** (este desenho e o `server/editor.py`).
 2. **App, base** (feito): lista, nova e copiar; visão geral, locais, NPCs e facções; validação ao vivo e gravar; ids que
