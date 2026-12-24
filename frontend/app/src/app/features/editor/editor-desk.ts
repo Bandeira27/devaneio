@@ -159,8 +159,8 @@ export class EditorDesk {
 
   private show(kind: ItemKind, position: number, focus: FocusTarget, replaceUrl = false): void {
     this.revision.update((n) => n + 1);
-    if (sectionOfKind(kind).part === 'mundo') {
-      this.focus.set({ target: focus, kind, position }); // as telas da Lógica cuidam do próprio foco
+    if (sectionOfKind(kind).byPosition) {
+      this.focus.set({ target: focus, kind, position }); // as listas numa página só cuidam do próprio foco
     }
     this.showOpen();
     void this.router.navigate(this.itemLink(kind, position), { replaceUrl });

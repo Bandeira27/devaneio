@@ -1,5 +1,5 @@
 <section class="dv-card dv-stack" aria-labelledby="regras-titulo">
-  <h2 id="regras-titulo" class="dv-section">Regras</h2>
+  <h2 id="regras-titulo" #heading class="dv-section">Regras</h2>
   <p class="dv-note">
     O que o jogo faz sozinho quando algo acontece: “quando… então…”. Ele aplica as regras depois de
     cada ação, de cima para baixo.
@@ -15,7 +15,7 @@
           Uma regra faz o mundo reagir sozinho: “quando o grupo for para as Ruínas, cada personagem
           ganha 1 de Estresse”.
         </p>
-        <button dvStateAction dvButton="primary" type="button" (click)="create()">
+        <button dvStateAction dvButton="primary" type="button" (click)="desk.create('rule')">
           <dv-icon name="add" size="sm" />Nova regra
         </button>
       </dv-state>
@@ -90,7 +90,7 @@
           </li>
         }
       </ol>
-      <button dvButton type="button" class="add" (click)="create()">
+      <button dvButton type="button" class="add" (click)="desk.create('rule')">
         <dv-icon name="add" size="sm" />Nova regra
       </button>
     }

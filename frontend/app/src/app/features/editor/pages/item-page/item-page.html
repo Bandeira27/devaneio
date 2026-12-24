@@ -1,6 +1,10 @@
 @if (section(); as section) {
   @if (item(); as item) {
-    <div class="page" [class.page--closed]="!linksOpen()">
+    <div
+      class="page"
+      [class.page--closed]="!linksOpen()"
+      [class.page--alone]="section.part === 'logica'"
+    >
       <!-- Ficha e ligações recomeçam a cada item: nada do que se escrevia num pode ir parar no outro. -->
       @for (visit of [desk.visit()]; track visit) {
         <div class="form">
@@ -25,6 +29,12 @@
               }
               @case ('lore') {
                 <dv-lore-form [position]="item.position" />
+              }
+              @case ('rule') {
+                <dv-rule-form [position]="item.position" />
+              }
+              @case ('action') {
+                <dv-action-form [position]="item.position" />
               }
             }
             <div class="tools">
@@ -60,21 +70,23 @@
             </div>
           </fieldset>
         </div>
-        <aside class="links" aria-label="Ligações do item">
-          <button
-            dvButton
-            dvSize="sm"
-            type="button"
-            class="links__toggle"
-            [attr.aria-expanded]="linksOpen()"
-            (click)="linksOpen.set(!linksOpen())"
-          >
-            Ligações<dv-icon [name]="linksOpen() ? 'down' : 'play'" size="sm" />
-          </button>
-          @if (linksOpen()) {
-            <dv-item-links [item]="item" [locked]="store.locked()" />
-          }
-        </aside>
+        @if (section.part === 'mundo') {
+          <aside class="links" aria-label="Ligações do item">
+            <button
+              dvButton
+              dvSize="sm"
+              type="button"
+              class="links__toggle"
+              [attr.aria-expanded]="linksOpen()"
+              (click)="linksOpen.set(!linksOpen())"
+            >
+              Ligações<dv-icon [name]="linksOpen() ? 'down' : 'play'" size="sm" />
+            </button>
+            @if (linksOpen()) {
+              <dv-item-links [item]="item" [locked]="store.locked()" />
+            }
+          </aside>
+        }
       }
     </div>
   } @else {

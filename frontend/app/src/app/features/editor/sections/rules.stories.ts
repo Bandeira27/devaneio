@@ -129,13 +129,13 @@ export const RegrasComCicloCelular: StoryObj = screen(
 export const RegraAberta: StoryObj = screen(
   server,
   { url: `${BASE}/regras/0` },
-  '#regra-titulo',
+  'dv-rule-form',
   DESKTOP,
 );
 export const RegraAbertaCelular: StoryObj = screen(
   server,
   { url: `${BASE}/regras/0` },
-  '#regra-titulo',
+  'dv-rule-form',
   CELULAR,
 );
 
@@ -143,13 +143,13 @@ export const RegraAbertaCelular: StoryObj = screen(
 export const RegraComCondicao: StoryObj = screen(
   server,
   { url: `${BASE}/regras/1` },
-  '#regra-titulo',
+  'dv-rule-form',
   DESKTOP,
 );
 export const RegraComCondicaoCelular: StoryObj = screen(
   server,
   { url: `${BASE}/regras/1` },
-  '#regra-titulo',
+  'dv-rule-form',
   CELULAR,
 );
 

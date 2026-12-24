@@ -1,0 +1,33 @@
+@if (item(); as rule) {
+  <dv-item-problems word="regra" [id]="rule.id" [skip]="shownInPlace" />
+  <dv-name-id-fields
+    kind="rule"
+    label="Nome (só para você achar)"
+    [id]="rule.id"
+    [name]="rule.name"
+    [path]="'rules.' + position()"
+    (nameChange)="setName(rule, $event)"
+  />
+  <dv-script
+    label="Roteiro da regra"
+    [doc]="rule"
+    [path]="'rules.' + position()"
+    (docChange)="setDoc($event)"
+  />
+  <p class="dv-note">
+    Quanto: um número (1), um dado (1d4) ou uma conta. Nomes que entram em contas:
+    {{ store.vocabulary()?.formulaNames || 'nenhum ainda' }}.
+  </p>
+  <dv-rule-cycle [rule]="rule" (ackChange)="patch(rule, { cycle_ack: $event })" />
+  <dv-game-reading kind="rule" [id]="rule.id" />
+  <dv-disclosure label="Para que serve (opcional)" [open]="rule.description !== ''">
+    <dv-field label="Para que serve" [announce]="false">
+      <textarea
+        dvInput
+        rows="2"
+        [value]="rule.description"
+        (input)="patch(rule, { description: fieldValue($event) })"
+      ></textarea>
+    </dv-field>
+  </dv-disclosure>
+}

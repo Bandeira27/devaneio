@@ -13,7 +13,7 @@ const srcDir = join(dirname(fileURLToPath(import.meta.url)), '../src');
  * que o teto, para ninguém deixar folga). Uma classe nova só entra onde papel e nome não alcançam (estrutura, rolagem,
  * camada), e então outra sai. Ver a #153.
  */
-const CEILING = 177;
+const CEILING = 176;
 
 const CLASS_QUERY = /querySelector(All)?(<[^>]*>)?\(\s*(['"`])[^'"`]*\.[a-zA-Z_-][^'"`]*\3/g;
 

@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.cycle {
+  display: grid;
+  gap: var(--dv-space-2);
+}
+
+.cycle p {
+  margin: 0;
+}
+
+.cycle__check {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-touch);
+}

@@ -6,14 +6,17 @@ import {
   afterNextRender,
   computed,
   inject,
+  viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import type { Rule } from '@contract/api_responses';
 import { DvButton } from '@shared/ui/button/button';
 import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
+import { EditorDesk } from '../editor-desk';
+import { focusTitle } from '../focus-title';
 import { EditorStore } from '../editor.store';
-import { UNNAMED } from './rule-section';
+import { UNNAMED } from '../components/rule-vocabulary';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 
 /**
@@ -30,8 +33,7 @@ import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 })
 export class RulesSection {
   protected readonly store = inject(EditorStore);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  protected readonly desk = inject(EditorDesk);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -50,6 +52,11 @@ export class RulesSection {
   });
 
   protected readonly unnamed = UNNAMED;
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+
+  constructor() {
+    focusTitle('rule', this.heading);
+  }
 
   /** A frase de uma regra, ou o que a impede de aparecer (lacuna faltando, ou a conferência ainda não respondeu). */
   protected phrase(rule: Rule): string {
@@ -81,11 +88,5 @@ export class RulesSection {
       this.store.errorAt(`rules.${index}`) !== '' ||
       this.store.cycleOf(rule.id)?.confirmed === false
     );
-  }
-
-  protected async create(): Promise<void> {
-    this.store.add('rule');
-    const last = (this.store.campaign()?.rules.length ?? 1) - 1;
-    await this.router.navigate([last], { relativeTo: this.route });
   }
 }

@@ -4,11 +4,9 @@ import { SECTIONS } from './editor-sections';
 import { EditorPage } from './pages/edit-page/edit-page';
 import { GroupPage } from './pages/group-page/group-page';
 import { ItemPage } from './pages/item-page/item-page';
-import { ActionSection } from './sections/action-section';
 import { ActionsSection } from './sections/actions-section';
 import { PreviewSection } from './sections/preview-section';
 import { ResourcesSection } from './sections/resources-section';
-import { RuleSection } from './sections/rule-section';
 import { RulesSection } from './sections/rules-section';
 import { SheetSection } from './sections/sheet-section';
 
@@ -37,9 +35,9 @@ export const EDITOR_ROUTES: Routes = [
       { path: 'recursos', component: ResourcesSection },
       { path: 'ficha', component: SheetSection },
       { path: 'regras', component: RulesSection },
-      { path: 'regras/:posicao', component: RuleSection },
+      { path: 'regras/:posicao', component: ItemPage, data: { kind: 'rule' } },
       { path: 'acoes', component: ActionsSection },
-      { path: 'acoes/:posicao', component: ActionSection },
+      { path: 'acoes/:posicao', component: ItemPage, data: { kind: 'action' } },
       { path: 'previa', component: PreviewSection },
     ],
   },

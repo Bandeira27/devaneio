@@ -1,13 +1,7 @@
 import type { Action, Campaign, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { issue, open } from './editor.testing';
-import { allByRole, openSheet } from '../../testing/query';
-
-/** As escolhas da folha aberta (cada uma se diz pressionada ou não). */
-const choicesOpen = (): HTMLButtonElement[] =>
-  allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
-    b.hasAttribute('aria-pressed'),
-  ) as HTMLButtonElement[];
+import { allByRole, byRole } from '../../testing/query';
 
 const feitico: Action = {
   id: 'feitico',
@@ -50,24 +44,19 @@ async function openActions(options: { report?: ValidationReport; action?: boolea
   if (options.action) {
     await app.click('a[href="/c/c/roteiro/acoes/0"]');
   }
-  const section = () =>
-    app.root().querySelector('dv-action-section, dv-actions-section') as HTMLElement;
+  const section = () => app.root().querySelector('dv-item-page, dv-actions-section') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
-  const pick = async (blank: string, choice: string) => {
-    const button = allByRole(section(), 'button').find(
-      (b) => b.getAttribute('aria-label') === blank,
-    );
-    button?.click();
-    await new Promise((resolve) => setTimeout(resolve));
+  /** Escreve uma linha no fim de uma parte ("passo", "passo, se passar"). */
+  const add = async (part: string, label: string) => {
+    byRole(section(), 'button', `+ ${part}`)?.click();
     await app.settle();
-    choicesOpen()
-      .find((b) => b.querySelector('span')?.textContent?.trim() === choice)
+    allByRole(section(), 'option')
+      .find((o) => o.textContent?.trim() === label)
       ?.click();
-    await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
     await app.answer();
   };
-  return { ...app, section, last, pick };
+  return { ...app, section, last, add };
 }
 
 describe('Editor de campanhas: ações', () => {
@@ -88,10 +77,11 @@ describe('Editor de campanhas: ações', () => {
 
   it('a tela da ação mostra os passos, os ramos e a frase', async () => {
     const { section } = await openActions({ action: true });
-    expect(section().textContent).toContain('Ação: Lançar feitiço');
-    expect(section().textContent).toContain('Passo 1:');
-    expect(section().textContent).toContain('Se passar');
-    expect(section().textContent).toContain('Se falhar');
+    expect(byRole(section(), 'heading', 'Lançar feitiço')).not.toBeNull();
+    const read = (section().textContent ?? '').replace(/\s+/g, ' ');
+    expect(read).toContain('quando alguém usar Lançar feitiço:');
+    expect(read).toContain('se passar:');
+    expect(read).toContain('se falhar: (nada acontece)');
     expect(section().textContent).toContain('Usados: 2');
     expect(section().textContent).toContain(PHRASE);
   });
@@ -111,6 +101,9 @@ describe('Editor de campanhas: ações', () => {
     });
     expect(section().textContent).toContain('Antes de gravar, resolva');
     expect(section().textContent).toContain('não pode ser proposta pelo mestre de IA');
+    const step = byRole(section(), 'button', 'Linha 2, dentro da 1')?.closest('li');
+    expect(step?.textContent).toContain('habilidade não existe');
+    expect(step?.querySelector('[aria-invalid="true"]')).not.toBeNull();
   });
 
   it('"Nova ação" acrescenta uma ação e abre a tela dela', async () => {
@@ -128,30 +121,31 @@ describe('Editor de campanhas: ações', () => {
 
   it('trocar quem pode usar para o anfitrião desmarca o mestre de IA', async () => {
     const { section, last, answer, settle } = await openActions({ action: true });
-    const host = Array.from(
-      section().querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-    ).find((r) => r.value === 'host');
-    host?.click();
+    const who = allByRole(section(), 'combobox').find((c) =>
+      c.textContent?.includes('Só o anfitrião'),
+    ) as HTMLSelectElement;
+    who.value = 'host';
+    who.dispatchEvent(new Event('change', { bubbles: true }));
     await settle();
     await answer();
     expect(last().actions[0]?.role).toBe('host');
     expect(last().actions[0]?.llm).toBe(false);
   });
 
-  it('acrescentar um passo põe o passo na ação', async () => {
-    const { last, pick, section } = await openActions({ action: true });
-    expect(allByRole(section(), 'button', /^Acrescentar passo/).length).toBeGreaterThan(0);
-    await pick('Acrescentar passo', 'Mover o grupo');
+  it('acrescentar um passo põe o passo na ação, no fim ou dentro do teste', async () => {
+    const { last, add } = await openActions({ action: true });
+    await add('passo', 'Mover o grupo');
     expect(last().actions[0]?.steps.map((s) => s.effect)).toEqual(['check', 'move']);
+    await add('passo, se falhar', 'Curar');
+    expect(last().actions[0]?.steps[0]).toMatchObject({ on_fail: [{ effect: 'heal' }] });
   });
 
-  it('tirar o último passo de uma ação não é possível', async () => {
-    const { section, last } = await openActions({ action: true });
-    const remove = section().querySelector<HTMLButtonElement>(
-      'button[aria-label="Tirar o passo 1"]',
-    );
-    expect(remove?.getAttribute('aria-disabled') ?? String(remove?.disabled)).toBeTruthy();
-    remove?.click();
+  it('tirar o último passo de uma ação não é possível, e a tela diz por quê', async () => {
+    const { section, last, settle } = await openActions({ action: true });
+    byRole(section(), 'button', 'Linha 2, dentro da 1')?.click();
+    await settle();
+    expect(byRole(section(), 'button', 'Apagar')).toBeNull();
+    expect(section().textContent).toContain('Toda ação precisa de um passo.');
     expect(last().actions[0]?.steps).toHaveLength(1);
   });
 });

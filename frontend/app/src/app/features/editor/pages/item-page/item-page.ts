@@ -21,6 +21,7 @@ import { ItemLinks } from '../../components/item-links/item-links';
 import { EditorDesk, type FocusTarget } from '../../editor-desk';
 import { sectionOfKind } from '../../editor-sections';
 import { EditorStore } from '../../editor.store';
+import { ActionForm } from '../../items/action-form';
 import { BeatForm } from '../../items/beat-form';
 import { CampaignForm } from '../../items/campaign-form';
 import { FactForm } from '../../items/fact-form';
@@ -28,6 +29,7 @@ import { FactionForm } from '../../items/faction-form';
 import { LocationForm } from '../../items/location-form';
 import { LoreForm } from '../../items/lore-form';
 import { NpcForm } from '../../items/npc-form';
+import { RuleForm } from '../../items/rule-form';
 import { removalText } from '../../items/removal-text';
 
 /** Onde está cada alvo de foco dentro da página. */
@@ -39,8 +41,8 @@ const FOCUS: Record<FocusTarget, string> = {
 };
 
 /**
- * O item aberto no Mundo (`roteiro/npcs/2`, ou `roteiro` para a própria campanha): a ficha, subir, descer e remover, e ao
- * lado o que se liga a ele. Uma posição que não existe diz isso e leva ao grupo. Numa campanha só para ler, os campos
+ * O item aberto no editor (`roteiro/npcs/2`, ou `roteiro` para a própria campanha): a ficha, subir, descer e remover, e,
+ * no Mundo, ao lado o que se liga a ele. Uma posição que não existe diz isso e leva ao grupo. Numa campanha só para ler, os campos
  * ficam desabilitados e as ligações continuam navegáveis.
  *
  * Foco: atende o pedido do `EditorDesk` (o nome do item recém-criado, já selecionado; o botão que moveu; o título depois
@@ -49,6 +51,7 @@ const FOCUS: Record<FocusTarget, string> = {
 @Component({
   selector: 'dv-item-page',
   imports: [
+    ActionForm,
     BeatForm,
     CampaignForm,
     DvButton,
@@ -60,6 +63,7 @@ const FOCUS: Record<FocusTarget, string> = {
     LoreForm,
     NpcForm,
     RouterLink,
+    RuleForm,
   ],
   templateUrl: './item-page.html',
   styleUrl: './item-page.css',

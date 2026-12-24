@@ -1,5 +1,5 @@
 <section class="dv-card dv-stack" aria-labelledby="acoes-titulo">
-  <h2 id="acoes-titulo" class="dv-section">Ações</h2>
+  <h2 id="acoes-titulo" #heading class="dv-section">Ações</h2>
   <p class="dv-note">
     Uma ação é um verbo seu, como “lançar feitiço” ou “intimidar”: os jogadores a usam na mesa, e
     você a monta com o que o jogo já sabe fazer.
@@ -14,7 +14,7 @@
         <p dvStateHint>
           Comece por uma simples: um teste de habilidade e o que acontece se passar ou falhar.
         </p>
-        <button dvStateAction dvButton="primary" type="button" (click)="create()">
+        <button dvStateAction dvButton="primary" type="button" (click)="desk.create('action')">
           <dv-icon name="add" size="sm" />Nova ação
         </button>
       </dv-state>
@@ -44,7 +44,7 @@
           </li>
         }
       </ol>
-      <button dvButton type="button" class="add" (click)="create()">
+      <button dvButton type="button" class="add" (click)="desk.create('action')">
         <dv-icon name="add" size="sm" />Nova ação
       </button>
     }

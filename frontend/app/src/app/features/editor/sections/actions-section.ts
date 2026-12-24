@@ -1,11 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { Action } from '@contract/api_responses';
 import { DvButton } from '@shared/ui/button/button';
 import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
+import { EditorDesk } from '../editor-desk';
+import { focusTitle } from '../focus-title';
 import { EditorStore } from '../editor.store';
-import { UNNAMED } from './rule-section';
+import { UNNAMED } from '../components/rule-vocabulary';
 
 /**
  * As ações próprias da campanha, numa lista: nome, quem as usa e a frase que o servidor disse na última conferência.
@@ -20,9 +29,13 @@ import { UNNAMED } from './rule-section';
 })
 export class ActionsSection {
   protected readonly store = inject(EditorStore);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  protected readonly desk = inject(EditorDesk);
   protected readonly unnamed = UNNAMED;
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+
+  constructor() {
+    focusTitle('action', this.heading);
+  }
 
   /** As ações do sistema, numa frase (elas valem para qualquer campanha dele e se mudam no sistema de regras). */
   protected readonly fromSystem = computed(() => {
@@ -56,11 +69,5 @@ export class ActionsSection {
 
   protected needsAttention(index: number): boolean {
     return this.store.errorAt(`actions.${index}`) !== '';
-  }
-
-  protected async create(): Promise<void> {
-    this.store.add('action');
-    const last = (this.store.campaign()?.actions.length ?? 1) - 1;
-    await this.router.navigate([last], { relativeTo: this.route });
   }
 }

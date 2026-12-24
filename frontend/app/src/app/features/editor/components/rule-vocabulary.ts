@@ -86,6 +86,9 @@ function withoutActor(condition: RuleCondition): condition is Condition {
   }
 }
 
+/** Uma regra ou ação sem nome, como as telas a chamam (o id não é para o autor). */
+export const UNNAMED = '(sem nome)';
+
 /**
  * As condições de um marco, fato ou assunto que um roteiro devolve. Fora de uma regra ele não oferece "essa pessoa"; se
  * uma chegasse aqui mesmo assim, ficaria de fora em vez de virar uma condição que o servidor recusaria.

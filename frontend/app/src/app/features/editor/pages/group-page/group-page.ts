@@ -3,19 +3,17 @@ import {
   Component,
   ElementRef,
   computed,
-  effect,
   inject,
   input,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { DvButton } from '@shared/ui/button/button';
-import { focusElement } from '@shared/ui/focus';
 import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
 import type { ItemKind } from '@shared/game/references';
 import { EditorDesk } from '../../editor-desk';
 import { sectionOfKind } from '../../editor-sections';
+import { focusTitle } from '../../focus-title';
 import { EditorStore } from '../../editor.store';
 
 /**
@@ -38,15 +36,7 @@ export class GroupPage {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   constructor() {
-    // Removeu-se o último item: a ficha saiu da tela, e o foco vem para o título daqui.
-    effect(() => {
-      const request = this.desk.focus();
-      const heading = this.heading().nativeElement;
-      if (request?.kind === this.kind() && request.position === null) {
-        untracked(() => this.desk.focus.set(null));
-        focusElement(heading);
-      }
-    });
+    focusTitle(this.kind, this.heading);
   }
 
   protected readonly section = computed(() => sectionOfKind(this.kind()));

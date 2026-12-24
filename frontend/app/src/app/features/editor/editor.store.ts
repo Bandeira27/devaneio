@@ -655,14 +655,6 @@ export class EditorStore {
     });
   });
 
-  /**
-   * O que o servidor disse do efeito `effect` (de 0) da regra `rule` (de 0), sem o começo da frase, que diz onde
-   * (o `detail`: "fórmula usa 'XYZ'…"); `''` se não disse nada.
-   */
-  effectProblem(rule: number, effect: number): string {
-    return this.errors().find((e) => e.path === `rules.${rule}.do.${effect}`)?.detail ?? '';
-  }
-
   /** As frases de erro de um campo (`locations.0.name`) ou de tudo dentro dele (`locations.0`). */
   errorAt(path: string): string {
     const found = this.errors().find((e) => e.path === path || e.path.startsWith(`${path}.`));

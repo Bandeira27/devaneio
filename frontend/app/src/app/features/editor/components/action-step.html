@@ -14,6 +14,7 @@
     o grupo vai para
     <dv-blank
       label="Local"
+      [invalid]="problem()"
       [options]="places()"
       [value]="s.to_location_id ?? ''"
       (valueChange)="setPlace($event)"
@@ -24,6 +25,7 @@
     testa
     <dv-blank
       label="Habilidade"
+      [invalid]="problem()"
       placeholder="qual habilidade"
       [options]="vocabulary().skills"
       [value]="s.skill"

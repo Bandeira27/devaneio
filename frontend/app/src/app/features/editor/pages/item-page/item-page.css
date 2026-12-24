@@ -54,6 +54,10 @@ fieldset {
     grid-template-columns: minmax(0, 1fr) 17rem;
   }
 
+  .page--alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .page--closed {
     grid-template-columns: minmax(0, 1fr) auto;
   }

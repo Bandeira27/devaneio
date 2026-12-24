@@ -1,0 +1,52 @@
+@if (cycle(); as cycle) {
+  <dv-notice kind="warn">
+    <div class="cycle">
+      <p>
+        @if (cycle.alone) {
+          Esta regra dispara a si mesma.
+        } @else {
+          Estas regras se disparam em roda: {{ cycle.names }}.
+        }
+        @if (cycle.confirmed && cycle.elsewhere) {
+          O ciclo já está confirmado em “{{ cycle.elsewhere }}”, com o motivo.
+        } @else {
+          Pode virar um laço. Se você sabe que ele para, diga por quê; senão, mude um efeito.
+        }
+      </p>
+      @if (cycle.stale) {
+        <p>A confirmação desta regra era de outro ciclo (as regras mudaram): confirme este.</p>
+      }
+      @if (!(cycle.confirmed && cycle.elsewhere)) {
+        <label class="cycle__check">
+          <input
+            type="checkbox"
+            [checked]="cycle.mine || confirming()"
+            (change)="confirm($any($event.target).checked)"
+          />
+          O ciclo termina
+        </label>
+        @if (cycle.mine || confirming()) {
+          <dv-field
+            label="Por que termina"
+            [announce]="false"
+            [error]="rule().cycle_ack?.reason?.trim() ? '' : 'Diga por que o ciclo para.'"
+          >
+            <textarea
+              dvInput
+              rows="2"
+              [value]="cycle.mine ? (rule().cycle_ack?.reason ?? '') : ''"
+              (input)="setReason(fieldValue($event))"
+            ></textarea>
+          </dv-field>
+        }
+      }
+    </div>
+  </dv-notice>
+} @else if (staleAck()) {
+  <dv-notice kind="warn">
+    <div class="cycle">
+      <p>Esta regra confirma um ciclo que não existe mais.</p>
+      <button dvButton dvSize="sm" type="button" (click)="drop()">Tirar a confirmação</button>
+    </div>
+  </dv-notice>
+}

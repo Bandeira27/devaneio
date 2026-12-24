@@ -1,13 +1,19 @@
 import type { Campaign, Resource, Rule, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { issue, open } from './editor.testing';
-import { allByRole, openSheet } from '../../testing/query';
+import { allByRole, byRole, openSheet } from '../../testing/query';
 
 /** As escolhas da folha aberta (cada uma se diz pressionada ou não). */
 const choicesOpen = (): HTMLButtonElement[] =>
   allByRole(openSheet() as HTMLElement, 'button').filter((b) =>
     b.hasAttribute('aria-pressed'),
   ) as HTMLButtonElement[];
+
+/** O número da linha `n` do roteiro: o cabo dela. */
+const lineOf = (section: HTMLElement, n: number): HTMLElement =>
+  allByRole(section, 'button').find((b) =>
+    new RegExp(`^Linha ${n}(,|$)`).test(b.getAttribute('aria-label') ?? ''),
+  ) as HTMLElement;
 
 const stress: Resource = {
   id: 'ESTRESSE',
@@ -59,8 +65,7 @@ async function openRules(
   if (options.rule) {
     await app.click('a[href="/c/c/roteiro/regras/0"]');
   }
-  const section = () =>
-    app.root().querySelector('dv-rule-section, dv-rules-section') as HTMLElement;
+  const section = () => app.root().querySelector('dv-item-page, dv-rules-section') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
   /** Abre a lacuna pelo começo do nome acessível e toca na escolha da folha. */
   const choose = async (blank: string, choice: string) => {
@@ -77,8 +82,26 @@ async function openRules(
     await app.settle();
     await app.answer();
   };
+  /** Escreve uma linha no fim de uma parte ("condição", "efeito"). */
+  const add = async (part: string, label: string) => {
+    byRole(section(), 'button', `+ ${part}`)?.click();
+    await app.settle();
+    allByRole(section(), 'option')
+      .find((o) => o.textContent?.trim() === label)
+      ?.click();
+    await app.settle();
+    await app.answer();
+  };
+  /** Mostra os comandos da linha `n` (de 1) e toca num deles. */
+  const command = async (n: number, name: string) => {
+    lineOf(section(), n).click();
+    await app.settle();
+    byRole(lineOf(section(), n).closest('li') as HTMLElement, 'button', name)?.click();
+    await app.settle();
+    await app.answer();
+  };
   const labels = () => allByRole(section(), 'button').map((b) => b.getAttribute('aria-label'));
-  return { ...app, section, last, choose, labels };
+  return { ...app, section, last, choose, labels, add, command };
 }
 
 describe('Editor de campanhas: regras', () => {
@@ -150,7 +173,10 @@ describe('Editor de campanhas: regras', () => {
     await answer();
     expect(last().rules.map((r) => r.id)).toEqual(['estafa', 'nova-regra']);
     expect(last().rules[1]?.do).toHaveLength(1);
-    expect(section().textContent).toContain('Regra 2');
+    expect(byRole(section(), 'heading', 'Nova regra')).not.toBeNull();
+    // O nome nasce selecionado: digitar já o troca.
+    const name = document.activeElement as HTMLInputElement;
+    expect([name.value, name.selectionEnd]).toEqual(['Nova regra', 10]);
   });
 
   it('trocar o gatilho para um que não afeta ninguém marca "essa pessoa" com o motivo', async () => {
@@ -165,15 +191,11 @@ describe('Editor de campanhas: regras', () => {
     expect(section().textContent).toContain('este gatilho não afeta ninguém'); // escrito, não só cor
   });
 
-  it('acrescentar uma condição põe a padrão do tipo, e ela se tira pelo ×', async () => {
-    const { choose, last, section, settle, answer } = await openRules({ rule: true });
-    await choose('Acrescentar condição', 'O turno for tal');
+  it('acrescentar uma condição põe a padrão do tipo, e ela se apaga', async () => {
+    const { add, last, command } = await openRules({ rule: true });
+    await add('condição', 'O turno for tal');
     expect(last().rules[0]?.when).toEqual([{ kind: 'turn_at_least', turn: 1 }]);
-    (
-      section().querySelector('button[aria-label="Tirar a condição 1"]') as HTMLButtonElement
-    ).click();
-    await settle();
-    await answer();
+    await command(3, 'Apagar');
     expect(last().rules[0]?.when).toEqual([]);
   });
 
@@ -214,11 +236,10 @@ describe('Editor de campanhas: regras', () => {
   });
 
   it('o último efeito não sai, e a tela diz por quê', async () => {
-    const { section } = await openRules({ rule: true });
-    const remove = section().querySelector('button[aria-label="Tirar o efeito 1"]');
-    expect(remove?.getAttribute('aria-disabled')).toBe('true');
-    const why = section().querySelector(`#${remove?.getAttribute('aria-describedby')}`);
-    expect(why?.textContent).toContain('acrescente outro antes de tirar este');
+    const { section, command, last } = await openRules({ rule: true });
+    await command(4, 'Apagar');
+    expect(last().rules[0]?.do).toHaveLength(1);
+    expect(section().textContent).toContain('Toda regra precisa de um efeito.');
   });
 
   it('um ciclo pede a confirmação e o motivo, que vão para a regra', async () => {
@@ -235,7 +256,7 @@ describe('Editor de campanhas: regras', () => {
     // Sem motivo, a confirmação não vai à regra (o servidor não a aceita): só o campo do motivo abre.
     expect(last().rules[0]?.cycle_ack).toBeNull();
     expect(section().textContent).toContain('Diga por que o ciclo para.');
-    const reason = section().querySelector('.cycle textarea') as HTMLTextAreaElement;
+    const reason = section().querySelector('dv-rule-cycle textarea') as HTMLTextAreaElement;
     reason.value = 'Baixa o Estresse e para.';
     reason.dispatchEvent(new Event('input'));
     await settle();
@@ -313,13 +334,13 @@ describe('Editor de campanhas: regras', () => {
     await app.click('a[href="/c/c/roteiro/regras"]');
     await app.router.navigateByUrl('/c/c/roteiro/regras/9');
     await app.settle();
-    expect(app.text()).toContain('Essa regra não existe mais.');
+    expect(app.text()).toContain('Esse item não existe mais.');
     expect(app.root().querySelector('a[href="/c/c/roteiro/regras"]')).not.toBeNull();
   });
 
   it('"nenhum personagem" e "nem todos" negam a condição de recurso; um NPC começa sem "não"', async () => {
-    const { choose, last } = await openRules({ rule: true });
-    await choose('Acrescentar condição', 'Alguém tiver um tanto de um recurso');
+    const { choose, add, last } = await openRules({ rule: true });
+    await add('condição', 'Alguém tiver um tanto de um recurso');
     await choose('Quem:', 'nenhum personagem');
     expect(last().rules[0]?.when[0]).toMatchObject({
       kind: 'not',
@@ -339,8 +360,8 @@ describe('Editor de campanhas: regras', () => {
   });
 
   it('mudar o humor nasce sobre o primeiro NPC', async () => {
-    const { choose, last } = await openRules({ rule: true });
-    await choose('Acrescentar efeito', 'Mudar o humor de um NPC');
+    const { add, last } = await openRules({ rule: true });
+    await add('efeito', 'Mudar o humor de um NPC');
     expect(last().rules[0]?.do[1]).toEqual({
       effect: 'change_disposition',
       target: 'npc',
@@ -349,19 +370,12 @@ describe('Editor de campanhas: regras', () => {
     });
   });
 
-  it('depois de acrescentar, o foco vai à linha nova; depois de tirar, ao lugar dela', async () => {
-    const { choose, section, settle, answer } = await openRules({ rule: true });
-    await choose('Acrescentar condição', 'O turno for tal');
-    await settle();
-    const row = section().querySelector('[data-part="conditions"] .row');
-    expect(row?.contains(document.activeElement)).toBe(true);
-    (
-      section().querySelector('button[aria-label="Tirar a condição 1"]') as HTMLButtonElement
-    ).click();
-    await settle();
-    await answer();
-    await settle();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Acrescentar condição');
+  it('depois de acrescentar, o foco vai à linha nova; depois de apagar, ao lugar dela', async () => {
+    const { add, command, section } = await openRules({ rule: true });
+    await add('condição', 'O turno for tal');
+    expect(lineOf(section(), 3).closest('li')?.contains(document.activeElement)).toBe(true);
+    await command(3, 'Apagar');
+    expect(document.activeElement).toBe(lineOf(section(), 3));
   });
 
   it('um "-" digitado no quanto troca o sentido em vez de sumir', async () => {

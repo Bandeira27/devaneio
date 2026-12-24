@@ -1,0 +1,67 @@
+@if (item(); as action) {
+  @if (problems().length > 0) {
+    <dv-notice kind="error">
+      <p>Antes de gravar, resolva:</p>
+      <ul>
+        @for (problem of problems(); track problem) {
+          <li>{{ problem }}</li>
+        }
+      </ul>
+    </dv-notice>
+  }
+  <dv-name-id-fields
+    kind="action"
+    label="Nome (como aparece para os jogadores)"
+    [id]="action.id"
+    [name]="action.name"
+    [path]="'actions.' + position()"
+    (nameChange)="setName(action, $event)"
+  />
+  <div class="pair">
+    <dv-select
+      label="Quem pode usar"
+      [announce]="false"
+      [options]="roles"
+      [value]="action.role"
+      (valueChange)="setRole(action, $event)"
+    />
+    <dv-select
+      label="Quem usa escolhe"
+      [announce]="false"
+      [options]="aims"
+      [value]="action.param ?? ''"
+      (valueChange)="setParam(action, $event)"
+    />
+  </div>
+  <label class="check">
+    <input
+      type="checkbox"
+      [checked]="action.llm"
+      [disabled]="action.role === 'host'"
+      (change)="patch(action, { llm: $any($event.target).checked })"
+    />
+    O mestre de IA pode propor esta ação
+  </label>
+  <dv-script
+    label="Roteiro da ação"
+    [doc]="action"
+    [path]="'actions.' + position()"
+    (docChange)="setDoc($event)"
+  />
+  <p class="dv-note">
+    Até {{ maxSteps }} passos por ação. Usados: {{ stepCount(action) }}. Quanto: um número (1), um
+    dado (1d4) ou uma conta. Nomes que entram em contas:
+    {{ store.vocabulary()?.formulaNames || 'nenhum ainda' }}.
+  </p>
+  <dv-game-reading kind="action" [id]="action.id" />
+  <dv-disclosure label="Para que serve (opcional)" [open]="action.description !== ''">
+    <dv-field label="Para que serve" [announce]="false">
+      <textarea
+        dvInput
+        rows="2"
+        [value]="action.description"
+        (input)="patch(action, { description: fieldValue($event) })"
+      ></textarea>
+    </dv-field>
+  </dv-disclosure>
+}

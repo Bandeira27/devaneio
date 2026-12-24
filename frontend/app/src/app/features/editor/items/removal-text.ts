@@ -1,6 +1,6 @@
 import type { ItemKind } from '@shared/game/references';
 
-/** O que o aviso de remoção diz de um item do Mundo: o que saiu e o que some ou fica sem dono junto. */
+/** O que o aviso de remoção diz de um item: o que saiu e o que some ou fica sem dono junto. */
 export function removalText(kind: ItemKind, label: string): string {
   switch (kind) {
     case 'location':
@@ -15,6 +15,10 @@ export function removalText(kind: ItemKind, label: string): string {
       return `Fato "${shorten(label)}" removido. Ele deixa de existir na campanha.`;
     case 'lore':
       return `Página "${label}" removida da crônica.`;
+    case 'rule':
+      return `Regra "${label}" removida. As confirmações de ciclo que a citavam ficam com erro até você mudá-las.`;
+    case 'action':
+      return `Ação "${label}" removida.`;
     default:
       return `"${label}" removido.`;
   }
