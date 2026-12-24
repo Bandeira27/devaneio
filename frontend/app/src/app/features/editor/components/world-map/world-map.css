@@ -1,0 +1,158 @@
+:host {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  background: var(--dv-surface-1);
+}
+
+/* A barra é do quadro do mapa: diz o que ele mostra, não troca de tela. */
+.bar,
+.bar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-2);
+}
+
+.bar {
+  justify-content: space-between;
+  padding: var(--dv-space-2) var(--dv-space-3);
+  border-bottom: var(--dv-border-width) solid var(--dv-line);
+}
+
+.layer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-control-height);
+  padding: 0 var(--dv-space-2);
+  border: 0;
+  border-bottom: var(--dv-border-width-strong) solid transparent;
+  background: transparent;
+  color: var(--dv-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.layer[aria-pressed='true'] {
+  border-color: var(--dv-accent);
+  color: var(--dv-text);
+}
+
+.frame {
+  max-height: 36rem;
+  overflow: auto;
+}
+
+/* Um mapa pequeno fica no meio do quadro; um grande rola. */
+.map {
+  position: relative;
+  margin-inline: auto;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.line {
+  fill: none;
+  stroke: var(--dv-bronze-low);
+  stroke-width: var(--dv-border-width-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+.line--reveals {
+  stroke-dasharray: 6 6;
+}
+
+.head {
+  fill: var(--dv-bronze-low);
+}
+
+.near .line {
+  stroke: var(--dv-accent);
+}
+
+.near .head {
+  fill: var(--dv-accent);
+}
+
+.islands {
+  position: absolute;
+  left: var(--dv-space-6);
+  margin: 0;
+}
+
+/* Todos do mesmo tamanho: é o que garante que nenhum cubra outro. O que não cabe se corta. */
+.card {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: var(--dv-space-1);
+  padding: var(--dv-space-1) var(--dv-space-3);
+  overflow: hidden;
+  border: 0;
+  box-shadow: var(--dv-frame-button-shadow);
+  background: var(--dv-surface-3);
+  color: var(--dv-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: var(--dv-leading-ui);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card small {
+  overflow: hidden;
+  color: var(--dv-text-muted);
+  font-size: var(--dv-text-note);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card--lit {
+  box-shadow: var(--dv-frame-button-on-shadow);
+}
+
+.card--fact {
+  border: var(--dv-border-width) dashed var(--dv-border-control);
+  box-shadow: none;
+  background: var(--dv-surface-2);
+  font-size: var(--dv-text-note);
+}
+
+.card--fact.card--lit {
+  border-color: var(--dv-accent);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    background: var(--dv-surface-hover);
+  }
+
+  .layer:hover {
+    color: var(--dv-text);
+  }
+}
+
+@media (pointer: coarse) {
+  .layer {
+    min-height: var(--dv-touch);
+  }
+}
+
+@media (max-width: 55.99rem) {
+  .frame {
+    max-height: 24rem;
+  }
+}

@@ -1,0 +1,74 @@
+<div class="bar">
+  <div class="bar__group" role="group" aria-label="O que o mapa mostra">
+    <button
+      type="button"
+      class="layer"
+      [attr.aria-pressed]="layer() === 'locais'"
+      (click)="layerChange.emit('locais')"
+    >
+      <dv-icon name="map" size="sm" />Locais
+    </button>
+    <button
+      type="button"
+      class="layer"
+      [attr.aria-pressed]="layer() === 'trama'"
+      (click)="layerChange.emit('trama')"
+    >
+      <dv-icon name="go" size="sm" />Trama
+    </button>
+  </div>
+  @if (!locked()) {
+    <button dvButton dvSize="sm" type="button" (click)="create.emit()">
+      <dv-icon name="add" size="sm" />{{ layer() === 'locais' ? 'Local' : 'Marco' }}
+    </button>
+  }
+</div>
+@if (cards().length === 0) {
+  <dv-state chest>
+    {{ layer() === 'locais' ? 'Ainda não há locais.' : 'Ainda não há marcos.' }}
+  </dv-state>
+} @else {
+  <div #frame class="frame">
+    <div class="map" [style.width.rem]="map().width" [style.height.rem]="map().height">
+      <svg [attr.viewBox]="'0 0 ' + map().width + ' ' + map().height" aria-hidden="true">
+        @for (line of map().lines; track line.from + '>' + line.to + line.style) {
+          <g [class.near]="near(line.from, line.to)">
+            <path class="line" [class.line--reveals]="line.style === 'reveals'" [attr.d]="line.d" />
+            @if (line.arrow; as arrow) {
+              <path class="head" [attr.d]="'M' + arrow.x + ' ' + arrow.y + head[arrow.turn]" />
+            }
+          </g>
+        }
+      </svg>
+      @if (map().islandsTop; as top) {
+        <h3 class="dv-note islands" [style.top.rem]="top - 2">Sem caminho até aqui</h3>
+      }
+      @for (card of cards(); track card.kind + card.id) {
+        <button
+          type="button"
+          class="card"
+          [class.card--fact]="card.kind === 'fact'"
+          [class.card--lit]="card === lit()"
+          [style.left.rem]="card.x"
+          [style.top.rem]="card.y"
+          [style.width.rem]="size.width"
+          [style.height.rem]="size.height"
+          [attr.aria-current]="isOpen(card) ? 'true' : null"
+          [attr.tabindex]="card === at() ? 0 : -1"
+          (click)="picked.emit(card)"
+          (focus)="at.set(card)"
+          (keydown)="key($event, card)"
+        >
+          <span class="card__name">{{ card.label }}</span>
+          @if (card.note) {
+            <small>{{ card.note }}</small>
+          }
+          <span class="dv-visually-hidden">
+            {{ card.kind === 'location' && card.id === holder() ? 'É onde está o NPC aberto. ' : ''
+            }}{{ linksOf(card) }}
+          </span>
+        </button>
+      }
+    </div>
+  </div>
+}

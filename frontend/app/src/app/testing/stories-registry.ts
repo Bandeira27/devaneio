@@ -43,6 +43,7 @@ import * as editorS from '../features/editor/pages/edit-page/editor.stories';
 import * as rulesS from '../features/editor/sections/rules.stories';
 import * as npcAttributesS from '../features/editor/sections/npc-attributes.stories';
 import * as worldS from '../features/editor/workspace/world.stories';
+import * as mapPartsS from '../features/editor/components/world-map/world-map.stories';
 import * as worldMapS from '../features/editor/workspace/world-map.stories';
 import * as logicS from '../features/editor/workspace/logic.stories';
 import * as tableActionsS from '../features/table/components/sheets/actions.stories';
@@ -115,6 +116,7 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'features/editor/sections/npc-attributes.stories.ts': npcAttributesS,
   'features/editor/workspace/world.stories.ts': worldS,
   'features/editor/workspace/world-map.stories.ts': worldMapS,
+  'features/editor/components/world-map/world-map.stories.ts': mapPartsS,
   'features/editor/workspace/logic.stories.ts': logicS,
   'features/table/components/sheets/actions.stories.ts': tableActionsS,
   'features/campaign/campaign.stories.ts': campaignS,

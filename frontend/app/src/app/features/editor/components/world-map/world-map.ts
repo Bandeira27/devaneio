@@ -1,0 +1,148 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  viewChild,
+} from '@angular/core';
+import type { ItemRef } from '@shared/game/links';
+import { CARD, type MapArrow, type MapCard, type WorldMap } from '@shared/game/world-map';
+import { DvButton } from '@shared/ui/button/button';
+import { DvIcon } from '@shared/ui/icon/icon';
+import { DvState } from '@shared/ui/state/state';
+
+/** O que o mapa mostra: os locais com os caminhos, ou a trama. */
+export type MapLayer = 'locais' | 'trama';
+
+/** As três pontas de uma seta, a partir de onde ela encosta. */
+const HEAD: Record<MapArrow['turn'], string> = {
+  right: 'l-0.7 -0.45v0.9z',
+  left: 'l0.7 -0.45v0.9z',
+  down: 'l-0.45 -0.7h0.9z',
+  up: 'l-0.45 0.7h0.9z',
+};
+
+/**
+ * O mapa do Mundo: um cartão por local (ou marco e fato) e as linhas entre eles. Só desenha e avisa; onde cada coisa fica
+ * vem pronto em `map` (`shared/game/world-map.ts`), e quem abre o item é a tela.
+ *
+ * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
+ * cartão dele. `holder` é o local em que está o NPC aberto, que não tem cartão.
+ *
+ * Teclado: o mapa é uma parada só; as setas vão ao cartão mais perto naquela direção e Enter o abre. Leitor de tela: cada
+ * cartão diz quem está nele e a que se liga; as linhas são decoração. Tudo o que está aqui também está na vista em lista.
+ */
+@Component({
+  selector: 'dv-world-map',
+  imports: [DvButton, DvIcon, DvState],
+  templateUrl: './world-map.html',
+  styleUrl: './world-map.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WorldMapView {
+  readonly map = input.required<WorldMap>();
+  readonly layer = input.required<MapLayer>();
+  readonly open = input<ItemRef | null>(null);
+  /** O id do local em que está o NPC aberto, ou `''`. */
+  readonly holder = input('');
+  readonly locked = input(false);
+  readonly layerChange = output<MapLayer>();
+  readonly picked = output<MapCard>();
+  /** Pediu um local ou marco novo, conforme a camada. */
+  readonly create = output();
+
+  private readonly injector = inject(Injector);
+  private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
+  protected readonly size = CARD;
+  protected readonly head = HEAD;
+
+  /** Os cartões na ordem em que se leem: por coluna, de cima para baixo. */
+  protected readonly cards = computed(() =>
+    [...this.map().cards].sort((a, b) => a.x - b.x || a.y - b.y),
+  );
+  /** O cartão aceso: o do item aberto ou, para um NPC, o do local em que ele está. */
+  protected readonly lit = computed(() => {
+    const open = this.open();
+    return (
+      this.cards().find((c) => c.kind === open?.kind && c.id === open.id) ??
+      this.cards().find((c) => c.kind === 'location' && c.id === this.holder()) ??
+      null
+    );
+  });
+  /** O cartão que o Tab alcança; as setas o mudam. */
+  protected readonly at = linkedSignal(() => this.lit() ?? this.cards()[0] ?? null);
+
+  constructor() {
+    effect(() => {
+      const card = this.lit();
+      if (card !== null && this.frame() !== undefined) {
+        afterNextRender(() => this.center(card), { injector: this.injector });
+      }
+    });
+  }
+
+  protected isOpen(card: MapCard): boolean {
+    const open = this.open();
+    return card.kind === open?.kind && card.id === open.id;
+  }
+
+  protected near(from: string, to: string): boolean {
+    const id = this.lit()?.id;
+    return id === from || id === to;
+  }
+
+  protected linksOf(card: MapCard): string {
+    return card.links.length === 0 ? 'Não se liga a nada.' : `Liga-se a ${card.links.join(', ')}.`;
+  }
+
+  /** Rola só o quadro, sem mexer na página, até o cartão ficar no meio. */
+  private center(card: MapCard): void {
+    const frame = this.frame()?.nativeElement;
+    if (frame) {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      frame.scrollLeft = (card.x + CARD.width / 2) * rem - frame.clientWidth / 2;
+      frame.scrollTop = (card.y + CARD.height / 2) * rem - frame.clientHeight / 2;
+    }
+  }
+
+  protected key(event: KeyboardEvent, from: MapCard): void {
+    const turn = {
+      ArrowRight: [1, 0],
+      ArrowLeft: [-1, 0],
+      ArrowDown: [0, 1],
+      ArrowUp: [0, -1],
+    }[event.key];
+    if (turn === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const next = nearest(this.cards(), from, turn[0] ?? 0, turn[1] ?? 0);
+    if (next !== null) {
+      this.at.set(next);
+      const index = this.cards().indexOf(next);
+      this.frame()?.nativeElement.querySelectorAll<HTMLElement>('.card')[index]?.focus();
+    }
+  }
+}
+
+/** O cartão mais perto numa direção: vale mais estar na mesma linha (ou coluna) do que perto em linha reta. */
+function nearest(cards: readonly MapCard[], from: MapCard, dx: number, dy: number): MapCard | null {
+  let best: MapCard | null = null;
+  let least = Infinity;
+  for (const card of cards) {
+    const along = (card.x - from.x) * dx + (card.y - from.y) * dy;
+    const aside = Math.abs((card.x - from.x) * dy) + Math.abs((card.y - from.y) * dx);
+    if (card !== from && along > 0 && along + aside * 2 < least) {
+      best = card;
+      least = along + aside * 2;
+    }
+  }
+  return best;
+}
