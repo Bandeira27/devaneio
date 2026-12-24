@@ -505,3 +505,11 @@ def test_a_kit_item_that_only_looks_like_a_weapon_gets_a_warning(campaign_data, 
 def test_a_kit_with_ordinary_items_has_nothing_to_report(campaign_data, rules, pack):
     campaign_data["starting_kit"] = ["corda", "tocha"]
     assert findings(campaign_data, rules, pack) == []
+
+
+def test_waiting_in_the_condition_does_not_cover_the_otherwise(campaign_data, rules, pack):
+    done = [{"kind": "beat_done", "beat_id": beat} for beat in ("chegada", "pista")]
+    early = {"effect": "complete_beat", "beat_id": "confronto"}
+    harmless = {"effect": "heal", "target": "each_character", "amount": "1"}
+    campaign_data["rules"] = [early_rule(when=done) | {"do": [harmless], "otherwise": [early]}]
+    assert len(findings(campaign_data, rules, pack)) == 1

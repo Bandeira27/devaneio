@@ -129,6 +129,7 @@ const RULES: Rule[] = [
         by: '1',
       },
     ],
+    otherwise: [],
     cycle_ack: null,
   },
   {
@@ -138,6 +139,7 @@ const RULES: Rule[] = [
     on: { event: 'damage' },
     when: [{ kind: 'npc_down', npc_id: 'vael' }],
     do: [{ effect: 'reveal_fact', fact_id: 'tunel' }],
+    otherwise: [],
     cycle_ack: null,
   },
 ];

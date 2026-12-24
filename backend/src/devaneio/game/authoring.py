@@ -125,13 +125,15 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
             for v in walk_conditions(rule.when)
             if v.required and isinstance(v.condition, BeatDone)
         }
-        for _, _, _, effect in walk_effects(rule):
+        for path, _, _, effect in walk_effects(rule):
             beat = beats.get(effect.beat_id) if isinstance(effect, BeatEffect) else None
             if beat is None:
                 continue
             if isinstance(rule.on, OnBeat) and rule.on.beat_id == beat.id:
                 continue
-            missing = [beats[r].title for r in beat.requires if r not in waited and r in beats]
+            # O "senão" roda justamente quando as condições não valem: elas não garantem a espera.
+            sure = set() if path.startswith("otherwise") else waited
+            missing = [beats[r].title for r in beat.requires if r not in sure and r in beats]
             if not missing:
                 continue
             names = " e ".join(f"“{title}”" for title in missing)

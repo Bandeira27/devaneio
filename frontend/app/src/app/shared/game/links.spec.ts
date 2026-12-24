@@ -112,6 +112,7 @@ describe('linksOf: o que se liga a um item', () => {
           on: { event: 'move', to_location_id: 'gruta', from_location_id: null },
           when: [],
           do: [{ effect: 'reveal_fact', fact_id: 'tunel' }],
+          otherwise: [],
           cycle_ack: null,
         },
       ],

@@ -39,6 +39,7 @@ const estafa: Rule = {
     },
     { effect: 'damage', target: 'actor', npc_id: null, amount: '1d4 + ESTRESSE', source: '' },
   ],
+  otherwise: [],
   cycle_ack: null,
 };
 
@@ -54,6 +55,7 @@ const passagem: Rule = {
     { effect: 'complete_beat', beat_id: 'chegada' },
     { effect: 'change_disposition', target: 'npc', npc_id: 'monge', by: '1' },
   ],
+  otherwise: [],
   cycle_ack: null,
 };
 
@@ -161,6 +163,7 @@ describe('referências entre itens', () => {
           on: { event: 'talk', npc_id: 'ferreiro', topic_id: 'oficio', passed: null },
           when: [],
           do: [{ effect: 'complete_beat', beat_id: 'chegada' }],
+          otherwise: [],
           cycle_ack: null,
         },
       ],
@@ -424,5 +427,10 @@ describe('referências entre itens', () => {
     expect(JSON.stringify(renamed.do)).not.toContain('ESTRESSE');
     const moved = renameInRule(rule('1'), { kind: 'fact', from: 'altar', to: 'pedra' });
     expect(JSON.stringify(moved.do)).toContain('pedra');
+    // O "senão" conta do mesmo jeito.
+    const other: Rule = { ...rule('1'), do: passagem.do, otherwise: inside('ESTRESSE') };
+    expect(uses({ ...campaign, rules: [other] }).map((u) => u.exposes)).toEqual([true]);
+    const swapped = renameInRule(other, { kind: 'resource', from: 'ESTRESSE', to: 'TENSAO' });
+    expect(JSON.stringify(swapped.otherwise)).not.toContain('ESTRESSE');
   });
 });

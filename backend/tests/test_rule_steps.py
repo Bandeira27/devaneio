@@ -231,3 +231,87 @@ def test_the_event_cap_stops_in_the_middle_of_a_branch(world):
     assert result.budget.limited is True
     generated = len(result.state.events) - len(state.events)
     assert generated <= MAX_EVENTS + len(state.characters) + 2
+
+
+def only_in(place):
+    return [{"kind": "at_location", "location_id": place}]
+
+
+def test_otherwise_runs_when_the_conditions_do_not_hold(world):
+    campaign, rules, state = world(
+        rule(
+            "cripta",
+            ON_MOVE,
+            stress("9", "each_character"),
+            when=only_in("ruinas"),
+            otherwise=[stress("2", "each_character")],
+        )
+    )
+    assert levels(after_moving(campaign, rules, state).state) == {"aria": 2, "zed": 2}
+
+
+def test_otherwise_stays_quiet_when_the_conditions_hold(world):
+    campaign, rules, state = world(
+        rule(
+            "cripta",
+            ON_MOVE,
+            stress("1", "each_character"),
+            when=only_in("floresta"),
+            otherwise=[stress("9", "each_character")],
+        )
+    )
+    assert levels(after_moving(campaign, rules, state).state) == {"aria": 1, "zed": 1}
+
+
+def test_otherwise_needs_the_event_to_match(world):
+    campaign, rules, state = world(
+        rule(
+            "cripta",
+            {"event": "move", "to_location_id": "ruinas"},
+            stress("9", "each_character"),
+            when=only_in("ruinas"),
+            otherwise=[stress("9", "each_character")],
+        )
+    )
+    result = after_moving(campaign, rules, state)
+    assert levels(result.state) == {"aria": 0, "zed": 0}
+    assert result.budget.steps == 0
+
+
+def test_otherwise_can_ask_for_a_check(world):
+    campaign, rules, state = world(
+        rule(
+            "cripta",
+            ON_MOVE,
+            stress("9", "each_character"),
+            when=only_in("ruinas"),
+            otherwise=[check(HOPELESS, on_fail=[stress("3")])],
+        )
+    )
+    assert levels(after_moving(campaign, rules, state).state) == {"aria": 3, "zed": 3}
+
+
+def calm(limit):
+    return [{"kind": "resource_at_least", "who": "actor", "resource": "STRESS", "value": limit}]
+
+
+def test_a_rule_spends_its_turn_on_the_otherwise(world):
+    """O "senão" sobe o recurso e a mesma regra é chamada de novo, agora com a condição valendo: ela já teve a vez."""
+    on_stress = {"event": "resource_changed", "resource": "STRESS"}
+    campaign, rules, state = world(
+        rule("susto", {"event": "damage"}, stress("1")),
+        rule("espiral", on_stress, stress("10"), when=calm(2), otherwise=[stress("1")]),
+    )
+    done = after_hurting(campaign, rules, state, "aria").state
+    assert levels(done) == {"aria": 2, "zed": 0}
+
+
+def test_without_otherwise_a_rule_can_still_fire_later_in_the_cascade(world):
+    on_stress = {"event": "resource_changed", "resource": "STRESS"}
+    campaign, rules, state = world(
+        rule("susto", {"event": "damage"}, stress("1"), stress("1")),
+        rule("espiral", on_stress, stress("10"), when=calm(3)),
+        rule("eco", on_stress, stress("1")),
+    )
+    done = after_hurting(campaign, rules, state, "aria").state
+    assert levels(done) == {"aria": 13, "zed": 0}

@@ -119,16 +119,22 @@ class Phrases:
     # --- regra --------------------------------------------------------------------------
 
     def rule(self, rule: Rule) -> str:
-        """A regra inteira numa frase: quando, se, então."""
+        """A regra inteira numa frase: quando, se, então, senão."""
         # Dentro da regra, uma combinação vai sempre entre parênteses: o "então" vem logo depois.
         when = f", se {self.conditions(rule.when, grouped=True)}" if rule.when else ""
-        return _sentence(f"{self.trigger(rule.on)}{when}, {self._steps(rule.do)}")
+        text = (
+            f"{self.trigger(rule.on)}{when}, {self._steps(rule.do, followed=bool(rule.otherwise))}"
+        )
+        if rule.otherwise:
+            text += f"; senão, {self._steps(rule.otherwise)}"
+        return _sentence(text)
 
-    def _steps(self, steps: Sequence[RuleStep]) -> str:
+    def _steps(self, steps: Sequence[RuleStep], *, followed: bool = False) -> str:
+        """Os passos em ordem; ``followed`` diz que a frase continua depois deles."""
         last = len(steps) - 1
         return _join(
             [
-                self._rule_check(step, closed=i < last)
+                self._rule_check(step, closed=followed or i < last)
                 if isinstance(step, RuleCheck)
                 else self.effect(step)
                 for i, step in enumerate(steps)

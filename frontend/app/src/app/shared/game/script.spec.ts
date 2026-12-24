@@ -28,6 +28,7 @@ const rule: Rule = {
   on: { event: 'turn_end' },
   when: [at('vila'), groupOf('none', [turn(2), groupOf('any', [turn(3)])])],
   do: [hurt('1'), hurt('2')],
+  otherwise: [],
   cycle_ack: null,
 };
 

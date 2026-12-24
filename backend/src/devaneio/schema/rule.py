@@ -338,7 +338,8 @@ MAX_RULES = 200
 class Rule(StrictModel):
     """Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
 
-    O teto de ``do`` conta também os efeitos dos ramos dos testes.
+    ``otherwise`` é o "senão": roda no lugar de ``do`` quando ``on`` acontece e ``when`` não vale. O teto conta os dois
+    e os efeitos dos ramos dos testes.
     """
 
     id: Id
@@ -347,6 +348,7 @@ class Rule(StrictModel):
     on: Trigger
     when: list[RuleCondition] = []
     do: list[RuleStep] = Field(min_length=1, max_length=MAX_EFFECTS)
+    otherwise: list[RuleStep] = []
     cycle_ack: CycleAck | None = None
 
     @model_validator(mode="after")
@@ -376,11 +378,13 @@ def walk_effects(rule: Rule) -> Iterator[PlacedEffect]:
     O único percurso dos efeitos de uma regra: quem confere, procura ciclos ou fórmulas passa por aqui.
     """
     number = 0
-    for top, step in enumerate(rule.do):
+    steps = [(f"do.{i}", s) for i, s in enumerate(rule.do)]
+    steps += [(f"otherwise.{i}", s) for i, s in enumerate(rule.otherwise)]
+    for path, step in steps:
         number += 1
-        yield PlacedEffect(f"do.{top}", number, False, step)
+        yield PlacedEffect(path, number, False, step)
         if isinstance(step, RuleCheck):
             for branch, effects in (("on_pass", step.on_pass), ("on_fail", step.on_fail)):
                 for index, effect in enumerate(effects):
                     number += 1
-                    yield PlacedEffect(f"do.{top}.{branch}.{index}", number, True, effect)
+                    yield PlacedEffect(f"{path}.{branch}.{index}", number, True, effect)

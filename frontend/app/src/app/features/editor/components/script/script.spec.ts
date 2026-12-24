@@ -59,6 +59,7 @@ const rule: Rule = {
   on: { event: 'turn_end' },
   when: [turn(2)],
   do: [hurt('1'), hurt('2')],
+  otherwise: [],
   cycle_ack: null,
 };
 

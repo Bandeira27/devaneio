@@ -119,6 +119,7 @@ export const VALE: Campaign = {
         },
         { effect: 'reveal_fact', fact_id: 'tunel' },
       ],
+      otherwise: [],
       cycle_ack: null,
     },
   ],

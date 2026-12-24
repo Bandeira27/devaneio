@@ -28,6 +28,7 @@ const estafa: Rule = {
       by: '-ESTRESSE / 2',
     },
   ],
+  otherwise: [],
   cycle_ack: null,
 };
 

@@ -251,3 +251,9 @@ def test_what_happens_inside_a_check_counts_for_the_cycle():
         assert (
             len(cycle_errors([rule("a", ON_STRESS, check(**{branch: [raise_()]}))], RESOURCES)) == 1
         )
+
+
+def test_what_happens_in_the_otherwise_counts_for_the_cycle():
+    data = rule("a", ON_STRESS, {"effect": "heal", "target": "actor", "amount": "1"}).model_dump()
+    looped = Rule.model_validate(data | {"otherwise": [raise_()]})
+    assert len(cycle_errors([looped], RESOURCES)) == 1

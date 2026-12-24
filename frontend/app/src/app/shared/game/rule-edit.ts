@@ -486,6 +486,7 @@ export function rule(id: string, name: string, choices: Choices): Rule {
     on: newTrigger('move'),
     when: [],
     do: [effect],
+    otherwise: [],
     cycle_ack: null,
   };
 }

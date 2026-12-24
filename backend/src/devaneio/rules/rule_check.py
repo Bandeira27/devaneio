@@ -165,6 +165,11 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[str | None, str]]:
             if cond.who == "actor" and not has_actor:
                 errors.append(f"{where}: {_NO_ACTOR}")
 
+    if rule.otherwise and not rule.when:
+        errors.append(
+            f"{where}: sem condições, a regra sempre vale e o “senão” nunca vai valer; "
+            "ponha uma condição ou apague o “senão”"
+        )
     for path, _, tested, effect in walk_effects(rule):
         first = len(errors)
         if isinstance(effect, RuleCheck):

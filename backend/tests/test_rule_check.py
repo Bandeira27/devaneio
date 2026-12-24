@@ -447,3 +447,31 @@ def test_the_cap_counts_the_effects_inside_the_branches():
 def test_a_check_does_not_fit_inside_another():
     with pytest.raises(ValidationError):
         Rule.model_validate(rule(do=[check_step(on_pass=[check_step()])]))
+
+
+TURN = {"kind": "turn_at_least", "turn": 5}
+
+
+def test_an_otherwise_without_conditions_would_never_run(campaign_data, rules_data):
+    errors = campaign_errors(campaign_data, rules_data, rule(otherwise=[RAISE]))
+    assert any("o “senão” nunca vai valer" in e for e in errors)
+    fine = rule(when=[TURN], otherwise=[RAISE])
+    assert campaign_errors(campaign_data, rules_data, fine) == []
+
+
+def test_an_error_in_the_otherwise_says_exactly_where_it_is(campaign_data, rules_data):
+    hurt = {"effect": "damage", "target": "each_character", "amount": "XYZ"}
+    bad = rule(when=[TURN], otherwise=[RAISE, check_step(on_pass=[hurt])])
+    paths = issue_paths(campaign_data, rules_data, bad)
+    assert "'XYZ'" in paths["rules.0.otherwise.1.on_pass.0"]
+
+
+def test_the_cap_counts_the_otherwise_too():
+    with pytest.raises(ValidationError, match=rf"teto é {MAX_EFFECTS}"):
+        Rule.model_validate(rule(do=[RAISE] * MAX_EFFECTS, when=[TURN], otherwise=[RAISE]))
+
+
+def test_a_rule_saved_before_the_otherwise_is_the_same_rule():
+    """O carimbo do sistema ignora valores padrão: uma mesa em andamento não acusa mudança."""
+    old = rule(when=[TURN])
+    assert "otherwise" not in Rule.model_validate(old).model_dump(exclude_defaults=True)

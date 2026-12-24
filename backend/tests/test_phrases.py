@@ -833,3 +833,21 @@ def test_who_the_event_affected_can_be_the_one_who_tests(phrases):
         {"id": "r", "name": "R", "on": {"event": "damage"}, "do": [_check(target="actor")]}
     )
     assert phrases.rule(found) == "Quando alguém sofrer dano, essa pessoa testa Lutar (Normal)."
+
+
+def test_the_otherwise_closes_the_sentence(phrases):
+    found = Rule.model_validate(
+        {
+            "id": "r",
+            "name": "R",
+            "on": {"event": "move"},
+            "when": [{"kind": "turn_at_least", "turn": 5}],
+            "do": [_check(on_fail=[_HURT])],
+            "otherwise": [_LOSE],
+        }
+    )
+    # O ramo do teste vai entre parênteses: o "senão" é da regra, não de quem passou.
+    assert phrases.rule(found) == (
+        "Quando o grupo mudar de local, se o turno for 5 ou mais, cada personagem testa Lutar "
+        "(Normal; se falhar, quem testou sofre 1d4 de dano); senão, cada personagem perde 1 de Estresse."
+    )

@@ -1205,7 +1205,7 @@
     },
     "Rule": {
       "additionalProperties": false,
-      "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.\n\nO teto de ``do`` conta também os efeitos dos ramos dos testes.",
+      "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.\n\n``otherwise`` é o \"senão\": roda no lugar de ``do`` quando ``on`` acontece e ``when`` não vale. O teto conta os dois\ne os efeitos dos ramos dos testes.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -1374,6 +1374,58 @@
           },
           "maxItems": 16,
           "minItems": 1,
+          "type": "array"
+        },
+        "otherwise": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "check": "#/$defs/RuleCheck",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              },
+              {
+                "$ref": "#/$defs/RuleCheck"
+              }
+            ]
+          },
           "type": "array"
         },
         "cycle_ack": {

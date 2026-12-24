@@ -89,6 +89,7 @@ export function renameInRule(rule: Rule, r: Rename): Rule {
     on: renamedTrigger(rule.on, r),
     when: rule.when.map((c) => renameInCondition(c, r)),
     do: rule.do.map((e) => renamedStep(e, r)) as Rule['do'],
+    otherwise: rule.otherwise.map((e) => renamedStep(e, r)),
   };
 }
 
@@ -263,9 +264,9 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
   ];
 }
 
-/** Os efeitos de uma regra, inclusive os de dentro dos testes. */
+/** Os efeitos de uma regra: os do "então" e os do "senão", inclusive os de dentro dos testes. */
 function effectsOfRule(rule: Rule): Effect[] {
-  return rule.do.flatMap((step): Effect[] =>
+  return [...rule.do, ...rule.otherwise].flatMap((step): Effect[] =>
     step.effect === 'check' ? [...step.on_pass, ...step.on_fail] : [step],
   );
 }

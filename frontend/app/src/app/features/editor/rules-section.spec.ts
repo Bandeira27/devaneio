@@ -34,6 +34,7 @@ const estafa: Rule = {
   do: [
     { effect: 'change_resource', target: 'actor', npc_id: null, resource: 'ESTRESSE', by: '-5' },
   ],
+  otherwise: [],
   cycle_ack: null,
 };
 
@@ -303,6 +304,7 @@ describe('Editor de campanhas: regras', () => {
       ...estafa,
       id: 'outra',
       name: 'Outra',
+      otherwise: [],
       cycle_ack: { cycle: ['estafa', 'outra'], reason: 'para' },
     };
     const { section } = await openRules({

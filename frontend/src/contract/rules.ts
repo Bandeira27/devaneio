@@ -119,7 +119,8 @@ export interface Resource {
 /**
  * Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
  *
- * O teto de ``do`` conta também os efeitos dos ramos dos testes.
+ * ``otherwise`` é o "senão": roda no lugar de ``do`` quando ``on`` acontece e ``when`` não vale. O teto conta os dois
+ * e os efeitos dos ramos dos testes.
  */
 export interface Rule {
   id: string;
@@ -166,6 +167,17 @@ export interface Rule {
       | RuleCheck
     )[]
   ];
+  otherwise?: (
+    | ChangeResource
+    | SetResource
+    | DamageEffect
+    | HealEffect
+    | ChangeDisposition
+    | ItemEffect
+    | RevealFact
+    | BeatEffect
+    | RuleCheck
+  )[];
   cycle_ack?: CycleAck | null;
 }
 /**
