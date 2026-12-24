@@ -57,6 +57,8 @@ class DemoApp {
 
 /** Os desktop e celular do protótipo (AGENTS.md): o catálogo troca o tamanho da janela, e as consultas de mídia respondem. */
 export const DESKTOP = { viewport: { value: 'desktop', isRotated: false } };
+/** Um notebook comum, para as telas de muitas colunas: o que cabe em 1440 pode apertar aqui. */
+export const NOTEBOOK = { viewport: { value: 'notebook', isRotated: false } };
 export const CELULAR = { viewport: { value: 'celular', isRotated: false } };
 
 /**

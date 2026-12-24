@@ -28,12 +28,18 @@ const preview: Preview = {
         ],
       },
     },
-    // Os dois tamanhos do protótipo (AGENTS.md): desktop 1440 e celular 390. A barra do Storybook alterna entre eles.
+    // Os dois tamanhos do protótipo (AGENTS.md): desktop 1440 e celular 390. O notebook 1280 é para as telas de muitas
+    // colunas (o editor), onde 1440 esconde o aperto. A barra do Storybook alterna entre eles.
     viewport: {
       options: {
         desktop: {
           name: 'Desktop 1440',
           styles: { width: '1440px', height: '900px' },
+          type: 'desktop',
+        },
+        notebook: {
+          name: 'Notebook 1280',
+          styles: { width: '1280px', height: '720px' },
           type: 'desktop',
         },
         celular: {
