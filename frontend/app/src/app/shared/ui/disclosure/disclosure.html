@@ -1,4 +1,9 @@
 <details [open]="open()" (toggle)="toggled($event)">
-  <summary>{{ label() }}</summary>
+  <summary>
+    <dv-icon [name]="open() ? 'down' : 'play'" size="sm" /><span>{{ label() }}</span>
+    @if (detail() && !open()) {
+      <small>{{ detail() }}</small>
+    }
+  </summary>
   <div class="body"><ng-content /></div>
 </details>

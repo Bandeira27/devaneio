@@ -7,10 +7,9 @@ import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
-import { AmountNote } from '../components/amount-note/amount-note';
-import { GameReading } from '../components/game-reading/game-reading';
 import { ItemProblems } from '../components/item-problems';
-import { NameIdFields } from '../components/name-id-fields';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { RuleCycle } from '../components/rule-cycle/rule-cycle';
 import { Script } from '../components/script/script';
 import { EditorStore } from '../editor.store';
@@ -26,17 +25,7 @@ const ACTOR_LEFT = /não tem 'essa pessoa'/;
  */
 @Component({
   selector: 'dv-rule-form',
-  imports: [
-    AmountNote,
-    DvDisclosure,
-    DvField,
-    DvInput,
-    GameReading,
-    ItemProblems,
-    NameIdFields,
-    RuleCycle,
-    Script,
-  ],
+  imports: [DvDisclosure, DvField, DvInput, ItemProblems, NameField, IdField, RuleCycle, Script],
   templateUrl: './rule-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

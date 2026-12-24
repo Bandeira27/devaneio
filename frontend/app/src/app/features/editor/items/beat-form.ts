@@ -11,7 +11,8 @@ import { Script } from '../components/script/script';
 import { conditionsOf } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
 import { LinesField } from '../components/lines-field';
-import { NameIdFields } from '../components/name-id-fields';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 /**
@@ -28,7 +29,8 @@ import { EditorStore } from '../editor.store';
     DvInput,
     ItemProblems,
     LinesField,
-    NameIdFields,
+    NameField,
+    IdField,
   ],
   templateUrl: './beat-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

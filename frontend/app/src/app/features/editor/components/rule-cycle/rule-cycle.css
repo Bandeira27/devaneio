@@ -2,6 +2,10 @@
   display: block;
 }
 
+:host:empty {
+  display: none; /* sem ciclo, nem o vão entre as partes */
+}
+
 .cycle {
   display: grid;
   gap: var(--dv-space-2);

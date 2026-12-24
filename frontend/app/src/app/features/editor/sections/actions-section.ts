@@ -46,7 +46,7 @@ export class ActionsSection {
     }
     const count = known.filter((a) => a.origin === 'system').length;
     return count === 0
-      ? `O sistema ${rules.name} não tem ações: as daqui valem só nesta campanha.`
+      ? ''
       : `O sistema ${rules.name} tem ${count} ação${count === 1 ? '' : 'ões'}, disponível${count === 1 ? '' : 'is'} também aqui. Para mudá-las, edite o sistema de regras.`;
   });
 

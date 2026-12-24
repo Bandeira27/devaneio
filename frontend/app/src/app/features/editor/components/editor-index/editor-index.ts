@@ -14,6 +14,7 @@ import { DvButton } from '@shared/ui/button/button';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorDesk } from '../../editor-desk';
 import { SECTIONS, sectionOfKind, type EditorSection } from '../../editor-sections';
@@ -41,7 +42,7 @@ const MANY_NPCS = 6;
  */
 @Component({
   selector: 'dv-editor-index',
-  imports: [DvButton, DvField, DvIcon, DvInput, RouterLink],
+  imports: [DvTooltip, DvButton, DvField, DvIcon, DvInput, RouterLink],
   templateUrl: './editor-index.html',
   styleUrl: './editor-index.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

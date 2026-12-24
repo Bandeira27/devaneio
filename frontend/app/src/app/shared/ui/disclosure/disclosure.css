@@ -1,21 +1,50 @@
 :host {
   display: block;
+  width: 100%; /* uma pilha de partes tem todas a mesma largura, seja qual for o título */
 }
 
+details {
+  border: var(--dv-border-width) solid var(--dv-line);
+  background: var(--dv-surface-1);
+}
+
+/* A barra inteira abre e fecha; a seta fica junto do título, e não do outro lado da tela. */
 summary {
   display: flex;
-  justify-content: space-between;
-  gap: var(--dv-space-2);
   align-items: center;
+  gap: var(--dv-space-2);
   min-height: var(--dv-touch);
-  font-family: var(--dv-font-note);
-  font-size: var(--dv-text-note);
-  color: var(--dv-text-muted);
+  padding: var(--dv-space-1) var(--dv-space-3);
+  color: var(--dv-text);
+  font-family: var(--dv-font-ui);
+  font-size: var(--dv-text-ui);
+  list-style: none;
   cursor: pointer;
-  /* O fundo do hover/toque sobra um pouco para os lados, sem tirar o texto do alinhamento. */
-  margin-inline: calc(-1 * var(--dv-space-2));
-  padding-inline: var(--dv-space-2);
   transition: background-color var(--dv-duration-fast) var(--dv-ease-standard);
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary dv-icon {
+  color: var(--dv-accent);
+}
+
+summary span {
+  overflow-wrap: anywhere;
+}
+
+/* O que há dentro, à direita do título; onde não cabe, some antes de espremer o título. */
+summary small {
+  flex: 1;
+  width: 0; /* não conta na largura mínima: num celular, a linha inteira empurraria a página */
+  overflow: hidden;
+  color: var(--dv-text-muted);
+  font-size: var(--dv-text-note);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
@@ -29,10 +58,8 @@ summary:active {
 }
 
 .body {
-  padding-left: var(--dv-space-3);
-  border-left: var(--dv-border-width) solid var(--dv-line);
-  font-size: var(--dv-text-note);
-  color: var(--dv-text-muted);
+  padding: var(--dv-space-3);
+  border-top: var(--dv-border-width) solid var(--dv-line);
 }
 
 /* Aprimoramento progressivo: onde há ::details-content, o conteúdo aparece com fade; sem ele, abre seco. */
@@ -45,14 +72,4 @@ details::details-content {
 
 details[open]::details-content {
   opacity: 1;
-}
-
-/* A pista de que abre: um "+" que vira "−" aberto (decoração: o texto alternativo vazio o esconde do leitor de tela). */
-summary::after {
-  content: '+' / '';
-  font-family: var(--dv-font-note);
-}
-
-details[open] summary::after {
-  content: '−' / '';
 }

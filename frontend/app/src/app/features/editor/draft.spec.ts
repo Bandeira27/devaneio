@@ -36,7 +36,7 @@ describe('Editor de campanhas: começar de um texto (#50)', () => {
 
   it('sem mestre de IA, o cartão explica o motivo e leva à configuração', async () => {
     const { text, root } = await open('/c/nova/roteiro');
-    expect(text()).toContain('configure antes o mestre de IA');
+    expect(text()).toContain('Antes, configure o mestre de IA');
     expect(root().querySelector('[data-draft-start]')).toBeNull();
     expect(root().querySelector('dv-editor-page a[href="/configuracao"]')?.textContent).toContain(
       'Configurar o mestre de IA',

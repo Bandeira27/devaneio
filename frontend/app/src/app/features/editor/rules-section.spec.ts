@@ -110,7 +110,7 @@ describe('Editor de campanhas: regras', () => {
     expect(text()).toContain('Regras');
     expect(section().textContent).toContain('1. Estafa');
     expect(section().textContent).toContain(PHRASE);
-    expect(section().textContent).toContain('O sistema Devaneio Básico não tem regras');
+    expect(section().textContent).not.toContain('O sistema'); // ele não tem regras: não há o que dizer
     expect(section().textContent).not.toContain('Precisa de atenção');
   });
 
@@ -326,7 +326,6 @@ describe('Editor de campanhas: regras', () => {
       report: report({ ok: false, rules: null, cycles: null, actions: null }),
     });
     expect(section().textContent).not.toContain('não existe mais');
-    expect(section().textContent).toContain('A frase aparece quando a conferência responder.');
   });
 
   it('uma posição que não existe diz isso e leva de volta', async () => {

@@ -24,6 +24,15 @@ fieldset {
   border: 0;
 }
 
+/* Campos, escolhas, roteiro e partes que abrem terminam na mesma linha: a ficha é uma coluna só. */
+.form {
+  max-width: var(--dv-measure-table);
+}
+
+.page--alone .form {
+  --dv-measure-table: 52rem; /* o roteiro tem frases compridas; os campos da mesma ficha o acompanham */
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;

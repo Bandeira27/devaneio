@@ -1,7 +1,48 @@
 :host {
-  display: grid;
-  gap: var(--dv-space-3);
+  position: relative;
+  display: block;
   min-width: 0;
+}
+
+/* Desfazer e a ajuda moram no canto da primeira linha: não empurram nada ao aparecer. */
+.bar {
+  position: absolute;
+  top: var(--dv-space-2);
+  right: var(--dv-space-2);
+  display: flex;
+}
+
+.lines--bar .line:first-child .body {
+  padding-inline-end: 5rem;
+}
+
+.undo {
+  display: grid;
+  place-items: center;
+  width: var(--dv-control-height-sm);
+  height: var(--dv-control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dv-text);
+  cursor: pointer;
+}
+
+.undo:disabled {
+  color: var(--dv-text-disabled);
+  cursor: default;
+}
+
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--dv-space-2) var(--dv-space-3);
 }
 
 .lines {
@@ -76,24 +117,12 @@ button.number {
   cursor: pointer;
 }
 
-.tools,
-.foot {
+.tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--dv-space-2);
-}
-
-.tools {
   padding: var(--dv-space-2) 0;
-}
-
-.foot p {
-  margin: 0;
-}
-
-.touch {
-  display: none;
 }
 
 kbd {
@@ -123,16 +152,9 @@ kbd {
     min-height: var(--dv-touch);
   }
 
+  .undo,
   .erase {
     width: var(--dv-touch);
     height: var(--dv-touch);
-  }
-
-  .keys {
-    display: none;
-  }
-
-  .touch {
-    display: block;
   }
 }

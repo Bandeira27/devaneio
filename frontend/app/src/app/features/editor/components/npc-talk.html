@@ -3,7 +3,6 @@
     <dv-select
       [announce]="false"
       label="Como conversa"
-      hint="O que a conversa muda vem das regras com o gatilho “alguém falar com”. Trocar de modo guarda a voz e os assuntos."
       [error]="store.errorAt(path())"
       [options]="modes"
       [value]="choice()"
@@ -13,7 +12,7 @@
       @if (t.mode !== 'lines') {
         <dv-field
           label="Voz"
-          hint="Como ele fala, para o mestre de IA imitar. Ex.: seco, de poucas palavras."
+          hint="Ex.: seco, de poucas palavras."
           [error]="store.errorAt(path() + '.voice')"
         >
           <textarea
@@ -42,7 +41,6 @@
           <ng-template let-topic let-j="index">
             <dv-field
               label="Assunto"
-              hint="O que o jogador vê na lista de assuntos."
               [announce]="false"
               [error]="store.errorAt(path() + '.topics.' + j + '.label')"
             >
@@ -55,11 +53,7 @@
             </dv-field>
             <dv-field
               label="O que o NPC diz"
-              [hint]="
-                t.mode === 'free'
-                  ? 'Pode ficar vazio: o mestre de IA responde.'
-                  : 'Obrigatório neste modo. No modo com mestre de IA, é a base que ele adapta.'
-              "
+              [hint]="t.mode === 'free' ? 'Vazio: o mestre de IA responde.' : ''"
               [announce]="false"
               [error]="store.errorAt(path() + '.topics.' + j + '.text')"
             >
@@ -79,11 +73,7 @@
             <dv-select
               [announce]="false"
               label="Teste ao falar"
-              [hint]="
-                canTest()
-                  ? 'Rolado pelo próprio “falar”. Com teste, vale sempre a fala que você escreveu.'
-                  : 'O sistema de regras não tem habilidades ou dificuldades.'
-              "
+              [hint]="canTest() ? '' : 'O sistema de regras não tem habilidades ou dificuldades.'"
               [disabled]="!canTest() && !topic.check"
               [options]="skills()"
               [value]="topic.check?.skill ?? ''"
@@ -100,7 +90,7 @@
               />
               <dv-field
                 label="Se o teste falhar, conte o que acontece"
-                hint="É narração, não fala. Ex.: Bram vira o rosto e não diz mais nada. Vazio: ele não se deixa convencer."
+                hint="Vazio: ele não se deixa convencer."
                 [announce]="false"
                 [error]="store.errorAt(path() + '.topics.' + j + '.text_fail')"
               >

@@ -29,6 +29,8 @@ import {
 } from '@shared/game/script';
 import type { SuggestContext } from '@shared/game/script-suggest';
 import { DvButton } from '@shared/ui/button/button';
+import { DvHelp } from '@shared/ui/help/help';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorStore } from '../../editor.store';
 import { ScriptEntry } from './script-entry';
@@ -66,7 +68,7 @@ const CONTENT = 'dv-script-line button, dv-script-line input';
  */
 @Component({
   selector: 'dv-script',
-  imports: [DvButton, DvIcon, ScriptEntry, ScriptLineView],
+  imports: [DvHelp, DvTooltip, DvButton, DvIcon, ScriptEntry, ScriptLineView],
   templateUrl: './script.html',
   styleUrl: './script.css',
   host: { '(keydown)': 'keyAnywhere($event)' },
@@ -116,7 +118,7 @@ export class Script {
       (!!trigger && hasActor(trigger, this.store.eventsWithActor()))
     );
   });
-  /** Só condições: uma peça dentro de outra ficha, sem a legenda das teclas. */
+  /** Só condições: uma peça dentro de outra ficha, sem a ajuda. */
   protected readonly small = computed(() => !this.action() && !this.trigger());
 
   /** As linhas como texto: diz se elas mudaram, sem contar o nome nem a descrição. */

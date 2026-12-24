@@ -33,7 +33,8 @@ export type IconName =
   | 'trash'
   | 'up'
   | 'down'
-  | 'play';
+  | 'play'
+  | 'help';
 
 /**
  * Ícone decorativo: sempre escondido do leitor de tela, então vem junto de um texto (ou o controle que o contém tem

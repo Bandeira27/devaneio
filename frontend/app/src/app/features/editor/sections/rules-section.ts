@@ -47,7 +47,7 @@ export class RulesSection {
     const name = rules.name;
     const count = known.filter((r) => r.origin === 'system').length;
     return count === 0
-      ? `O sistema ${name} não tem regras: as daqui valem só nesta campanha.`
+      ? ''
       : `O sistema ${name} tem ${count} regra${count === 1 ? '' : 's'}, aplicada${count === 1 ? '' : 's'} antes destas. Para mudá-las, edite o sistema de regras.`;
   });
 

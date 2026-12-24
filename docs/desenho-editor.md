@@ -104,6 +104,17 @@ Descartado (rule 13): manter as seções na barra lateral com um "criar" em cada
 quê); documento contínuo (ruim de achar coisa em campanha grande); o mapa como tela principal (o pior no celular; entra
 como vista do Mundo na #171).
 
+## Texto de apoio (2026-12-24)
+
+O editor chegou a ter 21 textos de apoio numa ficha só. Vale uma regra para todos eles:
+
+- **Fica à vista** o que muda uma decisão, curto: quem lê aquele campo, o que acontece se ficar vazio, um exemplo.
+- **Vai para o "?"** (`dv-help`) o que ensina a usar: as teclas do roteiro, o que é uma quantia, o que cada atributo move.
+- **Sai** o que repete o rótulo ou diz que não há nada a dizer ("Opcional.", "o sistema não tem regras").
+
+O identificador e o que quase ninguém muda moram em "Mais opções", no fim da ficha; fechada, ela diz o que tem dentro. A frase
+do servidor aparece nas listas de Regras e Ações e na Prévia, não na ficha: ali o próprio roteiro já se lê como frase.
+
 ## O roteiro: regras, ações e condições (#170, 2026-12-24)
 
 A regra, a ação e as condições de marcos, fatos e assuntos se montam no mesmo componente, `dv-script`: linhas numeradas com

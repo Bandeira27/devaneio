@@ -1,10 +1,7 @@
 @if (item(); as page) {
-  <dv-name-id-fields
-    kind="lore"
+  <dv-name-field
     label="Título"
     field="title"
-    follows="o título"
-    [id]="page.id"
     [name]="page.title"
     [path]="'lore.' + position()"
     (nameChange)="setTitle(position(), page, $event)"
@@ -24,4 +21,13 @@
       (input)="setText(position(), page, fieldValue($event))"
     ></textarea>
   </dv-field>
+  <dv-disclosure
+    label="Mais opções"
+    detail="identificador"
+    [autoOpen]="store.errorAt('lore.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-id-field kind="lore" [id]="page.id" [path]="'lore.' + position()" follows="o título" />
+    </div>
+  </dv-disclosure>
 }

@@ -305,6 +305,16 @@ export const PIXELS: Record<IconName, Grid> = {
     '.######.',
     '##....##',
   ],
+  help: [
+    '..####..',
+    '.##..##.',
+    '.....##.',
+    '....##..',
+    '...##...',
+    '........',
+    '...##...',
+    '...##...',
+  ],
 };
 
 /** O traço SVG de um ícone: uma faixa de pixels acesos por linha (`h` largura, `v1` altura de um pixel). */

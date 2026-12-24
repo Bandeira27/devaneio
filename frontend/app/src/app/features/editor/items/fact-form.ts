@@ -5,7 +5,9 @@ import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { Script } from '../components/script/script';
 import { conditionsOf } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
-import { NameIdFields } from '../components/name-id-fields';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 /**
@@ -15,7 +17,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-fact-form',
-  imports: [Script, DvSelect, ItemProblems, NameIdFields],
+  imports: [DvDisclosure, Script, DvSelect, ItemProblems, NameField, IdField],
   templateUrl: './fact-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

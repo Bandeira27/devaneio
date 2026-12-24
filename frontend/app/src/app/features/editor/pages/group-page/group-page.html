@@ -14,9 +14,6 @@
   </dv-state>
 } @else {
   <p>{{ section().about }}</p>
-  <p class="dv-note">
-    {{ store.locked() ? 'Escolha no índice.' : 'Escolha no índice, ou crie outro.' }}
-  </p>
   @if (!store.locked()) {
     <div>
       <button

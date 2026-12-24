@@ -1,4 +1,9 @@
-<ol class="lines" role="list" [attr.aria-label]="label()">
+<ol
+  class="lines"
+  [class.lines--bar]="!store.locked() && (!small() || past().length > 0)"
+  role="list"
+  [attr.aria-label]="label()"
+>
   @for (line of lines(); track line.key; let i = $index) {
     @let on = line.key === current();
     @let parent = parentOf(i);
@@ -126,16 +131,36 @@
   }
 </ol>
 @if (!store.locked() && (!small() || past().length > 0)) {
-  <div class="foot">
-    <button dvButton dvSize="sm" type="button" [disabled]="past().length === 0" (click)="undo()">
-      <dv-icon name="undo" size="sm" />Desfazer
+  <div class="bar">
+    <button
+      dvTooltip
+      type="button"
+      class="undo"
+      aria-label="Desfazer"
+      [disabled]="past().length === 0"
+      (click)="undo()"
+    >
+      <dv-icon name="undo" size="sm" />
     </button>
     @if (!small()) {
-      <p class="dv-note keys">
-        No número da linha: <kbd>Enter</kbd> escreve embaixo, <kbd>Backspace</kbd> apaga,
-        <kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> move. <kbd>Ctrl</kbd> + <kbd>Z</kbd> desfaz.
-      </p>
-      <p class="dv-note touch">Toque no número da linha para mexer nela.</p>
+      <dv-help about="o roteiro">
+        <p>Clique numa parte sublinhada para trocá-la, ou no número da linha para mover.</p>
+        <p>
+          Uma quantia pode ser um número (3), um dado (1d4) ou uma conta (1d4 + 2). Um atributo vale
+          o de quem recebe o efeito.
+        </p>
+        <dl>
+          <dt><kbd>Enter</kbd></dt>
+          <dd>escreve embaixo</dd>
+          <dt><kbd>Backspace</kbd></dt>
+          <dd>apaga a linha</dd>
+          <dt><kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></dt>
+          <dd>move</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt>
+          <dd>desfaz</dd>
+        </dl>
+        <p class="dv-note">As teclas valem com o foco no número da linha.</p>
+      </dv-help>
     }
   </div>
 }

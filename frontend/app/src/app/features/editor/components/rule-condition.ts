@@ -45,6 +45,12 @@ export class RuleCondition {
     { value: 'not', label: 'nenhum personagem' },
   ];
 
+  /** Onde o teste foi feito; na frase, o lugar vem com o "em". */
+  protected readonly places = computed<BlankOption[]>(() => [
+    { value: '', label: 'em qualquer lugar' },
+    ...this.vocabulary().locations.map((l) => ({ ...l, text: `em ${l.label}` })),
+  ]);
+
   /** Quem pode ter o recurso: "essa pessoa" só quando o gatilho afeta alguém. */
   protected readonly holders = computed<BlankOption[]>(() => [
     this.actor()

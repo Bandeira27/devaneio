@@ -13,20 +13,6 @@
   list-style: none;
 }
 
-.item {
-  padding-top: var(--dv-space-2);
-  border-top: var(--dv-border-width) solid var(--dv-line);
-}
-
-.item:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.form {
-  padding-block: var(--dv-space-3);
-}
-
 .tools {
   display: flex;
   flex-wrap: wrap;

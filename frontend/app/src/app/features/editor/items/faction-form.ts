@@ -5,7 +5,9 @@ import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { LinesField } from '../components/lines-field';
-import { NameIdFields } from '../components/name-id-fields';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 /**
@@ -13,7 +15,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-faction-form',
-  imports: [DvField, DvInput, LinesField, NameIdFields],
+  imports: [DvDisclosure, DvField, DvInput, LinesField, NameField, IdField],
   templateUrl: './faction-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

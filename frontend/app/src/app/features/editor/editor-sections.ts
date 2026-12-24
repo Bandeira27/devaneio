@@ -91,8 +91,7 @@ export const SECTIONS: readonly EditorSection[] = [
     title: 'Fatos',
     one: 'fato',
     icon: 'info',
-    about:
-      'Verdades que os jogadores ainda não conhecem. Ficam escondidos até serem revelados: pelas condições, ou pelo anfitrião.',
+    about: 'Verdades escondidas do jogador até serem reveladas.',
     empty: 'Ainda não há fatos.',
   },
   {
@@ -103,7 +102,7 @@ export const SECTIONS: readonly EditorSection[] = [
     title: 'Crônica',
     one: 'página',
     icon: 'book',
-    about: `A história do mundo, em páginas que todo jogador lê no Livro, desde o começo. Segredo não vai aqui: use os Fatos. Até ${LORE_LIMITS.pages} páginas, com título de até ${LORE_LIMITS.title} caracteres.`,
+    about: 'A história do mundo, que todo jogador lê desde o começo. Segredo vai nos Fatos.',
     empty: 'Ainda não há páginas. A crônica é opcional.',
     max: LORE_LIMITS.pages,
   },
@@ -137,8 +136,7 @@ export const SECTIONS: readonly EditorSection[] = [
     title: 'Recursos',
     one: 'recurso',
     icon: 'sheet',
-    about:
-      'Números que cada personagem e NPC carrega, com mínimo e máximo: estresse, fé, munição. As regras e as fórmulas usam os que todos veem.',
+    about: 'Números que cada personagem e NPC carrega: estresse, fé, munição.',
     empty: 'Ainda não há recursos nesta campanha.',
   },
   {
@@ -149,8 +147,8 @@ export const SECTIONS: readonly EditorSection[] = [
     title: 'Ficha',
     one: 'campo',
     icon: 'person',
-    about: `Campos que cada jogador preenche ao criar o personagem, além dos atributos e recursos do sistema: classe, história, alcunha. Ele pode mudá-los depois. Até ${SHEET_LIMITS.fields} campos.`,
-    empty: 'Ainda não há campos. A ficha tem só os atributos e os recursos.',
+    about: 'O que cada jogador preenche ao criar o personagem: classe, história, alcunha.',
+    empty: 'Ainda não há campos.',
     max: SHEET_LIMITS.fields,
   },
 ];

@@ -23,7 +23,8 @@ import { ItemPick } from '../components/item-pick/item-pick';
 import { ItemProblems } from '../components/item-problems';
 import { NpcAttributes } from '../components/npc-attributes';
 import { LinesField } from '../components/lines-field';
-import { NameIdFields } from '../components/name-id-fields';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { NpcTalkEditor } from '../components/npc-talk';
 import { EditorStore } from '../editor.store';
 
@@ -55,7 +56,8 @@ interface StartingResource {
     DvStepper,
     ItemProblems,
     LinesField,
-    NameIdFields,
+    NameField,
+    IdField,
     NpcAttributes,
     NpcTalkEditor,
   ],

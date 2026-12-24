@@ -156,7 +156,6 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
   await line(action, 4).focus(); // o "se passar" do teste
   await write('quem usa recupera 2');
   await expect(lines(action)).toContainText('recupera');
-  await expect(page.getByText('Como o jogo lê').locator('..')).toContainText('se passar');
 
   await page.getByRole('button', { name: 'Criar campanha' }).click();
   await expect(page.getByText('Gravado', { exact: true })).toBeVisible();

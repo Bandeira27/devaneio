@@ -9,7 +9,9 @@ import { fieldValue, integerOf } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { ItemProblems } from '../components/item-problems';
-import { NameIdFields } from '../components/name-id-fields';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 const WHERE: Record<Usage['where'], string> = {
@@ -27,7 +29,7 @@ const WHERE: Record<Usage['where'], string> = {
  */
 @Component({
   selector: 'dv-resource-form',
-  imports: [DvChoice, DvField, DvInput, DvNotice, ItemProblems, NameIdFields],
+  imports: [DvDisclosure, DvChoice, DvField, DvInput, DvNotice, ItemProblems, NameField, IdField],
   templateUrl: './resource-form.html',
   styleUrl: './resource-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

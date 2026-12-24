@@ -9,10 +9,6 @@
   gap: var(--dv-space-1);
 }
 
-.attribute__uses {
-  margin: 0;
-}
-
 /* "Restaurar padrão" e o selo na mesma linha, quebrando no celular. */
 .actions {
   display: flex;
@@ -25,4 +21,8 @@
   .attributes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+p {
+  margin: 0;
 }

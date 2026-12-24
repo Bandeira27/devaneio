@@ -15,6 +15,7 @@ import { commaList } from '@shared/game/sheet-text';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { DvHelp } from '@shared/ui/help/help';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvKeyValue } from '@shared/ui/key-value/key-value';
 import { DvStepper } from '@shared/ui/stepper/stepper';
@@ -32,7 +33,7 @@ type Life = { kind: 'loading' } | { kind: 'hp'; hp: number } | { kind: 'drawn' }
  */
 @Component({
   selector: 'dv-npc-attributes',
-  imports: [DvBadge, DvButton, DvDisclosure, DvIcon, DvKeyValue, DvStepper],
+  imports: [DvHelp, DvBadge, DvButton, DvDisclosure, DvIcon, DvKeyValue, DvStepper],
   templateUrl: './npc-attributes.html',
   styleUrl: './npc-attributes.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

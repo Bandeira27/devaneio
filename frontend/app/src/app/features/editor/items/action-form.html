@@ -9,10 +9,8 @@
       </ul>
     </dv-notice>
   }
-  <dv-name-id-fields
-    kind="action"
+  <dv-name-field
     label="Nome (como aparece para os jogadores)"
-    [id]="action.id"
     [name]="action.name"
     [path]="'actions.' + position()"
     (nameChange)="setName(action, $event)"
@@ -48,17 +46,21 @@
     [path]="'actions.' + position()"
     (docChange)="setDoc($event)"
   />
-  <p class="dv-note">Até {{ maxSteps }} passos por ação. Usados: {{ stepCount(action) }}.</p>
-  <dv-amount-note />
-  <dv-game-reading kind="action" [id]="action.id" />
-  <dv-disclosure label="Para que serve (opcional)" [autoOpen]="action.description !== ''">
-    <dv-field label="Para que serve" [announce]="false">
-      <textarea
-        dvInput
-        rows="2"
-        [value]="action.description"
-        (input)="patch(action, { description: fieldValue($event) })"
-      ></textarea>
-    </dv-field>
+  <dv-disclosure
+    label="Mais opções"
+    detail="para que serve, identificador"
+    [autoOpen]="store.errorAt('actions.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-field label="Para que serve" [announce]="false">
+        <textarea
+          dvInput
+          rows="2"
+          [value]="action.description"
+          (input)="patch(action, { description: fieldValue($event) })"
+        ></textarea>
+      </dv-field>
+      <dv-id-field kind="action" [id]="action.id" [path]="'actions.' + position()" />
+    </div>
   </dv-disclosure>
 }

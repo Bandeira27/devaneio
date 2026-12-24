@@ -8,7 +8,8 @@ import { DvInput } from '@shared/ui/field/input';
 import type { SelectOption } from '@shared/ui/select/select';
 import { CheckList } from '../components/check-list';
 import { LinesField } from '../components/lines-field';
-import { NameIdFields } from '../components/name-id-fields';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 /**
@@ -16,7 +17,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-location-form',
-  imports: [DvDisclosure, CheckList, DvField, DvInput, LinesField, NameIdFields],
+  imports: [DvDisclosure, CheckList, DvField, DvInput, LinesField, NameField, IdField],
   templateUrl: './location-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

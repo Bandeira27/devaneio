@@ -103,8 +103,7 @@
             <h2 id="comecar-titulo" class="dv-section">Começar de um texto</h2>
             @if (draft.available()) {
               <p class="dv-note">
-                Cole a sua história ou uma ideia curta. A IA monta um rascunho com locais, conexões,
-                NPCs, facções, marcos e fatos, e você revisa tudo aqui antes de gravar.
+                Cole uma história ou ideia. A IA monta um rascunho, e você revisa antes de gravar.
               </p>
               <div>
                 <button dvButton="primary" type="button" data-draft-start (click)="draft.open()">
@@ -113,8 +112,7 @@
               </div>
             } @else {
               <p class="dv-note">
-                Para gerar a campanha a partir de uma história ou ideia, configure antes o mestre de
-                IA. Sem ele, você monta o roteiro à mão, como hoje.
+                A IA monta um rascunho a partir da sua ideia. Antes, configure o mestre de IA.
               </p>
               <div>
                 <a dvButton routerLink="/configuracao">

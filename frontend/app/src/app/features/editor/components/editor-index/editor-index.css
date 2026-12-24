@@ -2,6 +2,10 @@
 .groups,
 .group {
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* um nome comprido se corta, em vez de empurrar o "+" para fora */
   align-content: start;
   gap: var(--dv-space-1);
   min-width: 0;

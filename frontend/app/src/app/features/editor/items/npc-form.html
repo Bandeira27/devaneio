@@ -1,16 +1,11 @@
 @if (item(); as npc) {
   <dv-item-problems word="npc" [id]="npc.id" />
-  <dv-name-id-fields
-    kind="npc"
-    [id]="npc.id"
+  <dv-name-field
     [name]="npc.name"
     [path]="'npcs.' + position()"
     (nameChange)="setName(position(), npc, $event)"
   />
-  <dv-field
-    label="Descrição"
-    hint="O jogador lê isto no Livro depois de encontrá-lo. Segredo vai nas notas privadas."
-  >
+  <dv-field label="Descrição" hint="O jogador lê depois de encontrá-lo.">
     <textarea
       dvInput
       rows="3"
@@ -45,7 +40,11 @@
     [index]="position()"
     (talkChange)="patch(position(), npc, { talk: $event })"
   />
-  <dv-disclosure label="Avançado: disposição, arma, vida e recursos" [(open)]="advancedOpen">
+  <dv-disclosure
+    label="Mais opções"
+    detail="disposição, arma, vida, recursos, identificador"
+    [(open)]="advancedOpen"
+  >
     <div class="dv-stack">
       <dv-stepper
         label="Disposição"
@@ -111,6 +110,7 @@
           </button>
         </div>
       }
+      <dv-id-field kind="npc" [id]="npc.id" [path]="'npcs.' + position()" />
     </div>
   </dv-disclosure>
 }

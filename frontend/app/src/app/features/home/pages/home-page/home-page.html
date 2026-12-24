@@ -95,7 +95,7 @@
     >
   }
 
-  <section class="dv-card" aria-label="Entrar com um convite">
+  <section aria-label="Entrar com um convite">
     <dv-disclosure label="Tenho um convite" [open]="store.inviteError() !== ''">
       <form class="dv-stack" (submit)="$event.preventDefault(); store.openInvite()">
         <dv-field

@@ -6,18 +6,17 @@ export const VISIBILITY: readonly (ChoiceOption & { value: Resource['visible_to'
   {
     value: 'all',
     label: 'Todos veem',
-    detail: 'Os jogadores, você e o mestre de IA. Pode disparar regras e entrar em fórmulas.',
+    detail: 'Pode entrar em regras e contas.',
   },
   {
     value: 'owner',
     label: 'Só o jogador e você',
-    detail:
-      'Cada jogador vê o do seu personagem; o dos NPCs, só você. Fica fora de regras e fórmulas: o resultado contaria o valor.',
+    detail: 'Fica fora de regras e contas.',
   },
   {
     value: 'host',
     label: 'Só você',
-    detail: 'Segredo do anfitrião. Também fica fora de regras e fórmulas.',
+    detail: 'Fica fora de regras e contas.',
   },
 ];
 

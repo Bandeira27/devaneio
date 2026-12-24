@@ -168,7 +168,7 @@ describe('Mundo: o seletor que também cria', () => {
 describe('Mundo: a ficha do NPC', () => {
   const advanced = (root: HTMLElement) =>
     [...root.querySelectorAll('details')].find((d) =>
-      d.querySelector('summary')?.textContent?.includes('disposição'),
+      d.querySelector('summary')?.textContent?.includes('Mais opções'),
     );
 
   it('o que é menos usado começa recolhido', async () => {

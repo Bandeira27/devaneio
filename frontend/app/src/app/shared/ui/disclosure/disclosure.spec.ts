@@ -20,6 +20,16 @@ class AutoHost {
   readonly text = signal('');
 }
 
+@Component({
+  imports: [DvDisclosure],
+  template: `<dv-disclosure label="Mais opções" detail="identificador" [(open)]="open"
+    >x</dv-disclosure
+  >`,
+})
+class DetailHost {
+  readonly open = signal(false);
+}
+
 describe('DvDisclosure', () => {
   async function render() {
     const fixture = TestBed.createComponent(Host);
@@ -35,6 +45,16 @@ describe('DvDisclosure', () => {
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')?.textContent).toBe('detalhes');
     expect(details.textContent).toContain('Como foi resolvido.');
+  });
+
+  it('fechado, diz o que há dentro; aberto, só o título', async () => {
+    const fixture = TestBed.createComponent(DetailHost);
+    await fixture.whenStable();
+    const summary = () => (fixture.nativeElement as HTMLElement).querySelector('summary');
+    expect(summary()?.textContent).toContain('identificador');
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    expect(summary()?.textContent).toBe('Mais opções');
   });
 
   it('`autoOpen` abre quando fica verdadeiro e não fecha quando deixa de ser', async () => {

@@ -1,0 +1,33 @@
+<button
+  #button
+  #origin="cdkOverlayOrigin"
+  cdkOverlayOrigin
+  type="button"
+  aria-haspopup="dialog"
+  [attr.aria-label]="'Ajuda sobre ' + about()"
+  [attr.aria-expanded]="shown()"
+  (click)="shown.set(!shown())"
+>
+  <dv-icon name="help" size="sm" />
+</button>
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="shown()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+  (attach)="entered()"
+  (detach)="close()"
+  (overlayOutsideClick)="outside($event)"
+  (overlayKeydown)="key($event)"
+>
+  <div
+    #panel
+    class="panel"
+    role="dialog"
+    tabindex="-1"
+    [attr.aria-label]="'Ajuda sobre ' + about()"
+  >
+    <ng-content />
+  </div>
+</ng-template>

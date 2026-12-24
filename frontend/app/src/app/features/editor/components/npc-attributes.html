@@ -7,18 +7,11 @@
           <div class="attribute">
             <dv-stepper
               [label]="attribute.name"
-              [hint]="attribute.description"
               [min]="attribute.min"
               [max]="attribute.max"
               [value]="valueOf(attribute.id, attribute.default)"
               (valueChange)="set(attribute.id, attribute.default, $event)"
             />
-            <p class="dv-note attribute__uses">
-              @if (attribute.used_by.length > 0) {
-                Usado em: {{ commaList(attribute.used_by) }}.
-              }
-              Padrão: {{ attribute.default }}.
-            </p>
           </div>
         }
       </div>
@@ -36,6 +29,17 @@
         @if (changed()) {
           <dv-badge tone="info" icon="info">Diferente do padrão</dv-badge>
         }
+        <dv-help about="os atributos">
+          @for (attribute of attributes(); track attribute.id) {
+            <p>
+              <strong>{{ attribute.name }}</strong>: {{ attribute.description }}
+              @if (attribute.used_by.length > 0) {
+                Usado em: {{ commaList(attribute.used_by) }}.
+              }
+              Padrão: {{ attribute.default }}.
+            </p>
+          }
+        </dv-help>
         <span id="restore-reason" class="dv-visually-hidden"
           >Os atributos já estão no padrão do sistema.</span
         >

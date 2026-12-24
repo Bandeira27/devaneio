@@ -1,7 +1,5 @@
 @if (item(); as faction) {
-  <dv-name-id-fields
-    kind="faction"
-    [id]="faction.id"
+  <dv-name-field
     [name]="faction.name"
     [path]="'factions.' + position()"
     (nameChange)="setName(position(), faction, $event)"
@@ -26,4 +24,13 @@
     [lines]="faction.private_notes"
     (linesChange)="patch(position(), faction, { private_notes: [...$event] })"
   />
+  <dv-disclosure
+    label="Mais opções"
+    detail="identificador"
+    [autoOpen]="store.errorAt('factions.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-id-field kind="faction" [id]="faction.id" [path]="'factions.' + position()" />
+    </div>
+  </dv-disclosure>
 }

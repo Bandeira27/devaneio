@@ -2,14 +2,11 @@
 
 <section class="dv-card dv-stack" aria-labelledby="kit-titulo">
   <h2 id="kit-titulo" class="dv-section">Kit inicial</h2>
-  <p class="dv-note">
-    O que todo personagem leva ao nascer, antes de qualquer outra coisa. Até {{ limits.kit }} itens
-    de até {{ limits.item }} caracteres. Uma arma do sistema só vale pelo id: use os botões abaixo.
-  </p>
+  <p class="dv-note">O que todo personagem leva ao nascer.</p>
   @if (store.campaign(); as c) {
     <dv-lines-field
       label="Itens"
-      hint="Um por linha."
+      [hint]="'Um por linha, até ' + limits.kit + '.'"
       [error]="store.errorAt('starting_kit')"
       [lines]="c.starting_kit"
       (linesChange)="setKit($event)"

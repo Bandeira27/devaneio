@@ -39,7 +39,7 @@ import { removalText } from '../../items/removal-text';
 
 /** Onde está cada alvo de foco dentro da página. */
 const FOCUS: Record<FocusTarget, string> = {
-  name: 'dv-name-id-fields input, dv-name-id-fields textarea',
+  name: 'dv-name-field input, dv-name-field textarea',
   title: 'h2',
   up: '[data-act="up"]',
   down: '[data-act="down"]',

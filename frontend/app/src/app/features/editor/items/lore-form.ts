@@ -4,7 +4,9 @@ import { LORE_LIMITS, replaceAt } from '@shared/game/campaign-edit';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
-import { NameIdFields } from '../components/name-id-fields';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { IdField } from '../components/id-field';
+import { NameField } from '../components/name-field';
 import { EditorStore } from '../editor.store';
 
 /**
@@ -13,7 +15,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-lore-form',
-  imports: [DvField, DvInput, NameIdFields],
+  imports: [DvDisclosure, DvField, DvInput, NameField, IdField],
   templateUrl: './lore-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

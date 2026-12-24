@@ -46,14 +46,11 @@ export class GroupPage {
   );
   protected readonly full = computed(() => this.count() >= (this.section().max ?? Infinity));
 
-  /** Os recursos do sistema escolhido, numa frase (`null` nos outros grupos e enquanto o sistema não chegou). */
+  /** Os recursos do sistema escolhido, numa frase (`null` nos outros grupos e quando ele não tem nenhum). */
   protected readonly fromSystem = computed(() => {
     const rules = this.store.rules();
-    if (rules === null || this.kind() !== 'resource') {
+    if (this.kind() !== 'resource' || !rules?.resources.length) {
       return null;
-    }
-    if (rules.resources.length === 0) {
-      return `O sistema ${rules.name} não tem recursos: os daqui valem só nesta campanha.`;
     }
     const list = rules.resources.map(rangeLabel).join(', ');
     return `Do sistema ${rules.name}, valendo em toda campanha dele: ${list}. Para mudá-los, edite o sistema de regras.`;

@@ -1,0 +1,8 @@
+<dv-field
+  [label]="idLabel()"
+  [announce]="false"
+  [hint]="idHint()"
+  [error]="idError() || store.errorAt(path() + '.id')"
+>
+  <input dvInput type="text" [value]="id()" (change)="commit($event)" />
+</dv-field>

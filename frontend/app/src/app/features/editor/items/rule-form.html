@@ -1,9 +1,7 @@
 @if (item(); as rule) {
   <dv-item-problems word="regra" [id]="rule.id" [skip]="shownInPlace" />
-  <dv-name-id-fields
-    kind="rule"
+  <dv-name-field
     label="Nome (só para você achar)"
-    [id]="rule.id"
     [name]="rule.name"
     [path]="'rules.' + position()"
     (nameChange)="setName(rule, $event)"
@@ -14,17 +12,22 @@
     [path]="'rules.' + position()"
     (docChange)="setDoc($event)"
   />
-  <dv-amount-note />
   <dv-rule-cycle [rule]="rule" (ackChange)="patch(rule, { cycle_ack: $event })" />
-  <dv-game-reading kind="rule" [id]="rule.id" />
-  <dv-disclosure label="Para que serve (opcional)" [autoOpen]="rule.description !== ''">
-    <dv-field label="Para que serve" [announce]="false">
-      <textarea
-        dvInput
-        rows="2"
-        [value]="rule.description"
-        (input)="patch(rule, { description: fieldValue($event) })"
-      ></textarea>
-    </dv-field>
+  <dv-disclosure
+    label="Mais opções"
+    detail="para que serve, identificador"
+    [autoOpen]="store.errorAt('rules.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-field label="Para que serve" [announce]="false">
+        <textarea
+          dvInput
+          rows="2"
+          [value]="rule.description"
+          (input)="patch(rule, { description: fieldValue($event) })"
+        ></textarea>
+      </dv-field>
+      <dv-id-field kind="rule" [id]="rule.id" [path]="'rules.' + position()" />
+    </div>
   </dv-disclosure>
 }

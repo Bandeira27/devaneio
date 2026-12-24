@@ -65,7 +65,7 @@ describe('Editor de campanhas: ações', () => {
     expect(section().textContent).toContain('Lançar feitiço');
     expect(section().textContent).toContain('o mestre de IA pode propor');
     expect(section().textContent).toContain(PHRASE);
-    expect(section().textContent).toContain('não tem ações');
+    expect(section().textContent).not.toContain('O sistema'); // ele não tem ações: não há o que dizer
   });
 
   it('um erro no caminho da ação a marca na lista', async () => {
@@ -75,15 +75,13 @@ describe('Editor de campanhas: ações', () => {
     expect(section().textContent).toContain('Precisa de atenção');
   });
 
-  it('a tela da ação mostra os passos, os ramos e a frase', async () => {
+  it('a tela da ação mostra os passos e os ramos', async () => {
     const { section } = await openActions({ action: true });
     expect(byRole(section(), 'heading', 'Lançar feitiço')).not.toBeNull();
     const read = (section().textContent ?? '').replace(/\s+/g, ' ');
     expect(read).toContain('quando alguém usar Lançar feitiço:');
     expect(read).toContain('se passar:');
     expect(read).toContain('se falhar: (nada acontece)');
-    expect(section().textContent).toContain('Usados: 2');
-    expect(section().textContent).toContain(PHRASE);
   });
 
   it('o erro de um passo aparece na lacuna dele e o da ação, no aviso', async () => {

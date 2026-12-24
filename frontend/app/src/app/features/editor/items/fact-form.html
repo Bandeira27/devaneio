@@ -1,12 +1,9 @@
 @if (item(); as fact) {
   <dv-item-problems word="fato" [id]="fact.id" />
-  <dv-name-id-fields
-    kind="fact"
+  <dv-name-field
     label="O fato"
     field="text"
-    follows="o texto"
     [multiline]="true"
-    [id]="fact.id"
     [name]="fact.text"
     [path]="'facts.' + position()"
     (nameChange)="setText(position(), fact, $event)"
@@ -28,4 +25,13 @@
     [path]="'facts.' + position() + '.reveal_when'"
     (docChange)="patch(position(), fact, { reveal_when: conditionsOf($event) })"
   />
+  <dv-disclosure
+    label="Mais opções"
+    detail="identificador"
+    [autoOpen]="store.errorAt('facts.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-id-field kind="fact" [id]="fact.id" [path]="'facts.' + position()" follows="o texto" />
+    </div>
+  </dv-disclosure>
 }

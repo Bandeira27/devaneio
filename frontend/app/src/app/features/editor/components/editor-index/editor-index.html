@@ -80,7 +80,9 @@
                     [attr.aria-current]="isOpen(item) ? 'page' : null"
                     (click)="desk.showOpen()"
                   >
-                    <span class="entry__text">{{ item.label }}</span>
+                    <span class="entry__text" [dvTooltip]="item.label" dvTooltipIfClipped>{{
+                      item.label
+                    }}</span>
                     @if (isBroken(item)) {
                       <dv-icon class="entry__error" name="danger" size="sm" />
                       <span class="dv-visually-hidden">com erro</span>

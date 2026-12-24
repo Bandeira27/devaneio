@@ -1,12 +1,10 @@
 @if (item(); as field) {
-  <dv-name-id-fields
-    kind="sheet"
-    [id]="field.id"
+  <dv-name-field
     [name]="field.name"
     [path]="'sheet.' + position()"
     (nameChange)="setName(field, $event)"
   />
-  <dv-field label="Dica para o jogador" hint="Opcional." [announce]="false">
+  <dv-field label="Dica para o jogador (opcional)" [announce]="false">
     <textarea
       dvInput
       rows="2"
@@ -34,7 +32,7 @@
     <dv-field
       label="Tamanho máximo"
       [announce]="false"
-      [hint]="'Vazio vale ' + ceiling(field) + ', o máximo do tipo.'"
+      [hint]="'Até ' + ceiling(field) + ' caracteres.'"
       [error]="store.errorAt('sheet.' + position() + '.max_length')"
     >
       <input
@@ -55,4 +53,13 @@
     [value]="field.visible_to"
     (valueChange)="setVisibility(field, $event)"
   />
+  <dv-disclosure
+    label="Mais opções"
+    detail="identificador"
+    [autoOpen]="store.errorAt('sheet.' + position() + '.id') !== ''"
+  >
+    <div class="dv-stack">
+      <dv-id-field kind="sheet" [id]="field.id" [path]="'sheet.' + position()" />
+    </div>
+  </dv-disclosure>
 }

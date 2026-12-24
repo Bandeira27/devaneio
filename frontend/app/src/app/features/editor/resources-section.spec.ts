@@ -59,7 +59,7 @@ describe('Editor de campanhas: recursos', () => {
       ...hostCampaign,
       id: 'c',
     });
-    expect(section().textContent).toContain('O sistema Devaneio Básico não tem recursos');
+    expect(section().textContent).not.toContain('Do sistema'); // ele não tem recursos: não há o que dizer
     expect(section().textContent).toContain('Ainda não há recursos nesta campanha.');
     button('Criar recurso')?.click();
     await settle();

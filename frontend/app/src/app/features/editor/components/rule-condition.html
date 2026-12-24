@@ -83,7 +83,7 @@
       />
       <dv-blank
         label="Onde"
-        [options]="[{ value: '', label: 'em qualquer lugar' }].concat(vocabulary().locations)"
+        [options]="places()"
         [value]="cond.location_id ?? ''"
         (valueChange)="patch({ location_id: $event === '' ? null : $event })"
       />
