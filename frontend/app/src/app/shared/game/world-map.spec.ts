@@ -43,6 +43,7 @@ const at = (map: WorldMap, id: string) => {
   }
   return card;
 };
+const bare = (key: string): string => key.slice(key.indexOf(':') + 1);
 const overlaps = (map: WorldMap): string[] =>
   map.cards.flatMap((a, i) =>
     map.cards
@@ -60,15 +61,19 @@ describe('mapa dos locais', () => {
       [...map.cards.map((c) => c.x)].sort((a, b) => a - b),
     );
     expect(map.lines.map((l) => [l.from, l.to, l.style])).toEqual([
-      ['vila', 'ponte', 'way'],
-      ['ponte', 'cripta', 'way'],
+      ['location:vila', 'location:ponte', 'way'],
+      ['location:ponte', 'location:cripta', 'way'],
     ]);
     expect(map.lines.every((l) => l.arrow === null)).toBe(true);
   });
 
   it('um caminho só de ida ganha seta para onde leva', () => {
     const map = placesMap(places({ vila: ['poco'], poco: [] }));
-    expect(map.lines[0]).toMatchObject({ from: 'vila', to: 'poco', style: 'oneway' });
+    expect(map.lines[0]).toMatchObject({
+      from: 'location:vila',
+      to: 'location:poco',
+      style: 'oneway',
+    });
     expect(map.lines[0]?.arrow).toMatchObject({ x: at(map, 'poco').x, turn: 'right' });
   });
 
@@ -103,7 +108,7 @@ describe('mapa dos locais', () => {
 
   it('a curva por fora da última coluna cabe no mapa', () => {
     const map = placesMap(places({ v: ['a', 'b', 'c'], a: ['v', 'c'], b: ['v'], c: ['v', 'a'] }));
-    const outside = map.lines.find((l) => l.from === 'a' && l.to === 'c');
+    const outside = map.lines.find((l) => bare(l.from) === 'a' && bare(l.to) === 'c');
     const [x = 0, out = 0] = [...(outside?.d ?? '').matchAll(/[MC](\S+)/g)].map((m) =>
       Number(m[1]),
     );
@@ -131,7 +136,7 @@ describe('mapa dos locais', () => {
   it('com 60 locais as linhas pouco se cruzam, e a mesma campanha dá sempre o mesmo mapa', () => {
     const map = placesMap(crowd(60));
     const between = map.lines
-      .map((l) => ({ a: at(map, l.from), b: at(map, l.to) }))
+      .map((l) => ({ a: at(map, bare(l.from)), b: at(map, bare(l.to)) }))
       .map(({ a, b }) => (a.x < b.x ? { a, b } : { a: b, b: a }));
     const crossings = between.flatMap((p, i) =>
       between
@@ -165,7 +170,7 @@ describe('mapa da trama', () => {
     const map = plotMap(plot({ a: [], b: ['a'], c: ['a', 'b'] }));
     expect(at(map, 'a').x).toBeLessThan(at(map, 'b').x);
     expect(at(map, 'b').x).toBeLessThan(at(map, 'c').x);
-    expect(map.lines.map((l) => `${l.from}>${l.to} ${l.style}`)).toEqual([
+    expect(map.lines.map((l) => `${bare(l.from)}>${bare(l.to)} ${l.style}`)).toEqual([
       'a>b order',
       'a>c order',
       'b>c order',
@@ -175,7 +180,7 @@ describe('mapa da trama', () => {
 
   it('uma linha que pula uma coluna passa entre os cartões, e não por trás deles', () => {
     const map = plotMap(plot({ a: [], b: ['a'], c: ['a', 'b'] }));
-    const line = map.lines.find((l) => l.from === 'a' && l.to === 'c');
+    const line = map.lines.find((l) => bare(l.from) === 'a' && bare(l.to) === 'c');
     const b = at(map, 'b');
     /** A altura em que a linha atravessa a coluna do meio: a do trecho reto. */
     const level = Number(/L\S+ (\S+?)C/.exec(line?.d ?? '')?.[1]);
@@ -209,7 +214,7 @@ describe('mapa da trama', () => {
       ['beat', 'b'],
       ['fact', 'g'],
     ]);
-    expect(map.lines.at(-1)).toMatchObject({ from: 'b', to: 'g', style: 'reveals' });
+    expect(map.lines.at(-1)).toMatchObject({ from: 'beat:b', to: 'fact:g', style: 'reveals' });
     expect(at(map, 'g').x).toBeGreaterThan(at(map, 'b').x);
   });
 

@@ -390,6 +390,34 @@ describe('Mundo: o mapa', () => {
     expect(inside('dv-world-map').textContent).toContain('Sem caminho até aqui');
   });
 
+  it('ligar não tira os cartões do lugar, e "Organizar" volta à arrumação calculada', async () => {
+    const { press, inside, answer } = await openAt('locais/0');
+    await press('Mapa');
+    const map = () => inside('dv-world-map');
+    const spots = () =>
+      [...map().querySelectorAll<HTMLElement>('[data-port]')].map((p) => p.style.cssText);
+    const organize = () => byRole(map(), 'button', 'Organizar');
+    await press('Local', 'dv-world-map');
+    await answer();
+    const before = spots();
+    expect(organize()?.getAttribute('aria-disabled')).toBe('true');
+
+    const links = inside('dv-item-links');
+    byRole(links, 'button', 'Ligar local')?.click();
+    await answer();
+    const field = links.querySelector('input') as HTMLInputElement;
+    field.value = campaign.locations[0]?.name ?? '';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await answer();
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await answer();
+    expect(card(inside('.cols'), 'Novo local')?.textContent).toContain('Liga-se a');
+    expect(spots()).toEqual(before);
+    await press('Organizar', 'dv-world-map');
+    expect(spots()).not.toEqual(before);
+    expect(organize()?.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('andar pelo mapa não muda a campanha', async () => {
     const { press, inside, validations, answer, settle, text } = await openAt('locais/0');
     const count = validations.length;

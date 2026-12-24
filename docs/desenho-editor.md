@@ -116,13 +116,18 @@ A vista não vai ao endereço: recarregar volta à lista.
   o mesmo desenho. Uma linha que pula colunas reserva lugar entre os cartões do meio. O que não se alcança vai para a faixa "Sem caminho até aqui".
 - **Duas camadas:** os locais, com quem está neles e a seta nos caminhos só de ida, e a trama, com os fatos que os marcos revelam
   tracejados. A camada segue o item aberto.
-- **Liga-se arrastando** do ponto na borda de um cartão (`map-drag.ts`): dois locais, ida e volta, ou um marco depois do outro. Só os
-  destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. O arrasto sai do ponto, e não do cartão, para o clique
-  abrir e o dedo rolar. Toda ligação feita ali oferece desfazer.
+- **Editar não tira nenhum cartão do lugar** (`map-places.ts`). A arrumação calculada vale ao abrir o mapa e quando se pede, no
+  botão "Organizar"; depois, só o que é novo procura lugar, perto de quem o liga. Os lugares valem enquanto o editor está aberto.
+  Se a faixa "Sem caminho até aqui" se mistura com o resto, quem segue sem caminho diz isso no próprio cartão.
+- **A linha contorna os cartões** (`map-route.ts`): sai de um dos quatro lados e curva para não passar por trás de ninguém. O lado
+  é escolhido pela posição, e não se guarda por qual ponto se puxou.
+- **Liga-se arrastando** de um ponto em qualquer dos quatro lados do cartão (`map-drag.ts`): dois locais, ida e volta, ou um marco
+  depois do outro. Só os destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. O arrasto sai do ponto, e não
+  do cartão, para o clique abrir e o dedo rolar. Toda ligação feita ali oferece desfazer.
 - **O arrasto nunca é o único caminho:** o "+" das ligações faz o mesmo por teclado, leitor de tela e toque simples.
 - **O quadro rola para os lados** em campanha grande (com 60 locais, umas cinco telas). O dono viu com 30 e 60 e aceitou.
 
-Descartado: guardar a posição dos cartões (mais um dado na campanha para manter), aproximar e afastar (os nomes somem) e ligar marco a
+Descartado: gravar a posição dos cartões na campanha (mais um dado para manter), aproximar e afastar (os nomes somem) e ligar marco a
 fato arrastando (é uma condição, e se escreve no roteiro do fato).
 
 ## Texto de apoio (2026-12-24)
@@ -148,6 +153,8 @@ abaixo, que contam a versão por lacunas soltas que ele substituiu.
   tocar mostra os mesmos comandos em botões. Ctrl+Z desfaz, só as linhas e só o que se fez naquele roteiro.
 - **O × apaga a linha** e "+ condição" e "+ efeito" são botões, sempre à vista: quem não conhece as teclas não precisa delas.
 - **Uma quantia rola dados.** Entrar no campo mostra `1d4`, `1d6`... e os nomes que entram em contas; outro (`3d8`, `1d6 + Força`) se escreve. O campo mostra e aceita o nome do atributo e guarda a sigla (`shared/game/formula-names.ts`), e ao lado diz quanto aquilo dá ("de 1 a 5, conforme a ficha").
+- **Conferir espera a pessoa parar.** Cada conferência leva a campanha inteira ao servidor, então ela sai 1,5 s depois da última
+  letra, ou na hora ao sair do campo ou clicar; uma edição nova cancela a que estava em curso.
 - **Conferir não move a página.** Enquanto o servidor confere, o que está à vista fica como estava.
 - **`shared/game/script.ts`** transforma a regra, a ação ou a lista em linhas e as muda, em funções puras. A chave de uma linha é a
   lista em que ela mora e a posição (`when.1.0`): uma linha que tem outras dentro só precisa dizer quais são as listas dela, e é

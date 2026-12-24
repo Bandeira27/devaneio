@@ -142,6 +142,11 @@ svg {
   border-color: var(--dv-accent);
 }
 
+/* Só agrupa: passar o mouse no cartão ou num ponto dele mostra os quatro. */
+.spot {
+  display: contents;
+}
+
 /* O ponto de que se puxa a ligação: um pixel grande na borda, com alvo maior que ele. O toque aqui arrasta, não rola. */
 .port {
   position: absolute;
@@ -160,6 +165,11 @@ svg {
   border: var(--dv-border-width) solid var(--dv-surface-0);
   background: var(--dv-bronze);
   content: '';
+}
+
+/* À vista em todo cartão fica um ponto; os outros três, no cartão aceso ou sob o mouse, para não encher o mapa. */
+.port:not(.port--first, .port--on) {
+  visibility: hidden;
 }
 
 .port--on::before,
@@ -192,6 +202,10 @@ svg {
 }
 
 @media (hover: hover) {
+  .map:not(.map--dragging) .spot:hover .port {
+    visibility: visible;
+  }
+
   .port:hover::before {
     background: var(--dv-accent);
   }

@@ -1,5 +1,6 @@
 <dv-world-map
-  [map]="map()"
+  [map]="places.map(desk.layer())"
+  [tidy]="places.tidy(desk.layer())"
   [layer]="desk.layer()"
   [open]="open()"
   [holder]="holder()"
@@ -9,5 +10,6 @@
   (layerChange)="show($event)"
   (picked)="desk.openFromMap($event.kind, $event.position)"
   (linked)="link($event)"
+  (organize)="places.organize(desk.layer())"
   (create)="create()"
 />

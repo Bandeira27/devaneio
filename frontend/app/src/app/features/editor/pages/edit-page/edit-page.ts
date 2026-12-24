@@ -21,6 +21,7 @@ import { DvTabs } from '@shared/ui/tabs/tabs';
 import { DvState } from '@shared/ui/state/state';
 import { focusElement } from '@shared/ui/focus';
 import { DraftText } from '../../components/draft-text/draft-text';
+import { MapPlaces } from '../../components/editor-map/map-places';
 import { EditorMap } from '../../components/editor-map/editor-map';
 import { EditorIndex } from '../../components/editor-index/editor-index';
 import { EditorDesk } from '../../editor-desk';
@@ -65,7 +66,7 @@ const SLOW_CHECK_MS = 300;
     EditorIndex,
     EditorMap,
   ],
-  providers: [EditorStore, EditorTables, EditorSave, EditorDraft, EditorDesk],
+  providers: [EditorStore, EditorTables, EditorSave, EditorDraft, EditorDesk, MapPlaces],
   templateUrl: './edit-page.html',
   styleUrl: './edit-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

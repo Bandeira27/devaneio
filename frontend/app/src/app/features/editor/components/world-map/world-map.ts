@@ -23,6 +23,7 @@ import {
   type MapLine,
   type WorldMap,
 } from '@shared/game/world-map';
+import { SIDES, edgeOf } from '@shared/game/map-route';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
@@ -38,9 +39,12 @@ const HEAD: Record<MapArrow['turn'], string> = {
   up: 'l-0.45 0.7h0.9z',
 };
 
+type Side = (typeof SIDES)[number];
+
 /** Um arrasto em curso. */
 interface Drag {
   from: MapCard;
+  start: MapPoint;
   tip: MapPoint;
   targets: ReadonlySet<MapCard>;
   over: MapCard | null;
@@ -53,7 +57,7 @@ interface Drag {
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
  * cartão dele; editar ou ligar não o tira de onde a pessoa está. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
- * Ligar: arrasta-se do ponto na borda de um cartão até outro. Enquanto se arrasta, só os que `canLink` aceita ficam acesos;
+ * Ligar: arrasta-se do ponto num dos quatro lados de um cartão até outro. Enquanto se arrasta, só os que `canLink` aceita ficam acesos;
  * soltar no vazio, ou Esc, desiste. O ponto é só do ponteiro: por teclado e leitor de tela liga-se pelo "+" das ligações, ao
  * lado, que faz o mesmo.
  *
@@ -76,12 +80,16 @@ export class WorldMapView {
   readonly locked = input(false);
   /** O que está ao lado do mapa já mostra o baú de vazio: aqui fica só a mensagem. */
   readonly plainEmpty = input(false);
+  /** Está tudo na arrumação calculada: não há o que organizar. */
+  readonly tidy = input(true);
   /** Dá para ligar o primeiro ao segundo? */
   readonly canLink = input<(from: ItemRef, to: ItemRef) => boolean>(() => false);
   readonly layerChange = output<MapLayer>();
   readonly picked = output<MapCard>();
   /** Arrastou de um cartão até outro. */
   readonly linked = output<{ from: MapCard; to: MapCard }>();
+  /** Pediu a arrumação calculada de volta. */
+  readonly organize = output();
   /** Pediu um local ou marco novo, conforme a camada. */
   readonly create = output();
 
@@ -90,6 +98,8 @@ export class WorldMapView {
   private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
   protected readonly size = CARD;
   protected readonly head = HEAD;
+  protected readonly sides = SIDES;
+  protected readonly edgeOf = edgeOf;
 
   /** Os cartões na ordem em que se leem: por coluna, de cima para baixo. */
   protected readonly cards = computed(() =>
@@ -129,8 +139,7 @@ export class WorldMapView {
     if (drag === null) {
       return '';
     }
-    const { x, y } = portOf(drag.from);
-    return `M${x} ${y}L${drag.tip.x} ${drag.tip.y}`;
+    return `M${drag.start.x} ${drag.start.y}L${drag.tip.x} ${drag.tip.y}`;
   });
 
   constructor() {
@@ -152,14 +161,11 @@ export class WorldMapView {
     return card.kind === open?.kind && card.id === open.id;
   }
 
-  /** A linha chega ao cartão aceso? Um marco e um fato podem ter o mesmo id; só a ponta de `reveals` é um fato. */
+  /** A linha chega ao cartão aceso? */
   protected near(line: MapLine): boolean {
     const lit = this.lit();
-    const fact = lit?.kind === 'fact';
-    return (
-      (lit?.id === line.from && !fact) ||
-      (lit?.id === line.to && fact === (line.style === 'reveals'))
-    );
+    const key = lit === null ? '' : `${lit.kind}:${lit.id}`;
+    return line.from === key || line.to === key;
   }
 
   protected linksOf(card: MapCard): string {
@@ -184,12 +190,19 @@ export class WorldMapView {
     }
   }
 
+  protected arrange(): void {
+    if (!this.tidy()) {
+      this.organize.emit();
+      afterNextRender(() => this.center(this.lit()), { injector: this.injector });
+    }
+  }
+
   /** O ponto só aparece em cartão que se liga arrastando: local e marco, não fato. */
   protected hasPort(card: MapCard): boolean {
     return !this.locked() && card.kind !== 'fact';
   }
 
-  protected startDrag(event: PointerEvent, from: MapCard): void {
+  protected startDrag(event: PointerEvent, from: MapCard, side: Side): void {
     const [frame, canvas] = [this.frame()?.nativeElement, this.canvas()?.nativeElement];
     if (event.button !== 0 || !frame || !canvas || this.dragging) {
       return;
@@ -197,7 +210,7 @@ export class WorldMapView {
     const targets = new Set(this.cards().filter((card) => this.canLink()(from, card)));
     const at = (tip: MapPoint): Drag => {
       const over = [...targets].find((card) => holds(card, tip)) ?? null;
-      return { from, tip, targets, over };
+      return { from, start: edgeOf(from, side), tip, targets, over };
     };
     this.dragging = true;
     this.cancelDrag = dragOnMap(event, frame, canvas, {
@@ -236,11 +249,6 @@ export class WorldMapView {
       this.frame()?.nativeElement.querySelectorAll<HTMLElement>('.card')[index]?.focus();
     }
   }
-}
-
-/** Onde fica o ponto de que se arrasta: no meio da borda direita, de onde também saem as linhas. */
-function portOf(card: MapCard): MapPoint {
-  return { x: card.x + CARD.width, y: card.y + CARD.height / 2 };
 }
 
 function holds(card: MapCard, { x, y }: MapPoint): boolean {

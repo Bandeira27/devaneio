@@ -23,7 +23,7 @@ export interface MapArrow {
 
 /** Uma linha entre dois cartões; `d` é o traço SVG. */
 export interface MapLine {
-  /** O id do item de cada ponta; o tipo de `to` diz o estilo (um fato é sempre `reveals`). */
+  /** O item de cada ponta, como `tipo:id`: um marco e um fato podem ter o mesmo id. */
   from: string;
   to: string;
   style: 'way' | 'oneway' | 'order' | 'reveals';
@@ -44,9 +44,9 @@ export interface WorldMap {
 /** O tamanho de um cartão, igual para todos: é o que garante que nenhum cubra outro. */
 export const CARD = { width: 12, height: 5.25 };
 /** O vão entre colunas (por onde passam as linhas), entre linhas e nas bordas. */
-const GAP = { x: 5, y: 1.5, edge: 1.5 };
+export const GAP = { x: 5, y: 1.5, edge: 1.5 };
 /** O respiro antes da faixa do que não se alcança, onde vai o título dela. */
-const BAND = 3.5;
+export const BAND = 3.5;
 /** Quantas vezes se reordena cada coluna pela média dos vizinhos: mais que isso não muda quase nada. */
 const PASSES = 12;
 const NAMES = 2;
@@ -329,7 +329,8 @@ interface Spot {
   y: number;
 }
 
-const STEP = { x: CARD.width + GAP.x, y: CARD.height + GAP.y };
+/** De um cartão ao vizinho da coluna ou da fileira. */
+export const STEP = { x: CARD.width + GAP.x, y: CARD.height + GAP.y };
 
 /** Põe os grupos um embaixo do outro: o principal, os que se ligam entre si e, em linhas, os que não se ligam a nada. */
 function draw(
@@ -388,8 +389,8 @@ function draw(
       return a && b
         ? [
             {
-              from: pair.from.slice(pair.from.indexOf(':') + 1),
-              to: pair.to.slice(pair.to.indexOf(':') + 1),
+              from: pair.from,
+              to: pair.to,
               style: pair.style,
               ...route(
                 a,
