@@ -36,6 +36,12 @@ const HEAD: Record<MapArrow['turn'], string> = {
   up: 'l-0.45 0.7h0.9z',
 };
 
+/** Uma linha na tela: a mesma `key` é a mesma linha no mesmo caminho. */
+interface DrawnLine extends MapLine {
+  key: string;
+  fresh: boolean;
+}
+
 /** Uma ligação em curso: o primeiro cartão escolhido, ou `null` se falta escolhê-lo. */
 interface Linking {
   from: MapCard | null;
@@ -46,7 +52,7 @@ interface Linking {
  * vem pronto em `map` (`shared/game/world-map.ts`), e quem abre o item é a tela.
  *
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
- * cartão dele; escrever na ficha não o tira de onde a pessoa está. Ligar rearruma o mapa, e o cartão aceso segue à vista. `holder` é o local em que está o NPC aberto, que não tem cartão.
+ * cartão dele; escrever na ficha não o tira de onde a pessoa está. Ligar rearruma o mapa: os cartões deslizam até o lugar novo, e o aceso segue à vista. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
  * Ligar: o botão "Ligar" e um clique em cada cartão; o item aberto já conta como o primeiro, se há a quem ligá-lo. Enquanto isso,
  * só os que servem ficam acesos. Clicar de novo no primeiro o solta, e Esc ou "Cancelar" desiste.
@@ -84,10 +90,25 @@ export class WorldMapView {
   protected readonly size = CARD;
   protected readonly head = HEAD;
 
-  /** Os cartões na ordem em que se leem: por coluna, de cima para baixo. */
+  /**
+   * Os cartões na ordem da lista, que não muda quando o mapa se arruma: um elemento que troca de lugar no documento perderia o
+   * foco e apareceria no lugar novo sem deslizar.
+   */
   protected readonly cards = computed(() =>
-    [...this.map().cards].sort((a, b) => a.x - b.x || a.y - b.y),
+    [...this.map().cards].sort((a, b) => a.kind.localeCompare(b.kind) || a.position - b.position),
   );
+  /** As linhas, e quais mudaram de caminho com o mapa já aberto: só essas surgem aos poucos, com os cartões a caminho. */
+  protected readonly lines = linkedSignal<{ map: WorldMap; layer: MapLayer }, DrawnLine[]>({
+    source: () => ({ map: this.map(), layer: this.layer() }),
+    computation: ({ map, layer }, before) => {
+      const same = before?.source.layer === layer;
+      const old = new Map(same ? before.value.map((line) => [line.key, line]) : []);
+      return map.lines.map((line) => {
+        const key = `${line.from}>${line.to} ${line.style} ${line.d}`;
+        return { ...line, key, fresh: old.get(key)?.fresh ?? same };
+      });
+    },
+  });
   /** O cartão aceso: o do item aberto ou, para um NPC, o do local em que ele está. */
   protected readonly lit = computed(() => {
     const open = this.open();

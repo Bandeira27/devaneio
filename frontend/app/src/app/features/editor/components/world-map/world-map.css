@@ -64,6 +64,7 @@
 .map {
   position: relative;
   margin-inline: auto;
+  overflow: clip; /* um cartão a caminho não cria barra de rolagem */
 }
 
 svg {
@@ -88,6 +89,17 @@ svg {
   fill: var(--dv-bronze-low);
 }
 
+/* Uma linha que mudou de caminho surge enquanto os cartões chegam. */
+.fresh {
+  animation: line-in var(--dv-duration-slow) var(--dv-ease-accelerate);
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .near .line {
   stroke: var(--dv-accent);
 }
@@ -105,6 +117,8 @@ svg {
 /* Todos do mesmo tamanho: é o que garante que nenhum cubra outro. O que não cabe se corta. */
 .card {
   position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
   align-content: center;
   gap: var(--dv-space-1);
@@ -117,6 +131,7 @@ svg {
   font: inherit;
   text-align: center;
   cursor: pointer;
+  transition: transform var(--dv-duration-slow) var(--dv-ease-standard); /* o lugar é o `transform` */
 }
 
 .card__name {

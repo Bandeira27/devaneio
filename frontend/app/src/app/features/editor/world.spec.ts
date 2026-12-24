@@ -395,16 +395,18 @@ describe('Mundo: o mapa', () => {
     await press('Mapa');
     await press('Local', 'dv-world-map');
     await answer();
-    const column = (name: string | undefined) =>
-      parseFloat(card(inside('.cols'), name)?.style.left ?? '');
+    const spot = (name: string | undefined) =>
+      [...(card(inside('.cols'), name)?.style.transform ?? '').matchAll(/[\d.]+/g)].map(Number);
     const start = campaign.locations[0]?.name;
-    const before = card(inside('.cols'), 'Novo local')?.style.top;
+    const element = card(inside('.cols'), 'Novo local');
+    const before = spot('Novo local');
     await press('Ligar', 'dv-world-map'); // o local novo, aberto, é o primeiro
     card(inside('.cols'), campaign.locations[0]?.name)?.click();
     await answer();
     expect(last().locations.at(-1)?.connections).toEqual([campaign.locations[0]?.id]);
-    expect(column('Novo local')).toBeGreaterThan(column(start)); // um passo depois do começo
-    expect(card(inside('.cols'), 'Novo local')?.style.top).not.toBe(before);
+    expect(spot('Novo local')[0]).toBeGreaterThan(spot(start)[0] ?? 0); // um passo depois do começo
+    expect(spot('Novo local')).not.toEqual(before);
+    expect(card(inside('.cols'), 'Novo local')).toBe(element); // o mesmo elemento: é o que o faz deslizar
   });
 
   it('andar pelo mapa não muda a campanha', async () => {

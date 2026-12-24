@@ -165,6 +165,18 @@ describe('WorldMapView', () => {
     });
   });
 
+  it('só a linha que mudou de caminho surge aos poucos, e nenhuma ao abrir', async () => {
+    const { root, host, fixture } = await render();
+    const fresh = () =>
+      [...root.querySelectorAll('svg g')].map((g) => g.classList.contains('fresh'));
+    expect(fresh()).toEqual([false, false]);
+    const [vila, ponte, forja] = campaign.locations;
+    const locations = [vila, { ...ponte, connections: ['vila', 'forja'] }, forja];
+    host.map.set(placesMap({ ...campaign, locations } as typeof campaign));
+    await fixture.whenStable();
+    expect(fresh()).toEqual([false, false, true]);
+  });
+
   it('editar não tira o quadro de onde a pessoa está; abrir outro cartão, sim', async () => {
     const { root, host, fixture } = await render();
     const frame = root.querySelector('[data-frame]') as HTMLElement;

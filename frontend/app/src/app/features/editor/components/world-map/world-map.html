@@ -56,8 +56,8 @@
       [style.height.rem]="map().height"
     >
       <svg [attr.viewBox]="'0 0 ' + map().width + ' ' + map().height" aria-hidden="true">
-        @for (line of map().lines; track line.from + '>' + line.to + line.style) {
-          <g [class.near]="near(line)">
+        @for (line of lines(); track line.key) {
+          <g [class.near]="near(line)" [class.fresh]="line.fresh">
             <path class="line" [class.line--reveals]="line.style === 'reveals'" [attr.d]="line.d" />
             @if (line.arrow; as arrow) {
               <path class="head" [attr.d]="'M' + arrow.x + ' ' + arrow.y + head[arrow.turn]" />
@@ -79,8 +79,7 @@
           [attr.aria-disabled]="
             linking() && card !== linking()?.from && !choices().has(card) ? 'true' : null
           "
-          [style.left.rem]="card.x"
-          [style.top.rem]="card.y"
+          [style.transform]="'translate(' + card.x + 'rem, ' + card.y + 'rem)'"
           [style.width.rem]="size.width"
           [style.height.rem]="size.height"
           [attr.aria-current]="isOpen(card) ? 'true' : null"
