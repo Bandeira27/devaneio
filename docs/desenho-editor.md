@@ -114,6 +114,9 @@ abaixo, que contam a versão por lacunas soltas que ele substituiu.
   nova se escreve**: "bram caido" ou "dano 1d4" já trazem a linha pronta, e o que existe mas não cabe ali aparece com o motivo.
 - **O número é o cabo da linha.** Nele, Enter escreve embaixo, Backspace apaga, Alt com as setas move e as setas andam;
   tocar mostra os mesmos comandos em botões. Ctrl+Z desfaz, só as linhas e só o que se fez naquele roteiro.
+- **O × apaga a linha** e "+ condição" e "+ efeito" são botões, sempre à vista: quem não conhece as teclas não precisa delas.
+- **Uma quantia rola dados.** Entrar no campo mostra `1d4`, `1d6`... e os nomes que entram em contas; outro (`3d8`, `FOR + 1`) se escreve.
+- **Conferir não move a página.** Enquanto o servidor confere, o que está à vista fica como estava.
 - **`shared/game/script.ts`** transforma a regra, a ação ou a lista em linhas e as muda, em funções puras. A chave de uma linha é a
   lista em que ela mora e a posição (`when.1.0`): uma linha que tem outras dentro só precisa dizer quais são as listas dela, e é
   assim que laços caberiam (#174). Cada linha sabe o caminho com que o servidor a chama, e o erro dele aparece nela.

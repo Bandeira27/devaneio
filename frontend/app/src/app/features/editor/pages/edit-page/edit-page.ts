@@ -9,6 +9,7 @@ import {
   OnInit,
   effect,
   inject,
+  linkedSignal,
   input,
   signal,
 } from '@angular/core';
@@ -28,6 +29,13 @@ import { EditorStore } from '../../editor.store';
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import { EditorTables } from '../../editor-tables';
 import { DvIcon } from '../../../../shared/ui/icon/icon';
+
+/** De onde sai o motivo de gravar estar bloqueado, e se há algo em andamento. */
+interface ReasonSource {
+  text: string;
+  busy: boolean;
+  visible: boolean;
+}
 
 /** Quanto a conferência espera (ms) antes de dizer "Conferindo…". */
 const SLOW_CHECK_MS = 300;
@@ -134,6 +142,24 @@ export class EditorPage implements OnInit {
   protected readonly reasonObvious = computed(
     () => !this.store.isNew() && this.store.errors().length === 0 && this.store.checkError() === '',
   );
+
+  /**
+   * O motivo como a tela o mostra. Enquanto confere ou grava, a linha à vista fica como estava (com o texto de antes, ou
+   * sem linha nenhuma): se ela entrasse e saísse a cada mudança, a página inteira pularia. O leitor de tela segue ouvindo.
+   */
+  protected readonly reason = linkedSignal<ReasonSource, { text: string; visible: boolean }>({
+    source: () => ({
+      text: this.store.saveBlock(),
+      busy: this.store.validating() || this.store.saving(),
+      visible: !this.reasonObvious(),
+    }),
+    computation: ({ text, busy, visible }, before) => {
+      if (busy) {
+        return before?.value.visible ? before.value : { text, visible: false };
+      }
+      return { text, visible: visible && text !== '' };
+    },
+  });
 
   /** A frase da faixa "Só leitura": quantas mesas usam a campanha (ou só o fato, se a lista não veio). */
   protected readonly lockedText = computed(() => {

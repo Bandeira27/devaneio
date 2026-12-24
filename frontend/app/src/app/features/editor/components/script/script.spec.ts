@@ -148,7 +148,7 @@ describe('Script', () => {
     expect(root.querySelector('[role="option"]')?.getAttribute('aria-disabled')).toBe('true');
     await press('Escape');
     expect(focused()).toBe('Linha 3, dentro da 2');
-    expect(root.querySelector('[role="combobox"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Linha nova"]')).toBeNull();
   });
 
   it('as setas andam pelas sugestões e a escolhida é dita ao leitor de tela', async () => {
@@ -156,7 +156,7 @@ describe('Script', () => {
     handle(3).focus();
     await press('Enter');
     await press('ArrowDown');
-    const field = root.querySelector('[role="combobox"]') as HTMLElement;
+    const field = root.querySelector('[aria-label="Linha nova"]') as HTMLElement;
     const active = document.getElementById(field.getAttribute('aria-activedescendant') ?? '');
     expect(active?.getAttribute('aria-selected')).toBe('true');
     expect(active).toBe(root.querySelectorAll('[role="option"]')[1]);
@@ -198,6 +198,15 @@ describe('Script', () => {
     option?.click();
     await fixture.whenStable();
     expect(now().when).toEqual([turn(1)]);
+  });
+
+  it('o × ao lado da frase apaga a linha, e a que não pode sair não o tem', async () => {
+    const { now, click, button } = await render(rule);
+    await click('Apagar a linha 5');
+    expect(now().do).toEqual([hurt('2')]);
+    expect(button('Apagar a linha 5')).toBeUndefined(); // é o último efeito
+    await click('Apagar a linha 3');
+    expect(now().when).toEqual([]);
   });
 
   it('Ctrl+Z desfaz mudança por mudança; digitar num campo conta como uma só', async () => {
@@ -282,13 +291,13 @@ describe('Script', () => {
     other.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     field.blur();
     await fixture.whenStable();
-    expect(root.querySelector('[role="combobox"]')).not.toBeNull(); // ainda no lugar, sob o ponteiro
+    expect(root.querySelector('[aria-label="Linha nova"]')).not.toBeNull(); // ainda no lugar, sob o ponteiro
     other.dispatchEvent(new Event('pointerup', { bubbles: true }));
     other.click();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-    expect(root.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[aria-label="Linha nova"]')).toHaveLength(1);
     expect(root.querySelector('[role="listbox"]')?.textContent).toContain('Dar dano');
   });
 

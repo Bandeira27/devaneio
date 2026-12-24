@@ -53,12 +53,26 @@ button.number {
 
 .add {
   justify-self: start;
-  min-height: var(--dv-control-height-sm);
-  padding: 0 var(--dv-space-1);
+}
+
+/* O × vem logo depois da frase que ele tira. */
+.phrase {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: center;
+  justify-content: start;
+  gap: var(--dv-space-2);
+}
+
+.erase {
+  display: grid;
+  place-items: center;
+  width: var(--dv-control-height-sm);
+  height: var(--dv-control-height-sm);
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--dv-text-muted);
-  font: inherit;
   cursor: pointer;
 }
 
@@ -89,8 +103,8 @@ kbd {
 }
 
 @media (hover: hover) {
-  .add:hover {
-    color: var(--dv-accent);
+  .erase:hover {
+    color: var(--dv-danger);
   }
 
   button.number:hover {
@@ -105,9 +119,13 @@ kbd {
 }
 
 @media (pointer: coarse) {
-  .add,
   .number {
     min-height: var(--dv-touch);
+  }
+
+  .erase {
+    width: var(--dv-touch);
+    height: var(--dv-touch);
   }
 
   .keys {

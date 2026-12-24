@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import {
+  CdkConnectedOverlay,
+  CdkOverlayOrigin,
+  type ConnectedPosition,
+} from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { fieldValue } from '../field/field-value';
+import type { BlankOption } from './blank';
 
 let nextId = 0;
 
@@ -14,9 +20,12 @@ let nextId = 0;
  * - `wide`: o campo de uma conta (`FOR + 1`), mais largo que o de um número.
  * - `integer`: só aceita inteiro (o número de uma condição); o que não é, o próprio campo marca, porque quem usa não
  *   guarda texto que não é número e não veria o que foi escrito.
+ * - `options`: valores prontos ("1d4", com "sorteia de 1 a 4"), numa lista que flutua embaixo do campo ao entrar nele. Escrever
+ *   a fecha. Teclado: as setas a abrem e andam por ela, Enter escolhe só se a pessoa andou, Esc fecha.
  */
 @Component({
   selector: 'dv-blank-field',
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin],
   templateUrl: './blank-field.html',
   styleUrl: './blank-field.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +36,17 @@ export class DvBlankField {
   readonly invalid = input('');
   readonly wide = input(false);
   readonly integer = input(false);
+  readonly options = input<readonly BlankOption[]>([]);
   readonly value = model('');
+
+  protected readonly listed = signal(false);
+  /** A opção que as setas alcançaram; -1 enquanto a pessoa não andou pela lista. */
+  protected readonly at = signal(-1);
+  protected readonly showing = computed(() => this.listed() && this.options().length > 0);
+  protected readonly positions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+  ];
 
   protected readonly id = `dv-blank-field-${nextId++}`;
   /** O motivo de não valer: o de quem usa ou, num campo de inteiro, o do próprio texto. */
@@ -40,6 +59,46 @@ export class DvBlankField {
   protected readonly describedBy = computed(() => (this.problem() ? `${this.id}-why` : null));
 
   protected write(event: Event): void {
+    this.close();
     this.value.set(fieldValue(event));
+  }
+
+  protected open(): void {
+    this.at.set(-1);
+    this.listed.set(true);
+  }
+
+  protected close(): void {
+    this.listed.set(false);
+  }
+
+  protected pick(option: BlankOption): void {
+    this.close();
+    this.value.set(option.value);
+  }
+
+  protected key(event: KeyboardEvent): void {
+    const count = this.options().length;
+    if (count === 0) {
+      return;
+    }
+    const chosen = this.showing() ? this.options()[this.at()] : undefined;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.showing()) {
+        this.open();
+      }
+      const down = event.key === 'ArrowDown';
+      this.at.update((at) =>
+        at < 0 ? (down ? 0 : count - 1) : (at + (down ? 1 : -1) + count) % count,
+      );
+    } else if (event.key === 'Enter' && chosen !== undefined) {
+      event.preventDefault();
+      event.stopPropagation(); // a escolha é daqui; sem ela, Enter é de quem usa o campo
+      this.pick(chosen);
+    } else if (event.key === 'Escape' && this.showing()) {
+      event.stopPropagation();
+      this.close();
+    }
   }
 }

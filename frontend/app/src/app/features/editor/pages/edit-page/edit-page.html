@@ -69,16 +69,16 @@
               type="button"
               [dvBlocked]="store.saveBlock() !== ''"
               [dvLoading]="store.saving()"
-              [attr.aria-describedby]="store.saveBlock() ? 'save-reason' : null"
+              [attr.aria-describedby]="reason().text ? 'save-reason' : null"
               (click)="store.save()"
             >
               <dv-icon name="save" size="sm" />{{ store.isNew() ? 'Criar campanha' : 'Gravar' }}
             </button>
           </div>
         </header>
-        @if (store.saveBlock()) {
-          <p id="save-reason" class="dv-note" [class.dv-visually-hidden]="reasonObvious()">
-            {{ store.saveBlock() }}
+        @if (reason().text) {
+          <p id="save-reason" class="dv-note" [class.dv-visually-hidden]="!reason().visible">
+            {{ reason().text }}
           </p>
         }
         @if (store.saveError()) {

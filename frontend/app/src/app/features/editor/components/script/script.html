@@ -17,18 +17,30 @@
         {{ i + 1 }}
       </button>
       <div class="body" [style.--depth]="line.depth">
-        <dv-script-line
-          [id]="id + '-' + i"
-          [body]="line.body"
-          [head]="head()"
-          [empty]="empty()"
-          [actionName]="actionName()"
-          [actor]="actor()"
-          [scope]="scope()"
-          [ownBeatId]="ownBeatId()"
-          [problem]="problemOf(line)"
-          (edited)="edit(line, $event)"
-        />
+        <div class="phrase">
+          <dv-script-line
+            [id]="id + '-' + i"
+            [body]="line.body"
+            [head]="head()"
+            [empty]="empty()"
+            [actionName]="actionName()"
+            [actor]="actor()"
+            [scope]="scope()"
+            [ownBeatId]="ownBeatId()"
+            [problem]="problemOf(line)"
+            (edited)="edit(line, $event)"
+          />
+          @if (line.removable && !on && !store.locked()) {
+            <button
+              type="button"
+              class="erase"
+              [attr.aria-label]="'Apagar a linha ' + (i + 1)"
+              (click)="erase(line, i)"
+            >
+              <dv-icon name="close" size="sm" />
+            </button>
+          }
+        </div>
         @if (on && !store.locked()) {
           <div class="tools" role="group" [attr.aria-label]="'Linha ' + (i + 1)">
             <button dvButton dvSize="sm" type="button" (click)="write('>' + line.key)">
@@ -96,8 +108,15 @@
           } @else {
             <span class="number" aria-hidden="true"></span>
             <div class="body" [style.--depth]="tail.depth">
-              <button type="button" class="add" (click)="write('+' + tail.list)">
-                + {{ tailLabel(tail) }}
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                class="add"
+                [attr.aria-label]="'+ ' + tailLabel(tail)"
+                (click)="write('+' + tail.list)"
+              >
+                <dv-icon name="add" size="sm" />{{ tailLabel(tail) }}
               </button>
             </div>
           }

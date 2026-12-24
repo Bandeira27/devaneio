@@ -117,17 +117,30 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
   await expect(lines(rule)).toContainText('estiver caído');
   await line(rule, 5).focus(); // o efeito com que a regra nasce
   await write('dano 1d4');
-  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(2);
+  await expect(lines(rule).getByRole('combobox', { name: 'Quanto' })).toHaveCount(2);
   await line(rule, 5).focus();
   await page.keyboard.press('Backspace');
-  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(1);
-  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveValue('1d4');
+  await expect(lines(rule).getByRole('combobox', { name: 'Quanto' })).toHaveCount(1);
+  await expect(lines(rule).getByRole('combobox', { name: 'Quanto' })).toHaveValue('1d4');
   await page.keyboard.press('Control+z');
-  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(2);
+  await expect(lines(rule).getByRole('combobox', { name: 'Quanto' })).toHaveCount(2);
 
+  // Enquanto confere no servidor, nada sai do lugar.
+  const top = async () => (await lines(rule).boundingBox())?.y;
+  const before = await top();
+  await lines(rule)
+    .getByRole('button', { name: /^Quem:/ })
+    .first()
+    .click();
+  await page.getByRole('menuitemradio', { name: 'cada NPC do local' }).click();
+  for (let i = 0; i < 15; i++) {
+    expect(await top()).toBe(before);
+    await page.waitForTimeout(60);
+  }
+  await page.getByRole('button', { name: 'Desfazer' }).click();
   // Outro Ctrl+Z seguido continua valendo: o foco não se perdeu com a linha que saiu.
   await page.keyboard.press('Control+z');
-  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(1);
+  await expect(lines(rule).getByRole('combobox', { name: 'Quanto' })).toHaveCount(1);
   // Com a linha em branco aberta, o clique noutro convite abre o outro.
   await lines(rule).getByRole('button', { name: '+ condição' }).click();
   await lines(rule).getByRole('button', { name: '+ efeito' }).click();

@@ -1,4 +1,6 @@
 <input
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
   type="text"
   class="field"
   [attr.inputmode]="integer() ? 'numeric' : null"
@@ -10,8 +12,48 @@
   [attr.aria-describedby]="describedBy()"
   [placeholder]="placeholder()"
   [value]="value()"
+  [attr.role]="options().length > 0 ? 'combobox' : null"
+  [attr.aria-expanded]="options().length > 0 ? showing() : null"
+  [attr.aria-controls]="showing() ? id + '-list' : null"
+  [attr.aria-activedescendant]="showing() && at() >= 0 ? id + '-' + at() : null"
   (input)="write($event)"
+  (focus)="open()"
+  (click)="open()"
+  (blur)="close()"
+  (keydown)="key($event)"
 />
 @if (problem()) {
   <small class="why" [id]="id + '-why'">{{ problem() }}</small>
 }
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="showing()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+>
+  <!-- O ponteiro não tira o foco do campo: sem isso, a lista fecharia antes de o toque escolher. -->
+  <ul
+    class="list"
+    role="listbox"
+    [id]="id + '-list'"
+    [attr.aria-label]="label()"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (option of options(); track option.value; let i = $index) {
+      <li
+        role="option"
+        tabindex="-1"
+        [id]="id + '-' + i"
+        [attr.aria-selected]="i === at()"
+        (click)="pick(option)"
+        (keydown.enter)="pick(option)"
+      >
+        {{ option.label }}
+        @if (option.hint) {
+          <small>{{ option.hint }}</small>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

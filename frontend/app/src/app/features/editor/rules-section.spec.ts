@@ -531,4 +531,20 @@ describe('Editor de campanhas: regras', () => {
     expect(last().rules[0]?.on).toMatchObject({ topic_id: null, passed: null });
     expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
   });
+
+  it('a cada mudança, o motivo de não gravar fica como estava enquanto confere', async () => {
+    const { section, root, settle, answer } = await openRules({
+      rule: true,
+      report: report({ ok: false, errors: [issue('rules.0', 'algo errado')] }),
+    });
+    const reason = () => root().querySelector('#save-reason');
+    expect(reason()?.textContent).toContain('Corrija o erro');
+    const amount = section().querySelector('dv-blank-field input') as HTMLInputElement;
+    amount.value = '6';
+    amount.dispatchEvent(new Event('input'));
+    await settle();
+    expect(reason()?.textContent).toContain('Corrija o erro'); // e não "Conferindo…", que sairia logo depois
+    await answer(report());
+    expect(reason()?.textContent ?? '').not.toContain('Corrija');
+  });
 });

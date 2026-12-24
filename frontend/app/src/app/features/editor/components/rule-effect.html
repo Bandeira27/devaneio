@@ -18,6 +18,7 @@
       <dv-blank-field
         label="Quanto"
         [wide]="true"
+        [options]="vocabulary().amounts"
         [value]="amount()"
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
@@ -51,6 +52,7 @@
       <dv-blank-field
         label="Valor novo"
         [wide]="true"
+        [options]="vocabulary().amounts"
         [value]="amount()"
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
@@ -68,6 +70,7 @@
       <dv-blank-field
         label="Quanto"
         [wide]="true"
+        [options]="vocabulary().amounts"
         [value]="amount()"
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
@@ -86,6 +89,7 @@
       <dv-blank-field
         label="Quanto"
         [wide]="true"
+        [options]="vocabulary().amounts"
         [value]="amount()"
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
@@ -112,6 +116,7 @@
       <dv-blank-field
         label="Quanto"
         [wide]="true"
+        [options]="vocabulary().amounts"
         [value]="amount()"
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"

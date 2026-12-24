@@ -21,11 +21,23 @@ export interface RuleVocabulary {
   items: BlankOption[];
   resources: BlankOption[];
   publicResources: BlankOption[];
+  /** Quantias prontas: dados para rolar, e os nomes que entram em contas. */
+  amounts: BlankOption[];
   /** Os nomes que entram numa conta, para a dica do "quanto". */
   formulaNames: string;
 }
 
 const HIDDEN = 'Nem todos veem: aqui o valor se revelaria';
+
+/** Os dados que o campo de quantia oferece; qualquer outro (3d8) se escreve. */
+const DICE: readonly (readonly [string, string])[] = [
+  ['1d4', 'sorteia de 1 a 4'],
+  ['1d6', 'sorteia de 1 a 6'],
+  ['1d8', 'sorteia de 1 a 8'],
+  ['1d10', 'sorteia de 1 a 10'],
+  ['1d12', 'sorteia de 1 a 12'],
+  ['2d6', 'soma dois dados, de 2 a 12'],
+];
 
 /** O vocabulário de uma campanha com o sistema dela (sem o sistema ainda, as listas dele vêm vazias). */
 export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVocabulary {
@@ -59,6 +71,12 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
         ? { value: r.id, label: r.name || '(sem nome)' }
         : { value: r.id, label: r.name || '(sem nome)', disabled: true, hint: HIDDEN },
     ),
+    amounts: [
+      ...DICE.map(([value, hint]) => ({ value, label: value, hint })),
+      ...[...(rules?.attributes ?? []), ...resources.filter((r) => r.visible_to === 'all')].map(
+        (n) => ({ value: n.id, label: n.id, hint: `o valor de ${n.name}` }),
+      ),
+    ],
     formulaNames: [...(rules?.attributes ?? []), ...resources.filter((r) => r.visible_to === 'all')]
       .map((n) => `${n.id} (${n.name})`)
       .join(', '),

@@ -141,6 +141,18 @@ class FieldHost {
   readonly invalid = signal('');
 }
 
+@Component({
+  imports: [DvBlankField],
+  template: `<dv-blank-field label="Quanto" [options]="options" [(value)]="value" />`,
+})
+class DiceHost {
+  readonly value = signal('1');
+  readonly options: BlankOption[] = [
+    { value: '1d4', label: '1d4', hint: 'sorteia de 1 a 4' },
+    { value: '1d6', label: '1d6', hint: 'sorteia de 1 a 6' },
+  ];
+}
+
 describe('DvBlankField', () => {
   it('escrever muda o valor a cada tecla', async () => {
     const fixture = TestBed.createComponent(FieldHost);
@@ -162,5 +174,61 @@ describe('DvBlankField', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     const why = el.querySelector(`#${input.getAttribute('aria-describedby')}`);
     expect(why?.textContent).toBe('“XYZ” não é atributo nem recurso');
+  });
+
+  describe('com valores prontos', () => {
+    async function open() {
+      const fixture = TestBed.createComponent(DiceHost);
+      await fixture.whenStable();
+      const input = (fixture.nativeElement as HTMLElement).querySelector(
+        'input',
+      ) as HTMLInputElement;
+      document.body.append(fixture.nativeElement as HTMLElement);
+      const options = () => Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
+      const key = async (name: string) => {
+        const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+        input.dispatchEvent(event);
+        await fixture.whenStable();
+        return event;
+      };
+      input.focus();
+      await fixture.whenStable();
+      return { fixture, input, options, key, value: fixture.componentInstance.value };
+    }
+
+    it('entrar no campo mostra os dados; tocar num deles o põe e fecha a lista', async () => {
+      const { fixture, input, options, value } = await open();
+      expect(options().map((o) => o.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+        '1d4 sorteia de 1 a 4',
+        '1d6 sorteia de 1 a 6',
+      ]);
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      options()[1]?.click();
+      await fixture.whenStable();
+      expect(value()).toBe('1d6');
+      expect(options()).toEqual([]);
+    });
+
+    it('as setas andam e Enter escolhe; sem andar, Enter é de quem usa o campo', async () => {
+      const { input, options, key, value } = await open();
+      expect((await key('Enter')).defaultPrevented).toBe(false);
+      await key('ArrowDown');
+      expect(input.getAttribute('aria-activedescendant')).toBe(options()[0]?.id);
+      expect((await key('Enter')).defaultPrevented).toBe(true);
+      expect(value()).toBe('1d4');
+      await key('ArrowUp'); // reabre pelo fim
+      expect(options()[1]?.getAttribute('aria-selected')).toBe('true');
+      await key('Escape');
+      expect(options()).toEqual([]);
+    });
+
+    it('escrever outro valor fecha a lista e vale o que se escreveu', async () => {
+      const { fixture, input, options, value } = await open();
+      input.value = '3d8';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(value()).toBe('3d8');
+      expect(options()).toEqual([]);
+    });
   });
 });
