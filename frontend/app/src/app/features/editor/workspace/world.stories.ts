@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { CELULAR, DESKTOP, NOTEBOOK } from '../../../testing/screen';
+import { CELULAR, DESKTOP, NOTEBOOK, tapping } from '../../../testing/screen';
 import { desk } from '../../../testing/workspace/frame';
 
 /**
@@ -60,3 +60,7 @@ export const ComErroCelular: StoryObj = desk('data="erro" open="npc:marta"', CEL
 /** Campanha com mesas: os campos não se editam, e a saída é "Editar uma cópia". */
 export const SoLeitura: StoryObj = desk('open="location:taverna" [locked]="true"', DESKTOP);
 export const SoLeituraCelular: StoryObj = desk('open="location:taverna" [locked]="true"', CELULAR);
+
+/** Removeu um item: a saída não pede confirmação, mas dá para desfazer, e o topo diz que há algo por gravar. */
+export const Removido: StoryObj = desk('open="npc:bram"', DESKTOP, tapping('Remover'));
+export const RemovidoCelular: StoryObj = desk('open="npc:bram"', CELULAR, tapping('Remover'));

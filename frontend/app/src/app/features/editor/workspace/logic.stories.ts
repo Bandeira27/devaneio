@@ -46,6 +46,10 @@ export const RecursoCelular: StoryObj = desk('part="logica" open="resource:estre
 export const CampoDaFicha: StoryObj = desk('part="logica" open="sheet:postura"', DESKTOP);
 export const CampoDaFichaCelular: StoryObj = desk('part="logica" open="sheet:postura"', CELULAR);
 
+/** O kit com que todo personagem nasce, junto da Ficha no índice. */
+export const KitInicial: StoryObj = desk('part="logica" open="kit:kit"', DESKTOP);
+export const KitInicialCelular: StoryObj = desk('part="logica" open="kit:kit"', CELULAR);
+
 /** Nenhuma regra ainda: o que é uma regra, com um exemplo. */
 export const SemRegras: StoryObj = desk('data="vazia" part="logica" open="rule:"', DESKTOP);
 export const SemRegrasCelular: StoryObj = desk('data="vazia" part="logica" open="rule:"', CELULAR);

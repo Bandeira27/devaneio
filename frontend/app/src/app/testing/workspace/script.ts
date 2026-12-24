@@ -956,11 +956,21 @@ export class DemoScript implements OnInit {
     }
   }
 
+  /** Desfazer volta só as linhas: o nome ou a descrição mudados depois, fora do roteiro, ficam. */
+  private onlyLines(last: Saved): Saved {
+    const rule = this.rule();
+    const action = this.action();
+    if (rule && 'on' in last) {
+      return { ...rule, on: last.on, when: last.when, do: last.do };
+    }
+    return action && 'steps' in last ? { ...action, steps: last.steps } : last;
+  }
+
   protected undo(): void {
     const last = this.past().at(-1);
     if (last) {
       this.past.update((past) => past.slice(0, -1));
-      this.store(last);
+      this.store(this.onlyLines(last));
     }
   }
 

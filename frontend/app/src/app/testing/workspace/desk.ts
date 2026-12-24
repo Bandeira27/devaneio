@@ -26,7 +26,7 @@ import { SYSTEM, VALE } from './campaign';
 /** Os tipos que se escrevem no Mundo e os que se montam na Lógica. */
 export type WorldKind = 'location' | 'npc' | 'faction' | 'beat' | 'fact' | 'lore';
 export type LogicKind = 'resource' | 'sheet' | 'rule' | 'action';
-export type Kind = WorldKind | LogicKind | 'campaign';
+export type Kind = WorldKind | LogicKind | 'campaign' | 'kit';
 
 /** Um item da campanha: o tipo e o id. */
 export interface Ref {
@@ -55,13 +55,13 @@ export const GROUPS: Record<
     { kind: 'location', title: 'Locais', one: 'local', icon: 'map' },
     { kind: 'npc', title: 'NPCs', one: 'NPC', icon: 'person' },
     { kind: 'faction', title: 'Facções', one: 'facção', icon: 'flag' },
-    { kind: 'beat', title: 'Marcos', one: 'marco', icon: 'ok' },
+    { kind: 'beat', title: 'Marcos', one: 'marco', icon: 'go' },
     { kind: 'fact', title: 'Fatos', one: 'fato', icon: 'info' },
     { kind: 'lore', title: 'Crônica', one: 'página', icon: 'book' },
   ],
   logica: [
     { kind: 'rule', title: 'Regras', one: 'regra', icon: 'scroll' },
-    { kind: 'action', title: 'Ações', one: 'ação', icon: 'play' },
+    { kind: 'action', title: 'Ações', one: 'ação', icon: 'attack' },
     { kind: 'resource', title: 'Recursos', one: 'recurso', icon: 'sheet' },
     { kind: 'sheet', title: 'Ficha', one: 'campo', icon: 'person' },
   ],
@@ -148,6 +148,8 @@ export class Desk {
         return named(c.rules);
       case 'action':
         return named(c.actions);
+      case 'kit':
+        return [{ kind, id: 'kit', label: 'Kit inicial' }];
       case 'campaign':
         return [{ kind, id: c.id, label: c.title }];
     }
@@ -157,14 +159,34 @@ export class Desk {
     return this.open().kind === ref.kind && this.open().id === ref.id;
   }
 
+  /** A campanha como foi gravada, para dizer se há algo por gravar. */
+  readonly saved = signal<Campaign>(VALE);
+  readonly dirty = computed(() => this.campaign() !== this.saved());
+  /** O último item aberto em cada editor: trocar de editor e voltar não perde o lugar. */
+  private readonly last: Partial<Record<'mundo' | 'logica', Ref>> = {};
+
+  /** Troca de editor e devolve a pessoa ao item em que estava nele (ou ao primeiro que existe). */
+  switchTo(part: 'mundo' | 'logica'): void {
+    if (part === this.part()) {
+      return;
+    }
+    this.last[this.part()] = this.open();
+    this.part.set(part);
+    const back = this.last[part];
+    const alive = back && this.entries(back.kind).some((e) => e.id === back.id);
+    const first = GROUPS[part].flatMap((g) => this.entries(g.kind))[0];
+    this.open.set(
+      alive ? back : (first ?? { kind: part === 'mundo' ? 'location' : 'rule', id: '' }),
+    );
+  }
+
   /** Abre um item no modo em que ele mora. */
   show(ref: Ref): void {
-    if (GROUPS.logica.some((g) => g.kind === ref.kind)) {
-      this.part.set('logica');
-    } else if (this.part() === 'logica') {
-      this.part.set('mundo');
+    const logic = ref.kind === 'kit' || GROUPS.logica.some((g) => g.kind === ref.kind);
+    if (!logic && this.part() === 'logica') {
       this.view.set('lista');
     }
+    this.switchTo(logic ? 'logica' : 'mundo');
     this.open.set({ kind: ref.kind, id: ref.id });
     this.pane.set('item');
   }
@@ -221,13 +243,38 @@ export class Desk {
     }
   }
 
+  private readonly removal = signal<{
+    label: string;
+    before: Campaign;
+    after: Campaign;
+    ref: Ref;
+  } | null>(null);
+  /** O que acabou de sair; some na mudança seguinte, para desfazer nunca levar junto o que veio depois. */
+  readonly removed = computed(() => {
+    const gone = this.removal();
+    return gone !== null && gone.after === this.campaign() ? gone : null;
+  });
+
+  /** Traz de volta o que acabou de ser removido e o reabre. */
+  undoRemove(): void {
+    const gone = this.removed();
+    if (gone) {
+      this.campaign.set(gone.before);
+      this.removal.set(null);
+      this.show(gone.ref);
+    }
+  }
+
   /** Tira o item aberto (e solta o que apontava para ele) e abre o primeiro que sobrar do mesmo tipo. */
   remove(): void {
     const { kind, id } = this.open();
-    if (kind === 'campaign') {
+    if (kind === 'campaign' || kind === 'kit') {
       return;
     }
-    this.campaign.update((c) => removeItem(c, kind, id));
+    const before = this.campaign();
+    const label = this.entries(kind).find((e) => e.id === id)?.label ?? '';
+    this.campaign.set(removeItem(before, kind, id));
+    this.removal.set({ label, before, after: this.campaign(), ref: { kind, id } });
     this.open.set(this.entries(kind)[0] ?? { kind, id: '' });
   }
 
@@ -274,7 +321,13 @@ export class Desk {
   }
 
   /** Tudo que se liga ao item aberto, em grupos. */
-  readonly links = computed<LinkGroup[]>(() => {
+  readonly links = computed<LinkGroup[]>(() =>
+    // Grupo vazio que não oferece nada a fazer é só ruído: não aparece.
+    this.allLinks().filter(
+      (g) => g.items.length > 0 || g.create !== undefined || g.title === 'Vem depois de',
+    ),
+  );
+  private readonly allLinks = computed<LinkGroup[]>(() => {
     const c = this.campaign();
     const ref = this.open();
     const pick = (kind: WorldKind, keep: (id: string) => boolean): Entry[] =>

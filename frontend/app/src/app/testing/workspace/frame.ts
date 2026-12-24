@@ -7,6 +7,10 @@ import {
   computed,
   inject,
   input,
+  output,
+  afterNextRender,
+  Injector,
+  ViewEncapsulation,
   signal,
 } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
@@ -62,11 +66,11 @@ const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
               [attr.aria-expanded]="group.open"
               (click)="toggle(group.kind)"
             >
-              <dv-icon [name]="group.open ? 'down' : 'go'" size="sm" />
+              <dv-icon [name]="group.open ? 'down' : 'play'" size="sm" />
               <dv-icon [name]="group.icon" size="sm" /><span>{{ group.title }}</span>
               <span class="count">{{ group.total }}</span>
             </button>
-            @if (!desk.locked()) {
+            @if (!desk.locked() && desk.query() === '') {
               <button
                 dvButton
                 dvSize="sm"
@@ -116,7 +120,20 @@ const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
           }
         </section>
       } @empty {
-        <p class="dv-note">Nada com “{{ desk.query() }}”.</p>
+        <p class="dv-note">Nada com “{{ desk.query() }}” no Mundo nem na Lógica.</p>
+        <button dvButton dvSize="sm" type="button" (click)="desk.query.set('')">
+          <dv-icon name="close" size="sm" />Limpar a busca
+        </button>
+      }
+      @if (desk.part() === 'logica' && desk.query() === '') {
+        <button
+          type="button"
+          class="entry entry--root"
+          [attr.aria-current]="desk.open().kind === 'kit' ? 'true' : null"
+          (click)="desk.show({ kind: 'kit', id: 'kit' })"
+        >
+          <dv-icon name="person" size="sm" />Kit inicial
+        </button>
       }
     </nav>
   `,
@@ -209,12 +226,16 @@ const DATA = { vale: VALE, grande: CROWDED, vazia: EMPTY, erro: BROKEN };
 class DemoIndex {
   protected readonly desk = inject(Desk);
   protected readonly text = fieldValue;
+  /** Criou um item: o nome dele recebe o foco, pronto para ser trocado. */
+  readonly created = output();
   /** Os grupos abertos à mão; o do item aberto e os da busca abrem sozinhos. */
   private readonly flipped = signal<ReadonlySet<Kind>>(new Set());
 
   protected readonly groups = computed(() => {
     const query = this.desk.query().trim().toLowerCase();
-    return GROUPS[this.desk.part()].flatMap((group) => {
+    // A busca é na campanha inteira: quem procura não precisa saber em que editor o item mora.
+    const where = query === '' ? GROUPS[this.desk.part()] : [...GROUPS.mundo, ...GROUPS.logica];
+    return where.flatMap((group) => {
       const all = this.desk.entries(group.kind);
       const items = all.filter((e) => e.label.toLowerCase().includes(query));
       if (query !== '' && items.length === 0) {
@@ -250,12 +271,36 @@ class DemoIndex {
 
   protected add(kind: WorldKind | LogicKind): void {
     this.desk.show({ kind, id: this.desk.create(kind) });
+    this.created.emit();
   }
 
   protected broken(item: Entry): boolean {
     return this.desk.problems().some((p) => p.ref.kind === item.kind && p.ref.id === item.id);
   }
 }
+
+/**
+ * No toque, todo botão do editor tem 44 px, inclusive os compactos: aqui eles são os controles principais, e não ações
+ * secundárias de um aviso. Sem encapsulamento, porque os botões estão espalhados pelos componentes do protótipo.
+ */
+@Component({
+  selector: 'dv-demo-touch',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  template: '',
+  styles: `
+    dv-demo-touch {
+      display: none;
+    }
+    @media (pointer: coarse) {
+      .app__main .dv-button--sm {
+        min-width: var(--dv-touch);
+        min-height: var(--dv-touch);
+      }
+    }
+  `,
+})
+class DemoTouch {}
 
 /** A tela inteira do protótipo: a moldura do app com a barra recolhida, os dois editores e o que cada um mostra. */
 @Component({
@@ -266,6 +311,7 @@ class DemoIndex {
     DemoLinks,
     DemoLogic,
     DemoMap,
+    DemoTouch,
     DvBadge,
     DvBrand,
     DvButton,
@@ -279,6 +325,7 @@ class DemoIndex {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app">
+      <dv-demo-touch />
       <dv-sidebar class="app__side" [model]="sidebar" [collapsed]="collapsed()" />
       <div class="app__column">
         <header class="app__bar">
@@ -304,16 +351,25 @@ class DemoIndex {
               } @else {
                 @if (desk.problems().length > 0) {
                   <dv-badge tone="danger" icon="danger">
-                    {{ desk.problems().length }} erro
+                    {{
+                      desk.problems().length === 1 ? '1 erro' : desk.problems().length + ' erros'
+                    }}
                   </dv-badge>
                 } @else {
-                  <dv-badge tone="ok" icon="ok">Sem erros</dv-badge>
+                  <span role="status">
+                    @if (desk.dirty()) {
+                      <dv-badge tone="warn" icon="warn">Não gravado</dv-badge>
+                    } @else {
+                      <dv-badge tone="ok" icon="ok">Gravado</dv-badge>
+                    }
+                  </span>
                 }
                 <button dvButton type="button"><dv-icon name="eye" size="sm" />Prévia</button>
                 <button
                   dvButton="primary"
                   type="button"
                   [dvBlocked]="desk.problems().length > 0"
+                  (click)="desk.saved.set(desk.campaign())"
                   [attr.aria-describedby]="desk.problems().length > 0 ? 'por-que' : null"
                 >
                   <dv-icon name="save" size="sm" />Gravar
@@ -329,6 +385,14 @@ class DemoIndex {
               <p id="por-que">{{ problem.where }}: {{ problem.message }}</p>
               <button dvButton dvSize="sm" type="button" (click)="desk.show(problem.ref)">
                 <dv-icon name="go" size="sm" />Ir até lá
+              </button>
+            </dv-notice>
+          }
+          @if (desk.removed(); as gone) {
+            <dv-notice class="gone">
+              “{{ gone.label }}” removido.
+              <button dvButton dvSize="sm" type="button" (click)="desk.undoRemove()">
+                <dv-icon name="undo" size="sm" />Desfazer
               </button>
             </dv-notice>
           }
@@ -362,7 +426,7 @@ class DemoIndex {
             }
             @if (desk.part() === 'mundo' && desk.view() === 'mapa') {
               <div class="cols cols--map">
-                <dv-demo-map (picked)="toTop()" />
+                <dv-demo-map (created)="focusName()" (picked)="toTop()" />
                 @if (exists()) {
                   <aside class="side" aria-label="Item escolhido no mapa">
                     <dv-demo-item />
@@ -377,7 +441,7 @@ class DemoIndex {
                 [class.cols--logic]="desk.part() === 'logica'"
                 [class.cols--closed]="!desk.linksOpen()"
               >
-                <dv-demo-index class="index" />
+                <dv-demo-index class="index" (created)="focusName()" />
                 <section class="item" aria-label="Item aberto">
                   <button dvButton dvSize="sm" class="back" type="button" (click)="back()">
                     <dv-icon name="back" size="sm" />Índice
@@ -464,6 +528,15 @@ class DemoIndex {
     .top {
       justify-content: space-between;
     }
+    .gone {
+      position: fixed;
+      inset-inline: var(--dv-gutter);
+      bottom: calc(var(--dv-touch) + var(--dv-space-8));
+      z-index: var(--dv-z-float);
+      max-width: var(--dv-measure-dialog);
+      margin-inline: auto;
+      box-shadow: var(--dv-shadow-float);
+    }
     .views {
       gap: var(--dv-space-2);
       margin-bottom: var(--dv-space-4);
@@ -493,15 +566,30 @@ class DemoIndex {
       width: 100%;
     }
     .side {
-      scroll-margin-top: calc(var(--dv-bar-height) + var(--dv-space-3));
+      scroll-margin-top: var(--desk-top);
     }
     .links,
     .side {
       padding: var(--dv-space-3);
       background: var(--dv-surface-1);
     }
-    /* Tela estreita: uma coluna por vez, o índice ou o item (com as ligações embaixo). */
+    /* Tela estreita: uma coluna por vez, e gravar fica preso no pé, ao alcance do polegar. */
     @media (max-width: 55.99rem) {
+      .app__main {
+        padding-bottom: calc(var(--dv-touch) + 4 * var(--dv-space-6));
+      }
+      .top__actions {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: var(--dv-z-sticky);
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        padding: var(--dv-space-2) var(--dv-gutter);
+        padding-bottom: max(var(--dv-space-2), env(safe-area-inset-bottom));
+        border-top: var(--dv-border-width-strong) solid var(--dv-bronze-low);
+        background: var(--dv-surface-0);
+      }
       .pane-index .item,
       .pane-index .links,
       .pane-item .index {
@@ -509,6 +597,21 @@ class DemoIndex {
       }
     }
     @media (min-width: 56rem) {
+      /* O título e o Gravar ficam presos sob o cabeçalho; o que mais se prende começa abaixo deles. */
+      .app__main {
+        --desk-top: calc(var(--dv-bar-height) + 4.25rem);
+      }
+      .top {
+        position: sticky;
+        top: var(--dv-bar-height);
+        z-index: var(--dv-z-sticky);
+        margin-top: calc(-1 * var(--dv-space-4));
+        padding-block: var(--dv-space-3);
+        background: var(--dv-surface-0);
+      }
+      .gone {
+        bottom: var(--dv-space-6);
+      }
       .app {
         grid-template-columns: auto minmax(0, 1fr);
       }
@@ -533,9 +636,9 @@ class DemoIndex {
       }
       .index {
         position: sticky;
-        top: calc(var(--dv-bar-height) + var(--dv-space-3));
+        top: var(--desk-top);
         align-self: start;
-        max-height: calc(100dvh - var(--dv-bar-height) - var(--dv-space-6));
+        max-height: calc(100dvh - var(--desk-top) - var(--dv-space-3));
         overflow-y: auto;
       }
     }
@@ -571,6 +674,7 @@ class DemoDesk implements OnInit {
   readonly typed = input('');
 
   protected readonly desk = inject(Desk);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly collapsed = signal(true);
   protected readonly parts = [
@@ -589,6 +693,8 @@ class DemoDesk implements OnInit {
   ngOnInit(): void {
     const [kind, id = ''] = this.open().split(':');
     this.desk.campaign.set(DATA[this.data()]);
+    // A campanha nova nunca foi gravada: nasce com o aviso, e não com um "Gravado" que não é verdade.
+    this.desk.saved.set(this.data() === 'vazia' ? { ...EMPTY } : DATA[this.data()]);
     this.desk.part.set(this.part());
     this.desk.view.set(this.view());
     this.desk.layer.set(this.layer());
@@ -605,17 +711,28 @@ class DemoDesk implements OnInit {
     this.desk.pane.set('index');
   }
 
-  /** Troca de editor: abre o primeiro item do outro, para nunca cair numa tela sem nada. */
+  /** Troca de editor pela aba: volta ao item em que a pessoa estava nele. */
   protected enter(part: string): void {
     const next = part as 'mundo' | 'logica';
-    if (next === this.desk.part()) {
-      return;
+    if (next !== this.desk.part()) {
+      this.desk.switchTo(next);
+      this.desk.query.set('');
+      this.desk.pane.set('index');
     }
-    this.desk.part.set(next);
-    this.desk.query.set('');
-    this.desk.pane.set('index');
-    const first = GROUPS[next].flatMap((g) => this.desk.entries(g.kind))[0];
-    this.desk.open.set(first ?? { kind: next === 'mundo' ? 'location' : 'rule', id: '' });
+  }
+
+  /** O nome do item que acabou de nascer, já selecionado: digitar troca o nome provisório. */
+  protected focusName(): void {
+    afterNextRender(
+      () => {
+        const name = this.host.nativeElement.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+          '.item [data-name], .cols--map .side [data-name]',
+        );
+        name?.focus();
+        name?.select();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** A página pode estar rolada até o fim da ficha anterior: a nova começa do alto, com o mapa ainda à vista. */
@@ -628,6 +745,7 @@ class DemoDesk implements OnInit {
 
   protected firstRule(): void {
     this.desk.show({ kind: 'rule', id: this.desk.create('rule') });
+    this.focusName();
   }
 
   protected openMap(): void {

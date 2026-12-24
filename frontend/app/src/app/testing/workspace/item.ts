@@ -157,7 +157,7 @@ export class DemoPick {
         @case ('campaign') {
           <h2 class="dv-section">Campanha</h2>
           <dv-field label="Título">
-            <input dvInput [value]="c.title" (input)="root({ title: text($event) })" />
+            <input dvInput data-name [value]="c.title" (input)="root({ title: text($event) })" />
           </dv-field>
           <dv-field label="Premissa" hint="O que o jogador lê antes de entrar.">
             <textarea
@@ -180,6 +180,7 @@ export class DemoPick {
             <dv-field label="Nome">
               <input
                 dvInput
+                data-name
                 [value]="one.name"
                 (input)="desk.patch('locations', id, { name: text($event) })"
               />
@@ -206,6 +207,7 @@ export class DemoPick {
             <dv-field label="Nome">
               <input
                 dvInput
+                data-name
                 [value]="one.name"
                 (input)="desk.patch('npcs', id, { name: text($event) })"
               />
@@ -245,6 +247,7 @@ export class DemoPick {
             <dv-field label="Nome">
               <input
                 dvInput
+                data-name
                 [value]="one.name"
                 (input)="desk.patch('factions', id, { name: text($event) })"
               />
@@ -270,6 +273,7 @@ export class DemoPick {
             <dv-field label="Título">
               <input
                 dvInput
+                data-name
                 [value]="one.title"
                 (input)="desk.patch('beats', id, { title: text($event) })"
               />
@@ -304,6 +308,7 @@ export class DemoPick {
             <dv-field label="O que é verdade" hint="Começa privado: só o anfitrião sabe.">
               <textarea
                 dvInput
+                data-name
                 rows="3"
                 [value]="one.text"
                 (input)="desk.patch('facts', id, { text: text($event) })"
@@ -329,6 +334,7 @@ export class DemoPick {
             <dv-field label="Título">
               <input
                 dvInput
+                data-name
                 [value]="one.title"
                 (input)="desk.patch('lore', id, { title: text($event) })"
               />

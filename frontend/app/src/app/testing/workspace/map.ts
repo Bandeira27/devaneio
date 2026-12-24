@@ -47,7 +47,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
           [attr.aria-pressed]="desk.layer() === 'locais'"
           (click)="layer('locais')"
         >
-          <dv-icon name="flag" size="sm" />Locais e caminhos
+          <dv-icon name="map" size="sm" />Locais e caminhos
         </button>
         <button
           type="button"
@@ -55,7 +55,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
           [attr.aria-pressed]="desk.layer() === 'trama'"
           (click)="layer('trama')"
         >
-          <dv-icon name="ok" size="sm" />Trama
+          <dv-icon name="go" size="sm" />Trama
         </button>
       </div>
       @if (!desk.locked()) {
@@ -92,6 +92,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
               type="button"
               class="node"
               [class.node--fact]="node.kind === 'fact'"
+              [class.node--holds]="node.id === holder()"
               [style.left.%]="node.x"
               [style.top.%]="node.y"
               [attr.aria-current]="desk.isOpen(node) ? 'true' : null"
@@ -100,6 +101,9 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
               <span>{{ node.label }}</span>
               @if (node.note) {
                 <small>{{ node.note }}</small>
+              }
+              @if (node.id === holder()) {
+                <span class="dv-visually-hidden">é onde está o NPC aberto</span>
               }
             </button>
           }
@@ -201,6 +205,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
       overflow-wrap: anywhere;
       cursor: pointer;
     }
+    .node--holds,
     .node[aria-current] {
       box-shadow: var(--dv-frame-button-on-shadow);
     }
@@ -223,7 +228,7 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
     @media (min-width: 56rem) {
       :host {
         position: sticky;
-        top: calc(var(--dv-bar-height) + var(--dv-space-3));
+        top: var(--desk-top);
         align-self: start;
       }
       .map {
@@ -237,9 +242,19 @@ function place(items: (Ref & { label: string; note: string; step: number })[]): 
   `,
 })
 export class DemoMap {
+  /** Criou um item: o nome dele, na ficha, recebe o foco. */
+  readonly created = output();
   /** Escolheu um item: a ficha dele, ao lado, precisa aparecer do começo. */
   readonly picked = output();
   protected readonly desk = inject(Desk);
+
+  /** O local do NPC aberto na ficha: ele não é um nó, mas o mapa mostra onde está. */
+  protected readonly holder = computed(() => {
+    const { kind, id } = this.desk.open();
+    return this.desk.layer() === 'locais' && kind === 'npc'
+      ? (this.desk.campaign().npcs.find((n) => n.id === id)?.location_id ?? '')
+      : '';
+  });
 
   protected readonly nodes = computed<Node[]>(() => {
     const c = this.desk.campaign();
@@ -330,5 +345,6 @@ export class DemoMap {
     const kind = this.desk.layer() === 'locais' ? 'location' : 'beat';
     const id = this.desk.create(kind, kind === 'location' ? 'Novo local' : 'Novo marco');
     this.desk.open.set({ kind, id });
+    this.created.emit();
   }
 }

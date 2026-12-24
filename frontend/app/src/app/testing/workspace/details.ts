@@ -86,7 +86,7 @@ const LAYOUT = `
         <fieldset class="form" [disabled]="desk.locked()">
           <legend class="dv-visually-hidden">Recurso</legend>
           <dv-field label="Nome">
-            <input dvInput [value]="one.name" (input)="patch({ name: text($event) })" />
+            <input dvInput data-name [value]="one.name" (input)="patch({ name: text($event) })" />
           </dv-field>
           <dv-field label="Para que serve" hint="Opcional.">
             <textarea
@@ -421,7 +421,7 @@ export class DemoResource {
         <fieldset class="form" [disabled]="desk.locked()">
           <legend class="dv-visually-hidden">Campo da ficha</legend>
           <dv-field label="Nome">
-            <input dvInput [value]="one.name" (input)="patch({ name: text($event) })" />
+            <input dvInput data-name [value]="one.name" (input)="patch({ name: text($event) })" />
           </dv-field>
           <dv-field label="Dica para o jogador" hint="Opcional.">
             <textarea
