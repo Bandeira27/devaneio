@@ -73,7 +73,7 @@ export class EditorDesk {
   readonly view = signal<'lista' | 'mapa'>('lista');
   /** O que o mapa mostra: segue o item aberto (um marco ou fato abre a trama); os que não estão nele não o mudam. */
   readonly layer = linkedSignal<string, MapLayer>({
-    source: () => this.place().join('/'),
+    source: () => this.visit(),
     computation: (_, before) => {
       const kind = this.section()?.kind;
       return kind === 'beat' || kind === 'fact'
@@ -114,18 +114,19 @@ export class EditorDesk {
     return this.link(...pathOfItem(kind, position));
   }
 
+  /** Conta os pedidos de mostrar a ficha: no mapa, em tela estreita, ela fica embaixo, e a página vai até ela. */
+  readonly shown = signal(0);
+
   /** Mostra o que está aberto, saindo do índice: para o clique que leva ao lugar em que já se está. */
   showOpen(): void {
     this.showingIndex.set(false);
+    this.shown.update((n) => n + 1);
   }
-
-  /** Conta as escolhas no mapa: em tela estreita, a ficha fica embaixo dele, e a página vai até ela. */
-  readonly pickedOnMap = signal(0);
 
   /** Abre o item de um cartão do mapa. */
   openFromMap(kind: ItemKind, position: number): void {
     void this.router.navigate(this.itemLink(kind, position));
-    this.pickedOnMap.update((n) => n + 1);
+    this.showOpen();
   }
 
   /** Troca de editor e volta ao lugar em que a pessoa estava nele. */

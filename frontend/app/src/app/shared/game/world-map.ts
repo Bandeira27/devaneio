@@ -72,7 +72,7 @@ export function placesMap(campaign: Campaign): WorldMap {
   const entries = entriesOf(campaign, 'location');
   const byId = new Map(campaign.locations.map((l) => [l.id, l]));
   const waysOf = (id: string): string[] =>
-    (byId.get(id)?.connections ?? []).filter((to) => byId.has(to) && to !== id);
+    [...new Set(byId.get(id)?.connections)].filter((to) => byId.has(to) && to !== id);
   const pairs = campaign.locations.flatMap((l, i) =>
     waysOf(l.id).flatMap((to): Pair[] => {
       const back = waysOf(to).includes(l.id);
@@ -142,7 +142,7 @@ export function plotMap(campaign: Campaign): WorldMap {
   ];
   const pairs: Pair[] = [
     ...campaign.beats.flatMap((b) =>
-      b.requires
+      [...new Set(b.requires)]
         .filter((r) => beats.has(r) && r !== b.id)
         .map((r) => ({ from: `beat:${r}`, to: `beat:${b.id}`, style: 'order' as const })),
     ),
@@ -214,13 +214,50 @@ function islandsOf(
   return groups.sort((a, b) => b.length - a.length);
 }
 
+/** Um lugar numa coluna: o de um cartão, ou o que uma linha comprida reserva para passar entre os cartões. */
+interface Slot {
+  key: string;
+  column: number;
+}
+
+/**
+ * Os lugares de um grupo e os trechos de linha entre colunas vizinhas. Uma linha que pula colunas ganha um lugar em cada uma
+ * do meio (`stops`, por linha): sem isso ela passaria por trás dos cartões de lá e pareceria não existir.
+ */
+function slotsOf(
+  nodes: readonly Node[],
+  pairs: readonly Pair[],
+): { slots: Slot[]; steps: Pair[]; stops: Map<Pair, string[]> } {
+  const used = [...new Set(nodes.map((n) => n.column))].sort((a, b) => a - b); // uma roda pode deixar coluna vazia
+  const slots = nodes.map((n) => ({ key: keyOf(n.entry), column: used.indexOf(n.column) }));
+  const columnOf = new Map(slots.map((s) => [s.key, s.column]));
+  const stops = new Map<Pair, string[]>();
+  const steps = pairs.flatMap((pair) => {
+    const [from, to] = [columnOf.get(pair.from), columnOf.get(pair.to)];
+    if (from === undefined || to === undefined) {
+      return [];
+    }
+    const side = Math.sign(to - from);
+    const between: string[] = [];
+    for (let column = from + side; side !== 0 && column !== to; column += side) {
+      const key = `${pair.from}>${pair.to}@${column}`;
+      between.push(key);
+      slots.push({ key, column });
+    }
+    stops.set(pair, between);
+    const path = [pair.from, ...between, pair.to];
+    return path.slice(1).map((key, i) => ({ ...pair, from: path[i] ?? '', to: key }));
+  });
+  return { slots, steps, stops };
+}
+
 /** As colunas com cada uma reordenada pela média dos vizinhos, ficando com a ordem que menos cruza linhas. */
-function ordered(nodes: readonly Node[], pairs: readonly Pair[]): string[][] {
+function ordered(slots: readonly Slot[], pairs: readonly Pair[]): string[][] {
   let columns: string[][] = [];
   const columnOf = new Map<string, number>();
-  for (const node of nodes) {
-    (columns[node.column] ??= []).push(keyOf(node.entry));
-    columnOf.set(keyOf(node.entry), node.column);
+  for (const { key: k, column } of slots) {
+    (columns[column] ??= []).push(k);
+    columnOf.set(k, column);
   }
   columns = Array.from(columns, (column) => column ?? []);
   const near = new Map<string, string[]>();
@@ -301,9 +338,12 @@ function draw(
   pairs: readonly Pair[],
 ): WorldMap {
   const spots = new Map<string, Spot>();
+  const stops = new Map<Pair, string[]>();
   /** Um grupo a partir de `top`, com as colunas curtas centradas; devolve onde ele acaba. */
   const put = (nodes: readonly Node[], top: number): number => {
-    const columns = ordered(nodes, pairs);
+    const { slots, steps, stops: between } = slotsOf(nodes, pairs);
+    between.forEach((keys, pair) => stops.set(pair, keys));
+    const columns = ordered(slots, steps);
     const tallest = Math.max(0, ...columns.map((c) => c.length));
     columns.forEach((column, c) =>
       column.forEach((k, r) => {
@@ -351,7 +391,12 @@ function draw(
               from: pair.from.slice(pair.from.indexOf(':') + 1),
               to: pair.to.slice(pair.to.indexOf(':') + 1),
               style: pair.style,
-              ...route(a, b, pair.style === 'oneway'),
+              ...route(
+                a,
+                (stops.get(pair) ?? []).flatMap((k) => spots.get(k) ?? []),
+                b,
+                pair.style === 'oneway',
+              ),
             },
           ]
         : [];
@@ -362,16 +407,32 @@ function draw(
   };
 }
 
-/** O caminho de um cartão a outro: pelos lados, reto entre vizinhos da coluna, ou por fora dela se há outros no meio. */
-function route(a: Spot, b: Spot, arrow: boolean): { d: string; arrow: MapArrow | null } {
+/**
+ * O caminho de um cartão a outro: pelos lados, passando reto pelos lugares reservados (`stops`) nas colunas do meio; na mesma
+ * coluna, reto entre vizinhos, ou por fora dela se há outros no meio.
+ */
+function route(
+  a: Spot,
+  stops: readonly Spot[],
+  b: Spot,
+  arrow: boolean,
+): { d: string; arrow: MapArrow | null } {
   const middle = (s: Spot): number => s.y + CARD.height / 2;
   if (a.x !== b.x) {
     const right = a.x < b.x;
-    const [x1, x2] = right ? [a.x + CARD.width, b.x] : [a.x, b.x + CARD.width];
-    const bend = (x2 - x1) / 2;
+    const near = (s: Spot): number => (right ? s.x : s.x + CARD.width);
+    const far = (s: Spot): number => (right ? s.x + CARD.width : s.x);
+    let d = `M${far(a)} ${middle(a)}`;
+    let last = a;
+    for (const next of [...stops, b]) {
+      const bend = (near(next) - far(last)) / 2;
+      d += `C${far(last) + bend} ${middle(last)} ${near(next) - bend} ${middle(next)} ${near(next)} ${middle(next)}`;
+      d += next === b ? '' : `L${far(next)} ${middle(next)}`;
+      last = next;
+    }
     return {
-      d: `M${x1} ${middle(a)}C${x1 + bend} ${middle(a)} ${x2 - bend} ${middle(b)} ${x2} ${middle(b)}`,
-      arrow: arrow ? { x: x2, y: middle(b), turn: right ? 'right' : 'left' } : null,
+      d,
+      arrow: arrow ? { x: near(b), y: middle(b), turn: right ? 'right' : 'left' } : null,
     };
   }
   const down = a.y < b.y;
@@ -384,7 +445,7 @@ function route(a: Spot, b: Spot, arrow: boolean): { d: string; arrow: MapArrow |
     };
   }
   const x = a.x + CARD.width;
-  const out = x + GAP.x * 0.6;
+  const out = x + GAP.edge * 1.2; // a curva chega a 3/4 disso: cabe na margem, mesmo na última coluna
   return {
     d: `M${x} ${middle(a)}C${out} ${middle(a)} ${out} ${middle(b)} ${x} ${middle(b)}`,
     arrow: arrow ? { x, y: middle(b), turn: 'left' } : null,

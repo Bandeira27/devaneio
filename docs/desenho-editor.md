@@ -113,7 +113,7 @@ A vista não vai ao endereço: recarregar volta à lista.
 
 - **A posição é calculada, não gravada** (`shared/game/world-map.ts`, funções puras). A coluna de um local é a distância até o
   começo da campanha; a de um marco, a ordem na trama. Cada coluna se reordena pela média dos vizinhos, e a mesma campanha dá sempre
-  o mesmo desenho. O que não se alcança vai para a faixa "Sem caminho até aqui".
+  o mesmo desenho. Uma linha que pula colunas reserva lugar entre os cartões do meio. O que não se alcança vai para a faixa "Sem caminho até aqui".
 - **Duas camadas:** os locais, com quem está neles e a seta nos caminhos só de ida, e a trama, com os fatos que os marcos revelam
   tracejados. A camada segue o item aberto.
 - **Liga-se arrastando** do ponto na borda de um cartão (`map-drag.ts`): dois locais, ida e volta, ou um marco depois do outro. Só os

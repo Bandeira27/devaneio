@@ -101,6 +101,15 @@ describe('mapa dos locais', () => {
     expect(placesMap(places({ vila: [] })).islandsTop).toBeNull();
   });
 
+  it('a curva por fora da última coluna cabe no mapa', () => {
+    const map = placesMap(places({ v: ['a', 'b', 'c'], a: ['v', 'c'], b: ['v'], c: ['v', 'a'] }));
+    const outside = map.lines.find((l) => l.from === 'a' && l.to === 'c');
+    const [x = 0, out = 0] = [...(outside?.d ?? '').matchAll(/[MC](\S+)/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(x + (out - x) * 0.75).toBeLessThan(map.width);
+  });
+
   it('muitos locais soltos se arrumam em linhas, e não numa pilha', () => {
     const loose = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`s${i}`, []]));
     const map = placesMap(places({ vila: [], ...loose }));
@@ -164,6 +173,22 @@ describe('mapa da trama', () => {
     expect(overlaps(map)).toEqual([]);
   });
 
+  it('uma linha que pula uma coluna passa entre os cartões, e não por trás deles', () => {
+    const map = plotMap(plot({ a: [], b: ['a'], c: ['a', 'b'] }));
+    const line = map.lines.find((l) => l.from === 'a' && l.to === 'c');
+    const b = at(map, 'b');
+    /** A altura em que a linha atravessa a coluna do meio: a do trecho reto. */
+    const level = Number(/L\S+ (\S+?)C/.exec(line?.d ?? '')?.[1]);
+    expect(level < b.y || level > b.y + CARD.height).toBe(true);
+    expect(level).toBeLessThan(map.height);
+  });
+
+  it('exigir o mesmo marco duas vezes é uma linha só', () => {
+    const map = plotMap(plot({ a: [], b: ['a', 'a'] }));
+    expect(map.lines).toHaveLength(1);
+    expect(at(map, 'b').links).toEqual(['a']);
+  });
+
   it('entram só os fatos que um marco revela, mesmo dentro de grupos', () => {
     const hidden = { ...fact('f', 'O altar'), reveal_when: [] };
     const shown: Campaign['facts'][number] = {
@@ -199,6 +224,7 @@ describe('mapa da trama', () => {
   it('uma roda de marcos vinda do arquivo aparece, sem travar', () => {
     const map = plotMap(plot({ a: ['c'], b: ['a'], c: ['b'], d: ['d'] }));
     expect(map.cards).toHaveLength(4);
+    expect(Math.min(...map.cards.map((c) => c.x))).toBeLessThan(2); // sem coluna vazia no começo
     expect(overlaps(map)).toEqual([]);
   });
 

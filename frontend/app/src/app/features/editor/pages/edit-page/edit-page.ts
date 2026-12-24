@@ -48,7 +48,7 @@ const SLOW_CHECK_MS = 300;
  * `EditorStore`, que as páginas filhas injetam; o que está aberto é do `EditorDesk`, e as mesas que travam a campanha,
  * do `EditorTables`.
  *
- * Em tela estreita mostra uma coluna por vez (o índice ou o item), e a situação e gravar ficam presos no pé.
+ * Em tela estreita mostra uma coluna por vez (o índice ou o item; no mapa, ele em cima e a ficha embaixo), e a situação e gravar ficam presos no pé.
  */
 @Component({
   selector: 'dv-editor-page',
@@ -127,9 +127,9 @@ export class EditorPage implements OnInit {
         );
       }
     });
-    // Em tela estreita a ficha fica embaixo do mapa: escolher um cartão leva a página até ela.
+    // Em tela estreita a ficha fica embaixo do mapa: abrir um item leva a página até ela.
     effect(() => {
-      if (this.desk.pickedOnMap() > 0) {
+      if (this.desk.shown() > 0) {
         afterNextRender(
           () => {
             const open =

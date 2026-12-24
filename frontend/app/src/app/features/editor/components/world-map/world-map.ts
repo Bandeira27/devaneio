@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -11,10 +12,17 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { ItemRef } from '@shared/game/links';
-import { CARD, type MapArrow, type MapCard, type WorldMap } from '@shared/game/world-map';
+import {
+  CARD,
+  type MapArrow,
+  type MapCard,
+  type MapLine,
+  type WorldMap,
+} from '@shared/game/world-map';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
@@ -43,7 +51,7 @@ interface Drag {
  * vem pronto em `map` (`shared/game/world-map.ts`), e quem abre o item é a tela.
  *
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
- * cartão dele. `holder` é o local em que está o NPC aberto, que não tem cartão.
+ * cartão dele; editar ou ligar não o tira de onde a pessoa está. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
  * Ligar: arrasta-se do ponto na borda de um cartão até outro. Enquanto se arrasta, só os que `canLink` aceita ficam acesos;
  * soltar no vazio, ou Esc, desiste. O ponto é só do ponteiro: por teclado e leitor de tela liga-se pelo "+" das ligações, ao
@@ -97,6 +105,21 @@ export class WorldMapView {
   /** O cartão que o Tab alcança; as setas o mudam. */
   protected readonly at = linkedSignal(() => this.lit() ?? this.cards()[0] ?? null);
 
+  /**
+   * Qual cartão está aceso, pela posição na lista e quantos há: o id não serve, porque acompanha o nome enquanto se digita, e
+   * o quadro voltaria a ele a cada tecla.
+   */
+  private readonly litPlace = computed(() => {
+    const card = this.lit();
+    return card === null
+      ? ''
+      : `${this.layer()} ${card.kind} ${card.position} ${this.cards().length}`;
+  });
+
+  /** Um dedo já puxa um ponto: outro não começa um segundo arrasto. */
+  private dragging = false;
+  /** Encerra o arrasto em curso, se há um. */
+  private cancelDrag: () => void = () => undefined;
   /** O arrasto em curso: de onde sai, onde está a ponta, quem aceita e quem está embaixo dela. */
   protected readonly drag = signal<Drag | null>(null);
   protected readonly thread = computed(() => {
@@ -110,11 +133,16 @@ export class WorldMapView {
 
   constructor() {
     effect(() => {
-      const card = this.lit();
-      if (card !== null && this.frame() !== undefined) {
-        afterNextRender(() => this.center(card), { injector: this.injector });
+      if (this.litPlace() !== '' && this.frame() !== undefined) {
+        afterNextRender(() => this.center(untracked(this.lit)), { injector: this.injector });
       }
     });
+    // Os cartões de um arrasto são os do mapa em que ele começou: se o mapa muda, ele acaba.
+    effect(() => {
+      this.map();
+      this.cancelDrag();
+    });
+    inject(DestroyRef).onDestroy(() => this.cancelDrag());
   }
 
   protected isOpen(card: MapCard): boolean {
@@ -122,9 +150,14 @@ export class WorldMapView {
     return card.kind === open?.kind && card.id === open.id;
   }
 
-  protected near(from: string, to: string): boolean {
-    const id = this.lit()?.id;
-    return id === from || id === to;
+  /** A linha chega ao cartão aceso? Um marco e um fato podem ter o mesmo id; só a ponta de `reveals` é um fato. */
+  protected near(line: MapLine): boolean {
+    const lit = this.lit();
+    const fact = lit?.kind === 'fact';
+    return (
+      (lit?.id === line.from && !fact) ||
+      (lit?.id === line.to && fact === (line.style === 'reveals'))
+    );
   }
 
   protected linksOf(card: MapCard): string {
@@ -132,9 +165,9 @@ export class WorldMapView {
   }
 
   /** Rola só o quadro, sem mexer na página, até o cartão ficar no meio. */
-  private center(card: MapCard): void {
+  private center(card: MapCard | null): void {
     const frame = this.frame()?.nativeElement;
-    if (frame) {
+    if (frame && card !== null) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       frame.scrollLeft = (card.x + CARD.width / 2) * rem - frame.clientWidth / 2;
       frame.scrollTop = (card.y + CARD.height / 2) * rem - frame.clientHeight / 2;
@@ -148,7 +181,7 @@ export class WorldMapView {
 
   protected startDrag(event: PointerEvent, from: MapCard): void {
     const [frame, canvas] = [this.frame()?.nativeElement, this.canvas()?.nativeElement];
-    if (event.button !== 0 || !frame || !canvas) {
+    if (event.button !== 0 || !frame || !canvas || this.dragging) {
       return;
     }
     const targets = new Set(this.cards().filter((card) => this.canLink()(from, card)));
@@ -156,17 +189,23 @@ export class WorldMapView {
       const over = [...targets].find((card) => holds(card, tip)) ?? null;
       return { from, tip, targets, over };
     };
-    dragOnMap(event, frame, canvas, {
+    this.dragging = true;
+    this.cancelDrag = dragOnMap(event, frame, canvas, {
       moved: (tip) => this.drag.set(at(tip)),
       dropped: (tip) => {
         const { over } = at(tip);
-        this.drag.set(null);
+        this.endDrag();
         if (over !== null) {
           this.linked.emit({ from, to: over });
         }
       },
-      cancelled: () => this.drag.set(null),
+      cancelled: () => this.endDrag(),
     });
+  }
+
+  private endDrag(): void {
+    this.dragging = false;
+    this.drag.set(null);
   }
 
   protected key(event: KeyboardEvent, from: MapCard): void {

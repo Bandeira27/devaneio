@@ -24,11 +24,11 @@
   }
 </div>
 @if (cards().length === 0) {
-  <dv-state chest>
+  <dv-state>
     {{ layer() === 'locais' ? 'Ainda não há locais.' : 'Ainda não há marcos.' }}
   </dv-state>
 } @else {
-  <div #frame class="frame">
+  <div #frame class="frame" data-frame>
     <div
       #canvas
       class="map"
@@ -38,7 +38,7 @@
     >
       <svg [attr.viewBox]="'0 0 ' + map().width + ' ' + map().height" aria-hidden="true">
         @for (line of map().lines; track line.from + '>' + line.to + line.style) {
-          <g [class.near]="near(line.from, line.to)">
+          <g [class.near]="near(line)">
             <path class="line" [class.line--reveals]="line.style === 'reveals'" [attr.d]="line.d" />
             @if (line.arrow; as arrow) {
               <path class="head" [attr.d]="'M' + arrow.x + ' ' + arrow.y + head[arrow.turn]" />

@@ -40,7 +40,8 @@
 }
 
 .frame {
-  max-height: 36rem;
+  /* cabe na janela, para a barra de rolagem de lado ficar à vista */
+  max-height: min(36rem, calc(100dvh - var(--desk-top, 8rem) - 5rem));
   overflow: auto;
 }
 

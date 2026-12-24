@@ -21,7 +21,7 @@ const campaign = {
   imports: [WorldMapView],
   template: `<dv-world-map
     layer="locais"
-    [map]="map"
+    [map]="map()"
     [open]="open()"
     [holder]="holder()"
     [locked]="locked()"
@@ -31,7 +31,7 @@ const campaign = {
   />`,
 })
 class Host {
-  readonly map = placesMap(campaign);
+  readonly map = signal(placesMap(campaign));
   readonly open = signal<ItemRef | null>({ kind: 'location', id: 'vila' });
   readonly holder = signal('');
   readonly locked = signal(false);
@@ -106,7 +106,7 @@ describe('WorldMapView', () => {
     async function drag(from: string, to: string | null, end: 'up' | 'Escape' = 'up') {
       const view = await render();
       const { root, fixture, host } = view;
-      const spot = (id: string) => host.map.cards.find((c) => c.id === id) as MapCard;
+      const spot = (id: string) => host.map().cards.find((c) => c.id === id) as MapCard;
       const port = root.querySelector(`[data-port="${from}"]`) as HTMLElement;
       const at = to === null ? { x: 0, y: 0 } : { x: spot(to).x + 6, y: spot(to).y + 2 };
       const send = async (type: string, x: number, y: number) => {
@@ -157,5 +157,55 @@ describe('WorldMapView', () => {
       expect(card('Forja').classList).not.toContain('card--over');
       expect(host.linked()).toBe('');
     });
+
+    it('um toque no ponto, sem andar, não liga', async () => {
+      const { root, host, fixture } = await render();
+      const port = root.querySelector('[data-port="ponte"]') as HTMLElement;
+      const forja = host.map().cards.find((c) => c.id === 'forja') as MapCard;
+      // O quadro pode ter rolado até o ponto cair sobre outro cartão: o dedo é que não andou.
+      const init = { clientX: (forja.x + 6) * 16, clientY: (forja.y + 2) * 16, bubbles: true };
+      port.dispatchEvent(new MouseEvent('pointerdown', init));
+      port.dispatchEvent(new MouseEvent('pointerup', init));
+      await fixture.whenStable();
+      expect(host.linked()).toBe('');
+    });
+
+    it('se o mapa muda ou sai da tela no meio, o arrasto acaba, e o Esc volta a ser dos outros', async () => {
+      for (const end of ['muda', 'sai'] as const) {
+        const { host, fixture, finish } = await drag('ponte', 'forja');
+        if (end === 'muda') {
+          host.map.set(placesMap(campaign));
+          await fixture.whenStable();
+        } else {
+          fixture.destroy();
+        }
+        const heard = vi.fn();
+        document.body.addEventListener('keydown', heard, { once: true });
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(heard).toHaveBeenCalled();
+        if (end === 'muda') {
+          await finish();
+        }
+        expect(host.linked()).toBe('');
+      }
+    });
+  });
+
+  it('editar não tira o quadro de onde a pessoa está; abrir outro cartão, sim', async () => {
+    const { root, host, fixture } = await render();
+    const frame = root.querySelector('[data-frame]') as HTMLElement;
+    frame.scrollLeft = 77;
+    const [first, ...others] = campaign.locations;
+    const renamed = {
+      ...campaign,
+      locations: [{ ...first, id: 'vila-nova', name: 'Vila nova' }, ...others],
+    };
+    host.map.set(placesMap(renamed as typeof campaign));
+    host.open.set({ kind: 'location', id: 'vila-nova' });
+    await fixture.whenStable();
+    expect(frame.scrollLeft).toBe(77);
+    host.open.set({ kind: 'location', id: 'ponte' });
+    await fixture.whenStable();
+    expect(frame.scrollLeft).not.toBe(77);
   });
 });
