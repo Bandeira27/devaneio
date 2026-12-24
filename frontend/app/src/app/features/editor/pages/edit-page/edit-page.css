@@ -59,12 +59,23 @@
   overflow-wrap: anywhere;
 }
 
+.views {
+  display: flex;
+  gap: var(--dv-space-2);
+  margin-bottom: var(--dv-space-4);
+}
+
+.views [aria-pressed='true'] {
+  box-shadow: var(--dv-frame-button-on-shadow);
+}
+
 .cols {
   display: grid;
   gap: var(--dv-space-6);
 }
 
 .cols__open {
+  scroll-margin-top: var(--dv-space-8);
   display: grid;
   align-content: start;
   gap: var(--dv-space-4);
@@ -150,5 +161,16 @@
     align-self: start;
     max-height: calc(100dvh - var(--desk-top) - var(--dv-space-3));
     overflow-y: auto;
+  }
+
+  /* No mapa, a ficha é uma coluna estreita ao lado; ele acompanha a página, para uma ficha longa não deixar um vazio. */
+  .cols--map {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+  }
+
+  .cols__map {
+    position: sticky;
+    top: var(--desk-top);
+    align-self: start;
   }
 }

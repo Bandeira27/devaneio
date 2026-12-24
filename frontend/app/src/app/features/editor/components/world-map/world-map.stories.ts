@@ -7,7 +7,8 @@ import { placesMap, plotMap } from '../../../../shared/game/world-map';
 import { CELULAR, DESKTOP, NOTEBOOK } from '../../../../testing/screen';
 import { story } from '../../../../testing/story';
 import { VALE } from '../../../../testing/workspace/campaign';
-import { WorldMapView, type MapLayer } from './world-map';
+import type { MapLayer } from '../../editor-desk';
+import { WorldMapView } from './world-map';
 
 const KINDS = [
   'Vila',

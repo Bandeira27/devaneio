@@ -182,18 +182,51 @@
             [value]="desk.part()"
             (valueChange)="desk.switchTo($any($event))"
           >
-            <div class="cols" [class.cols--index]="desk.showingIndex()">
-              <dv-editor-index class="cols__index" />
-              <div class="cols__open">
+            @let mapped = desk.part() === 'mundo' && desk.view() === 'mapa';
+            @if (desk.part() === 'mundo') {
+              <div class="views" role="group" aria-label="Como ver o mundo">
                 <button
                   dvButton
                   dvSize="sm"
                   type="button"
-                  class="cols__back"
-                  (click)="desk.showingIndex.set(true)"
+                  [attr.aria-pressed]="!mapped"
+                  (click)="desk.view.set('lista')"
                 >
-                  <dv-icon name="back" size="sm" />Índice
+                  <dv-icon name="menu" size="sm" />Lista
                 </button>
+                <button
+                  dvButton
+                  dvSize="sm"
+                  type="button"
+                  [attr.aria-pressed]="mapped"
+                  (click)="desk.view.set('mapa')"
+                >
+                  <dv-icon name="map" size="sm" />Mapa
+                </button>
+              </div>
+            }
+            <div
+              class="cols"
+              [class.cols--index]="desk.showingIndex() && !mapped"
+              [class.cols--map]="mapped"
+            >
+              @if (mapped) {
+                <dv-editor-map class="cols__map" />
+              } @else {
+                <dv-editor-index class="cols__index" />
+              }
+              <div class="cols__open">
+                @if (!mapped) {
+                  <button
+                    dvButton
+                    dvSize="sm"
+                    type="button"
+                    class="cols__back"
+                    (click)="desk.showingIndex.set(true)"
+                  >
+                    <dv-icon name="back" size="sm" />Índice
+                  </button>
+                }
                 <!-- Só leitura: a ficha do Mundo se trava sozinha (as ligações seguem vivas); as telas da Lógica, por aqui. -->
                 <fieldset
                   class="cols__lock"

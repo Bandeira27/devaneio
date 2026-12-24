@@ -10,16 +10,17 @@ import {
   input,
   linkedSignal,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import type { ItemRef } from '@shared/game/links';
 import { CARD, type MapArrow, type MapCard, type WorldMap } from '@shared/game/world-map';
 import { DvButton } from '@shared/ui/button/button';
 import { DvIcon } from '@shared/ui/icon/icon';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvState } from '@shared/ui/state/state';
-
-/** O que o mapa mostra: os locais com os caminhos, ou a trama. */
-export type MapLayer = 'locais' | 'trama';
+import type { MapLayer } from '../../editor-desk';
+import { dragOnMap, type MapPoint } from './map-drag';
 
 /** As três pontas de uma seta, a partir de onde ela encosta. */
 const HEAD: Record<MapArrow['turn'], string> = {
@@ -29,6 +30,14 @@ const HEAD: Record<MapArrow['turn'], string> = {
   up: 'l-0.45 0.7h0.9z',
 };
 
+/** Um arrasto em curso. */
+interface Drag {
+  from: MapCard;
+  tip: MapPoint;
+  targets: ReadonlySet<MapCard>;
+  over: MapCard | null;
+}
+
 /**
  * O mapa do Mundo: um cartão por local (ou marco e fato) e as linhas entre eles. Só desenha e avisa; onde cada coisa fica
  * vem pronto em `map` (`shared/game/world-map.ts`), e quem abre o item é a tela.
@@ -36,12 +45,16 @@ const HEAD: Record<MapArrow['turn'], string> = {
  * O quadro tem o tamanho do conteúdo e rola dentro de um teto. Ao abrir, e quando o item aberto muda, ele rola até o
  * cartão dele. `holder` é o local em que está o NPC aberto, que não tem cartão.
  *
+ * Ligar: arrasta-se do ponto na borda de um cartão até outro. Enquanto se arrasta, só os que `canLink` aceita ficam acesos;
+ * soltar no vazio, ou Esc, desiste. O ponto é só do ponteiro: por teclado e leitor de tela liga-se pelo "+" das ligações, ao
+ * lado, que faz o mesmo.
+ *
  * Teclado: o mapa é uma parada só; as setas vão ao cartão mais perto naquela direção e Enter o abre. Leitor de tela: cada
  * cartão diz quem está nele e a que se liga; as linhas são decoração. Tudo o que está aqui também está na vista em lista.
  */
 @Component({
   selector: 'dv-world-map',
-  imports: [DvButton, DvIcon, DvState],
+  imports: [DvButton, DvIcon, DvState, DvTooltip],
   templateUrl: './world-map.html',
   styleUrl: './world-map.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,12 +66,17 @@ export class WorldMapView {
   /** O id do local em que está o NPC aberto, ou `''`. */
   readonly holder = input('');
   readonly locked = input(false);
+  /** Dá para ligar o primeiro ao segundo? */
+  readonly canLink = input<(from: ItemRef, to: ItemRef) => boolean>(() => false);
   readonly layerChange = output<MapLayer>();
   readonly picked = output<MapCard>();
+  /** Arrastou de um cartão até outro. */
+  readonly linked = output<{ from: MapCard; to: MapCard }>();
   /** Pediu um local ou marco novo, conforme a camada. */
   readonly create = output();
 
   private readonly injector = inject(Injector);
+  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
   private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
   protected readonly size = CARD;
   protected readonly head = HEAD;
@@ -78,6 +96,17 @@ export class WorldMapView {
   });
   /** O cartão que o Tab alcança; as setas o mudam. */
   protected readonly at = linkedSignal(() => this.lit() ?? this.cards()[0] ?? null);
+
+  /** O arrasto em curso: de onde sai, onde está a ponta, quem aceita e quem está embaixo dela. */
+  protected readonly drag = signal<Drag | null>(null);
+  protected readonly thread = computed(() => {
+    const drag = this.drag();
+    if (drag === null) {
+      return '';
+    }
+    const { x, y } = portOf(drag.from);
+    return `M${x} ${y}L${drag.tip.x} ${drag.tip.y}`;
+  });
 
   constructor() {
     effect(() => {
@@ -112,6 +141,34 @@ export class WorldMapView {
     }
   }
 
+  /** O ponto só aparece em cartão que se liga arrastando: local e marco, não fato. */
+  protected hasPort(card: MapCard): boolean {
+    return !this.locked() && card.kind !== 'fact';
+  }
+
+  protected startDrag(event: PointerEvent, from: MapCard): void {
+    const [frame, canvas] = [this.frame()?.nativeElement, this.canvas()?.nativeElement];
+    if (event.button !== 0 || !frame || !canvas) {
+      return;
+    }
+    const targets = new Set(this.cards().filter((card) => this.canLink()(from, card)));
+    const at = (tip: MapPoint): Drag => {
+      const over = [...targets].find((card) => holds(card, tip)) ?? null;
+      return { from, tip, targets, over };
+    };
+    dragOnMap(event, frame, canvas, {
+      moved: (tip) => this.drag.set(at(tip)),
+      dropped: (tip) => {
+        const { over } = at(tip);
+        this.drag.set(null);
+        if (over !== null) {
+          this.linked.emit({ from, to: over });
+        }
+      },
+      cancelled: () => this.drag.set(null),
+    });
+  }
+
   protected key(event: KeyboardEvent, from: MapCard): void {
     const turn = {
       ArrowRight: [1, 0],
@@ -130,6 +187,15 @@ export class WorldMapView {
       this.frame()?.nativeElement.querySelectorAll<HTMLElement>('.card')[index]?.focus();
     }
   }
+}
+
+/** Onde fica o ponto de que se arrasta: no meio da borda direita, de onde também saem as linhas. */
+function portOf(card: MapCard): MapPoint {
+  return { x: card.x + CARD.width, y: card.y + CARD.height / 2 };
+}
+
+function holds(card: MapCard, { x, y }: MapPoint): boolean {
+  return x >= card.x && x <= card.x + CARD.width && y >= card.y && y <= card.y + CARD.height;
 }
 
 /** O cartão mais perto numa direção: vale mais estar na mesma linha (ou coluna) do que perto em linha reta. */

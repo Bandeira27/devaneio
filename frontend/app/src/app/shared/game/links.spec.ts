@@ -1,6 +1,14 @@
 import type { Campaign } from '@contract/api_responses';
 import { beat, emptyCampaign, faction, fact, location, npc } from './campaign-edit';
-import { factSubject, linkable, linkItems, linksOf, unlinkItems, type ItemRef } from './links';
+import {
+  factSubject,
+  linkable,
+  linkItems,
+  linksOf,
+  unlinkItems,
+  type ItemRef,
+  canLink,
+} from './links';
 
 /** Vila e ponte ligadas nos dois sentidos; da ponte se cai na gruta, que não tem volta. */
 function world(over: Partial<Campaign> = {}): Campaign {
@@ -300,5 +308,39 @@ describe('linkItems: ligar dois itens', () => {
     expect(linkItems(before, vila, { kind: 'lore', id: 'x' })).toBe(before);
     linkItems(before, vila, { kind: 'npc', id: 'vael' });
     expect(JSON.stringify(before)).toBe(text);
+  });
+});
+
+describe('canLink: o que se liga arrastando no mapa', () => {
+  const base = emptyCampaign('c', 'C');
+  const at = (id: string, connections: string[]) => ({ ...location(id, id), connections });
+  const step = (id: string, requires: string[]) => ({ ...beat(id, id), requires });
+  const ref = (kind: ItemRef['kind'], id: string): ItemRef => ({ kind, id });
+
+  it('dois locais sem caminho de ida e volta; um só de ida ainda pode ganhar a volta', () => {
+    const campaign = { ...base, locations: [at('a', ['b']), at('b', ['a', 'c']), at('c', [])] };
+    const can = (x: string, y: string) => canLink(campaign, ref('location', x), ref('location', y));
+    expect([can('a', 'b'), can('b', 'c'), can('c', 'b'), can('a', 'c'), can('a', 'a')]).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('dois marcos sem fechar uma roda, nem repetir a ligação', () => {
+    const campaign = { ...base, beats: [step('a', []), step('b', ['a']), step('c', ['b'])] };
+    const can = (x: string, y: string) => canLink(campaign, ref('beat', x), ref('beat', y));
+    expect([can('a', 'b'), can('a', 'c'), can('c', 'a'), can('b', 'a')]).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('coisas de tipos diferentes não se ligam arrastando', () => {
+    expect(canLink(base, ref('location', 'a'), ref('beat', 'a'))).toBe(false);
   });
 });

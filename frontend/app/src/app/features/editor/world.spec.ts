@@ -350,3 +350,65 @@ describe('Mundo: só leitura', () => {
     expect(allByRole(inside('dv-item-links'), 'link').length).toBeGreaterThan(0);
   });
 });
+
+describe('Mundo: o mapa', () => {
+  const card = (root: HTMLElement, name: string | undefined) =>
+    byRole(root.querySelector('dv-world-map') as HTMLElement, 'button', new RegExp(`^${name}`));
+
+  it('é outra vista do mesmo item: escolher um cartão abre a ficha ao lado, e a lista volta', async () => {
+    const { press, inside, router, settle, title } = await openAt('locais/0');
+    await press('Mapa');
+    expect(inside('dv-editor-index')).toBeNull();
+    expect(card(inside('.cols'), campaign.locations[0]?.name)?.getAttribute('aria-current')).toBe(
+      'true',
+    );
+    card(inside('.cols'), campaign.locations[1]?.name)?.click();
+    await settle();
+    await settle();
+    expect(router.url).toBe(`${BASE}/locais/1`);
+    expect(title()).toBe(campaign.locations[1]?.name);
+    await press('Lista');
+    expect(inside('dv-editor-index')).not.toBeNull();
+  });
+
+  it('segue o item aberto: um marco mostra a trama', async () => {
+    const { press, inside } = await openAt('marcos/0');
+    await press('Mapa');
+    expect(byRole(inside('dv-world-map'), 'button', 'Trama')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(card(inside('.cols'), campaign.beats[1]?.title)).not.toBeNull();
+  });
+
+  it('cria um local dali, com o nome selecionado, sem sair do mapa', async () => {
+    const { press, inside, answer, last } = await openAt('locais/0');
+    await press('Mapa');
+    await press('Local', 'dv-world-map');
+    expect((document.activeElement as HTMLInputElement).value).toBe('Novo local');
+    await answer();
+    expect(last().locations.at(-1)?.name).toBe('Novo local');
+    expect(inside('dv-world-map').textContent).toContain('Sem caminho até aqui');
+  });
+
+  it('andar pelo mapa não muda a campanha', async () => {
+    const { press, inside, validations, answer, settle, text } = await openAt('locais/0');
+    const count = validations.length;
+    await press('Mapa');
+    await press('Trama', 'dv-world-map');
+    await press('Locais', 'dv-world-map');
+    card(inside('.cols'), campaign.locations[1]?.name)?.click();
+    await settle();
+    await answer();
+    expect(validations.length).toBe(count);
+    expect(text()).not.toContain('Não gravado');
+  });
+
+  it('só para ler, o mapa se vê e não cria nem liga', async () => {
+    const { press, inside } = await openAt('locais/0', {
+      list: [{ id: 'c', title: 'C', writable: false }],
+    });
+    await press('Mapa');
+    expect(byRole(inside('dv-world-map'), 'button', 'Local')).toBeNull();
+    expect(inside('[data-port]')).toBeNull();
+  });
+});

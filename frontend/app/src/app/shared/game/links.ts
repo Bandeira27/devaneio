@@ -275,6 +275,26 @@ function citing(campaign: Campaign, ref: ItemRef): ItemEntry[] {
 }
 
 /**
+ * Dá para ligar `from` a `to` arrastando no mapa? Dois locais que ainda não têm caminho de ida e volta, ou dois marcos sem
+ * fechar uma roda (um marco que espera por si mesmo nunca começa).
+ */
+export function canLink(campaign: Campaign, from: ItemRef, to: ItemRef): boolean {
+  if (from.kind !== to.kind || from.id === to.id) {
+    return false;
+  }
+  if (from.kind === 'location') {
+    const goes = (a: string, b: string): boolean =>
+      campaign.locations.find((l) => l.id === a)?.connections.includes(b) === true;
+    return !(goes(from.id, to.id) && goes(to.id, from.id));
+  }
+  return (
+    from.kind === 'beat' &&
+    campaign.beats.find((b) => b.id === to.id)?.requires.includes(from.id) === false &&
+    !needs(campaign, from.id, to.id)
+  );
+}
+
+/**
  * A campanha com `to` ligado a `from`: o NPC passa a estar no local ou na facção, os dois locais ganham caminho de ida
  * e volta, o fato passa a falar de `from`, o marco `to` passa a vir depois de `from`. Um par que não se liga, ou um item
  * com ele mesmo, devolve a mesma campanha.

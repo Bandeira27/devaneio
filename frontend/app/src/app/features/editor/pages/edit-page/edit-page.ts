@@ -21,6 +21,7 @@ import { DvTabs } from '@shared/ui/tabs/tabs';
 import { DvState } from '@shared/ui/state/state';
 import { focusElement } from '@shared/ui/focus';
 import { DraftText } from '../../components/draft-text/draft-text';
+import { EditorMap } from '../../components/editor-map/editor-map';
 import { EditorIndex } from '../../components/editor-index/editor-index';
 import { EditorDesk } from '../../editor-desk';
 import { EditorDraft } from '../../editor-draft';
@@ -62,6 +63,7 @@ const SLOW_CHECK_MS = 300;
     DvState,
     DvTabs,
     EditorIndex,
+    EditorMap,
   ],
   providers: [EditorStore, EditorTables, EditorSave, EditorDraft, EditorDesk],
   templateUrl: './edit-page.html',
@@ -119,6 +121,21 @@ export class EditorPage implements OnInit {
               : root.querySelector<HTMLElement>('[data-draft-start]');
             if (target) {
               focusElement(target);
+            }
+          },
+          { injector: this.injector },
+        );
+      }
+    });
+    // Em tela estreita a ficha fica embaixo do mapa: escolher um cartão leva a página até ela.
+    effect(() => {
+      if (this.desk.pickedOnMap() > 0) {
+        afterNextRender(
+          () => {
+            const open =
+              this.host.nativeElement.querySelector<HTMLElement>('.cols--map .cols__open');
+            if (open && open.getBoundingClientRect().top > window.innerHeight / 2) {
+              open.scrollIntoView({ block: 'start' });
             }
           },
           { injector: this.injector },

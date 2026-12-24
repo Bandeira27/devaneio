@@ -29,7 +29,13 @@
   </dv-state>
 } @else {
   <div #frame class="frame">
-    <div class="map" [style.width.rem]="map().width" [style.height.rem]="map().height">
+    <div
+      #canvas
+      class="map"
+      [class.map--dragging]="drag() !== null"
+      [style.width.rem]="map().width"
+      [style.height.rem]="map().height"
+    >
       <svg [attr.viewBox]="'0 0 ' + map().width + ' ' + map().height" aria-hidden="true">
         @for (line of map().lines; track line.from + '>' + line.to + line.style) {
           <g [class.near]="near(line.from, line.to)">
@@ -38,6 +44,9 @@
               <path class="head" [attr.d]="'M' + arrow.x + ' ' + arrow.y + head[arrow.turn]" />
             }
           </g>
+        }
+        @if (thread(); as d) {
+          <path class="line thread" [attr.d]="d" />
         }
       </svg>
       @if (map().islandsTop; as top) {
@@ -49,6 +58,9 @@
           class="card"
           [class.card--fact]="card.kind === 'fact'"
           [class.card--lit]="card === lit()"
+          [class.card--target]="drag()?.targets?.has(card)"
+          [class.card--from]="card === drag()?.from"
+          [class.card--over]="card === drag()?.over"
           [style.left.rem]="card.x"
           [style.top.rem]="card.y"
           [style.width.rem]="size.width"
@@ -68,6 +80,18 @@
             }}{{ linksOf(card) }}
           </span>
         </button>
+        @if (hasPort(card)) {
+          <span
+            class="port"
+            [attr.data-port]="card.id"
+            aria-hidden="true"
+            dvTooltip="Arraste até outro para ligar"
+            [class.port--on]="card === lit() || card === drag()?.from"
+            [style.left.rem]="card.x + size.width"
+            [style.top.rem]="card.y + size.height / 2"
+            (pointerdown)="startDrag($event, card)"
+          ></span>
+        }
       }
     </div>
   </div>

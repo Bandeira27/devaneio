@@ -7,6 +7,9 @@ import { filter, map } from 'rxjs';
 import { SECTIONS, pathOfItem, sectionOfKind, type EditorPart } from './editor-sections';
 import { EditorStore } from './editor.store';
 
+/** O que o mapa mostra: os locais com os caminhos, ou a trama. */
+export type MapLayer = 'locais' | 'trama';
+
 /** Para onde o foco vai depois de uma operação que troca o que está na tela. */
 export type FocusTarget = 'name' | 'title' | 'up' | 'down';
 
@@ -66,6 +69,21 @@ export class EditorDesk {
     computation: () => this.section()?.part === 'mundo' && this.position() === null,
   });
 
+  /** Como se vê o Mundo: a lista (o índice) ou o mapa. Vale enquanto o editor está aberto. */
+  readonly view = signal<'lista' | 'mapa'>('lista');
+  /** O que o mapa mostra: segue o item aberto (um marco ou fato abre a trama); os que não estão nele não o mudam. */
+  readonly layer = linkedSignal<string, MapLayer>({
+    source: () => this.place().join('/'),
+    computation: (_, before) => {
+      const kind = this.section()?.kind;
+      return kind === 'beat' || kind === 'fact'
+        ? 'trama'
+        : kind === 'location' || kind === 'npc'
+          ? 'locais'
+          : (before?.value ?? 'locais');
+    },
+  });
+
   /** Muda quando o item na mesma posição passa a ser outro (remover, desfazer). */
   private readonly revision = signal(0);
   /** Identifica a visita ao item aberto: outro lugar, ou outro item no mesmo lugar. A ficha recomeça quando ela muda. */
@@ -99,6 +117,15 @@ export class EditorDesk {
   /** Mostra o que está aberto, saindo do índice: para o clique que leva ao lugar em que já se está. */
   showOpen(): void {
     this.showingIndex.set(false);
+  }
+
+  /** Conta as escolhas no mapa: em tela estreita, a ficha fica embaixo dele, e a página vai até ela. */
+  readonly pickedOnMap = signal(0);
+
+  /** Abre o item de um cartão do mapa. */
+  openFromMap(kind: ItemKind, position: number): void {
+    void this.router.navigate(this.itemLink(kind, position));
+    this.pickedOnMap.update((n) => n + 1);
   }
 
   /** Troca de editor e volta ao lugar em que a pessoa estava nele. */

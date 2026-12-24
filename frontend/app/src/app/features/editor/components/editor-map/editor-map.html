@@ -1,0 +1,12 @@
+<dv-world-map
+  [map]="map()"
+  [layer]="desk.layer()"
+  [open]="open()"
+  [holder]="holder()"
+  [locked]="store.locked()"
+  [canLink]="canLink()"
+  (layerChange)="show($event)"
+  (picked)="desk.openFromMap($event.kind, $event.position)"
+  (linked)="link($event)"
+  (create)="create()"
+/>

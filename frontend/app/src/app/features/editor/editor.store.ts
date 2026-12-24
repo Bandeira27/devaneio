@@ -323,9 +323,16 @@ export class EditorStore {
     );
   }
 
-  /** Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). */
-  link(from: ItemRef, to: ItemRef): void {
+  /**
+   * Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). Com `message`, oferece desfazer: é o caso
+   * do arrasto no mapa, fácil de errar.
+   */
+  link(from: ItemRef, to: ItemRef, message = ''): void {
+    const before = this.campaign();
     this.update((c) => linkItems(c, from, to));
+    if (message !== '' && before !== null) {
+      this.offerUndo(message, before);
+    }
   }
 
   /** Desfaz uma ligação e oferece voltar atrás, como quem remove um item. */

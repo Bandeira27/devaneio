@@ -25,6 +25,8 @@ const campaign = {
     [open]="open()"
     [holder]="holder()"
     [locked]="locked()"
+    [canLink]="canLink"
+    (linked)="linked.set($event.from.id + '>' + $event.to.id)"
     (picked)="picked.set($event)"
   />`,
 })
@@ -34,6 +36,9 @@ class Host {
   readonly holder = signal('');
   readonly locked = signal(false);
   readonly picked = signal<MapCard | null>(null);
+  readonly linked = signal('');
+  readonly canLink = (from: ItemRef, to: ItemRef): boolean =>
+    from.id === 'ponte' && to.id === 'forja';
 }
 
 describe('WorldMapView', () => {
@@ -94,5 +99,63 @@ describe('WorldMapView', () => {
     host.locked.set(true);
     await fixture.whenStable();
     expect(byRole(root, 'button', 'Local')).toBeNull();
+  });
+
+  describe('arrastar para ligar', () => {
+    /** Puxa do ponto de um cartão até o meio de outro (ou até um lugar vazio), em pixels de 16 por rem. */
+    async function drag(from: string, to: string | null, end: 'up' | 'Escape' = 'up') {
+      const view = await render();
+      const { root, fixture, host } = view;
+      const spot = (id: string) => host.map.cards.find((c) => c.id === id) as MapCard;
+      const port = root.querySelector(`[data-port="${from}"]`) as HTMLElement;
+      const at = to === null ? { x: 0, y: 0 } : { x: spot(to).x + 6, y: spot(to).y + 2 };
+      const send = async (type: string, x: number, y: number) => {
+        const init = {
+          clientX: x * 16,
+          clientY: y * 16,
+          button: 0,
+          bubbles: true,
+          cancelable: true,
+        };
+        port.dispatchEvent(new MouseEvent(type, init));
+        await fixture.whenStable();
+      };
+      await send('pointerdown', spot(from).x + 12, spot(from).y + 2);
+      await send('pointermove', at.x, at.y);
+      return {
+        ...view,
+        finish: async () => {
+          if (end === 'up') {
+            await send('pointerup', at.x, at.y);
+          } else {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: end, bubbles: true }));
+            await fixture.whenStable();
+          }
+        },
+      };
+    }
+
+    it('soltar em quem aceita liga os dois; durante o arrasto ele fica aceso', async () => {
+      const { card, host, finish } = await drag('ponte', 'forja');
+      expect(card('Forja').classList).toContain('card--over');
+      await finish();
+      expect(host.linked()).toBe('ponte>forja');
+      expect(card('Forja').classList).not.toContain('card--over');
+    });
+
+    it('soltar em quem não aceita, ou no vazio, não liga nada', async () => {
+      for (const to of ['vila', null]) {
+        const { host, finish } = await drag('ponte', to);
+        await finish();
+        expect(host.linked()).toBe('');
+      }
+    });
+
+    it('Esc desiste no meio', async () => {
+      const { card, host, finish } = await drag('ponte', 'forja', 'Escape');
+      await finish();
+      expect(card('Forja').classList).not.toContain('card--over');
+      expect(host.linked()).toBe('');
+    });
   });
 });
