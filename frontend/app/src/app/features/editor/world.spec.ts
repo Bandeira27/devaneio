@@ -261,6 +261,22 @@ describe('Mundo: trocar de item não leva nada do anterior', () => {
   });
 });
 
+describe('Mundo: desligar', () => {
+  it('o × tira a ligação sem remover o item, e desfazer a devolve', async () => {
+    const { press, inside, answer, last, router } = await openAt('npcs/0');
+    const place = campaign.locations.find((l) => l.id === campaign.npcs[0]?.location_id);
+    await press(`Desligar ${place?.name}`, 'dv-item-links');
+    await answer();
+    expect(last().npcs[0]?.location_id).toBeNull();
+    expect(last().locations).toHaveLength(campaign.locations.length);
+    expect(inside('dv-item-links').contains(document.activeElement)).toBe(true);
+    await press('Desfazer');
+    await answer();
+    expect(last().npcs[0]?.location_id).toBe(place?.id);
+    expect(router.url).toBe(`${BASE}/npcs/0`);
+  });
+});
+
 describe('Mundo: grupos do índice e a coluna do celular', () => {
   it('abrir um grupo pela seta e entrar num item dele mantém o grupo aberto', async () => {
     const { press, click, current } = await openAt('locais/0');
@@ -308,7 +324,7 @@ describe('Mundo: só leitura', () => {
       list: [{ id: 'c', title: 'C', writable: false }],
     });
     expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
-    expect(byRole(inside('dv-item-links'), 'button', /^Criar/)).toBeNull();
+    expect(byRole(inside('dv-item-links'), 'button', /^(Criar|Desligar)/)).toBeNull();
     expect(byRole(inside('dv-editor-index'), 'button', /^Criar/)).toBeNull();
     expect(allByRole(inside('dv-item-links'), 'link').length).toBeGreaterThan(0);
   });

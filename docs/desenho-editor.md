@@ -91,6 +91,8 @@ JSON, e criar uma cena obrigava a trocar de seção várias vezes, porque os sel
   acompanha o nome enquanto se digita. `roteiro/npcs` é a página do grupo e `roteiro`, a própria campanha.
 - **`EditorDesk`** lê o que está aberto e é por onde se cria, move, remove e desfaz, para endereço e foco andarem com a
   campanha; o `EditorStore` não conhece rotas. Os tipos de item, com caminho e textos, estão em `editor-sections.ts`.
+- **Desligar** é o × de cada linha das ligações, com desfazer: tira a ligação e deixa os dois itens. Um caminho sai na ida e
+  na volta, como foi ligado. "Citado em" não se desliga dali: é uma condição ou uma regra.
 - **Criar não tira da ficha.** `dv-item-pick` é o seletor com "+ Criar"; o item nasce com o nome dado e já escolhido.
 - **"Avançado"** guarda o menos usado (disposição, arma, vida, recursos do NPC; caminhos de um sentido só) e abre sozinho
   se há erro dentro.

@@ -101,3 +101,52 @@ test('no celular mostra uma coluna por vez, e gravar fica ao alcance', async ({ 
   await expect(index(page)).toBeVisible();
   await expect(page.locator('dv-npc-form')).toBeHidden();
 });
+
+test('trocar de aba ou de item não cobre a tela nem vira a página; sair do editor, sim', async ({
+  page,
+}) => {
+  /** Conta, durante uma ação, os quadros com a chave e as páginas viradas (`dv-page-in`). */
+  const during = async (act: () => Promise<void>) => {
+    await page.evaluate(() => {
+      const seen = { key: 0, turned: 0, done: false };
+      Object.assign(window, { seen });
+      const look = () => {
+        seen.key += document.querySelector('.shell__cover') === null ? 0 : 1;
+        seen.turned += document
+          .getAnimations()
+          .filter((a) => (a as CSSAnimation).animationName === 'dv-page-in').length;
+        if (!seen.done) {
+          requestAnimationFrame(look);
+        }
+      };
+      look();
+    });
+    await act();
+    return page.evaluate(() => {
+      const { seen } = window as unknown as {
+        seen: { key: number; turned: number; done: boolean };
+      };
+      seen.done = true;
+      return { key: seen.key > 0, turned: seen.turned > 0 };
+    });
+  };
+  await page.goto('/#/c/sombra-do-vale/roteiro/npcs/0');
+  await expect(page.locator('dv-npc-form')).toBeVisible();
+  await expect(page.locator('.shell__cover')).toHaveCount(0);
+
+  const inside = await during(async () => {
+    await page.getByRole('tab', { name: 'Lógica' }).click();
+    await expect(page.locator('dv-rules-section')).toBeVisible();
+    await page.getByRole('tab', { name: 'Mundo' }).click();
+    await expect(page.locator('dv-npc-form')).toBeVisible();
+    await index(page).locator('.items a').nth(1).click();
+    await expect(page).toHaveURL(/npcs\/1$/);
+  });
+  expect(inside).toEqual({ key: false, turned: false });
+
+  const leaving = await during(async () => {
+    await page.goto('/#/');
+    await expect(page.locator('dv-npc-form')).toHaveCount(0);
+  });
+  expect(leaving.key).toBe(true);
+});

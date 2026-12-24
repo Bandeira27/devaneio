@@ -1,13 +1,26 @@
 @for (group of groups(); track group.id) {
-  <section class="group">
+  <section class="group" [attr.data-group]="group.id">
     <h3 class="dv-note">{{ group.title }}</h3>
     @if (group.items.length > 0) {
       <ul>
         @for (link of group.items; track link.kind + link.position) {
-          <li>
+          <li class="row">
             <a class="link" [routerLink]="desk.itemLink(link.kind, link.position)">
               <dv-icon [name]="icon(link.kind)" size="sm" /><span>{{ link.label }}</span>
             </a>
+            @if (group.id !== 'cited' && !locked()) {
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                class="row__unlink"
+                dvTooltip="Desligar"
+                [attr.aria-label]="'Desligar ' + link.label"
+                (click)="unlink(group, link)"
+              >
+                <dv-icon name="close" size="sm" />
+              </button>
+            }
           </li>
         }
       </ul>

@@ -1,6 +1,6 @@
 import type { Campaign } from '@contract/api_responses';
 import { beat, emptyCampaign, faction, fact, location, npc } from './campaign-edit';
-import { factSubject, linkable, linkItems, linksOf, type ItemRef } from './links';
+import { factSubject, linkable, linkItems, linksOf, unlinkItems, type ItemRef } from './links';
 
 /** Vila e ponte ligadas nos dois sentidos; da ponte se cai na gruta, que não tem volta. */
 function world(over: Partial<Campaign> = {}): Campaign {
@@ -216,6 +216,49 @@ describe('linkable: o que ainda dá para ligar', () => {
       ],
     });
     expect(offered(loop, { kind: 'beat', id: 'a' }, 'before')).toEqual([]);
+  });
+});
+
+describe('unlinkItems: desfazer uma ligação', () => {
+  /** Desliga o primeiro item do grupo e diz como o grupo ficou. */
+  const without = (ref: ItemRef, title: string): string[] => {
+    const campaign = world();
+    const group = linksOf(campaign, ref).find((g) => g.title === title);
+    const first = group?.items[0];
+    if (!group || !first) {
+      throw new Error(`sem ${title}`);
+    }
+    return shown(unlinkItems(campaign, ref, group.id, first), ref).filter((l) =>
+      l.startsWith(title),
+    );
+  };
+
+  it.each<[string, ItemRef, string[]]>([
+    ['NPCs aqui', { kind: 'location', id: 'vila' }, ['NPCs aqui: -']],
+    ['Onde está', { kind: 'npc', id: 'bram' }, []],
+    ['Membros', { kind: 'faction', id: 'culto' }, ['Membros: -']],
+    ['Facção', { kind: 'npc', id: 'bram' }, []],
+    ['Chega-se de', { kind: 'location', id: 'gruta' }, []],
+    ['Fatos sobre isto', { kind: 'npc', id: 'bram' }, ['Fatos sobre isto: -']],
+    ['Sobre', { kind: 'fact', id: 'lider' }, []],
+    ['Vem depois de', { kind: 'beat', id: 'queda' }, ['Vem depois de: -']],
+    ['Abre caminho para', { kind: 'beat', id: 'chegada' }, ['Abre caminho para: -']],
+  ])('%s', (title, ref, after) => {
+    expect(without(ref, title)).toEqual(after);
+  });
+
+  it('um caminho sai nos dois sentidos, e os outros ficam', () => {
+    const after = unlinkItems(world(), { kind: 'location', id: 'vila' }, 'ways', {
+      kind: 'location',
+      id: 'ponte',
+    });
+    expect(after.locations.map((l) => l.connections)).toEqual([[], ['gruta'], []]);
+  });
+
+  it('quem só cita o item não se desliga por aqui', () => {
+    const campaign = world();
+    const cited: ItemRef = { kind: 'beat', id: 'queda' };
+    expect(unlinkItems(campaign, { kind: 'location', id: 'gruta' }, 'cited', cited)).toBe(campaign);
   });
 });
 

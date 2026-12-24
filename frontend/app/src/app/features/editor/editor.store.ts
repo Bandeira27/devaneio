@@ -43,7 +43,7 @@ import {
   type ItemKind,
 } from '@shared/game/campaign-edit';
 import { entriesOf } from '@shared/game/campaign-index';
-import { linkItems, type ItemRef } from '@shared/game/links';
+import { linkItems, unlinkItems, type ItemRef, type LinkGroup } from '@shared/game/links';
 import { slugify, uniqueId } from '@shared/game/names';
 import { addAction } from '@shared/game/action-edit';
 import { addRule, type Choices } from '@shared/game/rule-edit';
@@ -311,6 +311,15 @@ export class EditorStore {
   /** Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). */
   link(from: ItemRef, to: ItemRef): void {
     this.update((c) => linkItems(c, from, to));
+  }
+
+  /** Desfaz uma ligação e oferece voltar atrás, como quem remove um item. */
+  unlink(ref: ItemRef, group: LinkGroup['id'], other: ItemRef, message: string): void {
+    const before = this.campaign();
+    if (before !== null) {
+      this.update((c) => unlinkItems(c, ref, group, other));
+      this.offerUndo(message, before);
+    }
   }
 
   private create(

@@ -8,17 +8,20 @@ import {
   Router,
 } from '@angular/router';
 import { Subject } from 'rxjs';
+import { CreatedCampaign } from '@core/catalog/created-campaign';
 import { MIN_VISIBLE_MS, RoutePending } from './route-pending';
 
 describe('RoutePending', () => {
   let events: Subject<unknown>;
+  let router: { events: Subject<unknown>; url: string };
   let pending: RoutePending;
 
   beforeEach(() => {
     vi.useFakeTimers();
     events = new Subject();
+    router = { events, url: '/' };
     TestBed.configureTestingModule({
-      providers: [RoutePending, { provide: Router, useValue: { events } }],
+      providers: [RoutePending, { provide: Router, useValue: router }],
     });
     pending = TestBed.inject(RoutePending);
   });
@@ -79,6 +82,41 @@ describe('RoutePending', () => {
     start();
     events.next(new NavigationSkipped(1, '/x', 'igual', 0));
     expect(pending.busy()).toBe(false);
+    expect(pending.visible()).toBe(false);
+  });
+
+  it('dentro do mesmo editor (outro item, outra aba) não cobre nada, mas segue dizendo que está ocupado', () => {
+    router.url = '/c/vale/roteiro/npcs/0';
+    events.next(new NavigationStart(1, '/c/vale/roteiro/regras'));
+    expect(pending.visible()).toBe(false);
+    expect(pending.busy()).toBe(true);
+    end();
+    expect(pending.busy()).toBe(false);
+    expect(pending.visible()).toBe(false);
+  });
+
+  it('entrar no editor, sair dele ou ir ao de outra campanha é trocar de tela', () => {
+    for (const [from, to] of [
+      ['/', '/c/vale/roteiro'],
+      ['/c/vale/roteiro', '/c/vale/mesas'],
+      ['/c/vale/roteiro', '/c/mar/roteiro'],
+    ] as const) {
+      router.url = from;
+      events.next(new NavigationStart(1, to));
+      expect(pending.visible()).toBe(true);
+      end();
+      vi.advanceTimersByTime(MIN_VISIBLE_MS);
+    }
+  });
+
+  it('gravar a campanha nova só troca o endereço: não cobre a tela', () => {
+    router.url = '/c/nova/roteiro/npcs/0';
+    events.next(new NavigationStart(1, '/c/vale/roteiro/npcs/0'));
+    expect(pending.visible()).toBe(true); // sem o recado de quem gravou, é outra campanha
+    end();
+    vi.advanceTimersByTime(MIN_VISIBLE_MS);
+    TestBed.inject(CreatedCampaign).announce('vale');
+    events.next(new NavigationStart(2, '/c/vale/roteiro/npcs/0'));
     expect(pending.visible()).toBe(false);
   });
 

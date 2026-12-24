@@ -2,10 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  ChangeDetectorRef,
   Injector,
   afterNextRender,
   computed,
-  effect,
   inject,
   input,
   signal,
@@ -14,6 +14,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { linkable, linksOf, type ItemRef, type LinkGroup } from '@shared/game/links';
 import type { ItemKind } from '@shared/game/references';
+import type { ItemEntry } from '@shared/game/campaign-index';
+import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import { DvButton } from '@shared/ui/button/button';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
@@ -36,14 +38,14 @@ const JOIN_LABEL: Partial<Record<LinkGroup['id'], string>> = {
 
 /**
  * O que se liga ao item aberto, em grupos: cada linha leva ao item, e os grupos que aceitam oferecem criar um já ligado ou
- * ligar um que existe, sem sair dali. Com `locked` (campanha só para ler) ficam só os links.
+ * ligar um que existe, sem sair dali; o × de cada linha a desliga, com desfazer. Com `locked` (campanha só para ler) ficam só os links.
  *
  * Estados: grupo vazio que oferece algo diz "Nada ainda."; o que não oferece some. Teclado: links, seletor nativo e, ao
  * criar, um campo em que Enter confirma.
  */
 @Component({
   selector: 'dv-item-links',
-  imports: [DvButton, DvField, DvIcon, DvInput, DvSelect, RouterLink],
+  imports: [DvButton, DvField, DvIcon, DvInput, DvSelect, RouterLink, DvTooltip],
   templateUrl: './item-links.html',
   styleUrl: './item-links.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,8 +92,12 @@ export class ItemLinks {
   private readonly injector = inject(Injector);
   private readonly newName = viewChild<ElementRef<HTMLInputElement>>('newName');
 
-  constructor() {
-    effect(() => this.newName()?.nativeElement.focus()); // o nome aparece porque a pessoa pediu para criar
+  private readonly view = inject(ChangeDetectorRef);
+
+  /** Desenha e foca o nome já: esperar o próximo quadro perderia as letras de quem digita logo depois de pedir. */
+  private focusName(): void {
+    this.view.detectChanges();
+    this.newName()?.nativeElement.focus();
   }
 
   /** Fecha o nome e devolve o foco ao "Criar" do grupo. */
@@ -104,9 +110,33 @@ export class ItemLinks {
     );
   }
 
+  /** Desliga um item do grupo; o foco vai ao "Desligar" que ocupou o lugar, ou ao "Criar" do grupo. */
+  protected unlink(group: LinkGroup, other: ItemEntry): void {
+    const index = group.items.indexOf(other);
+    this.store.unlink(
+      this.item(),
+      group.id,
+      other,
+      `“${other.label}” saiu de “${group.title}”. Os dois itens continuam na campanha.`,
+    );
+    afterNextRender(
+      () => {
+        const root = this.host.nativeElement;
+        const rows = root.querySelectorAll<HTMLElement>(`[data-group="${group.id}"] .row__unlink`);
+        const target =
+          rows[Math.min(index, rows.length - 1)] ??
+          root.querySelector<HTMLElement>(`[data-start="${group.id}"]`) ??
+          root.querySelector<HTMLElement>('a, button');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected start(group: LinkGroup): void {
     this.name.set('');
     this.adding.set(group.id);
+    this.focusName();
   }
 
   protected create(group: LinkGroup): void {

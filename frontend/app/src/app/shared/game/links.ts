@@ -173,6 +173,63 @@ export function linkable(campaign: Campaign, ref: ItemRef, group: LinkGroup): It
   }
 }
 
+/**
+ * A campanha sem a ligação que põe `other` neste grupo de `ref`; o inverso de `linkItems`. Um caminho sai nos dois sentidos,
+ * como foi ligado. "Citado em" não é uma ligação que se desfaça daqui (é uma condição ou regra): devolve a mesma campanha.
+ */
+export function unlinkItems(
+  campaign: Campaign,
+  ref: ItemRef,
+  group: LinkGroup['id'],
+  other: ItemRef,
+): Campaign {
+  const change = <T extends { id: string }>(list: T[], id: string, patch: (item: T) => T): T[] =>
+    list.map((item) => (item.id === id ? patch(item) : item));
+  const without = (ids: string[], id: string): string[] => ids.filter((one) => one !== id);
+  const npc = (id: string, patch: Partial<Campaign['npcs'][number]>): Campaign => ({
+    ...campaign,
+    npcs: change(campaign.npcs, id, (n) => ({ ...n, ...patch })),
+  });
+  const fact = (id: string): Campaign => ({
+    ...campaign,
+    facts: change(campaign.facts, id, (f) => ({ ...f, about: null })),
+  });
+  const beat = (id: string, before: string): Campaign => ({
+    ...campaign,
+    beats: change(campaign.beats, id, (b) => ({ ...b, requires: without(b.requires, before) })),
+  });
+  switch (group) {
+    case 'here':
+      return npc(other.id, { location_id: null });
+    case 'place':
+      return npc(ref.id, { location_id: null });
+    case 'members':
+      return npc(other.id, { faction_id: null });
+    case 'faction':
+      return npc(ref.id, { faction_id: null });
+    case 'ways':
+    case 'from': {
+      const pair = [ref.id, other.id];
+      const locations = campaign.locations.map((l) =>
+        pair.includes(l.id)
+          ? { ...l, connections: l.connections.filter((to) => !pair.includes(to)) }
+          : l,
+      );
+      return { ...campaign, locations };
+    }
+    case 'about':
+      return fact(other.id);
+    case 'subject':
+      return fact(ref.id);
+    case 'before':
+      return beat(ref.id, other.id);
+    case 'after':
+      return beat(other.id, ref.id);
+    case 'cited':
+      return campaign;
+  }
+}
+
 /** O marco `beat` depende de `other`, direto ou passando por outros? */
 function needs(campaign: Campaign, beat: string, other: string): boolean {
   const seen = new Set<string>();

@@ -2,10 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  ChangeDetectorRef,
   Injector,
   afterNextRender,
   computed,
-  effect,
   inject,
   input,
   output,
@@ -72,8 +72,12 @@ export class ItemPick {
   private readonly injector = inject(Injector);
   private readonly newName = viewChild<ElementRef<HTMLInputElement>>('newName');
 
-  constructor() {
-    effect(() => this.newName()?.nativeElement.focus()); // o nome aparece porque a pessoa pediu para criar
+  private readonly view = inject(ChangeDetectorRef);
+
+  /** Desenha e foca o nome já: esperar o próximo quadro perderia as letras de quem digita logo depois de pedir. */
+  private focusName(): void {
+    this.view.detectChanges();
+    this.newName()?.nativeElement.focus();
   }
 
   /** Fecha o nome e devolve o foco ao seletor. */
@@ -87,6 +91,9 @@ export class ItemPick {
   protected choose(value: string): void {
     this.name.set('');
     this.creating.set(value === NEW);
+    if (value === NEW) {
+      this.focusName();
+    }
     if (value !== NEW) {
       this.picked.emit(value);
     }

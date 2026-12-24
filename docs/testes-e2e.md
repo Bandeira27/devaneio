@@ -41,6 +41,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 | `editor.e2e.ts`        | Monta local, NPC, fato e marco com condição sem sair do Mundo, grava e reabre igual                           |
 |                        | Abrir uma campanha gravada não a muda                                                                         |
 |                        | No celular, uma coluna por vez e Gravar ao alcance                                                            |
+|                        | Trocar de aba ou de item não mostra a chave nem vira a página                                                 |
 
 ## Escrevendo um teste novo
 

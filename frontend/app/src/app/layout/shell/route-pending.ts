@@ -1,4 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { CreatedCampaign } from '@core/catalog/created-campaign';
+import { staysInEditor } from './same-editor';
 import {
   NavigationCancel,
   NavigationEnd,
@@ -18,7 +20,8 @@ export const MIN_VISIBLE_MS = 600;
  * Diz o estado da navegação em curso. `busy` vale do começo ao fim de toda navegação (é o `aria-busy` da região
  * principal). `visible` é a cobertura da troca de tela (a chave): liga **na hora** em que a navegação começa e só desliga
  * quando ela acaba **e** já passaram `MIN_VISIBLE_MS`; passando disso, cai no instante em que a navegação acaba. A
- * navegação ignorada (mesma URL) não cobre nada, porque a tela não muda. Só informa: quem desenha é o `Shell`.
+ * navegação ignorada (mesma URL) e a de dentro do editor de uma campanha (outro item, outra aba) não cobrem nada, porque a
+ * tela não muda. Só informa: quem desenha é o `Shell`.
  */
 @Injectable()
 export class RoutePending {
@@ -31,9 +34,11 @@ export class RoutePending {
   private shownAt = 0;
 
   constructor() {
-    const subscription = inject(Router).events.subscribe((event) => {
+    const router = inject(Router);
+    const created = inject(CreatedCampaign);
+    const subscription = router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        this.start();
+        this.start(!staysInEditor(router.url, event.url, (id) => created.is(id)));
       } else if (event instanceof NavigationSkipped) {
         this.finish(true);
       } else if (
@@ -50,8 +55,11 @@ export class RoutePending {
     });
   }
 
-  private start(): void {
+  private start(cover: boolean): void {
     this.busy.set(true);
+    if (!cover) {
+      return; // se a chave da tela anterior ainda está à vista, ela termina no tempo dela
+    }
     clearTimeout(this.hideTimer);
     this.hideTimer = undefined;
     if (!this.visible()) {
