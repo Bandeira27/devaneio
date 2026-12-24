@@ -17,11 +17,11 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { DvSelect } from '@shared/ui/select/select';
 import { DvStepper } from '@shared/ui/stepper/stepper';
 import type { RuleCondition } from '@shared/game/references';
-import { ConditionTree } from '../../features/editor/components/condition-tree';
 import { LinesField } from '../../features/editor/components/lines-field';
 import { fromTree } from '../../features/editor/components/rule-vocabulary';
 import { SYSTEM } from './campaign';
 import { Desk, GROUPS, type WorldKind } from './desk';
+import { DemoScript } from './script';
 
 const NEW = '\u0000novo';
 
@@ -133,7 +133,7 @@ export class DemoPick {
 @Component({
   selector: 'dv-demo-item',
   imports: [
-    ConditionTree,
+    DemoScript,
     DemoPick,
     DvButton,
     DvChoice,
@@ -280,28 +280,20 @@ export class DemoPick {
                 (input)="desk.patch('beats', id, { description: text($event) })"
               ></textarea>
             </dv-field>
-            <div class="when">
-              <dv-condition-tree
-                label="Começa quando"
-                empty="Assim que os marcos anteriores terminarem."
-                [conditions]="one.activate_when"
-                [vocabulary]="desk.words()"
-                [choices]="desk.choices()"
-                [ownBeatId]="id"
-                (conditionsChange)="when('beats', 'activate_when', $event)"
-              />
-            </div>
-            <div class="when">
-              <dv-condition-tree
-                label="Termina quando"
-                empty="Só o anfitrião conclui."
-                [conditions]="one.complete_when"
-                [vocabulary]="desk.words()"
-                [choices]="desk.choices()"
-                [ownBeatId]="id"
-                (conditionsChange)="when('beats', 'complete_when', $event)"
-              />
-            </div>
+            <dv-demo-script
+              head="começa quando"
+              empty="assim que os marcos anteriores terminarem"
+              [conditions]="one.activate_when"
+              [ownBeatId]="id"
+              (conditionsChange)="when('beats', 'activate_when', $event)"
+            />
+            <dv-demo-script
+              head="termina quando"
+              empty="só o anfitrião conclui"
+              [conditions]="one.complete_when"
+              [ownBeatId]="id"
+              (conditionsChange)="when('beats', 'complete_when', $event)"
+            />
           }
         }
         @case ('fact') {
@@ -321,16 +313,12 @@ export class DemoPick {
               [value]="one.about ?? ''"
               (valueChange)="desk.patch('facts', id, { about: $event || null })"
             />
-            <div class="when">
-              <dv-condition-tree
-                label="O grupo descobre quando"
-                empty="Só o anfitrião revela."
-                [conditions]="one.reveal_when"
-                [vocabulary]="desk.words()"
-                [choices]="desk.choices()"
-                (conditionsChange)="when('facts', 'reveal_when', $event)"
-              />
-            </div>
+            <dv-demo-script
+              head="o grupo descobre quando"
+              empty="só o anfitrião revela"
+              [conditions]="one.reveal_when"
+              (conditionsChange)="when('facts', 'reveal_when', $event)"
+            />
           }
         }
         @case ('lore') {
@@ -408,10 +396,6 @@ export class DemoPick {
       margin: 0;
       padding: 0;
       border: 0;
-    }
-    .when {
-      padding: var(--dv-space-3);
-      background: var(--dv-surface-2);
     }
   `,
 })

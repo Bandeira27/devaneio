@@ -1,44 +1,41 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { CELULAR, DESKTOP, NOTEBOOK, tapping } from '../../../testing/screen';
+import { CELULAR, DESKTOP, NOTEBOOK, pressing } from '../../../testing/screen';
 import { desk } from '../../../testing/workspace/frame';
 
 /**
- * Protótipo da Lógica (#170, subtarefa #176): a mesma regra em blocos de encaixar e em frase com lacunas, para o dono
- * escolher. O app ainda não usa nada daqui, e nada é gravado.
+ * Protótipo da Lógica (#170, subtarefa #176): regras e ações como roteiro, em linhas com recuo que parecem código. Clique
+ * nas partes sublinhadas para trocar, ou no número da linha para escrever embaixo, mover e apagar. Blocos de encaixar e
+ * frase com lacunas foram comparados e descartados pelo dono. O app ainda não usa nada daqui, e nada é gravado.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Lógica' };
 export default meta;
 
 const SIMPLE = 'part="logica" open="rule:ruinas-pesam"';
 const GROUP = 'part="logica" open="rule:medo-da-cripta"';
-
-/** As duas formas lado a lado, ligadas à mesma regra: mexer numa muda a outra. É a story para decidir. */
-export const BlocosOuFrase: StoryObj = desk(`${GROUP} form="ambas"`, DESKTOP);
-
-/** Em blocos, com a bandeja de peças. Arraste uma peça até o encaixe, ou toque nela. */
-export const Blocos: StoryObj = desk(SIMPLE, DESKTOP);
-export const BlocosNotebook: StoryObj = desk(GROUP, NOTEBOOK);
-export const BlocosCelular: StoryObj = desk(SIMPLE, CELULAR);
-
-/** A mesma regra em frase, como o editor de hoje a monta. */
-export const Frase: StoryObj = desk(`${SIMPLE} form="frase"`, DESKTOP);
-export const FraseCelular: StoryObj = desk(`${SIMPLE} form="frase"`, CELULAR);
+const ACTION = 'part="logica" open="action:benzer"';
+const WRITING = `${GROUP} writeAfter="d.1" typed="dano 1d4"`;
 
 /** Uma regra com um grupo "ao menos uma destas" e dois efeitos. */
-export const BlocosComGrupo: StoryObj = desk(GROUP, DESKTOP);
-export const BlocosComGrupoCelular: StoryObj = desk(GROUP, CELULAR);
-export const FraseComGrupoCelular: StoryObj = desk(`${GROUP} form="frase"`, CELULAR);
+export const Roteiro: StoryObj = desk(GROUP, DESKTOP);
+export const RoteiroNotebook: StoryObj = desk(GROUP, NOTEBOOK);
+export const RoteiroCelular: StoryObj = desk(GROUP, CELULAR);
 
-/** Uma peça de efeito no ar: os encaixes que não a aceitam dizem por quê antes de ela ser solta. */
-export const PecaQueNaoEncaixa: StoryObj = desk(`${GROUP} lifted="effect:heal"`, DESKTOP);
+/** A regra mais curta: um evento, nenhuma condição e um efeito. */
+export const RegraCurta: StoryObj = desk(SIMPLE, DESKTOP);
+export const RegraCurtaCelular: StoryObj = desk(SIMPLE, CELULAR);
 
-/** Sem arrastar: tocar em "efeito" abre a lista do que cabe ali (no celular, uma folha). */
-export const EscolhendoPeca: StoryObj = desk(SIMPLE, DESKTOP, tapping('efeito'));
-export const EscolhendoPecaCelular: StoryObj = desk(SIMPLE, CELULAR, tapping('efeito'));
+/** Escrevendo uma linha: "dano 1d4" já vira a linha pronta, e o que não cabe ali diz onde mora. */
+export const Escrevendo: StoryObj = desk(WRITING, DESKTOP);
+export const EscrevendoCelular: StoryObj = desk(WRITING, CELULAR);
 
-/** Uma ação com teste: a peça tem duas bocas, "se passar" e "se falhar". */
-export const AcaoComTeste: StoryObj = desk('part="logica" open="action:benzer"', DESKTOP);
-export const AcaoComTesteCelular: StoryObj = desk('part="logica" open="action:benzer"', CELULAR);
+/** Uma linha escolhida pelo número: escrever embaixo, mover e apagar, em botões. */
+const seventh = pressing('[data-key="d.0"] .script__number');
+export const LinhaEscolhida: StoryObj = desk(GROUP, DESKTOP, seventh);
+export const LinhaEscolhidaCelular: StoryObj = desk(GROUP, CELULAR, seventh);
+
+/** Uma ação com teste: "se passar" e "se falhar" são só mais recuo, como um laço seria. */
+export const AcaoComTeste: StoryObj = desk(ACTION, DESKTOP);
+export const AcaoComTesteCelular: StoryObj = desk(ACTION, CELULAR);
 
 /** Nenhuma regra ainda: o que é uma regra, com um exemplo. */
 export const SemRegras: StoryObj = desk('data="vazia" part="logica" open="rule:"', DESKTOP);

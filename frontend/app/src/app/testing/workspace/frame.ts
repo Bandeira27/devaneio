@@ -20,7 +20,6 @@ import { DvIcon } from '@shared/ui/icon/icon';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvState } from '@shared/ui/state/state';
 import { DvTabs } from '@shared/ui/tabs/tabs';
-import { EditorStore } from '../../features/editor/editor.store';
 import { DvSidebar } from '../../layout/sidebar/sidebar';
 import { buildSidebar, type SidebarModel } from '../../layout/sidebar/sidebar-nav';
 import type { DESKTOP } from '../screen';
@@ -277,14 +276,7 @@ class DemoIndex {
     DvState,
     DvTabs,
   ],
-  providers: [
-    Desk,
-    // A árvore de condições é a do editor de verdade e pede o store dele: aqui não há servidor nem desfazer.
-    {
-      provide: EditorStore,
-      useValue: { errorAt: () => '', campaign: () => null, offerUndo: () => undefined },
-    },
-  ],
+  providers: [Desk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app">
@@ -407,11 +399,7 @@ class DemoIndex {
                   } @else if (desk.part() === 'mundo') {
                     <dv-demo-item />
                   } @else {
-                    <dv-demo-logic
-                      [form]="shape()"
-                      [lifted]="lifted()"
-                      (formChange)="shape.set($event)"
-                    />
+                    <dv-demo-logic [writeAfter]="writeAfter()" [typed]="typed()" />
                   }
                 </section>
                 @if (desk.part() === 'mundo' && exists()) {
@@ -576,13 +564,12 @@ class DemoDesk implements OnInit {
   readonly locked = input(false);
   readonly byPlace = input(false);
   readonly creating = input(false);
-  readonly form = input<'blocos' | 'frase' | 'ambas'>('blocos');
-  /** A peça mostrada "no ar", para a story parada do encaixe que recusa. */
-  readonly lifted = input('');
+  /** No roteiro: a linha embaixo da qual a tela abre escrevendo, e o texto já digitado. */
+  readonly writeAfter = input('');
+  readonly typed = input('');
 
   protected readonly desk = inject(Desk);
   protected readonly collapsed = signal(true);
-  protected readonly shape = signal<'blocos' | 'frase' | 'ambas'>('blocos');
   protected readonly parts = [
     { id: 'mundo', label: 'Mundo' },
     { id: 'logica', label: 'Lógica' },
@@ -609,7 +596,6 @@ class DemoDesk implements OnInit {
     this.desk.locked.set(this.locked());
     this.desk.byPlace.set(this.byPlace());
     this.desk.creating.set(this.creating() ? 'pick' : '');
-    this.shape.set(this.form());
   }
 
   protected back(): void {
