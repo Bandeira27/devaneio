@@ -3,7 +3,7 @@ import { beat, emptyCampaign, fact, location, npc } from '@shared/game/campaign-
 import { richRules } from '../demo';
 import { RULES_CAMPAIGN } from '../demo-editor';
 
-/** O sistema de regras do protótipo: o de demonstração, sem o recurso que a campanha já define. */
+/** O sistema de regras das stories do editor: o de demonstração, sem o recurso que a campanha já define. */
 export const SYSTEM: RulesView = { ...richRules(), resources: [] };
 
 const BLESS: Action = {

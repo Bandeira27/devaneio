@@ -254,7 +254,7 @@ O personagem (`Telas/Personagem/Criar`) abre a criação de uma mesa sem persona
 (`Telas/Configuração/Mestre de IA`) usa `llm` no servidor de mentira (`FakeLlm`, em `testing/fake-llm.ts`): `view` é o que o servidor guardou e a tela
 grava de volta, `test` é o resultado do teste da conexão (ou `slow`, que nunca termina) e `state` faz a tela não abrir. O `<summary>` de um
 `dv-disclosure` não é botão: `pressing('dv-disclosure summary')` o abre.
-O Editor (`Telas/Editor/Página` e `Telas/Editor novo/Mundo`) usa `editorServer()`, em `testing/demo-editor.ts`: com `editor: true` o servidor de mentira responde o que o roteiro lê
+O Editor (`Telas/Editor/Página` e `Telas/Editor novo/Mundo` e `Mapa`) usa `editorServer()`, em `testing/demo-editor.ts`: com `editor: true` o servidor de mentira responde o que o roteiro lê
 (`editorCampaigns`, com `writable`, `fullCampaigns`, `systems`, `report`) e aceita gravar; `editor: 'loading'` nunca responde e `editor: 'gone'` responde 404, que é o
 editor de fora da máquina do servidor. `AUTHOR_CAMPAIGN` é a campanha por inteiro, com marcos e fatos, e `REPORT_PROBLEMS` a conferência com erro e avisos. Cada item
 abre pelo endereço (`roteiro/npcs/0`). As seções de regras (`Telas/Editor/Regras e prévia`) usam `RULES_CAMPAIGN`

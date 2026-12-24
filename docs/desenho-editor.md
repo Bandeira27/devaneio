@@ -106,6 +106,25 @@ Descartado (rule 13): manter as seções na barra lateral com um "criar" em cada
 quê); documento contínuo (ruim de achar coisa em campanha grande); o mapa como tela principal (o pior no celular; entra
 como vista do Mundo na #171).
 
+## O mapa (#171, 2026-12-24)
+
+Lista e Mapa são duas vistas do mesmo item do Mundo. O mapa toma o lugar do índice e a ficha fica ao lado; em tela estreita, embaixo.
+A vista não vai ao endereço: recarregar volta à lista.
+
+- **A posição é calculada, não gravada** (`shared/game/world-map.ts`, funções puras). A coluna de um local é a distância até o
+  começo da campanha; a de um marco, a ordem na trama. Cada coluna se reordena pela média dos vizinhos, e a mesma campanha dá sempre
+  o mesmo desenho. O que não se alcança vai para a faixa "Sem caminho até aqui".
+- **Duas camadas:** os locais, com quem está neles e a seta nos caminhos só de ida, e a trama, com os fatos que os marcos revelam
+  tracejados. A camada segue o item aberto.
+- **Liga-se arrastando** do ponto na borda de um cartão (`map-drag.ts`): dois locais, ida e volta, ou um marco depois do outro. Só os
+  destinos que `canLink` aceita ficam acesos, e um marco nunca fecha uma roda. O arrasto sai do ponto, e não do cartão, para o clique
+  abrir e o dedo rolar. Toda ligação feita ali oferece desfazer.
+- **O arrasto nunca é o único caminho:** o "+" das ligações faz o mesmo por teclado, leitor de tela e toque simples.
+- **O quadro rola para os lados** em campanha grande (com 60 locais, umas cinco telas). O dono viu com 30 e 60 e aceitou.
+
+Descartado: guardar a posição dos cartões (mais um dado na campanha para manter), aproximar e afastar (os nomes somem) e ligar marco a
+fato arrastando (é uma condição, e se escreve no roteiro do fato).
+
 ## Texto de apoio (2026-12-24)
 
 O editor chegou a ter 21 textos de apoio numa ficha só. Vale uma regra para todos eles:

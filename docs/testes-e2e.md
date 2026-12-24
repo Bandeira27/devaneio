@@ -40,6 +40,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 |                        | No celular a conversa é uma folha: abre sem focar o campo, envia e fecha com Esc                              |
 | `editor.e2e.ts`        | Monta local, NPC, fato e marco com condição sem sair do Mundo, grava e reabre igual                           |
 | `editor.e2e.ts`        | Monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igual                                      |
+|                        | No mapa, cria um local, liga arrastando, desfaz, liga pelo teclado, grava e reabre                            |
 |                        | Abrir uma campanha gravada não a muda                                                                         |
 |                        | No celular, uma coluna por vez e Gravar ao alcance                                                            |
 |                        | Trocar de aba ou de item não mostra a chave nem vira a página                                                 |
