@@ -119,7 +119,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   it('as condições do marco se montam por lacunas e entram na campanha conferida', async () => {
     const { tree, add, choose, last } = await openBeats();
     expect(tree().textContent).toContain('começa quando');
-    expect(tree().textContent).toContain('(assim que os marcos anteriores terminarem)');
+    expect(tree().textContent).toContain('(junto com a partida)');
     await add('O grupo estiver num lugar');
     expect(last().beats[0]?.activate_when).toEqual([
       { kind: 'at_location', location_id: hostCampaign.locations[0]?.id },

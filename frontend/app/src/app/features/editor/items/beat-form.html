@@ -1,73 +1,58 @@
 @if (item(); as beat) {
-  @if (store.campaign(); as c) {
-    <dv-item-problems word="marco" [id]="beat.id" />
-    <dv-name-field
-      label="Título"
-      field="title"
-      [name]="beat.title"
-      [path]="'beats.' + position()"
-      (nameChange)="setTitle(position(), beat, $event)"
+  <dv-item-problems word="marco" [id]="beat.id" />
+  <dv-name-field
+    label="Título"
+    field="title"
+    [name]="beat.title"
+    [path]="'beats.' + position()"
+    (nameChange)="setTitle(position(), beat, $event)"
+  />
+  <dv-field label="Descrição" hint="O jogador lê quando o marco começa.">
+    <textarea
+      dvInput
+      rows="3"
+      [value]="beat.description"
+      (input)="patch(position(), beat, { description: fieldValue($event) })"
+    ></textarea>
+  </dv-field>
+  <dv-disclosure label="Quando começa" [autoOpen]="beat.activate_when.length > 0">
+    <dv-script
+      label="Condições para começar"
+      head="começa quando"
+      [empty]="startsAlone(beat)"
+      [doc]="beat.activate_when"
+      [ownBeatId]="beat.id"
+      [path]="'beats.' + position() + '.activate_when'"
+      (docChange)="patch(position(), beat, { activate_when: conditionsOf($event) })"
     />
-    <dv-field label="Descrição" hint="O jogador lê quando o marco começa.">
-      <textarea
-        dvInput
-        rows="3"
-        [value]="beat.description"
-        (input)="patch(position(), beat, { description: fieldValue($event) })"
-      ></textarea>
-    </dv-field>
-    <dv-disclosure
-      label="Quando começa"
-      [autoOpen]="beat.requires.length > 0 || beat.activate_when.length > 0"
-    >
-      <div class="dv-stack">
-        @if (c.beats.length > 1) {
-          <dv-check-list
-            legend="Só começa depois de concluir"
-            [options]="others(c.beats, beat.id)"
-            [selected]="beat.requires"
-            (selectedChange)="patch(position(), beat, { requires: [...$event] })"
-          />
-        }
-        <dv-script
-          label="Condições para começar"
-          head="começa quando"
-          empty="assim que os marcos anteriores terminarem"
-          [doc]="beat.activate_when"
-          [ownBeatId]="beat.id"
-          [path]="'beats.' + position() + '.activate_when'"
-          (docChange)="patch(position(), beat, { activate_when: conditionsOf($event) })"
-        />
-      </div>
-    </dv-disclosure>
-    <dv-disclosure label="Quando termina" [autoOpen]="beat.complete_when.length > 0">
-      <dv-script
-        label="Condições para terminar"
-        head="termina quando"
-        empty="só o anfitrião conclui"
-        [doc]="beat.complete_when"
-        [ownBeatId]="beat.id"
-        [path]="'beats.' + position() + '.complete_when'"
-        (docChange)="patch(position(), beat, { complete_when: conditionsOf($event) })"
+  </dv-disclosure>
+  <dv-disclosure label="Quando termina" [autoOpen]="beat.complete_when.length > 0">
+    <dv-script
+      label="Condições para terminar"
+      head="termina quando"
+      empty="só o anfitrião conclui"
+      [doc]="beat.complete_when"
+      [ownBeatId]="beat.id"
+      [path]="'beats.' + position() + '.complete_when'"
+      (docChange)="patch(position(), beat, { complete_when: conditionsOf($event) })"
+    />
+  </dv-disclosure>
+  <dv-disclosure
+    label="Mais opções"
+    detail="notas privadas, identificador"
+    [autoOpen]="
+      beat.private_notes.length > 0 || store.errorAt('beats.' + position() + '.id') !== ''
+    "
+  >
+    <div class="dv-stack">
+      <dv-lines-field
+        label="Notas privadas"
+        hint="Só o anfitrião vê. Uma por linha."
+        [lines]="beat.private_notes"
+        (linesChange)="patch(position(), beat, { private_notes: [...$event] })"
       />
-    </dv-disclosure>
-    <dv-disclosure
-      label="Mais opções"
-      detail="notas privadas, identificador"
-      [autoOpen]="
-        beat.private_notes.length > 0 || store.errorAt('beats.' + position() + '.id') !== ''
-      "
-    >
-      <div class="dv-stack">
-        <dv-lines-field
-          label="Notas privadas"
-          hint="Só o anfitrião vê. Uma por linha."
-          [lines]="beat.private_notes"
-          (linesChange)="patch(position(), beat, { private_notes: [...$event] })"
-        />
 
-        <dv-id-field kind="beat" [id]="beat.id" [path]="'beats.' + position()" />
-      </div>
-    </dv-disclosure>
-  }
+      <dv-id-field kind="beat" [id]="beat.id" [path]="'beats.' + position()" />
+    </div>
+  </dv-disclosure>
 }

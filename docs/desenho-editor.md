@@ -152,7 +152,7 @@ As partes abaixo contam como o editor foi construído; onde falam de seção na 
    subiu para `shared/ui` (`dv-confirm-sheet`). O servidor é quem valida; o app só mostra.
 3. **App, marcos e fatos** (feito; a seção **Crônica**, páginas públicas da história do mundo, veio depois, com o Livro: [`desenho-livro.md`](desenho-livro.md)): marcos com requisitos e condições de começar e de terminar; fatos com o assunto
    (local, NPC, facção ou marco) e as condições de revelar. As condições se montam no mesmo roteiro das regras, sem "essa pessoa" e sem o próprio marco entre os
-   marcos; todas as condições da lista de fora precisam valer, e lista vazia quer dizer "só o anfitrião move". Os
+   marcos; todas as condições da lista de fora precisam valer, e lista vazia quer dizer "só o anfitrião conclui" (e, para começar, "junto com a partida" ou "depois" dos marcos exigidos). Os
    erros de integridade e os avisos de autoria que o servidor devolve em frases (`marco 'x', ...`) aparecem dentro do
    item.
 4. **Prévia** (feito): a aba mostra o que o jogador vê no começo da partida (`CampaignView`), o contexto que o mestre de IA

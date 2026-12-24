@@ -278,7 +278,7 @@ describe('Editor de campanhas: edição', () => {
     expect(text()).not.toContain('removido.');
   });
 
-  it('o índice tem Marcos e Fatos, e abrir o grupo lista os da campanha; a ficha mostra os requisitos', async () => {
+  it('o índice tem Marcos e Fatos, e abrir o grupo lista os da campanha; as ligações mostram o que vem antes', async () => {
     const { root, click, text } = await open('/c/c/roteiro', {
       campaign: { ...hostCampaign, id: 'c' },
     });
@@ -288,7 +288,8 @@ describe('Editor de campanhas: edição', () => {
     expect(text()).toContain('Chegada');
     expect(text()).toContain('O altar');
     await click('a[href="/c/c/roteiro/marcos/1"]');
-    expect(text()).toContain('Só começa depois de concluir');
+    expect(root().querySelector('[data-group="before"]')?.textContent).toContain('Chegada');
+    expect(text()).toContain('depois de «Chegada'); // sem outra condição, é o que o começa
   });
 
   it('o aviso de autoria de um marco aparece dentro dele', async () => {

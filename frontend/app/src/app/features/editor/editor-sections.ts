@@ -80,7 +80,7 @@ export const SECTIONS: readonly EditorSection[] = [
     title: 'Marcos',
     one: 'marco',
     icon: 'go',
-    about: 'Os passos da trama. Sem condições, só o anfitrião move o marco.',
+    about: 'Os passos da trama, na ordem em que a história anda.',
     empty: 'Ainda não há marcos.',
   },
   {

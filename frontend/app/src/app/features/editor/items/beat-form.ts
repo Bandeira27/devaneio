@@ -5,8 +5,7 @@ import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
-import type { SelectOption } from '@shared/ui/select/select';
-import { CheckList } from '../components/check-list';
+import { commaList } from '@shared/game/sheet-text';
 import { Script } from '../components/script/script';
 import { conditionsOf } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
@@ -17,21 +16,11 @@ import { EditorStore } from '../editor.store';
 
 /**
  * Um marco da trama: o que precisa acontecer antes (requisitos), quando começa e quando termina sozinho (condições) e as
- * notas privadas. Marco sem condições só se move pelo anfitrião. O que o servidor disse dele aparece nele.
+ * notas privadas. Sem condição para terminar, só o anfitrião o conclui. O que vem antes e depois se liga ao lado, em Ligações. O que o servidor disse dele aparece nele.
  */
 @Component({
   selector: 'dv-beat-form',
-  imports: [
-    CheckList,
-    Script,
-    DvDisclosure,
-    DvField,
-    DvInput,
-    ItemProblems,
-    LinesField,
-    NameField,
-    IdField,
-  ],
+  imports: [Script, DvDisclosure, DvField, DvInput, ItemProblems, LinesField, NameField, IdField],
   templateUrl: './beat-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },
@@ -57,8 +46,10 @@ export class BeatForm {
     this.store.replaceIn('beats', index, { ...beat, ...patch });
   }
 
-  /** Os outros marcos, como opções de requisito. */
-  protected others(beats: readonly Beat[], own: string): SelectOption[] {
-    return beats.filter((b) => b.id !== own).map((b) => ({ value: b.id, label: b.title || b.id }));
+  /** O que vale sem condição nenhuma: os marcos de antes bastam e, sem eles, ele já começa com a partida. */
+  protected startsAlone(beat: Beat): string {
+    const beats = this.store.campaign()?.beats ?? [];
+    const before = beats.filter((b) => beat.requires.includes(b.id)).map((b) => `«${b.title}»`);
+    return before.length === 0 ? 'junto com a partida' : `depois de ${commaList(before)}`;
   }
 }
