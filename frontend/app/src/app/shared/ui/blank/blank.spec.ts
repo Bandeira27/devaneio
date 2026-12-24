@@ -153,6 +153,15 @@ class DiceHost {
   ];
 }
 
+@Component({
+  imports: [DvBlankField],
+  template: `<dv-blank-field label="Quanto" [names]="names" [(value)]="value" />`,
+})
+class FormulaHost {
+  readonly value = signal('1d4 + FOR');
+  readonly names = [{ id: 'FOR', name: 'Força' }];
+}
+
 describe('DvBlankField', () => {
   it('escrever muda o valor a cada tecla', async () => {
     const fixture = TestBed.createComponent(FieldHost);
@@ -174,6 +183,27 @@ describe('DvBlankField', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     const why = el.querySelector(`#${input.getAttribute('aria-describedby')}`);
     expect(why?.textContent).toBe('“XYZ” não é atributo nem recurso');
+  });
+
+  it('numa conta, mostra e aceita o nome e guarda a sigla; o que se digita não pula', async () => {
+    const fixture = TestBed.createComponent(FormulaHost);
+    await fixture.whenStable();
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    const { value } = fixture.componentInstance;
+    expect(input.value).toBe('1d4 + Força');
+    for (const [text, stored] of [
+      ['FO', 'FO'],
+      ['FOR', 'FOR'],
+      ['forca + 1', 'FOR + 1'],
+    ] as const) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect([value(), input.value]).toEqual([stored, text]);
+    }
+    input.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(input.value).toBe('Força + 1');
   });
 
   describe('com valores prontos', () => {

@@ -7,6 +7,7 @@ import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
+import { AmountNote } from '../components/amount-note/amount-note';
 import { GameReading } from '../components/game-reading/game-reading';
 import { ItemProblems } from '../components/item-problems';
 import { NameIdFields } from '../components/name-id-fields';
@@ -26,6 +27,7 @@ const ACTOR_LEFT = /não tem 'essa pessoa'/;
 @Component({
   selector: 'dv-rule-form',
   imports: [
+    AmountNote,
     DvDisclosure,
     DvField,
     DvInput,

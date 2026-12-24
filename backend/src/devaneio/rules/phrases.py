@@ -75,6 +75,7 @@ from .expression import (
     Neg,
     Node,
     Num,
+    identifiers,
     parse,
 )
 from .resources import declared_resources
@@ -287,9 +288,9 @@ class Phrases:
             to = self.formula(effect.to, inline=True)
             return f"o recurso {self._resource(effect.resource)} {_of(who)} passa a {to}"
         if isinstance(effect, DamageEffect):
-            return f"{who} sofre {self.formula(effect.amount, inline=True)} de dano"
+            return f"{who} sofre {self._amount(effect.amount, 'dano')}"
         if isinstance(effect, HealEffect):
-            return f"{who} recupera {self.formula(effect.amount, inline=True)} de vida"
+            return f"{who} recupera {self._amount(effect.amount, 'vida')}"
         if isinstance(effect, ChangeDisposition):
             step = _constant(effect.by)
             mood = f"o humor {_of(who)} com o grupo"
@@ -302,6 +303,20 @@ class Phrases:
             verb = "recebe" if effect.effect == "give_item" else "perde"
             return f"{who} {verb} {self._item(effect.item)}"
         raise ValueError(f"efeito sem frase: {effect!r}")
+
+    def _amount(self, text: str, what: str) -> str:
+        """A quantia de dano ou de vida: "1d4 de dano" ou, se cita um atributo ou recurso, "dano igual ao seu valor de Força".
+
+        O motor faz a conta com os números de quem recebe o efeito: "Força de dano" não diria de quem ela é.
+        """
+        try:
+            cites = bool(identifiers(parse(text)))
+        except ExpressionError:
+            cites = False
+        if not cites:
+            return f"{self.formula(text, inline=True)} de {what}"
+        value = _OwnPhrases(self.campaign, self.rules).formula(text, inline=True)
+        return f"{what} igual {f'ao {value[2:]}' if value.startswith('o ') else f'a {value}'}"
 
     # --- ação própria -------------------------------------------------------------------
 
@@ -444,6 +459,13 @@ class Phrases:
             "each_character": "cada personagem",
             "npcs_here": "cada NPC do local",
         }.get(target, self._npc(npc_id))
+
+
+class _OwnPhrases(Phrases):
+    """As mesmas frases, com o atributo ou o recurso dito como de quem recebe o efeito."""
+
+    def _name(self, ident: str) -> str:
+        return f"o seu valor de {super()._name(ident)}"
 
 
 def _constant(text: str) -> int | None:

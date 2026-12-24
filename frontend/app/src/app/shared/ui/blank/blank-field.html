@@ -11,7 +11,7 @@
   [attr.aria-invalid]="problem() !== '' || null"
   [attr.aria-describedby]="describedBy()"
   [placeholder]="placeholder()"
-  [value]="value()"
+  [value]="shown()"
   [attr.role]="options().length > 0 ? 'combobox' : null"
   [attr.aria-expanded]="options().length > 0 ? showing() : null"
   [attr.aria-controls]="showing() ? id + '-list' : null"
@@ -19,7 +19,7 @@
   (input)="write($event)"
   (focus)="open()"
   (click)="open()"
-  (blur)="close()"
+  (blur)="leave()"
   (keydown)="key($event)"
 />
 @if (problem()) {

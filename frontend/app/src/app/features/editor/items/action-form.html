@@ -48,11 +48,8 @@
     [path]="'actions.' + position()"
     (docChange)="setDoc($event)"
   />
-  <p class="dv-note">
-    Até {{ maxSteps }} passos por ação. Usados: {{ stepCount(action) }}. Quanto: um número (1), um
-    dado (1d4) ou uma conta. Nomes que entram em contas:
-    {{ store.vocabulary()?.formulaNames || 'nenhum ainda' }}.
-  </p>
+  <p class="dv-note">Até {{ maxSteps }} passos por ação. Usados: {{ stepCount(action) }}.</p>
+  <dv-amount-note />
   <dv-game-reading kind="action" [id]="action.id" />
   <dv-disclosure label="Para que serve (opcional)" [autoOpen]="action.description !== ''">
     <dv-field label="Para que serve" [announce]="false">

@@ -1,0 +1,7 @@
+<p class="dv-note">
+  Quanto: um número (1), um dado (1d4) ou uma conta (1d4 + 2).
+  @if (names().length > 0) {
+    Numa conta, {{ names()[0] }} vale quanto quem recebe o efeito tiver na hora: cada um usa o seu.
+    Também entram: {{ names().slice(1).join(', ') || 'nenhum outro ainda' }}.
+  }
+</p>

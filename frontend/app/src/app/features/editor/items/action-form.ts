@@ -9,6 +9,7 @@ import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvNotice } from '@shared/ui/notice/notice';
 import { DvSelect } from '@shared/ui/select/select';
+import { AmountNote } from '../components/amount-note/amount-note';
 import { GameReading } from '../components/game-reading/game-reading';
 import { NameIdFields } from '../components/name-id-fields';
 import { Script } from '../components/script/script';
@@ -20,7 +21,17 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-action-form',
-  imports: [DvDisclosure, DvField, DvInput, DvNotice, DvSelect, GameReading, NameIdFields, Script],
+  imports: [
+    AmountNote,
+    DvDisclosure,
+    DvField,
+    DvInput,
+    DvNotice,
+    DvSelect,
+    GameReading,
+    NameIdFields,
+    Script,
+  ],
   templateUrl: './action-form.html',
   styleUrl: './action-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

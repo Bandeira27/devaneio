@@ -14,10 +14,7 @@
     [path]="'rules.' + position()"
     (docChange)="setDoc($event)"
   />
-  <p class="dv-note">
-    Quanto: um número (1), um dado (1d4) ou uma conta. Nomes que entram em contas:
-    {{ store.vocabulary()?.formulaNames || 'nenhum ainda' }}.
-  </p>
+  <dv-amount-note />
   <dv-rule-cycle [rule]="rule" (ackChange)="patch(rule, { cycle_ack: $event })" />
   <dv-game-reading kind="rule" [id]="rule.id" />
   <dv-disclosure label="Para que serve (opcional)" [autoOpen]="rule.description !== ''">

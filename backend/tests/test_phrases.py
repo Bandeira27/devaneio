@@ -200,9 +200,18 @@ EFFECTS = [
     ),
     (
         {"effect": "damage", "target": "npcs_here", "amount": "1d4 + FOR"},
-        "cada NPC do local sofre 1d4 + Força de dano",
+        "cada NPC do local sofre dano igual a 1d4 + o seu valor de Força",
     ),
     ({"effect": "heal", "target": "actor", "amount": "2"}, "essa pessoa recupera 2 de vida"),
+    (
+        {"effect": "heal", "target": "each_character", "amount": "FOR"},
+        "cada personagem recupera vida igual ao seu valor de Força",
+    ),
+    (
+        {"effect": "damage", "target": "actor", "amount": "max(1, FOR)"},
+        "essa pessoa sofre dano igual a (o maior entre 1 e o seu valor de Força)",
+    ),
+    ({"effect": "damage", "target": "actor", "amount": "1d4 +"}, "essa pessoa sofre 1d4 + de dano"),
     (
         {"effect": "change_disposition", "target": "npc", "npc_id": "sacerdote", "by": "-2"},
         "o humor de Irmão Vael com o grupo piora em 2",
@@ -293,7 +302,7 @@ def test_a_whole_rule(phrases):
     assert phrases.rule(rule) == (
         "Quando alguém ganhar Estresse, se essa pessoa tiver Estresse de pelo menos 10 e o grupo não "
         "estiver em Vila de Pedra Alta, essa pessoa perde 5 de Estresse e essa pessoa sofre "
-        "(se Força ≥ 3, então 1d4, senão 1d6) de dano."
+        "dano igual a (se o seu valor de Força ≥ 3, então 1d4, senão 1d6)."
     )
 
 

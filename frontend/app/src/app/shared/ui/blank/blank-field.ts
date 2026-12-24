@@ -4,6 +4,7 @@ import {
   type ConnectedPosition,
 } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { toIds, toNames, type FormulaName } from '../../game/formula-names';
 import { fieldValue } from '../field/field-value';
 import type { BlankOption } from './blank';
 
@@ -22,6 +23,8 @@ let nextId = 0;
  *   guarda texto que não é número e não veria o que foi escrito.
  * - `options`: valores prontos ("1d4", com "sorteia de 1 a 4"), numa lista que flutua embaixo do campo ao entrar nele. Escrever
  *   a fecha. Teclado: as setas a abrem e andam por ela, Enter escolhe só se a pessoa andou, Esc fecha.
+ * - `names`: o valor é uma conta, e estes são os atributos e recursos que ela cita: o campo mostra e aceita o nome ("Força") e
+ *   guarda a sigla (`FOR`). Enquanto se digita, o texto fica como foi escrito.
  */
 @Component({
   selector: 'dv-blank-field',
@@ -37,7 +40,17 @@ export class DvBlankField {
   readonly wide = input(false);
   readonly integer = input(false);
   readonly options = input<readonly BlankOption[]>([]);
+  readonly names = input<readonly FormulaName[]>([]);
   readonly value = model('');
+
+  /** O que se está digitando e o valor que isso deu; vale até sair do campo ou o valor mudar por fora. */
+  private readonly draft = signal<{ text: string; value: string } | null>(null);
+  protected readonly shown = computed(() => {
+    const draft = this.draft();
+    return draft !== null && draft.value === this.value()
+      ? draft.text
+      : toNames(this.value(), this.names());
+  });
 
   protected readonly listed = signal(false);
   /** A opção que as setas alcançaram; -1 enquanto a pessoa não andou pela lista. */
@@ -60,7 +73,10 @@ export class DvBlankField {
 
   protected write(event: Event): void {
     this.close();
-    this.value.set(fieldValue(event));
+    const text = fieldValue(event);
+    const value = toIds(text, this.names());
+    this.draft.set({ text, value });
+    this.value.set(value);
   }
 
   protected open(): void {
@@ -72,8 +88,13 @@ export class DvBlankField {
     this.listed.set(false);
   }
 
-  protected pick(option: BlankOption): void {
+  protected leave(): void {
     this.close();
+    this.draft.set(null);
+  }
+
+  protected pick(option: BlankOption): void {
+    this.leave();
     this.value.set(option.value);
   }
 

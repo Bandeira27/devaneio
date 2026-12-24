@@ -1,3 +1,4 @@
+import type { FormulaName } from '@shared/game/formula-names';
 import type { Campaign, RulesView } from '@contract/api_responses';
 import type { Condition, RuleCondition } from '@shared/game/references';
 import type { ScriptDoc } from '@shared/game/script';
@@ -23,8 +24,8 @@ export interface RuleVocabulary {
   publicResources: BlankOption[];
   /** Quantias prontas: dados para rolar, e os nomes que entram em contas. */
   amounts: BlankOption[];
-  /** Os nomes que entram numa conta, para a dica do "quanto". */
-  formulaNames: string;
+  /** Os atributos e recursos que uma conta pode citar (os que todos veem). */
+  formulaNames: FormulaName[];
 }
 
 const HIDDEN = 'Nem todos veem: aqui o valor se revelaria';
@@ -42,6 +43,10 @@ const DICE: readonly (readonly [string, string])[] = [
 /** O vocabulário de uma campanha com o sistema dela (sem o sistema ainda, as listas dele vêm vazias). */
 export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVocabulary {
   const resources = [...(rules?.resources ?? []), ...campaign.resources];
+  const names = [
+    ...(rules?.attributes ?? []),
+    ...resources.filter((r) => r.visible_to === 'all'),
+  ].map(({ id, name }) => ({ id, name: name || id }));
   const shortFact = (text: string): string =>
     text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text;
   return {
@@ -73,13 +78,9 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
     ),
     amounts: [
       ...DICE.map(([value, hint]) => ({ value, label: value, hint })),
-      ...[...(rules?.attributes ?? []), ...resources.filter((r) => r.visible_to === 'all')].map(
-        (n) => ({ value: n.id, label: n.id, hint: `o valor de ${n.name}` }),
-      ),
+      ...names.map((n) => ({ value: n.id, label: n.name, hint: 'quanto o alvo tiver na hora' })),
     ],
-    formulaNames: [...(rules?.attributes ?? []), ...resources.filter((r) => r.visible_to === 'all')]
-      .map((n) => `${n.id} (${n.name})`)
-      .join(', '),
+    formulaNames: names,
   };
 }
 
