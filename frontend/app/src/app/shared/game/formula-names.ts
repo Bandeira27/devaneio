@@ -7,8 +7,13 @@
 export interface FormulaName {
   id: string;
   name: string;
+  /** Entre que valores ele anda. */
+  min: number;
+  max: number;
 }
 
+/** O começo de um nome que é a conta inteira: "valor de Força". */
+const VALUE_OF = 'valor de ';
 /** As palavras da linguagem das contas: um atributo com um destes nomes continua na sigla. */
 const RESERVED = new Set(['if', 'then', 'else', 'min', 'max', 'clamp', 'and', 'or', 'not']);
 const WORD = /[\p{L}\p{N}_]/u;
@@ -34,11 +39,16 @@ function usable(names: readonly FormulaName[]): FormulaName[] {
 /** A conta com os nomes no lugar das siglas, para ler e editar. */
 export function toNames(formula: string, names: readonly FormulaName[]): string {
   const byId = new Map(usable(names).map((n) => [n.id, n.name]));
+  const alone = byId.get(formula.trim());
+  if (alone !== undefined) {
+    return VALUE_OF + alone; // sozinho, "sofre Força de dano" não diria nada
+  }
   return formula.replace(/[A-Za-z0-9_]+/g, (word) => byId.get(word) ?? word);
 }
 
 /** A conta com as siglas no lugar dos nomes, para guardar; o que não se conhece fica, e o servidor diz o que é. */
-export function toIds(text: string, names: readonly FormulaName[]): string {
+export function toIds(typed: string, names: readonly FormulaName[]): string {
+  const text = typed.replace(/^\s*(?:o\s+)?valor\s+de\s+/i, '');
   const known = [
     ...usable(names).map((n) => ({ id: n.id, name: plain(n.name) })),
     ...names.map((n) => ({ id: n.id, name: plain(n.id) })).filter((n) => !RESERVED.has(n.name)),

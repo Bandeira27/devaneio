@@ -24,6 +24,9 @@
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
       />
+      @if (range()) {
+        <span class="range">{{ range() }}</span>
+      }
       de
       <dv-blank
         label="Recurso"
@@ -59,6 +62,9 @@
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
       />
+      @if (range()) {
+        <span class="range">{{ range() }}</span>
+      }
     }
     @case ('damage') {
       <dv-blank
@@ -78,6 +84,9 @@
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
       />
+      @if (range()) {
+        <span class="range">{{ range() }}</span>
+      }
       de dano
     }
     @case ('heal') {
@@ -98,6 +107,9 @@
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
       />
+      @if (range()) {
+        <span class="range">{{ range() }}</span>
+      }
       de vida
     }
     @case ('change_disposition') {
@@ -126,6 +138,9 @@
         [invalid]="amountProblem()"
         (valueChange)="setAmount($event)"
       />
+      @if (range()) {
+        <span class="range">{{ range() }}</span>
+      }
     }
     @case ('item') {
       <dv-blank

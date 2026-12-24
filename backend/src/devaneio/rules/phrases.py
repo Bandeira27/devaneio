@@ -283,9 +283,16 @@ class Phrases:
                 return f"o recurso {resource} {_of(who)} não muda"
             if step is not None:
                 return f"{who} {'ganha' if step > 0 else 'perde'} {abs(step)} de {resource}"
+            if (own := self._own(effect.by)) is not None:
+                return (
+                    f"{who} {'perde' if own.negative else 'ganha'} {resource} igual {own.equal_to}"
+                )
             return f"o recurso {resource} {_of(who)} muda em {self.formula(effect.by, inline=True)}"
         if isinstance(effect, SetResource):
-            to = self.formula(effect.to, inline=True)
+            own = self._own(effect.to, signed=False)
+            to = (
+                self.formula(effect.to, inline=True) if own is None else f"ser igual {own.equal_to}"
+            )
             return f"o recurso {self._resource(effect.resource)} {_of(who)} passa a {to}"
         if isinstance(effect, DamageEffect):
             return f"{who} sofre {self._amount(effect.amount, 'dano')}"
@@ -298,6 +305,8 @@ class Phrases:
                 return f"{mood} não muda"
             if step is not None:
                 return f"{mood} {'melhora' if step > 0 else 'piora'} em {abs(step)}"
+            if (own := self._own(effect.by)) is not None:
+                return f"{mood} {'piora' if own.negative else 'melhora'} tanto quanto {own.value}"
             return f"{mood} muda em {self.formula(effect.by, inline=True)}"
         if isinstance(effect, ItemEffect):
             verb = "recebe" if effect.effect == "give_item" else "perde"
@@ -305,18 +314,28 @@ class Phrases:
         raise ValueError(f"efeito sem frase: {effect!r}")
 
     def _amount(self, text: str, what: str) -> str:
-        """A quantia de dano ou de vida: "1d4 de dano" ou, se cita um atributo ou recurso, "dano igual ao seu valor de Força".
+        """A quantia de dano ou de vida: "1d4 de dano" ou, se cita um nome, "dano igual ao seu valor de Força"."""
+        own = self._own(text, signed=False)
+        if own is None:
+            return f"{self.formula(text, inline=True)} de {what}"
+        return f"{what} igual {own.equal_to}"
 
-        O motor faz a conta com os números de quem recebe o efeito: "Força de dano" não diria de quem ela é.
+    def _own(self, text: str, *, signed: bool = True) -> _Own | None:
+        """A conta que cita atributo ou recurso, dito como de quem recebe o efeito; ``None`` se não cita (ou não se lê).
+
+        O motor faz a conta com os números do alvo: "Força de dano" não diria de quem ela é. ``signed`` tira o sinal
+        da conta negada inteira, que a frase diz no verbo ("perde", "piora").
         """
         try:
-            cites = bool(identifiers(parse(text)))
+            node = parse(text)
         except ExpressionError:
-            cites = False
-        if not cites:
-            return f"{self.formula(text, inline=True)} de {what}"
-        value = _OwnPhrases(self.campaign, self.rules).formula(text, inline=True)
-        return f"{what} igual {f'ao {value[2:]}' if value.startswith('o ') else f'a {value}'}"
+            return None
+        if not identifiers(node):
+            return None
+        negative = signed and isinstance(node, Neg)
+        inner = node.operand if negative and isinstance(node, Neg) else node
+        names = _OwnPhrases(self.campaign, self.rules)
+        return _Own(names._node(inner, parent=1), negative)
 
     # --- ação própria -------------------------------------------------------------------
 
@@ -459,6 +478,19 @@ class Phrases:
             "each_character": "cada personagem",
             "npcs_here": "cada NPC do local",
         }.get(target, self._npc(npc_id))
+
+
+@dataclass(frozen=True)
+class _Own:
+    """Uma conta em palavras ("o seu valor de Força + 1") e se ela veio negada inteira."""
+
+    value: str
+    negative: bool
+
+    @property
+    def equal_to(self) -> str:
+        """O que vem depois de "igual": "ao seu valor de Força", "a 1d4 + o seu valor de Força"."""
+        return f"ao {self.value[2:]}" if self.value.startswith("o ") else f"a {self.value}"
 
 
 class _OwnPhrases(Phrases):

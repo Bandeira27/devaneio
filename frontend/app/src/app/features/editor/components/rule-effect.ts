@@ -1,3 +1,4 @@
+import { rangeText } from '@shared/game/amount-range';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Campaign } from '@contract/api_responses';
 import {
@@ -72,6 +73,11 @@ export class RuleEffect {
       default:
         return '';
     }
+  });
+  /** O que a quantia dá na prática ("de 1 a 5, conforme a ficha"): só o nome de um atributo não diria quanto. */
+  protected readonly range = computed(() => {
+    const never = this.kind() === 'damage' || this.kind() === 'heal' ? 0 : undefined; // o motor não fere nem cura negativo
+    return rangeText(this.amount(), this.vocabulary().formulaNames, never);
   });
   protected readonly amountProblem = computed(() =>
     this.amount().trim() === '' ? 'falta o quanto' : this.problem(),

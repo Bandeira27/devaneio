@@ -10,3 +10,8 @@
   column-gap: var(--dv-space-1);
   margin: 0;
 }
+
+/* O que a quantia dá na prática: apoio da frase, não uma parte que se troca. */
+.range {
+  color: var(--dv-text-muted);
+}

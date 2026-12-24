@@ -159,7 +159,7 @@ class DiceHost {
 })
 class FormulaHost {
   readonly value = signal('1d4 + FOR');
-  readonly names = [{ id: 'FOR', name: 'Força' }];
+  readonly names = [{ id: 'FOR', name: 'Força', min: 1, max: 5 }];
 }
 
 describe('DvBlankField', () => {

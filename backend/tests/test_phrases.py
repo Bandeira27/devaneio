@@ -211,6 +211,22 @@ EFFECTS = [
         {"effect": "damage", "target": "actor", "amount": "max(1, FOR)"},
         "essa pessoa sofre dano igual a (o maior entre 1 e o seu valor de Força)",
     ),
+    (
+        {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "FOR"},
+        "essa pessoa ganha Estresse igual ao seu valor de Força",
+    ),
+    (
+        {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "-(FOR + 1)"},
+        "essa pessoa perde Estresse igual ao seu valor de Força + 1",
+    ),
+    (
+        {"effect": "set_resource", "target": "actor", "resource": "STRESS", "to": "FOR"},
+        "o recurso Estresse dessa pessoa passa a ser igual ao seu valor de Força",
+    ),
+    (
+        {"effect": "change_disposition", "target": "npcs_here", "by": "-FOR"},
+        "o humor de cada NPC do local com o grupo piora tanto quanto o seu valor de Força",
+    ),
     ({"effect": "damage", "target": "actor", "amount": "1d4 +"}, "essa pessoa sofre 1d4 + de dano"),
     (
         {"effect": "change_disposition", "target": "npc", "npc_id": "sacerdote", "by": "-2"},
@@ -331,7 +347,7 @@ def test_of_contracts_with_that_person(phrases):
     )
     assert (
         phrases.effect(effect)
-        == "o recurso Estresse dessa pessoa passa a (o maior entre 0 e Estresse \u2212 2)"
+        == "o recurso Estresse dessa pessoa passa a ser igual a (o maior entre 0 e o seu valor de Estresse \u2212 2)"
     )
 
 

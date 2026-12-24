@@ -46,7 +46,7 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
   const names = [
     ...(rules?.attributes ?? []),
     ...resources.filter((r) => r.visible_to === 'all'),
-  ].map(({ id, name }) => ({ id, name: name || id }));
+  ].map(({ id, name, min, max }) => ({ id, name: name || id, min, max }));
   const shortFact = (text: string): string =>
     text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text;
   return {
@@ -78,7 +78,11 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
     ),
     amounts: [
       ...DICE.map(([value, hint]) => ({ value, label: value, hint })),
-      ...names.map((n) => ({ value: n.id, label: n.name, hint: 'quanto o alvo tiver na hora' })),
+      ...names.map((n) => ({
+        value: n.id,
+        label: `valor de ${n.name}`,
+        hint: `de ${n.min} a ${n.max}, conforme a ficha`,
+      })),
     ],
     formulaNames: names,
   };
