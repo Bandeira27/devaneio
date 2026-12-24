@@ -107,8 +107,6 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
 - **Dentro do editor não há troca de tela** (pedido do dono, 2026-12-24). Outro item, outra aba ou a primeira gravação
   da campanha nova não cobrem com a chave nem viram a página: a pessoa continua no mesmo lugar (`staysInEditor`, em
   `layout/shell/same-editor.ts`). Entrar no editor e sair dele seguem com a chave.
-- **A barra lateral e o cabeçalho trocam na hora** na virada da página, sem animar a diferença de tamanho (a barra se
-  recolhe ao entrar no editor).
 - **Todas as chaves giram juntas.** Ao aparecer, a chave fixa o `startTime` da animação em 0 (`getAnimations()`), e passa a
   seguir o relógio do documento: em qualquer tela e a qualquer hora, duas chaves estão no mesmo quadro. Por isso a chave do
   shell que sai e a da tela que entra, uma sobre a outra durante o fade de saída, são o mesmo desenho.

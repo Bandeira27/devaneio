@@ -1,5 +1,7 @@
+/* As ligações vão para o lado quando cabem no espaço que sobra, com a barra do app aberta ou recolhida. */
 :host {
   display: block;
+  container-type: inline-size;
   min-width: 0;
 }
 
@@ -47,7 +49,7 @@ fieldset {
   width: 100%;
 }
 
-@media (min-width: 72rem) {
+@container (min-width: 44rem) {
   .page {
     grid-template-columns: minmax(0, 1fr) 17rem;
   }

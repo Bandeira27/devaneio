@@ -93,7 +93,6 @@ export class Shell {
         untracked(() => void this.openDrawer());
       }
     });
-    effect(() => this.sidebar.setTight(this.content.tight()));
     this.publishSideWidth();
     this.lockScrollWhileCovered();
     const subscription = inject(Router)

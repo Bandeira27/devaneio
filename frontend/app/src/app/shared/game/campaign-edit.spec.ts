@@ -7,9 +7,11 @@ import {
   defaultCondition,
   addLocation,
   addNpc,
+  addResource,
   addSheetField,
   emptyCampaign,
   freeId,
+  freshName,
   fromLines,
   moveAt,
   removeItem,
@@ -21,6 +23,28 @@ import {
   withSheetKind,
   type Condition,
 } from './campaign-edit';
+
+describe('nomes padrão de itens novos', () => {
+  it('não se repetem, e o id acompanha', () => {
+    const twice = addResource(addResource(addResource(emptyCampaign('c', 'C'))));
+    expect(twice.resources.map((r) => [r.name, r.id])).toEqual([
+      ['Novo recurso', 'NOVO_RECURSO'],
+      ['Novo recurso 2', 'NOVO_RECURSO_2'],
+      ['Novo recurso 3', 'NOVO_RECURSO_3'],
+    ]);
+  });
+
+  it('pulam o que o autor já usou, sem ligar para maiúsculas, e reaproveitam o que vagou', () => {
+    expect(freshName([{ name: 'novo LOCAL ' }, { name: 'Novo local 3' }], 'Novo local')).toBe(
+      'Novo local 2',
+    );
+  });
+
+  it('um nome dado fica como foi escrito, mesmo repetido', () => {
+    const campaign = addNpc(addNpc(emptyCampaign('c', 'C'), 'Guarda'), 'Guarda');
+    expect(campaign.npcs.map((n) => n.name)).toEqual(['Guarda', 'Guarda']);
+  });
+});
 
 describe('edição da campanha', () => {
   it('uma campanha em branco tem um local de partida que existe', () => {

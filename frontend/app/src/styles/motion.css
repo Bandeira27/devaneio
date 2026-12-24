@@ -62,23 +62,6 @@
   animation: dv-page-in var(--dv-duration-base) var(--dv-ease-decelerate) both;
 }
 
-/*
- * A barra lateral e o cabeçalho trocam na hora, e o lugar da página também. Sem isto o navegador anima a diferença de
- * tamanho: ao entrar no editor a barra se recolhe, e ela encolheria com a página deslizando atrás.
- */
-::view-transition-group(shell-side),
-::view-transition-group(shell-bar),
-::view-transition-group(page),
-::view-transition-new(shell-side),
-::view-transition-new(shell-bar) {
-  animation: none;
-}
-
-::view-transition-old(shell-side),
-::view-transition-old(shell-bar) {
-  display: none;
-}
-
 @keyframes dv-page-out {
   to {
     opacity: 0;

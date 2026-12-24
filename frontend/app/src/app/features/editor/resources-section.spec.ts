@@ -68,6 +68,23 @@ describe('Editor de campanhas: recursos', () => {
     expect(last().resources[0]).toMatchObject({ id: 'PONTOS_DE_FE', name: 'Pontos de Fé' });
   });
 
+  it('acrescentar dois seguidos não cria nomes repetidos, e o foco vai ao nome do novo', async () => {
+    const { button, settle, answer, validations } = await open('/c/c/roteiro/recursos', {
+      campaign: { ...hostCampaign, id: 'c' },
+    });
+    button('Acrescentar recurso')?.focus();
+    button('Acrescentar recurso')?.click();
+    await settle();
+    expect((document.activeElement as HTMLInputElement).value).toBe('Novo recurso');
+    button('Acrescentar recurso')?.click();
+    await settle();
+    await answer();
+    expect(validations.at(-1)?.resources.map((r) => r.name)).toEqual([
+      'Novo recurso',
+      'Novo recurso 2',
+    ]);
+  });
+
   it('um nome que já é de um atributo do sistema não é tomado: ganha _2', async () => {
     const { button, settle, answer, field, write, last } = await openResources({
       ...hostCampaign,

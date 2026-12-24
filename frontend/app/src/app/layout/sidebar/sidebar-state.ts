@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { SESSION_STORAGE } from '@core/session/session-store';
 
 /** Onde fica guardado se a barra está recolhida (`collapsed`) ou aberta (`expanded`). */
@@ -21,13 +21,8 @@ function isDocked(): boolean {
 export class SidebarState {
   private readonly storage = inject(SESSION_STORAGE);
 
-  /** A escolha guardada: a barra do computador só em ícones? */
-  private readonly saved = signal(this.read());
-  /** A tela aberta precisa da largura (o editor)? Nela a barra começa recolhida, sem mexer na escolha guardada. */
-  private readonly tight = signal(false);
-  private readonly tightCollapsed = signal(true);
   /** A barra do computador está só em ícones. */
-  readonly collapsed = computed(() => (this.tight() ? this.tightCollapsed() : this.saved()));
+  readonly collapsed = signal(this.read());
   /** A folha da barra está aberta (celular). */
   readonly mobileOpen = signal(false);
   /** A barra cabe fixa ao lado da página (computador); acompanha a janela. */
@@ -48,21 +43,11 @@ export class SidebarState {
 
   /** O botão do cabeçalho: recolhe ou abre a barra do computador, ou a folha do celular. */
   toggle(): void {
-    if (!isDocked()) {
-      this.mobileOpen.update((value) => !value);
-    } else if (this.tight()) {
-      this.tightCollapsed.update((value) => !value); // vale enquanto se está nesta tela
+    if (isDocked()) {
+      this.collapsed.update((value) => !value);
+      this.write(this.collapsed());
     } else {
-      this.saved.update((value) => !value);
-      this.write(this.saved());
-    }
-  }
-
-  /** Entrou numa tela que precisa da largura, ou saiu dela. Cada entrada começa com a barra recolhida. */
-  setTight(on: boolean): void {
-    if (on !== this.tight()) {
-      this.tightCollapsed.set(true);
-      this.tight.set(on);
+      this.mobileOpen.update((value) => !value);
     }
   }
 

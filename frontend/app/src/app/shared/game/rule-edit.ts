@@ -1,5 +1,5 @@
 import type { Campaign, Rule } from '@contract/api_responses';
-import { defaultCondition, freeId } from './campaign-edit';
+import { defaultCondition, freeId, freshName } from './campaign-edit';
 import type { RuleCondition } from './references';
 
 /**
@@ -491,7 +491,7 @@ export function addRule(
   campaign: Campaign,
   choices: Omit<Choices, 'campaign'>,
   reserved: readonly string[] = [],
-  name = 'Nova regra',
+  name = freshName(campaign.rules, 'Nova regra'),
 ): Campaign {
   const id = freeId(campaign, 'rule', name, undefined, reserved);
   return { ...campaign, rules: [...campaign.rules, rule(id, name, { ...choices, campaign })] };

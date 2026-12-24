@@ -82,9 +82,7 @@ export class DvListEditor<T> {
       }
       if (length > previous) {
         this.opened.set(new Set([length - 1])); // o item novo abre sozinho, os outros ficam como estavam
-        this.focusAfterRender(() =>
-          this.itemEl(length - 1)?.querySelector<HTMLElement>('input, textarea, select'),
-        );
+        this.focusNew(length - 1);
       } else if (length < previous) {
         this.focusAfterRender(() => this.addButton()?.nativeElement);
       }
@@ -132,6 +130,28 @@ export class DvListEditor<T> {
 
   private itemEl(index: number): HTMLElement | null {
     return this.host.nativeElement.querySelectorAll<HTMLElement>('li.item')[index] ?? null;
+  }
+
+  /**
+   * O foco vai ao primeiro campo do item novo, já selecionado: digitar troca o nome provisório. Só não vai se a pessoa
+   * está noutro campo (o item chegou por outro caminho); no botão de acrescentar ela acabou de pedir por isto.
+   */
+  private focusNew(index: number): void {
+    afterNextRender(
+      () => {
+        const field = this.itemEl(index)?.querySelector<HTMLElement>('input, textarea, select');
+        if (
+          field &&
+          (isFocusFree() || document.activeElement === this.addButton()?.nativeElement)
+        ) {
+          field.focus();
+          if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+            field.select();
+          }
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusAfterRender(target: () => HTMLElement | null | undefined): void {

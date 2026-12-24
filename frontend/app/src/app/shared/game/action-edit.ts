@@ -1,5 +1,5 @@
 import type { Action, Campaign } from '@contract/api_responses';
-import { freeId } from './campaign-edit';
+import { freeId, freshName } from './campaign-edit';
 import {
   newEffect,
   type ActionScope,
@@ -109,7 +109,7 @@ export function addAction(
   campaign: Campaign,
   choices: Omit<Choices, 'campaign'>,
   reserved: readonly string[] = [],
-  name = 'Nova ação',
+  name = freshName(campaign.actions, 'Nova ação'),
 ): Campaign {
   const id = freeId(campaign, 'action', name, undefined, reserved);
   return {

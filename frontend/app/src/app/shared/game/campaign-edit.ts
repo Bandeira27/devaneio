@@ -222,38 +222,75 @@ export function freeId(
   return uniqueId(slugify(name, ID_FALLBACK[kind]), taken);
 }
 
-/** Acrescenta um local com um nome padrão. */
-export function addLocation(campaign: Campaign, name = 'Novo local'): Campaign {
+/**
+ * O nome padrão de um item novo, diferente dos que já existem ("Novo recurso", "Novo recurso 2"...). Dois iguais não se
+ * distinguem na lista, e em recursos o servidor recusa: o autor veria um erro por algo que não escreveu.
+ */
+export function freshName(items: readonly { name: string }[], base: string): string {
+  const taken = new Set(items.map((item) => item.name.trim().toLowerCase()));
+  let name = base;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) {
+    name = `${base} ${n}`;
+  }
+  return name;
+}
+
+/** Acrescenta um local; sem nome, com o padrão (vale para todos os `add...`). */
+export function addLocation(
+  campaign: Campaign,
+  name = freshName(campaign.locations, 'Novo local'),
+): Campaign {
   const id = freeId(campaign, 'location', name);
   return { ...campaign, locations: [...campaign.locations, location(id, name)] };
 }
 
 /** Acrescenta um NPC. */
-export function addNpc(campaign: Campaign, name = 'Novo NPC'): Campaign {
+export function addNpc(campaign: Campaign, name = freshName(campaign.npcs, 'Novo NPC')): Campaign {
   const id = freeId(campaign, 'npc', name);
   return { ...campaign, npcs: [...campaign.npcs, npc(id, name)] };
 }
 
 /** Acrescenta um marco. */
-export function addBeat(campaign: Campaign, title = 'Novo marco'): Campaign {
+export function addBeat(
+  campaign: Campaign,
+  title = freshName(
+    campaign.beats.map((b) => ({ name: b.title })),
+    'Novo marco',
+  ),
+): Campaign {
   const id = freeId(campaign, 'beat', title);
   return { ...campaign, beats: [...campaign.beats, beat(id, title)] };
 }
 
 /** Acrescenta um fato. */
-export function addFact(campaign: Campaign, text = 'Novo fato'): Campaign {
+export function addFact(
+  campaign: Campaign,
+  text = freshName(
+    campaign.facts.map((f) => ({ name: f.text })),
+    'Novo fato',
+  ),
+): Campaign {
   const id = freeId(campaign, 'fact', text);
   return { ...campaign, facts: [...campaign.facts, fact(id, text)] };
 }
 
 /** Acrescenta uma página à crônica. */
-export function addLore(campaign: Campaign, title = 'Nova página'): Campaign {
+export function addLore(
+  campaign: Campaign,
+  title = freshName(
+    campaign.lore.map((l) => ({ name: l.title })),
+    'Nova página',
+  ),
+): Campaign {
   const id = freeId(campaign, 'lore', title);
   return { ...campaign, lore: [...campaign.lore, lorePage(id, title)] };
 }
 
 /** Acrescenta um campo à ficha do personagem. */
-export function addSheetField(campaign: Campaign, name = 'Novo campo'): Campaign {
+export function addSheetField(
+  campaign: Campaign,
+  name = freshName(campaign.sheet, 'Novo campo'),
+): Campaign {
   const id = freeId(campaign, 'sheet', name);
   return { ...campaign, sheet: [...campaign.sheet, sheetField(id, name)] };
 }
@@ -261,7 +298,7 @@ export function addSheetField(campaign: Campaign, name = 'Novo campo'): Campaign
 /** Acrescenta um recurso; `reserved` são os nomes do sistema que ele não pode repetir. */
 export function addResource(
   campaign: Campaign,
-  name = 'Novo recurso',
+  name = freshName(campaign.resources, 'Novo recurso'),
   reserved: readonly string[] = [],
 ): Campaign {
   const id = freeId(campaign, 'resource', name, undefined, reserved);
@@ -269,7 +306,10 @@ export function addResource(
 }
 
 /** Acrescenta uma facção. */
-export function addFaction(campaign: Campaign, name = 'Nova facção'): Campaign {
+export function addFaction(
+  campaign: Campaign,
+  name = freshName(campaign.factions, 'Nova facção'),
+): Campaign {
   const id = freeId(campaign, 'faction', name);
   return { ...campaign, factions: [...campaign.factions, faction(id, name)] };
 }

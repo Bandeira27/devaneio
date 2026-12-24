@@ -59,8 +59,9 @@ expande**; as outras ficam recolhidas. A ativa mostra um grupo só (`PLAY` e `ED
 | Mesas       | `/c/:id/mesas`             | não                           |
 | Editor      | `/c/:id/roteiro` e o resto | sim                           |
 
-O que há dentro do editor é do índice dele, na própria tela ([`desenho-editor.md`](desenho-editor.md)). Como ele precisa
-da largura, **a barra entra recolhida no editor**, sem mexer na escolha guardada: o botão a abre enquanto se está lá.
+O que há dentro do editor é do índice dele, na própria tela ([`desenho-editor.md`](desenho-editor.md)). **A barra não se
+recolhe sozinha** em tela nenhuma: recolher é escolha de quem usa (o editor chegou a fazer isso e o dono recusou). Quem se
+adapta é o conteúdo, pelo espaço que sobra.
 
 No fim da lista, e também só no computador do servidor, **Nova campanha** (`/c/nova/roteiro`), que é uma entrada só.
 

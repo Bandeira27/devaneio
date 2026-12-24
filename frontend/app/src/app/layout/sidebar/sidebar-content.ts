@@ -5,7 +5,6 @@ import { AccountStore } from '@core/account/account-store';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { SessionStore } from '@core/session/session-store';
 import { filter, map } from 'rxjs';
-import { inEditor } from './campaign-parts';
 import { buildSidebar } from './sidebar-nav';
 
 /**
@@ -26,9 +25,6 @@ export class SidebarContent {
     ),
     { initialValue: this.router.url },
   );
-
-  /** A tela aberta é o editor, que precisa da largura toda. */
-  readonly tight = computed(() => inEditor(this.url()));
 
   readonly model = computed(() => {
     const latest = this.sessions.list()[0];

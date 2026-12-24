@@ -54,22 +54,6 @@ describe('o estado da barra lateral', () => {
       expect(storage.data.get(SIDEBAR_KEY)).toBe('expanded');
     });
 
-    it('numa tela que precisa da largura começa recolhida, abre pelo botão e não mexe na escolha guardada', () => {
-      const storage = new FakeStorage();
-      const sidebar = state(storage);
-      sidebar.setTight(true);
-      expect(sidebar.collapsed()).toBe(true);
-      sidebar.toggle();
-      expect(sidebar.collapsed()).toBe(false);
-      sidebar.setTight(true); // trocar de item no editor não recolhe o que a pessoa abriu
-      expect(sidebar.collapsed()).toBe(false);
-      sidebar.setTight(false);
-      expect(sidebar.collapsed()).toBe(false);
-      expect(storage.data.has(SIDEBAR_KEY)).toBe(false);
-      sidebar.setTight(true);
-      expect(sidebar.collapsed()).toBe(true);
-    });
-
     it('não mexe na folha do celular', () => {
       const sidebar = state(new FakeStorage());
       sidebar.toggle();
