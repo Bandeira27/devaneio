@@ -123,7 +123,7 @@ export async function open(
   const validations: Campaign[] = [];
   const answer = async (report: ValidationReport | 'fail' = options.report ?? OK) => {
     await sleep();
-    for (const request of http.match('/editor/validate')) {
+    for (const request of http.match('/editor/validate').filter((r) => !r.cancelled)) {
       validations.push((request.request.body as { campaign: Campaign }).campaign);
       if (report === 'fail') {
         request.flush(

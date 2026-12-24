@@ -69,7 +69,11 @@ const SLOW_CHECK_MS = 300;
   templateUrl: './edit-page.html',
   styleUrl: './edit-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
+  host: {
+    '(window:beforeunload)': 'warnBeforeUnload($event)',
+    '(change)': 'store.checkNow()',
+    '(click)': 'store.checkNow()',
+  },
 })
 export class EditorPage implements OnInit {
   /** O id da rota: o de uma campanha da pasta, ou `nova`. */
@@ -89,7 +93,7 @@ export class EditorPage implements OnInit {
   private readonly injector = inject(Injector);
   private lastMode: 'form' | 'text' = 'form';
   /**
-   * A conferência está demorando (passou de `SLOW_CHECK_MS`): só então aparece "Conferindo…". Uma conferência rápida não
+   * O servidor está demorando a conferir (passou de `SLOW_CHECK_MS`): só então aparece "Conferindo…". Uma conferência rápida não
    * troca o selo de "Sem erros" por outro e de volta a cada pausa na digitação; o último resultado fica à vista.
    */
   protected readonly checkingSlowly = signal(false);
@@ -97,7 +101,7 @@ export class EditorPage implements OnInit {
 
   constructor() {
     effect(() => {
-      const validating = this.store.validating();
+      const validating = this.store.validating() && !this.store.waiting();
       clearTimeout(this.slowTimer);
       if (validating) {
         this.slowTimer = setTimeout(() => this.checkingSlowly.set(true), SLOW_CHECK_MS);

@@ -9,7 +9,7 @@ import { EditorStore, VALIDATE_DELAY } from './editor.store';
 import { OK, sleep } from './editor.testing';
 
 /** O store com uma campanha nova na mão, sem tela: aqui só importa o que cada operação faz com a campanha. */
-function build() {
+function build(delay = 0) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -18,7 +18,7 @@ function build() {
       EditorStore,
       EditorTables,
       EditorSave,
-      { provide: VALIDATE_DELAY, useValue: 0 },
+      { provide: VALIDATE_DELAY, useValue: delay },
     ],
   });
   const store = TestBed.inject(EditorStore);
@@ -76,5 +76,39 @@ describe('EditorStore: criar itens', () => {
     const { store } = build();
     store.campaign.set(null);
     expect(store.add('npc')).toBeNull();
+  });
+});
+
+describe('EditorStore: conferir no servidor', () => {
+  const write = (store: EditorStore, text: string) =>
+    store.update((c) => ({ ...c, premise: text }));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('digitar devagar é uma conferência só, quando a pessoa para', () => {
+    const { store, http } = build(1500);
+    vi.advanceTimersByTime(0);
+    http.match('/editor/validate');
+    for (const text of ['U', 'Um', 'Uma', 'Uma v']) {
+      write(store, text);
+      vi.advanceTimersByTime(1000);
+    }
+    http.expectNone('/editor/validate');
+    vi.advanceTimersByTime(500);
+    expect(http.expectOne('/editor/validate').request.body.campaign.premise).toBe('Uma v');
+  });
+
+  it('sair do campo confere na hora, e só se há o que conferir', () => {
+    const { store, http } = build(1500);
+    vi.advanceTimersByTime(0);
+    http.match('/editor/validate');
+    write(store, 'Uma vila');
+    store.checkNow();
+    vi.advanceTimersByTime(0);
+    http.expectOne('/editor/validate');
+    store.checkNow();
+    vi.advanceTimersByTime(5000);
+    http.expectNone('/editor/validate');
   });
 });

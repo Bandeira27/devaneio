@@ -7,7 +7,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import type {
   Campaign,
   EditorCampaign,
@@ -58,10 +58,13 @@ import { SECTIONS, type ListName } from './editor-sections';
 import { EditorTables } from './editor-tables';
 import { RequestSequence } from './request-sequence';
 
-/** Quanto se espera (ms) depois da última edição para conferir a campanha no servidor. */
+/**
+ * Quanto esperar sem mudanças (ms) antes de o servidor conferir a campanha. Cada conferência leva a campanha inteira: com menos
+ * que isto, quem digita devagar pede uma por letra. Sair do campo ou clicar confere na hora (`checkNow`).
+ */
 export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
   providedIn: 'root',
-  factory: () => 500,
+  factory: () => 1500,
 });
 export { NEW_CAMPAIGN };
 
@@ -121,6 +124,10 @@ export class EditorStore {
   private readonly auto = signal<ReadonlySet<string>>(new Set());
   private readonly savedText = signal('');
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Há uma conferência marcada que ainda não saiu: a pessoa pode estar digitando. */
+  readonly waiting = signal(false);
+  /** Avisa que a conferência em curso é de uma campanha que já mudou. */
+  private readonly outdated = new Subject<void>();
   private readonly validations = new RequestSequence();
   /** O id da campanha nova acompanha o título até o autor escrevê-lo à mão. */
   private readonly autoCampaignId = signal(false);
@@ -576,18 +583,30 @@ export class EditorStore {
   private scheduleValidation(delay: number): void {
     clearTimeout(this.timer);
     this.validations.invalidate(); // qualquer resposta de uma conferência anterior deixa de valer já
+    this.outdated.next(); // e o pedido, se ainda corre, é cancelado
     this.validating.set(true);
+    this.waiting.set(true);
     this.timer = setTimeout(() => void this.validate(), delay);
   }
 
+  /** Confere já a edição que ainda esperava: quem sai de um campo ou clica não está mais digitando. */
+  checkNow(): void {
+    if (this.waiting()) {
+      this.scheduleValidation(0);
+    }
+  }
+
   private async validate(): Promise<void> {
+    this.waiting.set(false);
     const campaign = this.campaign();
     if (campaign === null) {
       return;
     }
     const current = this.validations.begin();
     try {
-      const report = await firstValueFrom(this.api.editorValidate(campaign));
+      const report = await firstValueFrom(
+        this.api.editorValidate(campaign).pipe(takeUntil(this.outdated)),
+      );
       if (current()) {
         this.report.set(report);
         this.checkError.set('');

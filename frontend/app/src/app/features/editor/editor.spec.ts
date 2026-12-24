@@ -145,7 +145,7 @@ describe('Editor de campanhas: edição', () => {
     await sleep();
     const first = http.expectOne('/editor/validate'); // em voo
     await type('dv-campaign-form input[type="text"]', 'AB');
-    first.flush(OK); // a resposta da primeira chega com a segunda ainda no ar
+    expect(first.cancelled).toBe(true); // a campanha já mudou: a resposta dela não interessa mais
     await settle();
     expect(text()).toContain('Conferindo a campanha…');
     expect((button('Criar campanha') as HTMLButtonElement).getAttribute('aria-disabled')).toBe(
