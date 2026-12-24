@@ -1,0 +1,5 @@
+<svg viewBox="0 0 24 18" focusable="false" shape-rendering="crispEdges">
+  @for (part of paths; track part.tone) {
+    <path [attr.d]="part.path" [class]="part.tone" />
+  }
+</svg>

@@ -18,7 +18,28 @@ class CoverHost {}
 @Component({ imports: [DvState], template: `<dv-state kind="error" cover>Não abriu.</dv-state>` })
 class ErrorCoverHost {}
 
+@Component({
+  imports: [DvState],
+  template: `<dv-state chest
+    >Nenhuma regra.
+    <p dvStateHint>Uma regra reage sozinha.</p>
+    <button dvStateAction type="button">Criar</button></dv-state
+  >`,
+})
+class ChestHost {}
+
 describe('DvState', () => {
+  it('com `chest`, o vazio é o baú (só enfeite), com a mensagem, a explicação e a ação', async () => {
+    const fixture = TestBed.createComponent(ChestHost);
+    await fixture.whenStable();
+    const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
+    expect(el.querySelector('dv-empty-chest')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('dv-icon')).toBeNull();
+    expect(el.textContent).toContain('Nenhuma regra.');
+    expect(el.querySelector('[dvStateHint]')?.textContent).toBe('Uma regra reage sozinha.');
+    expect(el.querySelector('[dvStateAction]')?.textContent).toBe('Criar');
+  });
+
   async function render() {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();

@@ -1,26 +1,32 @@
 <h2 #heading class="dv-section">{{ section().title }}</h2>
-<p>{{ section().about }}</p>
-<p class="dv-note">
-  {{
-    count() === 0
-      ? section().empty
-      : store.locked()
-        ? 'Escolha no índice.'
-        : 'Escolha no índice, ou crie outro.'
-  }}
-</p>
-@if (!store.locked()) {
-  <div>
-    <button
-      dvButton="primary"
-      type="button"
-      [disabled]="full()"
-      [attr.aria-describedby]="full() ? 'group-max' : null"
-      (click)="desk.create(kind())"
-    >
-      <dv-icon name="add" size="sm" />Criar {{ section().one }}
-    </button>
-  </div>
+@if (count() === 0) {
+  <dv-state chest>
+    {{ section().empty }}
+    <p dvStateHint>{{ section().about }}</p>
+    @if (!store.locked()) {
+      <button dvStateAction dvButton="primary" type="button" (click)="desk.create(kind())">
+        <dv-icon name="add" size="sm" />Criar {{ section().one }}
+      </button>
+    }
+  </dv-state>
+} @else {
+  <p>{{ section().about }}</p>
+  <p class="dv-note">
+    {{ store.locked() ? 'Escolha no índice.' : 'Escolha no índice, ou crie outro.' }}
+  </p>
+  @if (!store.locked()) {
+    <div>
+      <button
+        dvButton="primary"
+        type="button"
+        [disabled]="full()"
+        [attr.aria-describedby]="full() ? 'group-max' : null"
+        (click)="desk.create(kind())"
+      >
+        <dv-icon name="add" size="sm" />Criar {{ section().one }}
+      </button>
+    </div>
+  }
   @if (full()) {
     <p id="group-max" class="dv-note">Limite de {{ section().max }} atingido.</p>
   }

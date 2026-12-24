@@ -9,10 +9,16 @@
   }
   @if (store.campaign(); as c) {
     @if (c.rules.length === 0) {
-      <p>
-        Ainda não há regras. Uma regra faz o mundo reagir sozinho: “quando o grupo for para as
-        Ruínas, cada personagem ganha 1 de Estresse”.
-      </p>
+      <dv-state chest>
+        Ainda não há regras.
+        <p dvStateHint>
+          Uma regra faz o mundo reagir sozinho: “quando o grupo for para as Ruínas, cada personagem
+          ganha 1 de Estresse”.
+        </p>
+        <button dvStateAction dvButton="primary" type="button" (click)="create()">
+          <dv-icon name="add" size="sm" />Nova regra
+        </button>
+      </dv-state>
     } @else {
       <ol class="rules">
         @for (
@@ -84,9 +90,9 @@
           </li>
         }
       </ol>
+      <button dvButton type="button" class="add" (click)="create()">
+        <dv-icon name="add" size="sm" />Nova regra
+      </button>
     }
-    <button dvButton type="button" class="add" (click)="create()">
-      <dv-icon name="add" size="sm" />Nova regra
-    </button>
   }
 </section>

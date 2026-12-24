@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement } from '@shared/ui/focus';
+import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
 import type { ItemKind } from '@shared/game/references';
 import { EditorDesk } from '../../editor-desk';
@@ -23,7 +24,7 @@ import { EditorStore } from '../../editor.store';
  */
 @Component({
   selector: 'dv-group-page',
-  imports: [DvButton, DvIcon],
+  imports: [DvButton, DvIcon, DvState],
   templateUrl: './group-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

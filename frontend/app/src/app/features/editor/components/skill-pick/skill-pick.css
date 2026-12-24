@@ -1,0 +1,50 @@
+:host,
+.pick {
+  display: grid;
+  gap: var(--dv-space-3);
+}
+
+:host {
+  max-width: var(--dv-measure-table);
+}
+
+.pick {
+  padding: var(--dv-space-3);
+  background: var(--dv-surface-1);
+}
+
+/* Um atributo por bloco, lado a lado: a altura cresce com o maior grupo, não com a soma deles. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: var(--dv-space-4);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-control-height);
+}
+
+.error {
+  margin: 0;
+  color: var(--dv-danger);
+}
+
+@media (pointer: coarse) {
+  label {
+    min-height: var(--dv-touch);
+  }
+}

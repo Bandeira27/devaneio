@@ -5,14 +5,14 @@ import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
-import { CheckList } from '../components/check-list';
+import { SkillPick } from '../components/skill-pick/skill-pick';
 import { ItemPick } from '../components/item-pick/item-pick';
 import { EditorStore } from '../editor.store';
 
 /** A própria campanha: nome, premissa, onde o grupo começa, o sistema de regras, as habilidades de teste e a animação do dado. */
 @Component({
   selector: 'dv-campaign-form',
-  imports: [ItemPick, CheckList, DvChoice, DvDisclosure, DvField, DvInput, DvSelect],
+  imports: [SkillPick, ItemPick, DvChoice, DvDisclosure, DvField, DvInput, DvSelect],
   templateUrl: './campaign-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },
@@ -26,11 +26,6 @@ export class CampaignForm {
   ];
   protected readonly systems = computed<SelectOption[]>(() =>
     this.store.systems().map((system) => ({ value: system.id, label: system.name })),
-  );
-
-  /** As habilidades do sistema escolhido, para o autor marcar as que o jogador pode testar. */
-  protected readonly skills = computed<SelectOption[]>(() =>
-    (this.store.rules()?.skills ?? []).map((skill) => ({ value: skill.id, label: skill.name })),
   );
 
   protected set(patch: Partial<NonNullable<ReturnType<EditorStore['campaign']>>>): void {

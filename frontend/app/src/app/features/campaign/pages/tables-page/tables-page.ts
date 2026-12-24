@@ -30,6 +30,7 @@ import {
   type TableTab,
 } from '@shared/game/table-status';
 import { whenText } from '@shared/game/when';
+import { DvState } from '@shared/ui/state/state';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { focusElement } from '@shared/ui/focus';
@@ -53,7 +54,17 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
  */
 @Component({
   selector: 'dv-campaign-tables-page',
-  imports: [DvBadge, DvIcon, NgTemplateOutlet, RouterLink, DvButton, DvNotice, DvRecord, DvTabs],
+  imports: [
+    DvState,
+    DvBadge,
+    DvIcon,
+    NgTemplateOutlet,
+    RouterLink,
+    DvButton,
+    DvNotice,
+    DvRecord,
+    DvTabs,
+  ],
   providers: [CampaignStore],
   templateUrl: './tables-page.html',
   styleUrl: './tables-page.css',

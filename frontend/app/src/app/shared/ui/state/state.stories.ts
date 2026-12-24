@@ -18,6 +18,11 @@ export const Vazio: StoryObj = story(
   [DvState],
   `<dv-state>Nada aconteceu ainda. A história começa quando alguém agir.</dv-state>`,
 );
+/** O vazio de uma tela ou seção: o baú aberto, o que é aquilo e o próximo passo. */
+export const VazioComBau: StoryObj = story(
+  [DvState, DvButton],
+  `<dv-state chest>Nenhuma regra por aqui.<p dvStateHint class="dv-note">Uma regra faz o mundo reagir sozinho.</p><button dvStateAction dvButton="primary" type="button">Criar regra</button></dv-state>`,
+);
 export const Erro: StoryObj = story(
   [DvState, DvButton],
   `<dv-state kind="error">Não consegui abrir a mesa.<button dvStateAction dvButton type="button">Tentar de novo</button></dv-state>`,

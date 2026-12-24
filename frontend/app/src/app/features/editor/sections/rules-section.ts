@@ -10,6 +10,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Rule } from '@contract/api_responses';
 import { DvButton } from '@shared/ui/button/button';
+import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorStore } from '../editor.store';
 import { UNNAMED } from './rule-section';
@@ -22,7 +23,7 @@ import { DvTooltip } from '@shared/ui/tooltip/tooltip';
  */
 @Component({
   selector: 'dv-rules-section',
-  imports: [DvTooltip, DvButton, DvIcon, RouterLink],
+  imports: [DvState, DvTooltip, DvButton, DvIcon, RouterLink],
   templateUrl: './rules-section.html',
   styleUrl: './rules-section.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -39,10 +39,10 @@
     }
     @case ('ready') {
       @if (store.cards().length === 0 && !store.editorAvailable()) {
-        <dv-state>
+        <dv-state chest>
           Ainda não há campanhas para jogar aqui.
           <button dvStateAction dvButton type="button" (click)="store.load()">
-            Tentar de novo
+            <dv-icon name="retry" size="sm" />Tentar de novo
           </button>
         </dv-state>
       } @else {

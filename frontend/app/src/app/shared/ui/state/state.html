@@ -8,9 +8,12 @@
   }
   @if (kind() === 'loading') {
     <span class="pending" aria-hidden="true"><i></i><i></i><i></i></span>
+  } @else if (chest()) {
+    <dv-empty-chest />
   } @else {
     <dv-icon [name]="icon()" />
   }
 }
 <p class="message" [class.dv-visually-hidden]="keyed()"><ng-content /></p>
+<div class="hint"><ng-content select="[dvStateHint]" /></div>
 <ng-content select="[dvStateAction]" />

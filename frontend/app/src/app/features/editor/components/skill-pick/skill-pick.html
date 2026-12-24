@@ -1,0 +1,44 @@
+<dv-choice
+  legend="Habilidades de teste"
+  [options]="modes()"
+  [value]="choosing() ? 'some' : 'all'"
+  (valueChange)="setMode($event)"
+/>
+@if (choosing()) {
+  <div class="pick" role="group" aria-label="Habilidades que o jogador pode testar">
+    @if (many()) {
+      <dv-field label="Buscar habilidade">
+        <input dvInput type="search" [value]="query()" (input)="query.set(fieldValue($event))" />
+      </dv-field>
+    }
+    <p class="dv-note" role="status">
+      {{
+        selected().length === 0
+          ? 'Marque ao menos uma: sem nenhuma, o jogador pode testar todas.'
+          : count()
+      }}
+    </p>
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+    <div class="groups">
+      @for (group of groups(); track group.title) {
+        <fieldset>
+          <legend class="dv-note">{{ group.title }}</legend>
+          @for (skill of group.skills; track skill.id) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="selected().includes(skill.id)"
+                (change)="toggle(skill.id, $any($event.target).checked)"
+              />
+              {{ skill.name }}
+            </label>
+          }
+        </fieldset>
+      } @empty {
+        <p class="dv-note">Nenhuma habilidade com esse nome.</p>
+      }
+    </div>
+  </div>
+}

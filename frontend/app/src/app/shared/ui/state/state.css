@@ -94,3 +94,19 @@
     transform: translateX(-100%);
   }
 }
+
+/* O vazio de uma tela ou seção: centrado e com ar em volta, para não parecer que algo deixou de carregar. */
+:host(.state--chest) {
+  justify-items: center;
+  width: 100%;
+  padding-block: var(--dv-space-8);
+  text-align: center;
+}
+
+.hint {
+  max-width: 28rem;
+}
+
+.hint:empty {
+  display: none;
+}

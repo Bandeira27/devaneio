@@ -178,3 +178,6 @@ dispara. Uma partida salva guarda o hash do sistema e da narração; se eles mud
 
 A aleatoriedade é reprodutível: o estado guarda só `rng_seed` e `rng_draws`, e o gerador
 (SplitMix64 próprio) é recriado a partir deles a cada ação.
+
+No editor, a escolha vem antes da lista: "Todas as do sistema" ou "Só as que eu escolher", agrupadas pelo atributo da
+fórmula (sem um atributo único, em "Outras"), com busca a partir de 13.

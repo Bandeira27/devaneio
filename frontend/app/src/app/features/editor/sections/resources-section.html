@@ -9,6 +9,7 @@
   }
   @if (store.campaign(); as c) {
     <dv-list-editor
+      chest
       noun="recurso"
       empty="Ainda não há recursos nesta campanha."
       [items]="c.resources"

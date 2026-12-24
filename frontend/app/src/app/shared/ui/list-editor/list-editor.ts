@@ -6,6 +6,7 @@ import {
   Injector,
   TemplateRef,
   afterNextRender,
+  booleanAttribute,
   computed,
   contentChild,
   effect,
@@ -17,6 +18,7 @@ import {
 } from '@angular/core';
 import { DvButton } from '../button/button';
 import { DvDisclosure } from '../disclosure/disclosure';
+import { DvState } from '../state/state';
 import { DvIcon } from '../icon/icon';
 import { focusElement, isFocusFree } from '../focus';
 
@@ -41,7 +43,7 @@ export interface ListMove {
  */
 @Component({
   selector: 'dv-list-editor',
-  imports: [NgTemplateOutlet, DvButton, DvDisclosure, DvIcon],
+  imports: [NgTemplateOutlet, DvButton, DvDisclosure, DvIcon, DvState],
   templateUrl: './list-editor.html',
   styleUrl: './list-editor.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +57,8 @@ export class DvListEditor<T> {
   readonly noun = input.required<string>();
   /** O que mostrar sem itens. */
   readonly empty = input('Nada por aqui ainda.');
+  /** A lista é a seção inteira: sem itens, o vazio é o baú, com o botão embaixo, no centro. */
+  readonly chest = input(false, { transform: booleanAttribute });
   /** O máximo de itens, quando a lista tem teto: no teto o botão de acrescentar bloqueia e diz o motivo. */
   readonly max = input<number | null>(null);
   protected readonly full = computed(() => {

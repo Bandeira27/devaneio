@@ -9,10 +9,15 @@
   }
   @if (store.campaign(); as c) {
     @if (c.actions.length === 0) {
-      <p>
-        Ainda não há ações. Comece por uma simples: um teste de habilidade e o que acontece se
-        passar ou falhar.
-      </p>
+      <dv-state chest>
+        Ainda não há ações.
+        <p dvStateHint>
+          Comece por uma simples: um teste de habilidade e o que acontece se passar ou falhar.
+        </p>
+        <button dvStateAction dvButton="primary" type="button" (click)="create()">
+          <dv-icon name="add" size="sm" />Nova ação
+        </button>
+      </dv-state>
     } @else {
       <ol class="rules">
         @for (action of c.actions; track action.id; let i = $index) {
@@ -39,9 +44,9 @@
           </li>
         }
       </ol>
+      <button dvButton type="button" class="add" (click)="create()">
+        <dv-icon name="add" size="sm" />Nova ação
+      </button>
     }
-    <button dvButton type="button" class="add" (click)="create()">
-      <dv-icon name="add" size="sm" />Nova ação
-    </button>
   }
 </section>

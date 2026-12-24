@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Action } from '@contract/api_responses';
 import { DvButton } from '@shared/ui/button/button';
+import { DvState } from '@shared/ui/state/state';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { EditorStore } from '../editor.store';
 import { UNNAMED } from './rule-section';
@@ -12,7 +13,7 @@ import { UNNAMED } from './rule-section';
  */
 @Component({
   selector: 'dv-actions-section',
-  imports: [DvButton, DvIcon, RouterLink],
+  imports: [DvState, DvButton, DvIcon, RouterLink],
   templateUrl: './actions-section.html',
   styleUrl: './rules-section.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

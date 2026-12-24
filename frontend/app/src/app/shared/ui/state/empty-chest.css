@@ -1,0 +1,34 @@
+:host {
+  display: block;
+}
+
+/* Cada pixel do desenho são dois da identidade, para ele ler de longe sem virar ilustração. */
+svg {
+  display: block;
+  width: calc(24 * 2 * var(--dv-pixel));
+  height: calc(18 * 2 * var(--dv-pixel));
+}
+
+.b {
+  fill: var(--dv-bronze);
+}
+
+.h {
+  fill: var(--dv-frame-hi);
+}
+
+.w {
+  fill: var(--dv-frame-leather-hi);
+}
+
+.d {
+  fill: var(--dv-frame-leather);
+}
+
+.k {
+  fill: var(--dv-frame-outline);
+}
+
+.t {
+  fill: var(--dv-line);
+}

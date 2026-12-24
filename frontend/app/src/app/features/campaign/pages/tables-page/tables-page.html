@@ -35,7 +35,7 @@
               }
             </ul>
           } @else {
-            <p class="dv-note">{{ emptyText() }}</p>
+            <dv-state chest>{{ emptyText() }}</dv-state>
           }
         } @else {
           @let group = openGroup();
@@ -64,7 +64,7 @@
               </p>
             }
           } @else {
-            <p class="dv-note">{{ emptyText() }}</p>
+            <dv-state chest>{{ emptyText() }}</dv-state>
           }
         }
       </dv-tabs>

@@ -14,7 +14,7 @@
   }
   @case ('ready') {
     @if (events().length === 0) {
-      <dv-state kind="empty">Esta mesa não tem nada registrado.</dv-state>
+      <dv-state chest>Esta mesa não tem nada registrado.</dv-state>
     } @else {
       <ol class="history" role="list" aria-label="Eventos da mesa, do primeiro ao último">
         @for (event of events(); track event.index) {
