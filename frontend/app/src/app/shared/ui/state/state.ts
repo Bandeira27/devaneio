@@ -11,7 +11,6 @@ import {
 import { DvBrand } from '../brand/brand';
 import { PENDING_SHOW_AFTER_MS, pendingGate } from '../pending-gate';
 import { DvIcon, type IconName } from '../icon/icon';
-import { EmptyChest } from './empty-chest';
 import { DvOrnament } from '../ornament/ornament';
 
 /** O que a tela está dizendo: carregando, vazio, erro ou indisponível. */
@@ -29,7 +28,7 @@ export type StateKind = 'loading' | 'empty' | 'error' | 'unavailable';
  */
 @Component({
   selector: 'dv-state',
-  imports: [DvBrand, DvIcon, DvOrnament, EmptyChest],
+  imports: [DvBrand, DvIcon, DvOrnament],
   templateUrl: './state.html',
   styleUrl: './state.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

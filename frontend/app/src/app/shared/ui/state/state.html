@@ -9,7 +9,7 @@
   @if (kind() === 'loading') {
     <span class="pending" aria-hidden="true"><i></i><i></i><i></i></span>
   } @else if (chest()) {
-    <dv-empty-chest />
+    <img class="chest" src="sprites/bau.png" alt="" />
   } @else {
     <dv-icon [name]="icon()" />
   }

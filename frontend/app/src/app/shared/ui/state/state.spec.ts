@@ -33,7 +33,8 @@ describe('DvState', () => {
     const fixture = TestBed.createComponent(ChestHost);
     await fixture.whenStable();
     const el = (fixture.nativeElement as HTMLElement).querySelector('dv-state') as HTMLElement;
-    expect(el.querySelector('dv-empty-chest')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('img')?.getAttribute('src')).toBe('sprites/bau.png');
+    expect(el.querySelector('img')?.getAttribute('alt')).toBe('');
     expect(el.querySelector('dv-icon')).toBeNull();
     expect(el.textContent).toContain('Nenhuma regra.');
     expect(el.querySelector('[dvStateHint]')?.textContent).toBe('Uma regra reage sozinha.');
