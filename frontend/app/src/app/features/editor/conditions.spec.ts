@@ -1,6 +1,6 @@
 import type { Campaign, Resource, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { accessibleName, allByRole, byRole, openSheet } from '../../testing/query';
+import { allByRole, byRole, openSheet } from '../../testing/query';
 import { issue, open } from './editor.testing';
 
 /** Os botões de escolha da folha aberta (cada um se diz pressionado ou não). */
@@ -9,8 +9,14 @@ const choicesOpen = (): HTMLButtonElement[] =>
     b.hasAttribute('aria-pressed'),
   ) as HTMLButtonElement[];
 
-/** Os grupos nomeados da árvore: o primeiro é a lista, os seguintes são os grupos de condições. */
-const groupsOf = (tree: HTMLElement): HTMLElement[] => allByRole(tree, 'group');
+/** A linha `n` do roteiro (de 1), pelo número dela. */
+const handle = (script: HTMLElement, n: number): HTMLElement =>
+  allByRole(script, 'button').find((b) =>
+    new RegExp(`^Linha ${n}(,|$)`).test(b.getAttribute('aria-label') ?? ''),
+  ) as HTMLElement;
+/** O item de lista de uma linha: o número, a frase e os comandos. */
+const row = (script: HTMLElement, n: number): HTMLElement =>
+  handle(script, n).closest('li') as HTMLElement;
 
 const resource = (id: string, name: string, visible: Resource['visible_to']): Resource => ({
   id,
@@ -33,7 +39,7 @@ async function openBeats(
   await new Promise((resolve) => setTimeout(resolve));
   await app.settle();
   /** A primeira árvore de condições do primeiro marco ("Condições para começar"). */
-  const tree = () => app.root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
+  const tree = () => app.root().querySelector('dv-item-page dv-script') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
   const blanks = () => allByRole(tree(), 'button') as HTMLButtonElement[];
   /** Abre a lacuna pelo começo do nome acessível (a `n`-ésima que casar) e toca na escolha da folha. */
@@ -48,6 +54,45 @@ async function openBeats(
     await new Promise((resolve) => setTimeout(resolve));
     await app.settle();
     await app.answer();
+  };
+  const wait = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await app.settle();
+  };
+  /** Mostra os comandos da linha `n` e toca num deles. */
+  const command = async (n: number, name: string) => {
+    if (handle(tree(), n).getAttribute('aria-expanded') !== 'true') {
+      handle(tree(), n).click();
+      await wait();
+    }
+    byRole(row(tree(), n), 'button', name)?.click();
+    await wait();
+    await app.answer();
+  };
+  const suggestions = () => allByRole(tree(), 'option');
+  /** Escreve uma linha: no fim da lista ou, com `below`, embaixo de outra. */
+  const add = async (label: string, below = 0) => {
+    if (below > 0) {
+      await command(below, 'Linha abaixo');
+    } else {
+      byRole(tree(), 'button', '+ condição')?.click();
+      await wait();
+    }
+    suggestions()
+      .find((o) => o.textContent?.trim().startsWith(label))
+      ?.click();
+    await wait();
+    await app.answer();
+  };
+  /** O que a linha nova oferece no fim da lista, com o motivo do que não dá. */
+  const offered = async () => {
+    byRole(tree(), 'button', '+ condição')?.click();
+    await wait();
+    return suggestions().map((o) => ({
+      label: o.firstChild?.textContent?.trim(),
+      disabled: o.getAttribute('aria-disabled') === 'true',
+      hint: o.querySelector('small')?.textContent?.trim(),
+    }));
   };
   const sheetChoices = async (blank: string) => {
     blanks()
@@ -67,15 +112,15 @@ async function openBeats(
     await app.settle();
     return read;
   };
-  return { ...app, tree, last, choose, blanks, sheetChoices };
+  return { ...app, tree, last, choose, sheetChoices, command, add, offered };
 }
 
 describe('Editor de campanhas: condições de marcos e fatos', () => {
   it('as condições do marco se montam por lacunas e entram na campanha conferida', async () => {
-    const { tree, choose, last } = await openBeats();
-    expect(tree().textContent).toContain('Condições para começar');
-    expect(tree().textContent).toContain('Nenhuma condição.');
-    await choose('Acrescentar condição', 'O grupo estiver num lugar');
+    const { tree, add, choose, last } = await openBeats();
+    expect(tree().textContent).toContain('começa quando');
+    expect(tree().textContent).toContain('(assim que os marcos anteriores terminarem)');
+    await add('O grupo estiver num lugar');
     expect(last().beats[0]?.activate_when).toEqual([
       { kind: 'at_location', location_id: hostCampaign.locations[0]?.id },
     ]);
@@ -86,8 +131,8 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   });
 
   it('o número do turno se escreve; o que não é inteiro fica marcado e não entra', async () => {
-    const { tree, choose, last, settle, answer, validations } = await openBeats();
-    await choose('Acrescentar condição', 'O turno for tal');
+    const { tree, add, last, settle, answer, validations } = await openBeats();
+    await add('O turno for tal');
     const turn = tree().querySelector('dv-blank-field input') as HTMLInputElement;
     turn.value = '3';
     turn.dispatchEvent(new Event('input'));
@@ -104,12 +149,12 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   });
 
   it('no marco não há "essa pessoa", e recurso escondido não se escolhe', async () => {
-    const { choose, sheetChoices } = await openBeats({
+    const { add, sheetChoices } = await openBeats({
       ...hostCampaign,
       id: 'c',
       resources: [resource('FE', 'Fé', 'all'), resource('SEGREDO', 'Segredo', 'host')],
     });
-    await choose('Acrescentar condição', 'Alguém tiver um tanto de um recurso');
+    await add('Alguém tiver um tanto de um recurso');
     const who = await sheetChoices('Quem');
     expect(who.find((w) => w.label === 'essa pessoa')).toMatchObject({ disabled: true });
     const resources = await sheetChoices('Recurso');
@@ -118,15 +163,15 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   });
 
   it('o marco não se oferece como condição de si mesmo', async () => {
-    const { choose, sheetChoices } = await openBeats();
-    await choose('Acrescentar condição', 'Um marco estiver concluído');
+    const { add, sheetChoices } = await openBeats();
+    await add('Um marco estiver concluído');
     const beats = await sheetChoices('Marco');
     expect(beats.map((b) => b.label)).toEqual(['«O altar»']);
   });
 
   it('sem NPC, "Um NPC estiver caído" vem desabilitado com o motivo', async () => {
-    const { sheetChoices } = await openBeats({ ...hostCampaign, id: 'c', npcs: [] });
-    const kinds = await sheetChoices('Acrescentar condição');
+    const { offered } = await openBeats({ ...hostCampaign, id: 'c', npcs: [] });
+    const kinds = await offered();
     expect(kinds.find((k) => k.label === 'Um NPC estiver caído')).toEqual({
       label: 'Um NPC estiver caído',
       disabled: true,
@@ -135,8 +180,8 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   });
 
   it('um grupo nasce com uma condição; trocar o modo muda o "ou" em "nenhuma"', async () => {
-    const { choose, last } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
+    const { add, choose, last } = await openBeats();
+    await add('Um grupo: ao menos uma destas');
     expect(last().beats[0]?.activate_when).toEqual([
       { kind: 'any', of: [{ kind: 'at_location', location_id: 'vila' }] },
     ]);
@@ -149,11 +194,11 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     ]);
   });
 
-  it('dentro do grupo se acrescenta condição e outro grupo, e no segundo nível não há "+ grupo"', async () => {
-    const { choose, last, tree } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “todas estas”');
-    await choose('Acrescentar condição', 'O turno for tal'); // a de dentro do grupo vem primeiro na página
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
+  it('dentro do grupo se acrescenta condição e outro grupo, e no segundo nível não cabe outro', async () => {
+    const { add, last, tree } = await openBeats();
+    await add('Um grupo: todas estas');
+    await add('O turno for tal', 3); // embaixo da condição de dentro
+    await add('Um grupo: ao menos uma destas', 4);
     expect(last().beats[0]?.activate_when).toEqual([
       {
         kind: 'all',
@@ -164,23 +209,21 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
         ],
       },
     ]);
-    const groupAdds = groupsOf(tree())
-      .slice(2)
-      .flatMap((group) => allByRole(group, 'button', 'Acrescentar grupo'));
-    expect(groupAdds.length).toBe(0);
+    await add('Um grupo: ao menos uma destas', 6); // a tela não o mostraria em linhas
+    const refused = allByRole(tree(), 'option').filter((o) => o.textContent?.includes('Um grupo:'));
+    expect(refused.map((o) => o.getAttribute('aria-disabled'))).toEqual(Array(4).fill('true'));
+    expect(refused[0]?.textContent).toContain('dois níveis');
   });
 
-  it('a última condição de um grupo não sai (tira-se o grupo), e o × do grupo tira tudo', async () => {
-    const { tree, last, settle, answer, choose } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    const inner = byRole(groupsOf(tree())[1] as HTMLElement, 'button', 'Tirar a condição 1');
-    expect(inner?.getAttribute('aria-disabled')).toBe('true');
-    expect(tree().textContent).toContain('Para tirar esta, tire o grupo.');
-    const note = tree().querySelector(`#${inner?.getAttribute('aria-describedby')}`);
-    expect(note?.textContent).toContain('tire o grupo');
-    byRole(tree(), 'button', 'Tirar o grupo 1')?.click();
-    await settle();
-    await answer();
+  it('a última condição de um grupo não sai (apaga-se o grupo), e apagar o grupo tira tudo', async () => {
+    const { tree, last, add, command, validations } = await openBeats();
+    await add('Um grupo: ao menos uma destas');
+    const count = validations.length;
+    await command(3, 'Apagar');
+    expect(validations.length).toBe(count);
+    expect(byRole(row(tree(), 3), 'button', 'Apagar')).toBeNull();
+    expect(row(tree(), 3).textContent).toContain('apague o grupo');
+    await command(2, 'Apagar');
     expect(last().beats[0]?.activate_when).toEqual([]);
   });
 
@@ -197,10 +240,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       id: 'c',
       beats: hostCampaign.beats.map((b, i) => (i === 0 ? { ...b, activate_when: [group] } : b)),
     };
-    const { tree, choose, last } = await openBeats(campaign);
+    const { tree, add, last } = await openBeats(campaign);
     expect(tree().textContent).toContain('ao menos uma destas');
-    expect(groupsOf(tree())[1]?.querySelector('dv-rule-condition')).not.toBeNull();
-    await choose('Acrescentar condição', 'O grupo estiver num lugar', 1);
+    expect(row(tree(), 3).querySelector('dv-rule-condition')).not.toBeNull();
+    await add('O grupo estiver num lugar');
     expect(last().beats[0]?.activate_when[0]).toEqual(group);
   });
 
@@ -212,15 +255,13 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     await click('a[href="/c/c/roteiro/fatos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    const tree = root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
-    expect(tree.textContent).toContain('Condições para revelar');
-    byRole(tree, 'button', 'Acrescentar condição')?.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    const tree = root().querySelector('dv-item-page dv-script') as HTMLElement;
+    expect(tree.textContent).toContain('o grupo descobre quando');
+    byRole(tree, 'button', '+ condição')?.click();
     await settle();
-    choicesOpen()
-      .find((b) => b.querySelector('span')?.textContent?.trim() === 'Um NPC estiver caído')
+    allByRole(tree, 'option')
+      .find((o) => o.textContent?.trim() === 'Um NPC estiver caído')
       ?.click();
-    await new Promise((resolve) => setTimeout(resolve));
     await settle();
     await answer();
     expect(validations.at(-1)?.facts[0]?.reveal_when).toEqual([
@@ -229,15 +270,15 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
   });
 
   it('"marco concluído" nasce no outro marco, nunca no próprio', async () => {
-    const { choose, last } = await openBeats();
-    await choose('Acrescentar condição', 'Um marco estiver concluído');
+    const { add, last } = await openBeats();
+    await add('Um marco estiver concluído');
     expect(last().beats[0]?.activate_when).toEqual([{ kind: 'beat_done', beat_id: 'altar' }]);
   });
 
   it('sem outro marco, "marco concluído" vem desabilitado com o motivo', async () => {
     const only = hostCampaign.beats[0] as Campaign['beats'][number];
-    const { sheetChoices } = await openBeats({ ...hostCampaign, id: 'c', beats: [only] });
-    const kinds = await sheetChoices('Acrescentar condição');
+    const { offered } = await openBeats({ ...hostCampaign, id: 'c', beats: [only] });
+    const kinds = await offered();
     expect(kinds.find((k) => k.label === 'Um marco estiver concluído')).toMatchObject({
       disabled: true,
       hint: 'Ainda não há outro marco',
@@ -270,18 +311,17 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
         cycles: [],
         actions: [],
       });
-      const lines = (groupsOf(tree())[1] as HTMLElement).querySelectorAll('dv-rule-condition');
-      expect(lines[0]?.textContent).not.toContain("npc 'ferreiro' não existe");
-      expect(lines[1]?.textContent).toContain("npc 'ferreiro' não existe");
-      expect(lines[1]?.querySelector('button[aria-invalid="true"]')).not.toBeNull();
+      expect(row(tree(), 3).textContent).not.toContain("npc 'ferreiro' não existe");
+      expect(row(tree(), 4).textContent).toContain("npc 'ferreiro' não existe");
+      expect(row(tree(), 4).querySelector('button[aria-invalid="true"]')).not.toBeNull();
     });
   }
 
   it('trocar para "nem todas estas" e de volta para "todas estas" mantém as de dentro, e o verbo concorda', async () => {
-    const { choose, last, tree } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    await choose('Acrescentar condição', 'O turno for tal');
-    expect(accessibleName(groupsOf(tree())[1] as HTMLElement)).toContain('valer:');
+    const { add, choose, last, tree } = await openBeats();
+    await add('Um grupo: ao menos uma destas');
+    await add('O turno for tal', 3);
+    expect(row(tree(), 2).textContent).toContain('valer:');
     await choose('Como se juntam', 'nem todas estas');
     const inside = [
       { kind: 'at_location', location_id: 'vila' },
@@ -290,32 +330,17 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     expect(last().beats[0]?.activate_when).toEqual([
       { kind: 'not', condition: { kind: 'all', of: inside } },
     ]);
-    expect(accessibleName(groupsOf(tree())[1] as HTMLElement)).toContain('valerem:');
+    expect(row(tree(), 2).textContent).toContain('valerem:');
     await choose('Como se juntam', 'todas estas');
     expect(last().beats[0]?.activate_when).toEqual([{ kind: 'all', of: inside }]);
   });
 
-  it('tocar no × bloqueado da última condição do grupo não muda nada', async () => {
-    const { tree, choose, settle, answer, validations } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    const count = validations.length;
-    byRole(groupsOf(tree())[1] as HTMLElement, 'button', 'Tirar a condição 1')?.click();
-    await settle();
-    await answer();
-    expect(validations.length).toBe(count);
-  });
-
-  it('tirar um grupo oferece desfazer, e desfazer o põe de volta', async () => {
-    const { tree, choose, settle, answer, last, root, text } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    byRole(tree(), 'button', 'Tirar o grupo 1')?.click();
-    await settle();
-    await answer();
+  it('apagar um grupo se desfaz ali mesmo', async () => {
+    const { tree, add, command, settle, answer, last } = await openBeats();
+    await add('Um grupo: ao menos uma destas');
+    await command(2, 'Apagar');
     expect(last().beats[0]?.activate_when).toEqual([]);
-    expect(text()).toContain('Grupo tirado, com a condição dele.');
-    Array.from(root().querySelectorAll<HTMLButtonElement>('dv-notice button'))
-      .find((b) => b.textContent?.trim() === 'Desfazer')
-      ?.click();
+    byRole(tree(), 'button', 'Desfazer')?.click();
     await settle();
     await answer();
     expect(last().beats[0]?.activate_when).toEqual([
@@ -334,10 +359,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       id: 'c',
       beats: hostCampaign.beats.map((b, i) => (i === 0 ? { ...b, activate_when: [deep] } : b)),
     } as Campaign;
-    const { tree, choose, last } = await openBeats(campaign);
+    const { tree, add, last } = await openBeats(campaign);
     expect(tree().textContent).toContain('mais fundo do que a tela monta, com 1 condição');
-    expect(groupsOf(tree()).length).toBeLessThanOrEqual(3); // a lista, o grupo e um só grupo dentro dele
-    await choose('Acrescentar condição', 'O turno for tal', 2); // a lista de fora vem por último
+    expect(handle(tree(), 7)).toBeUndefined(); // o de dentro é uma linha só, sem as condições dele
+    await add('O turno for tal');
     expect(last().beats[0]?.activate_when).toEqual([deep, { kind: 'turn_at_least', turn: 1 }]);
   });
 
@@ -354,58 +379,50 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       id: 'c',
       beats: hostCampaign.beats.map((b, i) => (i === 0 ? { ...b, activate_when: [twice] } : b)),
     } as Campaign;
-    const { tree, choose, last, settle, answer, text } = await openBeats(campaign);
+    const { tree, add, command, last, settle, answer } = await openBeats(campaign);
     expect(tree().textContent).toContain('um “não” dentro de outro');
     expect(tree().querySelector('dv-rule-condition')).toBeNull();
-    await choose('Acrescentar condição', 'O turno for tal');
+    await add('O turno for tal');
     expect(last().beats[0]?.activate_when).toEqual([twice, { kind: 'turn_at_least', turn: 1 }]);
-    (tree().querySelector('button[aria-label="Tirar a condição 1"]') as HTMLButtonElement).click();
+    await command(2, 'Apagar');
+    expect(last().beats[0]?.activate_when).toEqual([{ kind: 'turn_at_least', turn: 1 }]);
+    byRole(tree(), 'button', 'Desfazer')?.click();
     await settle();
     await answer();
-    expect(last().beats[0]?.activate_when).toEqual([{ kind: 'turn_at_least', turn: 1 }]);
-    expect(text()).toContain('Combinação tirada.');
+    expect(last().beats[0]?.activate_when).toEqual([twice, { kind: 'turn_at_least', turn: 1 }]);
   });
 
-  it('tirar a do meio tira só ela e leva o foco ao × da que ocupou o lugar; num grupo, ao × da cabeça dele', async () => {
+  it('apagar a do meio tira só ela e leva o foco à que ocupou o lugar; num grupo, à cabeça dele', async () => {
     const turns = [1, 2, 3].map((turn) => ({ kind: 'turn_at_least' as const, turn }));
     const campaign = {
       ...hostCampaign,
       id: 'c',
       beats: hostCampaign.beats.map((b, i) => (i === 0 ? { ...b, activate_when: turns } : b)),
     } as Campaign;
-    const { tree, settle, answer, last, choose } = await openBeats(campaign);
-    (tree().querySelector('button[aria-label="Tirar a condição 2"]') as HTMLButtonElement).click();
-    await settle();
-    await answer();
-    await settle();
+    const { tree, last, add, command } = await openBeats(campaign);
+    await command(3, 'Apagar');
     expect(last().beats[0]?.activate_when).toEqual([turns[0], turns[2]]);
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Tirar a condição 2');
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    (tree().querySelector('button[aria-label="Tirar a condição 2"]') as HTMLButtonElement).click();
-    await settle();
-    await answer();
-    await settle();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Tirar o grupo 2');
+    expect(document.activeElement).toBe(handle(tree(), 3));
+    await add('Um grupo: ao menos uma destas');
+    await command(3, 'Apagar');
+    expect(document.activeElement).toBe(handle(tree(), 3));
+    expect(row(tree(), 3).textContent).toContain('ao menos uma destas');
   });
 
   it('dentro de um grupo, o foco vai à linha nova do grupo, não da lista de fora', async () => {
-    const { tree, choose, settle } = await openBeats();
-    await choose('Acrescentar grupo', 'Um grupo de “ao menos uma destas”');
-    await choose('Acrescentar condição', 'O turno for tal');
-    await settle();
-    const rows = (groupsOf(tree())[1] as HTMLElement).querySelectorAll('dv-rule-condition');
-    expect(rows[1]?.contains(document.activeElement)).toBe(true);
+    const { tree, add } = await openBeats();
+    await add('Um grupo: ao menos uma destas');
+    await add('O turno for tal', 3);
+    expect(row(tree(), 4).contains(document.activeElement)).toBe(true);
+    expect(handle(tree(), 4).getAttribute('aria-label')).toBe('Linha 4, dentro da 2');
   });
 
-  it('a lista e cada grupo são grupos com nome para o leitor de tela', async () => {
-    const { tree, choose } = await openBeats();
-    const list = tree().querySelector('[role="group"]');
-    const name = tree().querySelector(`#${list?.getAttribute('aria-labelledby')}`);
-    expect(name?.textContent).toBe('Condições para começar');
-    await choose('Acrescentar grupo', 'Um grupo de “nenhuma destas”');
-    const group = groupsOf(tree())[1];
-    const head = tree().querySelector(`#${group?.getAttribute('aria-labelledby')}`);
-    expect(head?.textContent).toContain('nenhuma destas');
+  it('a lista tem nome para o leitor de tela, e a linha de dentro diz em qual está', async () => {
+    const { tree, add } = await openBeats();
+    expect(byRole(tree(), 'list', 'Condições para começar')).not.toBeNull();
+    await add('Um grupo: nenhuma destas');
+    expect(row(tree(), 2).textContent).toContain('nenhuma destas');
+    expect(handle(tree(), 3).getAttribute('aria-label')).toBe('Linha 3, dentro da 2');
   });
 
   it('no fato também não há "essa pessoa"', async () => {
@@ -416,7 +433,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     await click('a[href="/c/c/roteiro/fatos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    const tree = root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
+    const tree = root().querySelector('dv-item-page dv-script') as HTMLElement;
     const tap = async (blank: string, choice?: string) => {
       allByRole(tree, 'button')
         .find((b) => b.getAttribute('aria-label')?.startsWith(blank))
@@ -432,7 +449,13 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       }
       return choices;
     };
-    await tap('Acrescentar condição', 'Alguém tiver um tanto de um recurso');
+    byRole(tree, 'button', '+ condição')?.click();
+    await settle();
+    allByRole(tree, 'option')
+      .find((o) => o.textContent?.trim() === 'Alguém tiver um tanto de um recurso')
+      ?.click();
+    await settle();
+    await answer();
     const who = await tap('Quem');
     expect(
       who

@@ -18,7 +18,7 @@ import { DvSelect } from '@shared/ui/select/select';
 import { DvStepper } from '@shared/ui/stepper/stepper';
 import type { RuleCondition } from '@shared/game/references';
 import { LinesField } from '../../features/editor/components/lines-field';
-import { fromTree } from '../../features/editor/components/rule-vocabulary';
+import { conditionsOf } from '../../features/editor/components/rule-vocabulary';
 import { SYSTEM } from './campaign';
 import { Desk, GROUPS, type WorldKind } from './desk';
 import { DemoScript } from './script';
@@ -453,7 +453,7 @@ export class DemoItem {
     field: 'activate_when' | 'complete_when' | 'reveal_when',
     conditions: readonly RuleCondition[],
   ): void {
-    this.desk.patch(list, this.desk.open().id, { [field]: fromTree(conditions) });
+    this.desk.patch(list, this.desk.open().id, { [field]: conditionsOf(conditions) });
   }
 }
 

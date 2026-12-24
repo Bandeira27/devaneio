@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import type { FactDef } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
-import { ConditionTree } from '../components/condition-tree';
-import { asTree, fromTree } from '../components/rule-vocabulary';
+import { Script } from '../components/script/script';
+import { conditionsOf } from '../components/rule-vocabulary';
 import { ItemProblems } from '../components/item-problems';
 import { NameIdFields } from '../components/name-id-fields';
 import { EditorStore } from '../editor.store';
@@ -15,7 +15,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-fact-form',
-  imports: [ConditionTree, DvSelect, ItemProblems, NameIdFields],
+  imports: [Script, DvSelect, ItemProblems, NameIdFields],
   templateUrl: './fact-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },
@@ -27,10 +27,7 @@ export class FactForm {
   protected readonly store = inject(EditorStore);
   protected readonly item = computed(() => this.store.campaign()?.facts[this.position()]);
 
-  protected readonly asTree = asTree;
-  protected readonly fromTree = fromTree;
-  protected readonly choices = this.store.conditionChoices;
-  protected readonly words = this.store.vocabulary;
+  protected readonly conditionsOf = conditionsOf;
   /** Os itens de que um fato pode falar, com o tipo no rótulo. */
   protected readonly subjects = computed<SelectOption[]>(() => {
     const c = this.store.campaign();

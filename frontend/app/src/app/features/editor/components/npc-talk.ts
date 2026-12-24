@@ -17,8 +17,8 @@ import { DvListEditor } from '@shared/ui/list-editor/list-editor';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { EditorStore } from '../editor.store';
 import { CheckList } from './check-list';
-import { ConditionTree } from './condition-tree';
-import { asTree, fromTree } from './rule-vocabulary';
+import { Script } from './script/script';
+import { conditionsOf } from './rule-vocabulary';
 
 const MODES: SelectOption[] = [
   { value: 'none', label: 'Não conversa' },
@@ -41,7 +41,7 @@ const FLAGS: SelectOption[] = [
  */
 @Component({
   selector: 'dv-npc-talk',
-  imports: [CheckList, ConditionTree, DvDisclosure, DvField, DvInput, DvListEditor, DvSelect],
+  imports: [CheckList, Script, DvDisclosure, DvField, DvInput, DvListEditor, DvSelect],
   templateUrl: './npc-talk.html',
   styleUrl: './npc-talk.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,10 +56,7 @@ export class NpcTalkEditor {
   protected readonly flags = FLAGS;
   protected readonly maxTopics = MAX_TOPICS;
   protected readonly fieldValue = fieldValue;
-  protected readonly asTree = asTree;
-  protected readonly fromTree = fromTree;
-  protected readonly choices = this.store.conditionChoices;
-  protected readonly words = this.store.vocabulary;
+  protected readonly conditionsOf = conditionsOf;
   protected readonly choice = computed<TalkChoice>(() => choiceOf(this.talk()));
   protected readonly path = computed(() => `npcs.${this.index()}.talk`);
   /** Só dá para pedir teste se o sistema tem habilidade e dificuldade (o servidor recusa um teste sem elas). */

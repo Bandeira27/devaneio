@@ -113,19 +113,14 @@
               </dv-field>
             }
             <dv-disclosure label="Quando está disponível" [open]="topic.when.length > 0">
-              @if (choices(); as choices) {
-                @if (words(); as vocabulary) {
-                  <dv-condition-tree
-                    label="Condições para o assunto aparecer"
-                    empty="Nenhuma condição. O assunto está sempre disponível."
-                    [conditions]="asTree(topic.when)"
-                    [vocabulary]="vocabulary"
-                    [choices]="choices"
-                    [path]="path() + '.topics.' + j + '.when'"
-                    (conditionsChange)="edit(j, topic, { when: fromTree($event) })"
-                  />
-                }
-              }
+              <dv-script
+                label="Condições para o assunto aparecer"
+                head="aparece quando"
+                empty="sempre"
+                [doc]="topic.when"
+                [path]="path() + '.topics.' + j + '.when'"
+                (docChange)="edit(j, topic, { when: conditionsOf($event) })"
+              />
             </dv-disclosure>
           </ng-template>
         </dv-list-editor>

@@ -1,19 +1,19 @@
 @let one = body();
-@let words = store.vocabulary();
+@let lexicon = words();
 @let campaign = store.campaign();
 @if (phrase(); as phrase) {
   <p>
     <strong class="word" [attr.data-tone]="phrase.tone">{{ phrase.word }}</strong>
     {{ phrase.text }}
   </p>
-} @else if (words && campaign) {
+} @else if (lexicon && campaign) {
   @switch (one.type) {
     @case ('trigger') {
       <div class="flow">
         <strong class="word" data-tone="quando">quando</strong>&ngsp;
         <dv-rule-trigger
           [trigger]="one.trigger"
-          [vocabulary]="words"
+          [vocabulary]="lexicon"
           (edited)="edited.emit($event)"
         />
       </div>
@@ -22,7 +22,7 @@
       <dv-rule-condition
         [line]="one.line"
         [actor]="actor()"
-        [vocabulary]="words"
+        [vocabulary]="lexicon"
         [problem]="problem()"
         (edited)="edited.emit($event)"
       />
@@ -43,7 +43,7 @@
         [effect]="one.effect"
         [actor]="actor()"
         [campaign]="campaign"
-        [vocabulary]="words"
+        [vocabulary]="lexicon"
         [problem]="problem()"
         (edited)="edited.emit($event)"
       />
@@ -54,7 +54,7 @@
           [step]="one.step"
           [scope]="scope"
           [campaign]="campaign"
-          [vocabulary]="words"
+          [vocabulary]="lexicon"
           [difficulties]="difficulties()"
           [problem]="problem()"
           (edited)="edited.emit($event)"

@@ -42,9 +42,15 @@ export class ScriptLineView {
   readonly scope = input<ActionScope | null>(null);
   /** O que o servidor disse desta linha, ou `''`. */
   readonly problem = input('');
+  /** O marco dono das condições: não se oferece a si mesmo. */
+  readonly ownBeatId = input('');
   readonly edited = output<LineValue>();
 
   protected readonly store = inject(EditorStore);
+  protected readonly words = computed(() => {
+    const words = this.store.vocabulary();
+    return words && { ...words, beats: words.beats.filter((b) => b.value !== this.ownBeatId()) };
+  });
   protected readonly modes = GROUP_MODES.map((m) => ({
     value: m.mode,
     label: m.label,

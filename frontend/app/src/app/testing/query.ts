@@ -32,6 +32,8 @@ function implicitRole(el: Element): string | null {
       return 'dialog';
     case 'select':
       return 'combobox';
+    case 'option':
+      return 'option';
     case 'textarea':
       return 'textbox';
     case 'img':
@@ -140,6 +142,7 @@ const KNOWN = new Set([
   'listitem',
   'dialog',
   'combobox',
+  'option',
   'textbox',
   'img',
   'form',

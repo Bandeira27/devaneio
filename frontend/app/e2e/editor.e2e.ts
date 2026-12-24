@@ -35,10 +35,11 @@ test('monta local, NPC, fato e marco com condição sem sair do Mundo, grava e r
   await expect(page.getByLabel('Título')).toBeFocused();
   await page.keyboard.type('A chegada');
   await page.getByText('Quando começa').click();
-  await page.getByRole('button', { name: 'Acrescentar condição' }).first().click();
-  await page.getByRole('menuitem', { name: 'O grupo estiver num lugar' }).click();
-  await page.getByRole('button', { name: /^Lugar:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Moinho' }).click();
+  // A linha do roteiro se escreve: o nome do local já traz a condição pronta.
+  await page.getByRole('button', { name: '+ condição' }).first().click();
+  await page.keyboard.type('moinho');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Lugar: Moinho' })).toBeVisible();
 
   await expect(page.getByRole('tab', { name: 'Mundo' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Criar campanha' }).click();
