@@ -1,66 +1,117 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { CELULAR, DESKTOP, NOTEBOOK, tapping } from '../../../testing/screen';
-import { desk } from '../../../testing/workspace/frame';
+import type { ValidationReport } from '@contract/api_responses';
+import { LLM_NONE } from '../../../testing/fake-llm';
+import { REPORT_RULES, editorServer } from '../../../testing/demo-editor';
+import {
+  CELULAR,
+  DESKTOP,
+  NOTEBOOK,
+  filling,
+  inOrder,
+  pressing,
+  screen,
+} from '../../../testing/screen';
+import { BROKEN, CROWDED, VALE } from '../../../testing/workspace/campaign';
 
 /**
- * Protótipo do editor novo (#169, subtarefa #175): o Mundo numa tela só. O app ainda não usa nada daqui. Dá para mexer em
- * tudo, mas nada é gravado e recarregar a story volta ao começo.
+ * O Mundo do editor (#169): o índice, a ficha do item aberto e o que se liga a ele, com as condições no próprio marco ou
+ * fato. É a tela de verdade, ligada a um servidor de mentira; nada é gravado.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Mundo' };
 export default meta;
 
-/** Um local aberto: o índice à esquerda, a ficha no centro e o que se liga a ele à direita, com "Criar" em cada grupo. */
-export const LocalAberto: StoryObj = desk('open="location:taverna"', DESKTOP);
-export const LocalAbertoNotebook: StoryObj = desk('open="location:taverna"', NOTEBOOK);
-export const LocalAbertoCelular: StoryObj = desk('open="location:taverna"', CELULAR);
+const BASE = '/c/sombra-do-vale/roteiro';
+const READY = 'dv-editor-index';
+const at = (path: string) => ({ url: `${BASE}/${path}` });
+const server = editorServer({ fullCampaigns: { 'sombra-do-vale': VALE }, report: REPORT_RULES });
 
-/** No celular, o índice é a primeira coluna; tocar num item leva à ficha dele. */
-export const IndiceCelular: StoryObj = desk('open="location:taverna" pane="index"', CELULAR);
+/** Um local aberto: o índice, a ficha e o que se liga a ele, com "Criar" em cada grupo. */
+export const LocalAberto: StoryObj = screen(server, at('locais/2'), READY, DESKTOP);
+export const LocalAbertoNotebook: StoryObj = screen(server, at('locais/2'), READY, NOTEBOOK);
+export const LocalAbertoCelular: StoryObj = screen(server, at('locais/2'), READY, CELULAR);
 
-/** Um NPC com "Avançado" aberto: disposição, arma, cena de morte e identificador saem do caminho do essencial. */
-export const NpcAvancado: StoryObj = desk('open="npc:bram" [advanced]="true"', DESKTOP);
-export const NpcAvancadoCelular: StoryObj = desk('open="npc:bram" [advanced]="true"', CELULAR);
+/** A página de um grupo: para que serve e criar um. No celular ela é o índice, com o grupo aberto. */
+export const Grupo: StoryObj = screen(server, at('npcs'), READY, DESKTOP);
+export const IndiceCelular: StoryObj = screen(server, at('npcs'), READY, CELULAR);
 
-/** O local que falta nasce dentro do próprio seletor "Onde começa", já escolhido, sem sair do NPC. */
-export const CriarDentroDoSeletor: StoryObj = desk('open="npc:marta" [creating]="true"', DESKTOP);
-export const CriarDentroDoSeletorCelular: StoryObj = desk(
-  'open="npc:marta" [creating]="true"',
+/** Um NPC, com a conversa, os atributos e os recursos dele. */
+export const Npc: StoryObj = screen(server, at('npcs/2'), READY, DESKTOP);
+export const NpcCelular: StoryObj = screen(server, at('npcs/2'), READY, CELULAR);
+
+/** Um marco com as condições de começar e terminar editadas ali mesmo. */
+export const MarcoComCondicoes: StoryObj = screen(server, at('marcos/2'), READY, DESKTOP);
+export const MarcoComCondicoesCelular: StoryObj = screen(server, at('marcos/2'), READY, CELULAR);
+
+export const Faccao: StoryObj = screen(server, at('faccoes/0'), READY, DESKTOP);
+export const Fato: StoryObj = screen(server, at('fatos/0'), READY, DESKTOP);
+export const FatoCelular: StoryObj = screen(server, at('fatos/0'), READY, CELULAR);
+export const Cronica: StoryObj = screen(server, at('cronica/0'), READY, DESKTOP);
+
+/** Criando um NPC já no local aberto, sem sair dele. */
+const creating = inOrder(
+  pressing('dv-item-links .group button'),
+  filling('dv-item-links [data-new-name]', 'Moleiro'),
+);
+export const CriarLigado: StoryObj = screen(server, at('locais/2'), READY, DESKTOP, creating);
+export const CriarLigadoCelular: StoryObj = screen(
+  server,
+  at('locais/2'),
+  READY,
   CELULAR,
+  creating,
 );
 
-/** Um marco com as condições de começar e terminar editadas ali mesmo, com um grupo "ao menos uma destas". */
-export const MarcoComCondicoes: StoryObj = desk('open="beat:ultima-vela"', DESKTOP);
-export const MarcoComCondicoesCelular: StoryObj = desk('open="beat:ultima-vela"', CELULAR);
+/** A busca atravessa o Mundo e a Lógica e traz só os grupos com resultado. */
+const searching = filling('dv-editor-index input', 'vela');
+export const Busca: StoryObj = screen(server, at('locais/2'), READY, DESKTOP, searching);
+export const BuscaCelular: StoryObj = screen(server, at('locais'), READY, CELULAR, searching);
 
-/** A busca atravessa todos os grupos e abre só os que têm resultado. */
-export const Busca: StoryObj = desk('open="location:forja" query="vela"', DESKTOP);
-export const BuscaCelular: StoryObj = desk(
-  'open="location:forja" query="vela" pane="index"',
+const crowded = editorServer({ fullCampaigns: { 'sombra-do-vale': CROWDED } });
+/** Com 40 NPCs, o índice os agrupa por local. */
+const grouping = pressing('dv-editor-index .by-place');
+export const CampanhaGrande: StoryObj = screen(crowded, at('npcs/3'), READY, DESKTOP, grouping);
+export const CampanhaGrandeCelular: StoryObj = screen(
+  crowded,
+  at('npcs'),
+  READY,
   CELULAR,
+  grouping,
 );
 
-/** Uma campanha com 40 NPCs, agrupados por local para o índice continuar navegável. */
-export const CampanhaGrande: StoryObj = desk(
-  'data="grande" open="npc:marta" [byPlace]="true"',
-  DESKTOP,
-);
-export const CampanhaGrandeCelular: StoryObj = desk(
-  'data="grande" open="npc:marta" [byPlace]="true" pane="index"',
-  CELULAR,
-);
+/** Uma campanha nova: abre na própria campanha, ainda por gravar. */
+const NEW = { url: '/c/nova/roteiro' };
+const blank = editorServer({}, { view: LLM_NONE });
+export const CampanhaNova: StoryObj = screen(blank, NEW, READY, DESKTOP);
+export const CampanhaNovaCelular: StoryObj = screen(blank, NEW, READY, CELULAR);
 
-/** Campanha nova: abre no título e na premissa, com o primeiro local já no índice. */
-export const CampanhaNova: StoryObj = desk('data="vazia" open="campaign:nova"', DESKTOP);
-export const CampanhaNovaCelular: StoryObj = desk('data="vazia" open="campaign:nova"', CELULAR);
-
+const report: ValidationReport = {
+  ...REPORT_RULES,
+  ok: false,
+  errors: [
+    {
+      path: 'npcs.3.location_id',
+      message: 'o local "moinho" não existe.',
+      kind: 'general',
+      rules: [],
+      detail: 'o local "moinho" não existe.',
+      about: [{ kind: 'npc', id: 'marta' }],
+    },
+  ],
+};
+const broken = editorServer({ fullCampaigns: { 'sombra-do-vale': BROKEN }, report });
 /** Um erro que impede de gravar: dito no topo, marcado no índice e escrito no campo. */
-export const ComErro: StoryObj = desk('data="erro" open="npc:marta"', DESKTOP);
-export const ComErroCelular: StoryObj = desk('data="erro" open="npc:marta"', CELULAR);
+export const ComErro: StoryObj = screen(broken, at('npcs/3'), READY, DESKTOP);
+export const ComErroCelular: StoryObj = screen(broken, at('npcs/3'), READY, CELULAR);
 
+const locked = editorServer({
+  fullCampaigns: { 'sombra-do-vale': VALE },
+  editorCampaigns: [{ id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false }],
+});
 /** Campanha com mesas: os campos não se editam, e a saída é "Editar uma cópia". */
-export const SoLeitura: StoryObj = desk('open="location:taverna" [locked]="true"', DESKTOP);
-export const SoLeituraCelular: StoryObj = desk('open="location:taverna" [locked]="true"', CELULAR);
+export const SoLeitura: StoryObj = screen(locked, at('locais/2'), READY, DESKTOP);
+export const SoLeituraCelular: StoryObj = screen(locked, at('locais/2'), READY, CELULAR);
 
-/** Removeu um item: a saída não pede confirmação, mas dá para desfazer, e o topo diz que há algo por gravar. */
-export const Removido: StoryObj = desk('open="npc:bram"', DESKTOP, tapping('Remover'));
-export const RemovidoCelular: StoryObj = desk('open="npc:bram"', CELULAR, tapping('Remover'));
+/** Removeu um item: não pede confirmação, mas dá para desfazer, e o topo diz que há algo por gravar. */
+const removing = pressing('.tools__remove');
+export const Removido: StoryObj = screen(server, at('npcs/2'), READY, DESKTOP, removing);
+export const RemovidoCelular: StoryObj = screen(server, at('npcs/2'), READY, CELULAR, removing);

@@ -1,0 +1,101 @@
+<dv-field label="Buscar na campanha">
+  <input dvInput type="search" [value]="query()" (input)="query.set(fieldValue($event))" />
+</dv-field>
+
+<nav class="groups" aria-label="Índice da campanha">
+  @if (!searching() && desk.part() === 'mundo') {
+    <a
+      class="entry entry--root"
+      [routerLink]="desk.link()"
+      [attr.aria-current]="desk.atCampaign() ? 'page' : null"
+      (click)="desk.showingIndex.set(false)"
+    >
+      <dv-icon name="scroll" size="sm" />Campanha
+    </a>
+  }
+  @for (group of groups(); track group.section.kind) {
+    @let section = group.section;
+    <div class="group" role="group" [attr.aria-label]="section.title">
+      <div class="head">
+        @if (section.byPosition && !searching()) {
+          <button
+            type="button"
+            class="head__toggle"
+            [attr.aria-expanded]="group.open"
+            [attr.aria-label]="(group.open ? 'Recolher ' : 'Mostrar ') + section.title"
+            (click)="toggle(section.kind)"
+          >
+            <dv-icon [name]="group.open ? 'down' : 'play'" size="sm" />
+          </button>
+        }
+        <a
+          class="head__title"
+          [routerLink]="desk.link(section.path)"
+          [attr.aria-current]="
+            desk.section()?.kind === section.kind && desk.position() === null ? 'page' : null
+          "
+        >
+          <dv-icon [name]="section.icon" size="sm" />
+          <span>{{ section.title }}</span>
+          <span class="head__count">{{ group.total }}</span>
+        </a>
+        @if (section.byPosition && !searching() && !store.locked()) {
+          <button
+            dvButton
+            dvSize="sm"
+            type="button"
+            [disabled]="group.full"
+            [attr.aria-label]="'Criar ' + section.one"
+            (click)="desk.create(section.kind)"
+          >
+            <dv-icon name="add" size="sm" />
+          </button>
+        }
+      </div>
+      @if (group.open) {
+        @if (section.kind === 'npc' && manyNpcs() && !searching()) {
+          <button
+            dvButton
+            dvSize="sm"
+            type="button"
+            class="by-place"
+            [attr.aria-pressed]="grouped()"
+            (click)="grouped.set(!grouped())"
+          >
+            <dv-icon name="map" size="sm" />Agrupar por local
+          </button>
+        }
+        @for (part of group.parts; track part.title) {
+          @if (part.title) {
+            <p class="place dv-note">{{ part.title }} ({{ part.items.length }})</p>
+          }
+          @if (part.items.length > 0) {
+            <ul class="items">
+              @for (item of part.items; track item.position) {
+                <li>
+                  <a
+                    class="entry"
+                    [routerLink]="desk.itemLink(item.kind, item.position)"
+                    [attr.aria-current]="isOpen(item) ? 'page' : null"
+                    (click)="desk.showingIndex.set(false)"
+                  >
+                    <span class="entry__text">{{ item.label }}</span>
+                    @if (isBroken(item)) {
+                      <dv-icon class="entry__error" name="danger" size="sm" />
+                      <span class="dv-visually-hidden">com erro</span>
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </div>
+  } @empty {
+    <p class="dv-note">Nada com “{{ query().trim() }}” no Mundo nem na Lógica.</p>
+    <button dvButton dvSize="sm" type="button" (click)="query.set('')">
+      <dv-icon name="close" size="sm" />Limpar a busca
+    </button>
+  }
+</nav>

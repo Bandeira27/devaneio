@@ -1,0 +1,70 @@
+:host,
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
+}
+
+.group {
+  justify-items: start;
+  gap: var(--dv-space-2);
+}
+
+.group > dv-field,
+.group > dv-select,
+.group > ul,
+.foot {
+  width: 100%;
+}
+
+.group h3,
+.none {
+  margin: 0;
+}
+
+.none {
+  color: var(--dv-text-muted);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-control-height);
+  padding: var(--dv-space-1);
+  color: var(--dv-text);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.link dv-icon {
+  flex: none;
+  color: var(--dv-text-muted);
+}
+
+/* Cancelar e confirmar nas pontas: encostados, fazem errar o toque. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--dv-space-2);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background: var(--dv-surface-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-height: var(--dv-touch);
+  }
+}

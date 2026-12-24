@@ -34,7 +34,7 @@ const withStress: Campaign = { ...hostCampaign, id: 'c', resources: [stress], ru
 
 /** Abre o roteiro na seção de Recursos, com o primeiro recurso aberto se houver. */
 async function openResources(campaign: Campaign = withStress) {
-  const app = await open('/c/c/roteiro', { campaign });
+  const app = await open('/c/c/roteiro/recursos', { campaign });
   await app.click('a[href="/c/c/roteiro/recursos"]');
   const summary = app.root().querySelector<HTMLElement>('dv-resources-section summary');
   summary?.click();
@@ -211,11 +211,11 @@ describe('Editor de campanhas: recursos', () => {
       campaign: withStress,
     });
     await click('a[href="/c/c/roteiro/npcs"]');
-    (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/npcs/0"]');
     await settle();
-    expect(root().querySelector('dv-npcs-section')?.textContent).toContain('Vazio: começa em 0.');
+    expect(root().querySelector('dv-item-page')?.textContent).toContain('Vazio: começa em 0.');
     const start = root().querySelector<HTMLInputElement>(
-      'dv-npcs-section input[type="number"]',
+      'dv-item-page input[type="number"]',
     ) as HTMLInputElement;
     start.value = '3';
     start.dispatchEvent(new Event('input'));
@@ -244,9 +244,9 @@ describe('Editor de campanhas: recursos', () => {
     };
     const { root, click, settle } = await open('/c/c/roteiro', { campaign: withStress, rules });
     await click('a[href="/c/c/roteiro/npcs"]');
-    (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/npcs/0"]');
     await settle();
-    const npcs = root().querySelector('dv-npcs-section') as HTMLElement;
+    const npcs = root().querySelector('dv-item-page') as HTMLElement;
     const labels = Array.from(npcs.querySelector('.starts')?.querySelectorAll('label') ?? []).map(
       (l) => l.textContent?.trim(),
     );
@@ -268,10 +268,10 @@ describe('Editor de campanhas: recursos', () => {
       },
     });
     await click('a[href="/c/c/roteiro/npcs"]');
-    (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/npcs/0"]');
     await settle();
     await answer();
-    expect(root().querySelector('dv-npcs-section')?.textContent).toContain(message);
+    expect(root().querySelector('dv-item-page')?.textContent).toContain(message);
   });
 
   it('a regra que só muda o recurso continua valendo com ele escondido: sem aviso', async () => {
@@ -297,10 +297,10 @@ describe('Editor de campanhas: recursos', () => {
     };
     const { root, click, settle, answer } = await open('/c/c/roteiro', { campaign });
     await click('a[href="/c/c/roteiro/npcs"]');
-    (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/npcs/0"]');
     await settle();
     const start = root().querySelector<HTMLInputElement>(
-      'dv-npcs-section input[type="number"]',
+      'dv-item-page input[type="number"]',
     ) as HTMLInputElement;
     start.value = '1.5';
     start.dispatchEvent(new Event('input'));
@@ -323,9 +323,9 @@ describe('Editor de campanhas: recursos', () => {
     };
     const { root, click, settle, answer, validations } = await open('/c/c/roteiro', { campaign });
     await click('a[href="/c/c/roteiro/npcs"]');
-    (root().querySelector('dv-npcs-section summary') as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/npcs/0"]');
     await settle();
-    expect(root().querySelector('dv-npcs-section')?.textContent).toContain(
+    expect(root().querySelector('dv-item-page')?.textContent).toContain(
       'FE = 1: esse recurso não existe mais nesta campanha.',
     );
     root().querySelector<HTMLButtonElement>('button[aria-label="Tirar o valor de FE"]')?.click();

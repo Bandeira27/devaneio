@@ -1,15 +1,11 @@
 import { Routes } from '@angular/router';
 import type { CanDeactivateFn } from '@angular/router';
+import { SECTIONS } from './editor-sections';
 import { EditorPage } from './pages/edit-page/edit-page';
+import { GroupPage } from './pages/group-page/group-page';
+import { ItemPage } from './pages/item-page/item-page';
 import { ActionSection } from './sections/action-section';
 import { ActionsSection } from './sections/actions-section';
-import { BeatsSection } from './sections/beats-section';
-import { FactionsSection } from './sections/factions-section';
-import { FactsSection } from './sections/facts-section';
-import { LocationsSection } from './sections/locations-section';
-import { LoreSection } from './sections/lore-section';
-import { NpcsSection } from './sections/npcs-section';
-import { OverviewSection } from './sections/overview-section';
 import { PreviewSection } from './sections/preview-section';
 import { ResourcesSection } from './sections/resources-section';
 import { RuleSection } from './sections/rule-section';
@@ -19,9 +15,15 @@ import { SheetSection } from './sections/sheet-section';
 /** Sair da edição com alterações não gravadas pede confirmação. */
 const leave: CanDeactivateFn<EditorPage> = (page) => page.canLeave();
 
+/** Cada tipo do Mundo tem a página do grupo (`npcs`) e a de cada item, pela posição (`npcs/2`). */
+const WORLD: Routes = SECTIONS.filter((s) => s.part === 'mundo').flatMap(({ path, kind }) => [
+  { path, component: GroupPage, data: { kind } },
+  { path: `${path}/:posicao`, component: ItemPage, data: { kind } },
+]);
+
 /**
- * O roteiro de uma campanha, dentro do quadro com a barra lateral (`layout/campaign-shell`): as seções são páginas filhas
- * e o menu delas é a própria barra. O id da campanha (ou `nova`) vem da rota de fora, `/c/:campaignId/roteiro`.
+ * O roteiro de uma campanha, dentro do quadro com a barra lateral (`layout/campaign-shell`): o que está aberto é a página
+ * filha, e o índice é da página do editor. O id da campanha (ou `nova`) vem da rota de fora, `/c/:campaignId/roteiro`.
  */
 export const EDITOR_ROUTES: Routes = [
   {
@@ -30,13 +32,8 @@ export const EDITOR_ROUTES: Routes = [
     component: EditorPage,
     canDeactivate: [leave],
     children: [
-      { path: '', pathMatch: 'full', component: OverviewSection },
-      { path: 'locais', component: LocationsSection },
-      { path: 'npcs', component: NpcsSection },
-      { path: 'faccoes', component: FactionsSection },
-      { path: 'marcos', component: BeatsSection },
-      { path: 'fatos', component: FactsSection },
-      { path: 'cronica', component: LoreSection },
+      { path: '', pathMatch: 'full', component: ItemPage },
+      ...WORLD,
       { path: 'recursos', component: ResourcesSection },
       { path: 'ficha', component: SheetSection },
       { path: 'regras', component: RulesSection },

@@ -5,7 +5,7 @@ export interface NavItem {
   label: string;
   icon: IconName;
   path: string[];
-  /** Só fica "atual" na rota exata (a visão geral e o começo do roteiro são prefixo das outras). */
+  /** Só fica "atual" na rota exata (a visão geral é prefixo das outras). */
   exact: boolean;
 }
 
@@ -24,41 +24,18 @@ export const PLAY: NavGroup = {
   ],
 };
 
-/** O roteiro, em grupos pelo que o autor está fazendo: o todo, o mundo, a história e as regras do jogo. */
-export const SCRIPT: readonly NavGroup[] = [
-  {
-    title: 'Roteiro',
-    items: [
-      { label: 'Geral', icon: 'scroll', path: ['roteiro'], exact: true },
-      { label: 'Prévia', icon: 'eye', path: ['roteiro', 'previa'], exact: false },
-    ],
-  },
-  {
-    title: 'Mundo',
-    items: [
-      { label: 'Locais', icon: 'map', path: ['roteiro', 'locais'], exact: false },
-      { label: 'NPCs', icon: 'person', path: ['roteiro', 'npcs'], exact: false },
-      { label: 'Facções', icon: 'flag', path: ['roteiro', 'faccoes'], exact: false },
-    ],
-  },
-  {
-    title: 'História',
-    items: [
-      { label: 'Marcos', icon: 'go', path: ['roteiro', 'marcos'], exact: false },
-      { label: 'Fatos', icon: 'info', path: ['roteiro', 'fatos'], exact: false },
-      { label: 'Crônica', icon: 'book', path: ['roteiro', 'cronica'], exact: false },
-    ],
-  },
-  {
-    title: 'Mecânica',
-    items: [
-      { label: 'Recursos', icon: 'sheet', path: ['roteiro', 'recursos'], exact: false },
-      { label: 'Ficha', icon: 'person', path: ['roteiro', 'ficha'], exact: false },
-      { label: 'Regras', icon: 'scroll', path: ['roteiro', 'regras'], exact: false },
-      { label: 'Ações', icon: 'go', path: ['roteiro', 'acoes'], exact: false },
-    ],
-  },
-];
+/** O editor da campanha, só para quem o servidor atende: uma entrada, porque o índice do que há nela mora na própria tela. */
+export const EDITOR: NavItem = {
+  label: 'Editor',
+  icon: 'scroll',
+  path: ['roteiro'],
+  exact: false,
+};
+
+/** O endereço é o do editor de uma campanha? */
+export function inEditor(url: string): boolean {
+  return /^\/c\/[^/]+\/roteiro(?:\/|$)/.test(pathOf(url));
+}
 
 /** O caminho de um endereço, sem a busca e a âncora (`/c/x/roteiro?aba=1#a` vira `/c/x/roteiro`). */
 export function pathOf(url: string): string {

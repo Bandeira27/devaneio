@@ -12,6 +12,7 @@ interface LifeBody {
 async function openNpcs(campaign: Campaign = { ...hostCampaign, id: 'c' }) {
   const app = await open('/c/c/roteiro', { campaign });
   await app.click('a[href="/c/c/roteiro/npcs"]');
+  await app.click('a[href="/c/c/roteiro/npcs/0"]');
   await app.settle();
   const box = (n = 0) => app.root().querySelectorAll('dv-npc-attributes')[n] as HTMLElement;
   const asks = () => app.http.match('/editor/npc-life');
@@ -48,11 +49,7 @@ async function openNpcs(campaign: Campaign = { ...hostCampaign, id: 'c' }) {
 describe('Editor de campanhas: atributos e vida do NPC', () => {
   it('cada NPC mostra a vida que o servidor diz, e um NPC intocado fica no padrão do sistema', async () => {
     const { box, reply } = await openNpcs();
-    const bodies = await reply({ max_hp: 10 });
-    expect(bodies).toEqual([
-      { attributes: {}, resources: {} },
-      { attributes: {}, resources: {} },
-    ]);
+    expect(await reply({ max_hp: 10 })).toEqual([{ attributes: {}, resources: {} }]);
     expect(box().textContent).toContain('Vida');
     expect(box().textContent).toContain('10');
     expect(box().textContent).toContain('padrão do sistema');
@@ -102,10 +99,12 @@ describe('Editor de campanhas: atributos e vida do NPC', () => {
   });
 
   it('o atributo mexido num NPC não muda o outro', async () => {
-    const { box, reply, press } = await openNpcs();
+    const { box, reply, press, click } = await openNpcs();
     await reply();
     await press('Aumentar Força');
-    expect(box(1).textContent).not.toContain('Diferente do padrão');
+    expect(box().textContent).toContain('Diferente do padrão');
+    await click('a[href="/c/c/roteiro/npcs/1"]');
+    expect(box().textContent).not.toContain('Diferente do padrão');
   });
 
   it('com vida sorteada a linha diz que o valor sai ao criar a mesa', async () => {

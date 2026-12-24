@@ -96,7 +96,7 @@ describe('DvSidebar', () => {
       expect(link(root, 'A Sombra do Vale')?.getAttribute('aria-expanded')).toBe('true');
       expect(link(root, 'Mar de Cinzas')?.getAttribute('aria-expanded')).toBe('false');
       expect(link(root, 'Mesas')?.getAttribute('href')).toBe('/c/vale/mesas');
-      expect(link(root, 'Regras')?.getAttribute('href')).toBe('/c/vale/roteiro/regras');
+      expect(link(root, 'Editor')?.getAttribute('href')).toBe('/c/vale/roteiro');
       expect(root.querySelectorAll('.parts')).toHaveLength(1);
     });
 
@@ -112,7 +112,7 @@ describe('DvSidebar', () => {
     it('marca o item atual com aria-current, e só ele', async () => {
       const { root } = await render({ url: '/c/vale/roteiro/regras/2' });
       const current = [...root.querySelectorAll('[aria-current="page"]')];
-      expect(current.map((el) => el.textContent?.trim())).toEqual(['Regras']);
+      expect(current.map((el) => el.textContent?.trim())).toEqual(['Editor']);
     });
 
     it('a visão geral só é a atual na rota exata', async () => {
@@ -121,11 +121,11 @@ describe('DvSidebar', () => {
       expect(link(root, 'Mesas')?.getAttribute('aria-current')).toBe('page');
     });
 
-    it('a campanha nova abre só o roteiro', async () => {
+    it('a campanha nova é uma entrada só, marcada como a atual', async () => {
       const { root } = await render({ url: '/c/nova/roteiro' });
-      expect(link(root, 'Nova campanha')?.getAttribute('aria-expanded')).toBe('true');
+      expect(link(root, 'Nova campanha')?.getAttribute('aria-current')).toBe('true');
       expect(link(root, 'Visão geral')).toBeNull();
-      expect(link(root, 'Locais')).not.toBeNull();
+      expect(link(root, 'Editor')).toBeNull();
     });
   });
 

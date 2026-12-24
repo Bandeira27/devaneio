@@ -17,7 +17,7 @@ const withClasse: Campaign = { ...base, sheet: [classe], starting_kit: ['corda']
 
 /** Abre o roteiro na seção da ficha, com o primeiro campo aberto se houver. */
 async function openSheet(campaign: Campaign = withClasse, report?: Parameters<typeof open>[1]) {
-  const app = await open('/c/c/roteiro', { campaign, ...report });
+  const app = await open('/c/c/roteiro/ficha', { campaign, ...report });
   await app.click('a[href="/c/c/roteiro/ficha"]');
   app.root().querySelector<HTMLElement>('dv-sheet-section summary')?.click();
   await app.settle();

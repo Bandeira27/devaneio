@@ -1,0 +1,123 @@
+:host,
+.groups,
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-1);
+  min-width: 0;
+}
+
+:host {
+  gap: var(--dv-space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-1);
+}
+
+/* Recolher e abrir a página do grupo são dois alvos: a seta à esquerda, o título no resto da linha. */
+.head__toggle,
+.head__title,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-control-height);
+  border: 0;
+  background: transparent;
+  color: var(--dv-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.head__toggle {
+  justify-content: center;
+  min-width: 1.75rem;
+  padding: 0;
+  color: var(--dv-text-muted);
+}
+
+.head__title {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--dv-space-1);
+}
+
+.head__title dv-icon,
+.head__count {
+  color: var(--dv-text-muted);
+}
+
+.head__count {
+  margin-inline-start: auto;
+  font-size: var(--dv-text-note);
+}
+
+.items {
+  margin: 0;
+  padding: 0 0 0 var(--dv-space-4);
+  list-style: none;
+}
+
+.entry {
+  padding: 0 var(--dv-space-2);
+  border-inline-start: var(--dv-border-width-strong) solid transparent;
+  color: var(--dv-text-muted);
+}
+
+.entry__text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry__error {
+  color: var(--dv-danger);
+}
+
+.head__title[aria-current],
+.entry[aria-current] {
+  background: var(--dv-surface-2);
+  color: var(--dv-text);
+}
+
+.entry[aria-current] {
+  border-color: var(--dv-accent);
+}
+
+.by-place {
+  margin-inline-start: var(--dv-space-4);
+}
+
+.by-place[aria-pressed='true'] {
+  box-shadow: var(--dv-frame-button-on-shadow);
+}
+
+.place {
+  padding: var(--dv-space-2) 0 0 var(--dv-space-4);
+}
+
+@media (hover: hover) {
+  .head__toggle:hover,
+  .head__title:hover,
+  .entry:hover {
+    background: var(--dv-surface-hover);
+    color: var(--dv-text);
+  }
+}
+
+@media (pointer: coarse) {
+  .head__toggle,
+  .head__title,
+  .entry {
+    min-height: var(--dv-touch);
+  }
+
+  .head__toggle {
+    min-width: var(--dv-touch);
+  }
+}

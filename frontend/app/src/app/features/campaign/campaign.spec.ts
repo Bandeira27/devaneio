@@ -93,26 +93,10 @@ describe('Campanha: as partes na barra lateral', () => {
     expect(entry?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('com o editor ligado ganha o roteiro em grupos: Roteiro, Mundo, História e Mecânica', async () => {
+  it('com o editor ligado ganha a entrada do editor, no mesmo grupo', async () => {
     const { root } = await open('/c/sombra-do-vale', { editor: true });
-    expect(labels(root())).toEqual([
-      'Visão geral',
-      'Mesas',
-      'Geral',
-      'Prévia',
-      'Locais',
-      'NPCs',
-      'Facções',
-      'Marcos',
-      'Fatos',
-      'Crônica',
-      'Recursos',
-      'Ficha',
-      'Regras',
-      'Ações',
-    ]);
-    const titles = partGroups(root()).map(accessibleName);
-    expect(titles).toEqual(['Campanha', 'Roteiro', 'Mundo', 'História', 'Mecânica']);
+    expect(labels(root())).toEqual(['Visão geral', 'Mesas', 'Editor']);
+    expect(partGroups(root()).map(accessibleName)).toEqual(['Campanha']);
   });
 
   it('navegar pela barra troca a página e a marca de atual', async () => {
@@ -185,9 +169,9 @@ describe('Campanha: as partes na barra lateral', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('numa rota com parâmetro a barra marca a parte certa', async () => {
+  it('no editor a barra segue marcando a campanha', async () => {
     const { root } = await open('/c/sombra-do-vale/roteiro/locais', { editor: true });
-    expect(currentPart(root())?.textContent).toContain('Locais');
+    expect(byRole(root(), 'link', 'A Sombra do Vale')?.getAttribute('aria-current')).toBe('true');
   });
 
   it('uma campanha que o servidor não conhece diz isso e volta às campanhas', async () => {
@@ -209,23 +193,9 @@ describe('Campanha: as partes na barra lateral', () => {
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     app.http.expectOne('/editor/campaigns').flush(EDITOR_LIST);
     await app.settle();
-    expect(labels(app.root())).toEqual([
-      'Geral',
-      'Prévia',
-      'Locais',
-      'NPCs',
-      'Facções',
-      'Marcos',
-      'Fatos',
-      'Crônica',
-      'Recursos',
-      'Ficha',
-      'Regras',
-      'Ações',
-    ]);
+    expect(labels(app.root())).toEqual([]);
     const entry = byRole(app.root(), 'link', 'Nova campanha');
-    expect(entry?.getAttribute('aria-expanded')).toBe('true');
-    expect(currentPart(app.root())?.textContent).toContain('Geral');
+    expect(entry?.getAttribute('aria-current')).toBe('true');
   });
 });
 

@@ -17,6 +17,7 @@ function withTalk(value: NpcTalk | null): Campaign {
 async function openNpcs(value: NpcTalk | null) {
   const app = await open('/c/c/roteiro', { campaign: withTalk(value) });
   await app.click('a[href="/c/c/roteiro/npcs"]');
+  await app.click('a[href="/c/c/roteiro/npcs/0"]');
   const talkOf = () => app.root().querySelector('dv-npc-talk') as HTMLElement;
   const last = () => (app.validations.at(-1) as Campaign).npcs[0]?.talk;
   const select = (label: string): HTMLSelectElement =>

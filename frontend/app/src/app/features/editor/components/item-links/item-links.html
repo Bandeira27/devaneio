@@ -1,0 +1,61 @@
+@for (group of groups(); track group.id) {
+  <section class="group">
+    <h3 class="dv-note">{{ group.title }}</h3>
+    @if (group.items.length > 0) {
+      <ul>
+        @for (link of group.items; track link.kind + link.position) {
+          <li>
+            <a class="link" [routerLink]="desk.itemLink(link.kind, link.position)">
+              <dv-icon [name]="icon(link.kind)" size="sm" /><span>{{ link.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="none">Nada ainda.</p>
+    }
+    @if (group.adds && !locked()) {
+      @if (group.join.length > 0) {
+        <dv-select
+          [announce]="false"
+          [label]="group.joinLabel"
+          [options]="group.join"
+          value=""
+          (valueChange)="join(group, $event)"
+        />
+      }
+      @if (adding() === group.id) {
+        <dv-field [label]="'Nome: ' + group.one" hint="O resto você escreve depois.">
+          <input
+            dvInput
+            type="text"
+            data-new-name
+            [value]="name()"
+            (input)="name.set(fieldValue($event))"
+            (keydown.enter)="create(group)"
+          />
+        </dv-field>
+        <div class="foot">
+          <button dvButton dvSize="sm" type="button" (click)="adding.set(null)">
+            <dv-icon name="close" size="sm" />Cancelar
+          </button>
+          <button
+            dvButton="primary"
+            dvSize="sm"
+            type="button"
+            [disabled]="name().trim() === ''"
+            (click)="create(group)"
+          >
+            <dv-icon name="add" size="sm" />Criar e ligar
+          </button>
+        </div>
+      } @else {
+        <button dvButton dvSize="sm" type="button" (click)="start(group)">
+          <dv-icon name="add" size="sm" />Criar {{ group.one }}
+        </button>
+      }
+    }
+  </section>
+} @empty {
+  <p class="none">Este item não se liga a outros.</p>
+}

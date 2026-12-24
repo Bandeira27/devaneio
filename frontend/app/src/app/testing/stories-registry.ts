@@ -39,7 +39,6 @@ import * as characterS from '../features/character/pages/character-page/characte
 import * as settingsS from '../features/settings/pages/settings-page/settings.stories';
 import * as editorS from '../features/editor/pages/edit-page/editor.stories';
 import * as rulesS from '../features/editor/sections/rules.stories';
-import * as sectionsS from '../features/editor/sections/sections.stories';
 import * as npcAttributesS from '../features/editor/sections/npc-attributes.stories';
 import * as editorActionsS from '../features/editor/sections/actions.stories';
 import * as worldS from '../features/editor/workspace/world.stories';
@@ -109,7 +108,6 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'features/character/pages/character-page/character.stories.ts': characterS,
   'features/settings/pages/settings-page/settings.stories.ts': settingsS,
   'features/editor/pages/edit-page/editor.stories.ts': editorS,
-  'features/editor/sections/sections.stories.ts': sectionsS,
   'features/editor/sections/rules.stories.ts': rulesS,
   'features/editor/sections/npc-attributes.stories.ts': npcAttributesS,
   'features/editor/sections/actions.stories.ts': editorActionsS,

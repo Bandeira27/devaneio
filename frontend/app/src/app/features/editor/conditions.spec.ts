@@ -29,11 +29,11 @@ async function openBeats(
 ) {
   const app = await open('/c/c/roteiro', { campaign, report });
   await app.click('a[href="/c/c/roteiro/marcos"]');
-  (app.root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+  await app.click('a[href="/c/c/roteiro/marcos/0"]');
   await new Promise((resolve) => setTimeout(resolve));
   await app.settle();
   /** A primeira árvore de condições do primeiro marco ("Condições para começar"). */
-  const tree = () => app.root().querySelector('dv-beats-section dv-condition-tree') as HTMLElement;
+  const tree = () => app.root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
   const last = () => app.validations.at(-1) as Campaign;
   const blanks = () => allByRole(tree(), 'button') as HTMLButtonElement[];
   /** Abre a lacuna pelo começo do nome acessível (a `n`-ésima que casar) e toca na escolha da folha. */
@@ -209,10 +209,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       campaign: { ...hostCampaign, id: 'c' },
     });
     await click('a[href="/c/c/roteiro/fatos"]');
-    (root().querySelectorAll('dv-facts-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/fatos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    const tree = root().querySelector('dv-facts-section dv-condition-tree') as HTMLElement;
+    const tree = root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
     expect(tree.textContent).toContain('Condições para revelar');
     byRole(tree, 'button', 'Acrescentar condição')?.click();
     await new Promise((resolve) => setTimeout(resolve));
@@ -413,10 +413,10 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
       campaign: { ...hostCampaign, id: 'c', resources: [resource('FE', 'Fé', 'all')] },
     });
     await click('a[href="/c/c/roteiro/fatos"]');
-    (root().querySelectorAll('dv-facts-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/fatos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    const tree = root().querySelector('dv-facts-section dv-condition-tree') as HTMLElement;
+    const tree = root().querySelector('dv-item-page dv-condition-tree') as HTMLElement;
     const tap = async (blank: string, choice?: string) => {
       allByRole(tree, 'button')
         .find((b) => b.getAttribute('aria-label')?.startsWith(blank))

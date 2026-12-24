@@ -102,24 +102,15 @@ describe('a barra lateral: as campanhas', () => {
     }
   });
 
-  it('a ativa mostra a campanha e o roteiro, com os destinos absolutos', () => {
+  it('a ativa mostra a visão geral, as mesas e o editor, com os destinos absolutos', () => {
     const model = build({ url: '/c/vale' });
-    expect(groupTitles(model, 'vale')).toEqual([
-      'Campanha',
-      'Roteiro',
-      'Mundo',
-      'História',
-      'Mecânica',
-    ]);
+    expect(groupTitles(model, 'vale')).toEqual(['Campanha']);
     const [play] = campaign(model, 'vale')?.groups ?? [];
     expect(play?.items.map((item) => [item.label, item.link, item.exact])).toEqual([
       ['Visão geral', ['/c', 'vale'], true],
       ['Mesas', ['/c', 'vale', 'mesas'], false],
+      ['Editor', ['/c', 'vale', 'roteiro'], false],
     ]);
-    const regras = campaign(model, 'vale')
-      ?.groups.flatMap((group) => group.items)
-      .find((item) => item.label === 'Regras');
-    expect(regras?.link).toEqual(['/c', 'vale', 'roteiro', 'regras']);
   });
 
   it('criar a mesa deixa a campanha dona expandida', () => {
@@ -183,16 +174,11 @@ describe('a barra lateral: quem escreve (o editor atende este navegador)', () =>
     ]);
   });
 
-  it('na campanha nova só há o roteiro, sem a campanha', () => {
+  it('na campanha nova a entrada é o próprio editor: não há partes a abrir', () => {
     const model = build({ url: '/c/nova/roteiro/locais' });
     expect(model.create?.active).toBe(true);
-    expect(model.create?.groups.map((group) => group.title)).toEqual([
-      'Roteiro',
-      'Mundo',
-      'História',
-      'Mecânica',
-    ]);
-    expect(model.create?.groups[1]?.items[0]?.link).toEqual(['/c', 'nova', 'roteiro', 'locais']);
+    expect(model.create?.link).toEqual(['/c', 'nova', 'roteiro']);
+    expect(model.create?.groups).toEqual([]);
     expect(model.campaigns.every((c) => !c.active)).toBe(true);
   });
 });

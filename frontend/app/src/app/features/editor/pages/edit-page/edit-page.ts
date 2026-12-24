@@ -16,9 +16,12 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { DvNotice } from '@shared/ui/notice/notice';
+import { DvTabs } from '@shared/ui/tabs/tabs';
 import { DvState } from '@shared/ui/state/state';
 import { focusElement } from '@shared/ui/focus';
 import { DraftText } from '../../components/draft-text/draft-text';
+import { EditorIndex } from '../../components/editor-index/editor-index';
+import { EditorDesk } from '../../editor-desk';
 import { EditorDraft } from '../../editor-draft';
 import { EditorSave } from '../../editor-save';
 import { EditorStore } from '../../editor.store';
@@ -30,15 +33,29 @@ import { DvIcon } from '../../../../shared/ui/icon/icon';
 const SLOW_CHECK_MS = 300;
 
 /**
- * O roteiro de uma campanha (a tela de edição): a situação da conferência (o servidor confere a cada edição e
- * os erros e avisos vêm em português), e a barra de gravar. Gravar fica bloqueado com o motivo escrito enquanto houver
- * erro; uma campanha que já tem mesa só se edita como cópia. As seções (locais, NPCs, facções...) são páginas filhas e o menu delas é a barra lateral do app. Tem o próprio
- * `EditorStore`, que as seções injetam, e as mesas que travam a campanha vêm do `EditorTables`.
+ * O editor de uma campanha: no topo, preso, o título, a situação (o servidor confere a cada edição, e os erros e avisos
+ * vêm em português), a prévia e gravar; embaixo, as abas Mundo e Lógica, o índice e a página do que está aberto. Gravar
+ * fica bloqueado com o motivo enquanto houver erro; uma campanha que já tem mesa só se edita como cópia. Tem o próprio
+ * `EditorStore`, que as páginas filhas injetam; o que está aberto é do `EditorDesk`, e as mesas que travam a campanha,
+ * do `EditorTables`.
+ *
+ * Em tela estreita mostra uma coluna por vez (o índice ou o item), e a situação e gravar ficam presos no pé.
  */
 @Component({
   selector: 'dv-editor-page',
-  imports: [DvIcon, RouterLink, RouterOutlet, DraftText, DvBadge, DvButton, DvNotice, DvState],
-  providers: [EditorStore, EditorTables, EditorSave, EditorDraft],
+  imports: [
+    DvIcon,
+    RouterLink,
+    RouterOutlet,
+    DraftText,
+    DvBadge,
+    DvButton,
+    DvNotice,
+    DvState,
+    DvTabs,
+    EditorIndex,
+  ],
+  providers: [EditorStore, EditorTables, EditorSave, EditorDraft, EditorDesk],
   templateUrl: './edit-page.html',
   styleUrl: './edit-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +68,11 @@ export class EditorPage implements OnInit {
   readonly copia = input('');
 
   protected readonly store = inject(EditorStore);
+  protected readonly desk = inject(EditorDesk);
+  protected readonly parts = [
+    { id: 'mundo', label: 'Mundo' },
+    { id: 'logica', label: 'Lógica' },
+  ];
   protected readonly tables = inject(EditorTables);
   protected readonly draft = inject(EditorDraft);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -104,6 +126,14 @@ export class EditorPage implements OnInit {
       void this.draft.load(); // só numa campanha nova em branco se oferece "Começar de um texto"
     }
   }
+
+  /**
+   * O motivo de gravar estar bloqueado já está à vista de outro jeito (o selo, ou nada a gravar)? Então ele fica só para o
+   * leitor de tela, ligado ao botão.
+   */
+  protected readonly reasonObvious = computed(
+    () => !this.store.isNew() && this.store.errors().length === 0 && this.store.checkError() === '',
+  );
 
   /** A frase da faixa "Só leitura": quantas mesas usam a campanha (ou só o fato, se a lista não veio). */
   protected readonly lockedText = computed(() => {

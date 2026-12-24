@@ -53,23 +53,9 @@ import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { Toasts } from '@shared/ui/toast/toasts';
 import { EditorSave } from './editor-save';
+import { SECTIONS, type ListName } from './editor-sections';
 import { EditorTables } from './editor-tables';
 import { RequestSequence } from './request-sequence';
-
-/** De que seção do roteiro é cada parte da campanha (o resto, como título e premissa, é a visão geral). */
-const SECTION_OF: Record<string, string[]> = {
-  locations: ['locais'],
-  npcs: ['npcs'],
-  factions: ['faccoes'],
-  beats: ['marcos'],
-  facts: ['fatos'],
-  lore: ['cronica'],
-  resources: ['recursos'],
-  rules: ['regras'],
-  actions: ['acoes'],
-  sheet: ['ficha'],
-  starting_kit: ['ficha'],
-};
 
 /** Quanto se espera (ms) depois da última edição para conferir a campanha no servidor. */
 export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
@@ -77,19 +63,6 @@ export const VALIDATE_DELAY = new InjectionToken<number>('VALIDATE_DELAY', {
   factory: () => 500,
 });
 export { NEW_CAMPAIGN };
-
-/** As listas de itens da campanha que o editor mexe. */
-type ListName =
-  | 'locations'
-  | 'npcs'
-  | 'factions'
-  | 'beats'
-  | 'facts'
-  | 'lore'
-  | 'resources'
-  | 'rules'
-  | 'actions'
-  | 'sheet';
 
 /** Um item de uma lista da campanha, pelo tipo e pelo id (os ids são únicos dentro do tipo). */
 const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
@@ -151,6 +124,8 @@ export class EditorStore {
   /** O id da campanha nova acompanha o título até o autor escrevê-lo à mão. */
   private readonly autoCampaignId = signal(false);
 
+  /** Só para ler: já gravada e com mesa usando-a (a saída é editar uma cópia). */
+  readonly locked = computed(() => !this.isNew() && !this.writable());
   readonly isNew = computed(() => this.savedId() === null);
   /** A campanha nova nasceu de "Editar uma cópia": a nota fixa lembra de escolher o título (o toast some sozinho). */
   readonly copying = signal(false);
@@ -170,7 +145,7 @@ export class EditorStore {
     if (this.saving()) {
       return 'Gravando…';
     }
-    if (!this.isNew() && !this.writable()) {
+    if (this.locked()) {
       return 'Edite uma cópia para poder gravar.';
     }
     if (this.checkError() !== '') {
@@ -753,29 +728,25 @@ const ABOUT_KIND = {
   regra: 'rule',
 } as const;
 
-const SECTION_LABEL = {
-  locations: 'Locais',
-  npcs: 'NPCs',
-  factions: 'Facções',
-  beats: 'Marcos',
-  facts: 'Fatos',
-  lore: 'Crônica',
-  resources: 'Recursos',
-  rules: 'Regras',
-  actions: 'Ações',
-  sheet: 'Ficha',
-} as const;
-
-/** A seção do roteiro de um erro; o erro de uma regra leva à tela dela (`rules.2.do.0` → `regras`, `2`). */
+/**
+ * O lugar do roteiro de um erro, depois de `roteiro`: o item, quando ele tem endereço próprio (`npcs.2.name` → `npcs`,
+ * `2`), ou a página da seção.
+ */
 function sectionOf(path: string): string[] {
   const [head, index] = path.split('.');
-  const section = SECTION_OF[head ?? ''] ?? [];
-  return (head === 'rules' || head === 'actions') && /^\d+$/.test(index ?? '')
-    ? [...section, index ?? '']
-    : section;
+  if (head === 'starting_kit') {
+    return ['ficha'];
+  }
+  const section = SECTIONS.find((s) => s.list === head);
+  if (section === undefined) {
+    return [];
+  }
+  return section.byPosition && /^\d+$/.test(index ?? '')
+    ? [section.path, index ?? '']
+    : [section.path];
 }
 
-/** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Visão geral` para os campos da campanha, ou `''`. */
+/** O lugar de um erro: `Locais › Floresta` para `locations.1.name`, `Campanha` para os campos dela, ou `''`. */
 function whereIs(campaign: Campaign, path: string): string {
   const [head, index] = path.split('.');
   if (head === undefined || head === '') {
@@ -784,17 +755,18 @@ function whereIs(campaign: Campaign, path: string): string {
   if (head === 'starting_kit') {
     return 'Ficha › Kit inicial';
   }
-  if (!(head in SECTION_LABEL)) {
-    return 'Visão geral';
+  const section = SECTIONS.find((s) => s.list === head);
+  if (section === undefined) {
+    return 'Campanha';
   }
-  const list = campaign[head as keyof typeof SECTION_LABEL] as {
+  const list = campaign[section.list] as {
     name?: string;
     title?: string;
     text?: string;
     id: string;
   }[];
   const item = list[Number(index)];
-  const label = SECTION_LABEL[head as keyof typeof SECTION_LABEL];
+  const label = section.title;
   return item === undefined
     ? label
     : `${label} › ${item.name || item.title || shorten(item.text) || item.id}`;

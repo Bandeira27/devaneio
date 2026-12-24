@@ -51,7 +51,7 @@ function report(over: Partial<ValidationReport> = {}): ValidationReport {
 async function openRules(
   options: { report?: ValidationReport; rule?: boolean; campaign?: Campaign } = {},
 ) {
-  const app = await open('/c/c/roteiro', {
+  const app = await open('/c/c/roteiro/regras', {
     campaign: options.campaign ?? campaign,
     report: options.report ?? report(),
   });
@@ -309,7 +309,7 @@ describe('Editor de campanhas: regras', () => {
   });
 
   it('uma posição que não existe diz isso e leva de volta', async () => {
-    const app = await open('/c/c/roteiro', { campaign, report: report() });
+    const app = await open('/c/c/roteiro/regras', { campaign, report: report() });
     await app.click('a[href="/c/c/roteiro/regras"]');
     await app.router.navigateByUrl('/c/c/roteiro/regras/9');
     await app.settle();

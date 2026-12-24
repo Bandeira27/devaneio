@@ -7,13 +7,13 @@ const campaign: Campaign = { ...hostCampaign, id: 'c' };
 describe('Editor de campanhas: visão geral', () => {
   it('a animação do dado vem ligada e o autor pode desligá-la', async () => {
     const { root, click, answer, validations } = await open('/c/c/roteiro', { campaign });
-    const section = () => root().querySelector('dv-overview-section') as HTMLElement;
+    const section = () => root().querySelector('dv-campaign-form') as HTMLElement;
     const radio = (value: string) =>
       section().querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
     expect(section().textContent).toContain('Animação do dado');
     expect(radio('on')?.checked).toBe(true);
 
-    await click('dv-overview-section input[type="radio"][value="off"]');
+    await click('dv-campaign-form input[type="radio"][value="off"]');
     await answer();
     expect((validations.at(-1) as Campaign).dice_animation).toBe(false);
     expect(radio('off')?.checked).toBe(true);
@@ -21,7 +21,7 @@ describe('Editor de campanhas: visão geral', () => {
 
   it('o autor escolhe as habilidades que o jogador pode testar (nenhuma marcada vale todas)', async () => {
     const { root, answer, validations } = await open('/c/c/roteiro', { campaign });
-    const section = () => root().querySelector('dv-overview-section') as HTMLElement;
+    const section = () => root().querySelector('dv-campaign-form') as HTMLElement;
     const box = (label: string) =>
       Array.from(section().querySelectorAll<HTMLLabelElement>('dv-check-list label'))
         .find((l) => l.textContent?.trim() === label)

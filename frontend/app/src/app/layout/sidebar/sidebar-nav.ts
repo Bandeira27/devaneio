@@ -2,7 +2,7 @@ import { ACCOUNT_SECTIONS, type AccountSectionId } from '@core/account/account-s
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
 import type { StoredRole } from '@core/session/session-store';
 import type { IconName } from '@shared/ui/icon/icon';
-import { PLAY, SCRIPT, pathOf, type NavGroup } from './campaign-parts';
+import { EDITOR, PLAY, pathOf, type NavGroup } from './campaign-parts';
 
 /** Um item da barra: o rótulo, o ícone e o destino (os comandos do `routerLink`, já com a campanha ou a mesa). */
 export interface SidebarItem {
@@ -71,13 +71,13 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
 
   const campaigns = input.campaigns.map((campaign): SidebarCampaign => {
     const active = campaign.id === activeId;
-    const parts = input.editorAvailable ? [PLAY, ...SCRIPT] : [PLAY];
+    const parts = input.editorAvailable ? { ...PLAY, items: [...PLAY.items, EDITOR] } : PLAY;
     return {
       id: campaign.id,
       title: campaign.title,
       link: ['/c', campaign.id],
       active,
-      groups: active ? groupsOf(campaign.id, parts) : [],
+      groups: active ? [groupOf(campaign.id, parts)] : [],
     };
   });
   const creating = activeId === NEW_CAMPAIGN && !known;
@@ -91,7 +91,7 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
           title: 'Nova campanha',
           link: ['/c', NEW_CAMPAIGN, 'roteiro'],
           active: creating,
-          groups: creating ? groupsOf(NEW_CAMPAIGN, SCRIPT) : [],
+          groups: [], // só o editor, que é a própria entrada
         }
       : null,
     table: tableId === null ? null : tableGroup(tableId, input.tableRole(tableId)),
@@ -187,8 +187,8 @@ function tableGroup(tableId: string, role: StoredRole | null): SidebarGroup {
   return { title: 'Mesa atual', items };
 }
 
-function groupsOf(campaignId: string, groups: readonly NavGroup[]): SidebarGroup[] {
-  return groups.map((group) => ({
+function groupOf(campaignId: string, group: NavGroup): SidebarGroup {
+  return {
     title: group.title,
     items: group.items.map((item) => ({
       id: `campaign:${campaignId}:${item.path.join('/') || 'visao-geral'}`,
@@ -197,5 +197,5 @@ function groupsOf(campaignId: string, groups: readonly NavGroup[]): SidebarGroup
       link: ['/c', campaignId, ...item.path],
       exact: item.exact,
     })),
-  }));
+  };
 }

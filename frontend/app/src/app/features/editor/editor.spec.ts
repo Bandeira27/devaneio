@@ -52,7 +52,7 @@ describe('Editor de campanhas: edição', () => {
     expect(text()).not.toContain('2 erros'); // numa campanha nova ainda intocada o que falta não é "erro"
     expect(button('Criar campanha')?.getAttribute('aria-disabled')).toBe('true');
     expect(text()).toContain('Preencha a campanha');
-    await type('dv-overview-section input[type="text"]', 'Minha aventura'); // a primeira edição mostra os erros
+    await type('dv-campaign-form input[type="text"]', 'Minha aventura'); // a primeira edição mostra os erros
     await answer();
     expect(text()).toContain('2 erros');
     expect(text()).toContain("local 'x' conecta a 'y', que não existe");
@@ -68,21 +68,19 @@ describe('Editor de campanhas: edição', () => {
 
   it('editar o título confere de novo, e o novo texto vai no corpo', async () => {
     const { root, type, answer, validations } = await open('/c/nova/roteiro');
-    await type('dv-overview-section input[type="text"]', 'Minha aventura');
+    await type('dv-campaign-form input[type="text"]', 'Minha aventura');
     await answer();
     expect(validations.at(-1)?.title).toBe('Minha aventura');
-    expect(root().querySelector('dv-badge')?.textContent).toContain('Sem erros');
+    expect(root().querySelector('dv-badge')?.textContent).toContain('Não gravado');
   });
 
   it('um local novo ganha o id do nome e as referências acompanham', async () => {
     const { root, click, type, answer, validations } = await open('/c/nova/roteiro');
     await click('a[href="/c/nova/roteiro/locais"]');
-    await click('dv-locations-section .add');
-    const name = root().querySelectorAll<HTMLInputElement>(
-      'dv-locations-section input[type="text"]',
-    );
+    await click('dv-group-page button');
+    const name = root().querySelectorAll<HTMLInputElement>('dv-item-page input[type="text"]');
     expect(name.length).toBeGreaterThan(0);
-    await type('dv-locations-section details[open] input[type="text"]', 'Vila Velha');
+    await type('dv-item-page input[type="text"]', 'Vila Velha');
     await answer();
     const last = validations.at(-1)?.locations.at(-1);
     expect([last?.name, last?.id]).toEqual(['Vila Velha', 'vila-velha']);
@@ -104,7 +102,7 @@ describe('Editor de campanhas: edição', () => {
     await settle();
     await answer();
     expect(validations.at(-1)?.id).toBe('com-mesa-copia');
-    expect(root().querySelector('h1')?.textContent).toContain('Nova campanha');
+    expect(root().querySelector('h1')?.textContent).toContain('Com mesa (cópia)');
     expect(document.querySelector('[data-toast-id]')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
     expect(text()).toContain('escolha o título e grave'); // e a instrução fica fixa na página
     expect(okNotices(root())).toHaveLength(0);
@@ -112,7 +110,7 @@ describe('Editor de campanhas: edição', () => {
 
   it('sair com alterações não gravadas pede confirmação, e "Voltar" fica onde está', async () => {
     const { type, harness, router } = await open('/c/nova/roteiro');
-    await type('dv-overview-section input[type="text"]', 'Mudei');
+    await type('dv-campaign-form input[type="text"]', 'Mudei');
     const leaving = router.navigateByUrl('/');
     // A navegação espera a resposta do guarda: `settle` (whenStable) esperaria junto, então só cedemos o turno.
     for (
@@ -143,10 +141,10 @@ describe('Editor de campanhas: edição', () => {
 
   it('uma resposta velha da conferência não libera gravar enquanto a nova não chega', async () => {
     const { http, type, button, settle, text } = await open('/c/nova/roteiro');
-    await type('dv-overview-section input[type="text"]', 'A');
+    await type('dv-campaign-form input[type="text"]', 'A');
     await sleep();
     const first = http.expectOne('/editor/validate'); // em voo
-    await type('dv-overview-section input[type="text"]', 'AB');
+    await type('dv-campaign-form input[type="text"]', 'AB');
     first.flush(OK); // a resposta da primeira chega com a segunda ainda no ar
     await settle();
     expect(text()).toContain('Conferindo a campanha…');
@@ -171,12 +169,12 @@ describe('Editor de campanhas: edição', () => {
       findings: [],
     };
     const { root, type, answer } = await open('/c/nova/roteiro', { report });
-    await type('dv-overview-section input[type="text"]', 'Minha aventura');
+    await type('dv-campaign-form input[type="text"]', 'Minha aventura');
     await answer();
     expect(root().querySelector('dv-notice')?.textContent).toContain('Locais › Início:');
-    // a linha leva até a seção onde o erro mora
+    // a linha leva até o item onde o erro mora
     expect(byRole(root(), 'link', /^Locais › Início:/)?.getAttribute('href')).toBe(
-      '/c/nova/roteiro/locais',
+      '/c/nova/roteiro/locais/0',
     );
   });
 
@@ -191,23 +189,21 @@ describe('Editor de campanhas: edição', () => {
     expect(router.url).toBe('/c/nova-campanha/roteiro/locais');
   });
 
-  it('editar enquanto grava deixa "Alterações não gravadas" (o que veio depois ainda não foi gravado)', async () => {
+  it('editar enquanto grava deixa "Não gravado" (o que veio depois ainda não foi gravado)', async () => {
     const { http, button, settle, root, answer, harness } = await open('/c/nova/roteiro');
     (button('Criar campanha') as HTMLButtonElement).click();
     await settle();
     const post = http.expectOne('/editor/campaigns');
     // Com o POST no ar, `settle` (whenStable) esperaria por ele: edita direto e só roda a detecção.
-    const title = root().querySelector(
-      'dv-overview-section input[type="text"]',
-    ) as HTMLInputElement;
+    const title = root().querySelector('dv-campaign-form input[type="text"]') as HTMLInputElement;
     title.value = 'Mudei durante';
     title.dispatchEvent(new Event('input'));
     harness.detectChanges();
     post.flush({ id: 'nova-campanha', title: 'N', writable: true });
     await settle();
     await answer();
-    expect(root().textContent).toContain('Alterações não gravadas');
-    expect(root().textContent).not.toContain('Gravada');
+    expect(root().textContent).toContain('Não gravado');
+    expect(root().textContent).not.toContain('Gravado');
   });
 
   it('"Editar uma cópia" com falha de rede mostra o erro e não vira cópia', async () => {
@@ -224,7 +220,7 @@ describe('Editor de campanhas: edição', () => {
       );
     await settle();
     expect(root().textContent).toContain('O servidor falhou');
-    expect(root().querySelector('h1')?.textContent).toContain('Roteiro');
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Com mesa');
   });
 
   it('um identificador que já é de outro item é recusado e o campo volta ao valor de antes', async () => {
@@ -232,12 +228,12 @@ describe('Editor de campanhas: edição', () => {
       campaign: { ...hostCampaign, id: 'c' },
     });
     await click('a[href="/c/c/roteiro/locais"]');
-    (root().querySelectorAll('dv-locations-section summary')[1] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/locais/1"]');
     await settle();
     // O identificador fica em "Avançado" (recolhido), mas o campo está na página: o segundo item tem nome e id.
     const id = root().querySelectorAll<HTMLInputElement>(
-      'dv-locations-section input[type="text"]',
-    )[3] as HTMLInputElement;
+      'dv-item-page input[type="text"]',
+    )[1] as HTMLInputElement;
     const before = id.value;
     id.value = hostCampaign.locations[0]?.id ?? '';
     id.dispatchEvent(new Event('change'));
@@ -251,12 +247,9 @@ describe('Editor de campanhas: edição', () => {
       campaign: { ...hostCampaign, id: 'c' },
     });
     await click('a[href="/c/c/roteiro/locais"]');
+    await click('a[href="/c/c/roteiro/locais/0"]');
     const before = validations.at(-1)?.locations.length ?? 0;
-    (
-      root().querySelector(
-        'dv-locations-section button[aria-label^="Remover"]',
-      ) as HTMLButtonElement
-    ).click(); // sem pergunta: remove e oferece desfazer
+    byRole(root(), 'button', 'Remover local')?.click(); // sem pergunta: remove e oferece desfazer
     await settle();
     await answer();
     expect(validations.at(-1)?.locations.length).toBe(before - 1);
@@ -276,19 +269,16 @@ describe('Editor de campanhas: edição', () => {
       campaign: { ...hostCampaign, id: 'c' },
     });
     await click('a[href="/c/c/roteiro/locais"]');
-    (
-      root().querySelector(
-        'dv-locations-section button[aria-label^="Remover"]',
-      ) as HTMLButtonElement
-    ).click();
+    await click('a[href="/c/c/roteiro/locais/0"]');
+    byRole(root(), 'button', 'Remover local')?.click();
     await settle();
     expect(text()).toContain('removido.');
     await click('a[href="/c/c/roteiro"]');
-    await type('dv-overview-section input[type="text"]', 'Outro título');
+    await type('dv-campaign-form input[type="text"]', 'Outro título');
     expect(text()).not.toContain('removido.');
   });
 
-  it('o menu tem Marcos e Fatos, e a seção de marcos lista os da campanha com requisitos', async () => {
+  it('o índice tem Marcos e Fatos, e abrir o grupo lista os da campanha; a ficha mostra os requisitos', async () => {
     const { root, click, text } = await open('/c/c/roteiro', {
       campaign: { ...hostCampaign, id: 'c' },
     });
@@ -297,6 +287,7 @@ describe('Editor de campanhas: edição', () => {
     await click('a[href="/c/c/roteiro/marcos"]');
     expect(text()).toContain('Chegada');
     expect(text()).toContain('O altar');
+    await click('a[href="/c/c/roteiro/marcos/1"]');
     expect(text()).toContain('Só começa depois de concluir');
   });
 
@@ -318,10 +309,10 @@ describe('Editor de campanhas: edição', () => {
       report,
     });
     await click('a[href="/c/c/roteiro/marcos"]');
-    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/marcos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    expect(root().querySelector('dv-beats-section dv-item-problems')?.textContent).toContain(
+    expect(root().querySelector('dv-item-page dv-item-problems')?.textContent).toContain(
       "depende da queda de 'ferreiro'",
     );
   });
@@ -344,10 +335,10 @@ describe('Editor de campanhas: edição', () => {
       report,
     });
     await click('a[href="/c/c/roteiro/marcos"]');
-    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/marcos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    expect(root().querySelector('dv-beats-section dv-item-problems')?.textContent).toContain(
+    expect(root().querySelector('dv-item-page dv-item-problems')?.textContent).toContain(
       'frase que não diz de quem é',
     );
   });
@@ -357,16 +348,16 @@ describe('Editor de campanhas: edição', () => {
       campaign: { ...hostCampaign, id: 'c' },
     });
     await click('a[href="/c/c/roteiro/fatos"]');
-    await click('dv-facts-section .add');
+    await click('dv-group-page button');
     await new Promise((resolve) => setTimeout(resolve)); // o item novo abre por um efeito
     await settle();
-    await type('dv-facts-section details[open] textarea', 'A chave está no poço');
+    await type('dv-item-page textarea', 'A chave está no poço');
     await answer();
     const fact = validations.at(-1)?.facts.at(-1);
     expect([fact?.text, fact?.id]).toEqual(['A chave está no poço', 'a-chave-esta-no-poco']);
-    const options = Array.from(
-      root().querySelectorAll('dv-facts-section details[open] dv-select option'),
-    ).map((o) => o.textContent?.trim());
+    const options = Array.from(root().querySelectorAll('dv-item-page dv-select option')).map((o) =>
+      o.textContent?.trim(),
+    );
     expect(options).toContain('Local: Vila');
     expect(options).toContain('NPC: Bram');
     expect(options).toContain('Marco: Chegada');
@@ -380,11 +371,11 @@ describe('Editor de campanhas: edição', () => {
       'Crônica',
     );
     await click('a[href="/c/c/roteiro/cronica"]');
-    await click('dv-lore-section .add');
+    await click('dv-group-page button');
     await new Promise((resolve) => setTimeout(resolve)); // o item novo abre por um efeito
     await settle();
-    await type('dv-lore-section details[open] input[type=text]', 'A queda do reino');
-    await type('dv-lore-section details[open] textarea', 'O reino caiu.\nEm silêncio.');
+    await type('dv-item-page input[type=text]', 'A queda do reino');
+    await type('dv-item-page textarea', 'O reino caiu.\nEm silêncio.');
     await answer();
     const page = validations.at(-1)?.lore.at(-1);
     expect([page?.title, page?.id, page?.text]).toEqual([
@@ -392,9 +383,7 @@ describe('Editor de campanhas: edição', () => {
       'a-queda-do-reino',
       'O reino caiu.\nEm silêncio.',
     ]);
-    expect(root().querySelector('dv-lore-section details[open]')?.textContent).toContain(
-      'de 2000 caracteres',
-    );
+    expect(root().querySelector('dv-item-page')?.textContent).toContain('de 2000 caracteres');
   });
 
   it('o erro de texto de uma página aparece no campo e leva à Crônica; no teto de páginas o botão bloqueia', async () => {
@@ -416,9 +405,13 @@ describe('Editor de campanhas: edição', () => {
       report,
     });
     await click('a[href="/c/c/roteiro/cronica"]');
-    const add = byRole(root(), 'button', 'Acrescentar página') as HTMLButtonElement;
+    const add = byRole(
+      root().querySelector('dv-group-page') as HTMLElement,
+      'button',
+      'Criar página',
+    ) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
-    expect(root().querySelector('dv-lore-section')?.textContent).toContain('Limite de 20 atingido');
+    expect(root().querySelector('dv-group-page')?.textContent).toContain('Limite de 20 atingido');
     expect(root().textContent).toContain('Crônica › Página 0');
   });
 
@@ -447,17 +440,17 @@ describe('Editor de campanhas: edição', () => {
       report,
     });
     await click('a[href="/c/c/roteiro/marcos"]');
-    (root().querySelectorAll('dv-beats-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/marcos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    expect(root().querySelector('dv-beats-section dv-item-problems')?.textContent).toContain(
+    expect(root().querySelector('dv-item-page dv-item-problems')?.textContent).toContain(
       "local 'x' não existe",
     );
     await click('a[href="/c/c/roteiro/fatos"]');
-    (root().querySelectorAll('dv-facts-section summary')[0] as HTMLElement).click();
+    await click('a[href="/c/c/roteiro/fatos/0"]');
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
-    expect(root().querySelector('dv-facts-section dv-item-problems')?.textContent).toContain(
+    expect(root().querySelector('dv-item-page dv-item-problems')?.textContent).toContain(
       "fala de 'x'",
     );
   });
@@ -589,7 +582,7 @@ describe('Editor de campanhas: edição', () => {
     it('depois de uma edição a prévia fica marcada como antiga e "Atualizar" pede outra', async () => {
       const { root, http, click, type, answer, settle, button, text } = await openPreview();
       await click('a[href="/c/c/roteiro"]');
-      await type('dv-overview-section input[type="text"]', 'Outro título');
+      await type('dv-campaign-form input[type="text"]', 'Outro título');
       await answer();
       await click('a[href="/c/c/roteiro/previa"]');
       expect(text()).toContain('Esta prévia é de antes das últimas alterações');
@@ -615,9 +608,7 @@ describe('Editor de campanhas: edição', () => {
       (root().querySelector('a[href="/c/c/roteiro"]') as HTMLElement).click();
       await sleep();
       harness.detectChanges();
-      const title = root().querySelector(
-        'dv-overview-section input[type="text"]',
-      ) as HTMLInputElement;
+      const title = root().querySelector('dv-campaign-form input[type="text"]') as HTMLInputElement;
       title.value = 'Mudei no meio';
       title.dispatchEvent(new Event('input'));
       harness.detectChanges();

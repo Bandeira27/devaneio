@@ -91,7 +91,7 @@ describe('Editor de campanhas: começar de um texto (#50)', () => {
     await answer(DRAFT.report);
     expect(root().querySelector('dv-draft-text')).toBeNull();
     expect(
-      root().querySelector<HTMLInputElement>('dv-overview-section input[type="text"]')?.value,
+      root().querySelector<HTMLInputElement>('dv-campaign-form input[type="text"]')?.value,
     ).toBe('O Farol Apagado');
     expect(text()).toContain('Rascunho gerado pela IA');
     expect(text()).toContain('nada foi gravado ainda');

@@ -1,0 +1,62 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.page {
+  display: grid;
+  gap: var(--dv-space-6);
+}
+
+.form,
+fieldset {
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2);
+}
+
+/* Remover fica na outra ponta: encostado em Descer, é fácil errar o toque. */
+.tools__remove {
+  margin-inline-start: auto;
+}
+
+.links {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
+  padding: var(--dv-space-3);
+  background: var(--dv-surface-1);
+}
+
+.links dv-item-links {
+  width: 100%;
+}
+
+@media (min-width: 72rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  .page--closed {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .links {
+    align-self: start;
+  }
+}

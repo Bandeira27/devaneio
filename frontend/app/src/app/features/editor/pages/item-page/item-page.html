@@ -1,0 +1,99 @@
+@if (section(); as section) {
+  @if (item(); as item) {
+    <div class="page" [class.page--closed]="!linksOpen()">
+      <!-- A ficha recomeça quando a mesma posição passa a ser outro item (remover, desfazer). -->
+      @for (revision of [desk.revision()]; track revision) {
+        <div class="form">
+          <h2 class="dv-section">{{ title() }}</h2>
+          <fieldset [disabled]="store.locked()">
+            <legend class="dv-visually-hidden">{{ section.one }}</legend>
+            @switch (section.kind) {
+              @case ('location') {
+                <dv-location-form [position]="item.position" />
+              }
+              @case ('npc') {
+                <dv-npc-form [position]="item.position" />
+              }
+              @case ('faction') {
+                <dv-faction-form [position]="item.position" />
+              }
+              @case ('beat') {
+                <dv-beat-form [position]="item.position" />
+              }
+              @case ('fact') {
+                <dv-fact-form [position]="item.position" />
+              }
+              @case ('lore') {
+                <dv-lore-form [position]="item.position" />
+              }
+            }
+            <div class="tools">
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                data-act="up"
+                [dvBlocked]="item.position === 0"
+                (click)="move(-1)"
+              >
+                <dv-icon name="up" size="sm" />Subir
+              </button>
+              <button
+                dvButton
+                dvSize="sm"
+                type="button"
+                data-act="down"
+                [dvBlocked]="item.position === last()"
+                (click)="move(1)"
+              >
+                <dv-icon name="down" size="sm" />Descer
+              </button>
+              <button
+                dvButton="danger"
+                dvSize="sm"
+                type="button"
+                class="tools__remove"
+                (click)="remove()"
+              >
+                <dv-icon name="trash" size="sm" />Remover {{ section.one }}
+              </button>
+            </div>
+          </fieldset>
+        </div>
+      }
+      <aside class="links" aria-label="Ligações do item">
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          class="links__toggle"
+          [attr.aria-expanded]="linksOpen()"
+          (click)="linksOpen.set(!linksOpen())"
+        >
+          Ligações<dv-icon [name]="linksOpen() ? 'down' : 'play'" size="sm" />
+        </button>
+        @if (linksOpen()) {
+          <dv-item-links [item]="item" [locked]="store.locked()" />
+        }
+      </aside>
+    </div>
+  } @else {
+    <div class="dv-stack">
+      <h2 class="dv-section">{{ section.title }}</h2>
+      <p>Esse item não existe mais.</p>
+      <div>
+        <a dvButton [routerLink]="desk.link(section.path)">
+          <dv-icon name="back" size="sm" />Ver {{ section.title }}
+        </a>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="form">
+    <h2 class="dv-section">Campanha</h2>
+    <fieldset [disabled]="store.locked()">
+      <legend class="dv-visually-hidden">Campanha</legend>
+      <dv-campaign-form />
+    </fieldset>
+  </div>
+}

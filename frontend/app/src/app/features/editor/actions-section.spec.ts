@@ -45,7 +45,7 @@ function report(over: Partial<ValidationReport> = {}): ValidationReport {
 
 /** Abre o roteiro na seção de ações, e com `action` já na tela da primeira ação. */
 async function openActions(options: { report?: ValidationReport; action?: boolean } = {}) {
-  const app = await open('/c/c/roteiro', { campaign, report: options.report ?? report() });
+  const app = await open('/c/c/roteiro/acoes', { campaign, report: options.report ?? report() });
   await app.click('a[href="/c/c/roteiro/acoes"]');
   if (options.action) {
     await app.click('a[href="/c/c/roteiro/acoes/0"]');

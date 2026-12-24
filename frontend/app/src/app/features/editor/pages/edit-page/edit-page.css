@@ -1,30 +1,31 @@
 /*
- * Celular: uma coluna; a barra de gravar vem no fim do formulário. Tela larga: o roteiro ocupa a largura ao lado do menu
- * (é formulário, não leitura); textos, avisos e campos de texto guardam a medida de leitura (`.dv-wide-page`).
+ * O editor: o topo preso, as abas e, embaixo, o índice ao lado do que está aberto. `--desk-top` é onde começa o que mais
+ * se prende (o índice): logo abaixo do cabeçalho do app e do topo do editor.
  */
 .editor {
   display: grid;
   gap: var(--dv-space-4);
 }
 
-.editor__bar {
+.top,
+.top__actions,
+.top__status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--dv-space-2) var(--dv-space-4);
+  gap: var(--dv-space-2) var(--dv-space-3);
 }
 
-.editor__bar .dv-title {
-  flex: 1 1 auto;
+.top {
+  justify-content: space-between;
 }
 
-.editor__status,
-.editor__result {
+.top__title {
+  min-width: 0;
+}
+
+.top__status {
   min-height: var(--dv-touch); /* o selo troca sem a barra mudar de altura */
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--dv-space-2) var(--dv-space-4);
 }
 
 /* Faixa de estado da campanha travada: o tamanho não depende de quantas mesas há. Abaixo de 48rem as ações descem para
@@ -58,27 +59,88 @@
   overflow-wrap: anywhere;
 }
 
-.editor__save {
+.cols {
   display: grid;
-  gap: var(--dv-space-2);
-  padding: var(--dv-space-3) 0 0;
-  border-top: var(--dv-border-width) solid var(--dv-line);
-  background: var(--dv-surface-0);
+  gap: var(--dv-space-6);
 }
 
-/* O que a barra diz (conferência, situação e o motivo de gravar estar bloqueado) fica junto, e a ação principal à direita. */
-.editor__save-info {
+.cols__open {
   display: grid;
-  gap: var(--dv-space-1);
+  align-content: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
 }
 
-@media (min-width: 40rem) {
-  .editor__save {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+.cols__back {
+  justify-self: start;
+}
+
+/* O aviso com "Desfazer" flutua: remover pode acontecer com a página rolada, longe do topo. */
+.gone {
+  position: fixed;
+  inset-inline: var(--dv-gutter);
+  bottom: calc(var(--dv-touch) + var(--dv-space-8));
+  z-index: var(--dv-z-float);
+  max-width: var(--dv-measure-dialog);
+  margin-inline: auto;
+  box-shadow: var(--dv-shadow-float);
+}
+
+/* Tela estreita: uma coluna por vez, e gravar preso no pé, ao alcance do polegar. */
+@media (max-width: 55.99rem) {
+  .editor {
+    padding-bottom: calc(var(--dv-touch) + var(--dv-space-8));
   }
 
-  .editor__save dv-notice {
-    grid-column: 1 / -1;
+  .top__actions {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: var(--dv-z-sticky);
+    justify-content: space-between;
+    padding: var(--dv-space-2) var(--dv-gutter);
+    padding-bottom: max(var(--dv-space-2), env(safe-area-inset-bottom));
+    border-top: var(--dv-border-width-strong) solid var(--dv-bronze-low);
+    background: var(--dv-surface-0);
+  }
+
+  .cols:not(.cols--index) .cols__index,
+  .cols--index .cols__open {
+    display: none;
+  }
+}
+
+@media (min-width: 56rem) {
+  .editor {
+    --desk-top: calc(var(--dv-bar-height) + 4.25rem);
+  }
+
+  .top {
+    position: sticky;
+    top: var(--dv-bar-height);
+    z-index: var(--dv-z-sticky);
+    margin-top: calc(-1 * var(--dv-space-4));
+    padding-block: var(--dv-space-3);
+    background: var(--dv-surface-0);
+  }
+
+  .gone {
+    bottom: var(--dv-space-6);
+  }
+
+  .cols {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .cols__back {
+    display: none;
+  }
+
+  .cols__index {
+    position: sticky;
+    top: var(--desk-top);
+    align-self: start;
+    max-height: calc(100dvh - var(--desk-top) - var(--dv-space-3));
+    overflow-y: auto;
   }
 }

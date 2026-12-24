@@ -1,0 +1,168 @@
+import type { Campaign } from '@contract/api_responses';
+import { hostCampaign } from '../../testing/fixtures';
+import { accessibleName, allByRole, byRole } from '../../testing/query';
+import { semanticProblems } from '../../testing/semantics';
+import { OK, issue, open } from './editor.testing';
+
+const BASE = '/c/c/roteiro';
+/** Vila e Floresta, com Bram e outro NPC, dois marcos: a campanha de sempre dos specs. */
+const campaign: Campaign = { ...hostCampaign, id: 'c' };
+
+/** Abre o editor num lugar e dá os atalhos do que se vê: o título da ficha, os nomes do índice, os botões por nome. */
+async function openAt(path: string, options: Parameters<typeof open>[1] = {}) {
+  const app = await open(`${BASE}/${path}`, { campaign, ...options });
+  const inside = (selector: string) => app.root().querySelector(selector) as HTMLElement;
+  const press = async (name: string | RegExp, within = 'dv-editor-page') => {
+    byRole(inside(within), 'button', name)?.click();
+    await app.settle();
+    await app.settle(); // a navegação que o clique pede termina numa volta depois
+  };
+  return {
+    ...app,
+    press,
+    inside,
+    title: () => inside('.cols__open h2')?.textContent?.trim(),
+    entries: () =>
+      allByRole(inside('dv-editor-index nav'), 'link').map((a) => a.textContent?.trim()),
+    current: () => inside('dv-editor-index [aria-current="page"]')?.textContent?.trim(),
+    last: () => app.validations.at(-1) as Campaign,
+  };
+}
+
+describe('Mundo: o item aberto mora no endereço', () => {
+  it('a posição abre a ficha, marca o item no índice e a tela tem estrutura semântica', async () => {
+    const { title, current, root } = await openAt('npcs/0');
+    expect(title()).toBe('Bram');
+    expect(current()).toBe('Bram');
+    expect(semanticProblems(root())).toEqual([]);
+  });
+
+  it('uma posição que não existe diz isso e leva ao grupo', async () => {
+    const { inside } = await openAt('npcs/99');
+    expect(inside('dv-item-page').textContent).toContain('Esse item não existe mais');
+    expect(byRole(inside('dv-item-page'), 'link', 'Ver NPCs')?.getAttribute('href')).toBe(
+      `${BASE}/npcs`,
+    );
+  });
+
+  it('mover segue com o item, e o foco fica no botão que moveu', async () => {
+    const { press, router, title, answer, last } = await openAt('locais/0');
+    const name = title();
+    await press('Descer');
+    await answer();
+    expect(router.url).toBe(`${BASE}/locais/1`);
+    expect(title()).toBe(name);
+    expect(last().locations[1]?.name).toBe(name);
+    expect(document.activeElement?.textContent).toContain('Descer');
+  });
+
+  it('remover abre o vizinho, e desfazer reabre o que saiu, no lugar dele', async () => {
+    const { press, router, title, answer, last } = await openAt('npcs/0');
+    const [first, second] = campaign.npcs;
+    await press('Remover NPC');
+    expect(title()).toBe(second?.name);
+    expect(router.url).toBe(`${BASE}/npcs/0`);
+    await press('Desfazer');
+    await answer();
+    expect(title()).toBe(first?.name);
+    expect(last().npcs.map((n) => n.id)).toEqual(campaign.npcs.map((n) => n.id));
+  });
+
+  it('remover o último do grupo abre a página do grupo', async () => {
+    const one = { ...campaign, npcs: campaign.npcs.slice(0, 1) };
+    const { press, router, inside } = await openAt('npcs/0', { campaign: one });
+    await press('Remover NPC');
+    expect(router.url).toBe(`${BASE}/npcs`);
+    expect(inside('dv-group-page').textContent).toContain('Ainda não há NPCs');
+  });
+
+  it('a ficha não guarda nada do item que saiu: o vizinho aparece com os próprios valores', async () => {
+    const { press, inside } = await openAt('npcs/0');
+    await press('Remover NPC');
+    expect(inside('dv-npc-form').querySelector('input')?.value).toBe(campaign.npcs[1]?.name);
+  });
+});
+
+describe('Mundo: criar', () => {
+  it('o "+" do grupo cria, abre a ficha e deixa o nome selecionado, pronto para trocar', async () => {
+    const { press, router, title, answer, last } = await openAt('npcs');
+    await press('Criar NPC', 'dv-editor-index');
+    await answer();
+    expect(router.url).toBe(`${BASE}/npcs/${campaign.npcs.length}`);
+    expect(title()).toBe('Novo NPC');
+    const field = document.activeElement as HTMLInputElement;
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(['Novo NPC', 0, 8]);
+    expect(last().npcs).toHaveLength(campaign.npcs.length + 1);
+  });
+
+  it('pelas ligações, o NPC nasce no local aberto, sem sair dele', async () => {
+    const { press, type, router, answer, last, inside } = await openAt('locais/1');
+    await press('Criar NPC', 'dv-item-links');
+    await type('dv-item-links [data-new-name]', 'Marta');
+    await press('Criar e ligar');
+    await answer();
+    expect(router.url).toBe(`${BASE}/locais/1`);
+    expect(last().npcs.at(-1)).toMatchObject({
+      name: 'Marta',
+      location_id: campaign.locations[1]?.id,
+    });
+    expect(byRole(inside('dv-item-links'), 'link', 'Marta')).not.toBeNull();
+  });
+});
+
+describe('Mundo: índice', () => {
+  it('a busca acha na campanha inteira e leva ao item, mesmo o da outra aba', async () => {
+    const { type, entries, inside, settle, click } = await openAt('npcs/0');
+    await type('dv-editor-index input', 'bram');
+    await settle();
+    expect(entries()).toContain('Bram');
+    expect(entries().some((e) => e?.startsWith('Locais'))).toBe(false);
+    await type('dv-editor-index input', 'nada disso');
+    expect(inside('dv-editor-index').textContent).toContain('Nada com “nada disso”');
+    byRole(inside('dv-editor-index'), 'button', 'Limpar a busca')?.click();
+    await settle();
+    await click(`dv-editor-index a[href="${BASE}/locais"]`);
+    expect(inside('dv-group-page')).not.toBeNull();
+  });
+
+  it('um item com erro do servidor é marcado, pelo campo ou por quem a frase cita', async () => {
+    const { inside } = await openAt('npcs/0', {
+      report: {
+        ...OK,
+        ok: false,
+        errors: [
+          issue('npcs.1.location_id', 'local não existe'),
+          issue('', 'algo de Bram', { about: [{ kind: 'npc', id: campaign.npcs[0]?.id ?? '' }] }),
+        ],
+      },
+    });
+    const names = allByRole(inside('dv-editor-index .items'), 'link').map(accessibleName);
+    expect(names).toEqual(campaign.npcs.map((n) => expect.stringMatching(`${n.name}.*com erro`)));
+  });
+
+  it('trocar de aba e voltar mantém o item aberto', async () => {
+    const { root, settle, router, title } = await openAt('npcs/1');
+    const tab = async (name: string) => {
+      byRole(root(), 'tab', name)?.click();
+      await settle();
+      await settle();
+    };
+    await tab('Lógica');
+    expect(router.url).toBe(`${BASE}/regras`);
+    await tab('Mundo');
+    expect(router.url).toBe(`${BASE}/npcs/1`);
+    expect(title()).toBe(campaign.npcs[1]?.name);
+  });
+});
+
+describe('Mundo: só leitura', () => {
+  it('com mesa usando a campanha os campos não se editam, e as ligações só levam', async () => {
+    const { inside } = await openAt('locais/0', {
+      list: [{ id: 'c', title: 'C', writable: false }],
+    });
+    expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
+    expect(byRole(inside('dv-item-links'), 'button', /^Criar/)).toBeNull();
+    expect(byRole(inside('dv-editor-index'), 'button', /^Criar/)).toBeNull();
+    expect(allByRole(inside('dv-item-links'), 'link').length).toBeGreaterThan(0);
+  });
+});

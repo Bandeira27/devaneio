@@ -1,0 +1,156 @@
+import { Injectable, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import type { ItemKind } from '@shared/game/references';
+import { filter, map } from 'rxjs';
+import { SECTIONS, pathOfItem, sectionOfKind, type EditorPart } from './editor-sections';
+import { EditorStore } from './editor.store';
+
+/** Para onde o foco vai depois de uma operação que troca o que está na tela. */
+export type FocusTarget = 'name' | 'title' | 'up' | 'down';
+
+/** O que vem depois de `/c/<campanha>/roteiro` no endereço, sem a busca e a âncora. */
+function placeOf(url: string): string[] {
+  return (url.split(/[?#]/)[0] ?? '').split('/').slice(4);
+}
+
+/**
+ * O que está aberto no editor, lido do endereço (`roteiro/npcs/2`: a posição, e não o id, que acompanha o nome enquanto se
+ * digita). Quem cria, move, remove ou desfaz passa por aqui, para o endereço e o foco andarem junto com a campanha.
+ * Vive com a página do editor, ao lado do `EditorStore`, que não conhece rotas.
+ */
+@Injectable()
+export class EditorDesk {
+  private readonly router = inject(Router);
+  private readonly store = inject(EditorStore);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Os segmentos do lugar aberto (`['npcs', '2']`; vazio é a campanha). */
+  private readonly place = computed(() => placeOf(this.url()), {
+    equal: (a, b) => a.join('/') === b.join('/'),
+  });
+  /** A seção aberta, ou `null` na campanha e na prévia. */
+  readonly section = computed(() => SECTIONS.find((s) => s.path === this.place()[0]) ?? null);
+  /** A posição do item aberto, ou `null` quando é a página da seção. */
+  readonly position = computed(() => {
+    const text = this.place()[1] ?? '';
+    return /^\d+$/.test(text) ? Number(text) : null;
+  });
+  readonly atCampaign = computed(() => this.place().length === 0);
+  readonly atPreview = computed(() => this.place()[0] === 'previa');
+
+  /** O editor à vista; na prévia, segue o de antes. */
+  readonly part = linkedSignal<string, EditorPart>({
+    source: () => this.place().join('/'),
+    computation: (_, before) =>
+      this.atPreview() ? (before?.value ?? 'mundo') : (this.section()?.part ?? 'mundo'),
+  });
+  /** Em tela estreita, uma coluna por vez: o índice, ou o que está aberto. A página de um grupo do Mundo é o índice. */
+  readonly showingIndex = linkedSignal<string, boolean>({
+    source: () => this.place().join('/'),
+    computation: () => this.section()?.part === 'mundo' && this.position() === null,
+  });
+
+  /** Muda quando o item na mesma posição passa a ser outro (remover, desfazer): a ficha recomeça. */
+  readonly revision = signal(0);
+  /** O pedido de foco à espera da próxima ficha desenhada. */
+  readonly focus = signal<FocusTarget | null>(null);
+  /** O último lugar de cada editor, para voltar a ele ao trocar de aba. */
+  private readonly last: Record<EditorPart, string[]> = { mundo: [], logica: ['regras'] };
+  /** O que foi removido por último, e o aviso que oferece desfazê-lo. */
+  private gone: { kind: ItemKind; position: number; notice: unknown } | null = null;
+
+  constructor() {
+    effect(() => {
+      if (!this.atPreview()) {
+        this.last[this.part()] = this.place();
+      }
+    });
+  }
+
+  /** Os comandos do `routerLink` para um lugar do editor desta campanha. */
+  link(...segments: string[]): string[] {
+    const campaignId = this.url().split(/[?#]/)[0]?.split('/')[2] ?? '';
+    return ['/c', campaignId, 'roteiro', ...segments];
+  }
+
+  /** Os comandos do `routerLink` para um item. */
+  itemLink(kind: ItemKind, position: number): string[] {
+    return this.link(...pathOfItem(kind, position));
+  }
+
+  /** Troca de editor e volta ao lugar em que a pessoa estava nele. */
+  switchTo(part: EditorPart): void {
+    if (part !== this.part() || this.atPreview()) {
+      void this.router.navigate(this.lastLink(part));
+    }
+  }
+
+  /** O último lugar de um editor; se o item de lá não existe mais, a página da seção. */
+  lastLink(part: EditorPart = this.part()): string[] {
+    const [path = '', position] = this.last[part];
+    const section = SECTIONS.find((s) => s.path === path);
+    const alive =
+      position === undefined ||
+      (section !== undefined && Number(position) < this.count(section.kind));
+    return this.link(...(alive ? this.last[part] : [path]));
+  }
+
+  /** Cria um item, abre-o e pede o foco no nome dele. */
+  create(kind: ItemKind): void {
+    const position = this.store.add(kind);
+    if (position !== null) {
+      this.show(kind, position, 'name');
+    }
+  }
+
+  /** Sobe (-1) ou desce (1) um item e segue com ele. */
+  move(kind: ItemKind, position: number, delta: -1 | 1): void {
+    const target = position + delta;
+    if (target >= 0 && target < this.count(kind)) {
+      this.store.moveIn(sectionOfKind(kind).list, position, delta);
+      this.show(kind, target, delta < 0 ? 'up' : 'down', true);
+    }
+  }
+
+  /** Remove um item (com desfazer) e abre o vizinho; sem nenhum, a página da seção. */
+  remove(kind: ItemKind, position: number, id: string, message: string): void {
+    this.store.remove(kind, id, message);
+    this.gone = { kind, position, notice: this.store.removed() };
+    const left = this.count(kind);
+    if (left === 0) {
+      void this.router.navigate(this.link(sectionOfKind(kind).path), { replaceUrl: true });
+    } else {
+      this.show(kind, Math.min(position, left - 1), 'title', true);
+    }
+  }
+
+  /** Desfaz a última remoção; se foi a de um item daqui, reabre-o. */
+  undo(): void {
+    const gone = this.gone?.notice === this.store.removed() ? this.gone : null;
+    this.store.undoRemove();
+    this.gone = null;
+    if (gone) {
+      this.show(gone.kind, gone.position, 'title');
+    }
+  }
+
+  private show(kind: ItemKind, position: number, focus: FocusTarget, replaceUrl = false): void {
+    this.revision.update((n) => n + 1);
+    if (sectionOfKind(kind).part === 'mundo') {
+      this.focus.set(focus); // as telas da Lógica cuidam do próprio foco
+    }
+    this.showingIndex.set(false);
+    void this.router.navigate(this.itemLink(kind, position), { replaceUrl });
+  }
+
+  private count(kind: ItemKind): number {
+    return this.store.campaign()?.[sectionOfKind(kind).list].length ?? 0;
+  }
+}
