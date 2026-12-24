@@ -1,7 +1,13 @@
 import type { Campaign, Resource, Rule } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
 import { addResource, formulaName, freeId, removeItem, renameId, resource } from './campaign-edit';
-import { renameInFormula, resourceUsage } from './references';
+import {
+  changesResource,
+  renameInFormula,
+  renameInRule,
+  resourceUsage,
+  type Usage,
+} from './references';
 
 const stress: Resource = { ...resource('ESTRESSE', 'Estresse'), max: 10 };
 
@@ -389,5 +395,34 @@ describe('referências entre itens', () => {
       { where: 'marco', name: 'Chegada', exposes: true, index: 0 },
       { where: 'npc', name: 'Vael', exposes: false, index: 1 },
     ]);
+  });
+
+  it('alcança os efeitos dos ramos de um teste: renomear, uso e fórmula que expõe', () => {
+    const inside = (by: string): Rule['do'] => [
+      {
+        effect: 'check',
+        target: 'each_character',
+        skill: 'lutar',
+        difficulty: 'normal',
+        on_pass: [{ effect: 'reveal_fact', fact_id: 'altar' }],
+        on_fail: [
+          { effect: 'change_resource', target: 'actor', npc_id: null, resource: 'ESTRESSE', by },
+        ],
+      },
+    ];
+    const rule = (by: string): Rule => ({ ...passagem, do: inside(by) });
+    const campaign = { ...hostCampaign, resources: [stress], actions: [], rules: [rule('1')] };
+    const uses = (c: Campaign) => resourceUsage(c, 'ESTRESSE').filter((u) => u.where === 'regra');
+    expect(uses(campaign).map((u) => u.exposes)).toEqual([false]);
+    expect(changesResource(campaign, uses(campaign)[0] as Usage, 'ESTRESSE')).toBe(true);
+    expect(uses({ ...campaign, rules: [rule('ESTRESSE')] }).map((u) => u.exposes)).toEqual([true]);
+    const renamed = renameInRule(rule('ESTRESSE'), {
+      kind: 'resource',
+      from: 'ESTRESSE',
+      to: 'TENSAO',
+    });
+    expect(JSON.stringify(renamed.do)).not.toContain('ESTRESSE');
+    const moved = renameInRule(rule('1'), { kind: 'fact', from: 'altar', to: 'pedra' });
+    expect(JSON.stringify(moved.do)).toContain('pedra');
   });
 });

@@ -1,4 +1,5 @@
 import type { Action, Beat, Campaign, Rule } from '@contract/api_responses';
+import type { Effect, RuleStep } from './rule-edit';
 
 /**
  * Quem cita quem numa campanha: trocar o id de um item em condições, regras e fórmulas, e achar onde um recurso é
@@ -25,7 +26,6 @@ export type Condition = Beat['activate_when'][number];
 export type RuleCondition = Rule['when'][number];
 
 type AnyCondition = Condition | RuleCondition;
-type Effect = Rule['do'][number];
 
 /** Um id que muda: de que tipo, de qual para qual. */
 export interface Rename {
@@ -88,8 +88,17 @@ export function renameInRule(rule: Rule, r: Rename): Rule {
     ...rule,
     on: renamedTrigger(rule.on, r),
     when: rule.when.map((c) => renameInCondition(c, r)),
-    do: rule.do.map((e) => renamedEffect(e, r)) as Rule['do'],
+    do: rule.do.map((e) => renamedStep(e, r)) as Rule['do'],
   };
+}
+
+/** Um passo de regra com o id trocado: num teste, nos efeitos dos dois ramos (a habilidade é do sistema). */
+function renamedStep(step: RuleStep, r: Rename): RuleStep {
+  if (step.effect !== 'check') {
+    return renamedEffect(step, r);
+  }
+  const inside = (effects: readonly Effect[]): Effect[] => effects.map((e) => renamedEffect(e, r));
+  return { ...step, on_pass: inside(step.on_pass), on_fail: inside(step.on_fail) };
 }
 
 /** A ação com o id trocado nos passos: lugar, NPC, recurso, marco e fato, e as fórmulas se for um recurso. */
@@ -216,7 +225,7 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
   const inFormula = (effects: readonly Effect[]): boolean =>
     effects.some((e) => formulasOf(e).some((f) => renameInFormula(f, id, probe.to) !== f));
   const exposes = (rule: Rule): boolean =>
-    changes(rule.on, renamedTrigger) || cites(rule.when) || inFormula(rule.do);
+    changes(rule.on, renamedTrigger) || cites(rule.when) || inFormula(effectsOfRule(rule));
   return [
     ...campaign.rules.flatMap((rule, index): Usage[] =>
       changes(rule, renameInRule)
@@ -254,6 +263,13 @@ export function resourceUsage(campaign: Campaign, id: string): Usage[] {
   ];
 }
 
+/** Os efeitos de uma regra, inclusive os de dentro dos testes. */
+function effectsOfRule(rule: Rule): Effect[] {
+  return rule.do.flatMap((step): Effect[] =>
+    step.effect === 'check' ? [...step.on_pass, ...step.on_fail] : [step],
+  );
+}
+
 /** Os efeitos de uma ação, inclusive os de dentro dos testes. */
 function effectsOf(action: Action): Effect[] {
   return action.steps.flatMap((step): Effect[] => {
@@ -265,9 +281,12 @@ function effectsOf(action: Action): Effect[] {
 /** O lugar que cita o recurso também o muda (uma regra ou ação com um efeito sobre ele)? */
 export function changesResource(campaign: Campaign, use: Usage, id: string): boolean {
   const action = campaign.actions[use.index];
+  const rule = campaign.rules[use.index];
   const effects =
     use.where === 'regra'
-      ? (campaign.rules[use.index]?.do ?? [])
+      ? rule
+        ? effectsOfRule(rule)
+        : []
       : use.where === 'acao' && action
         ? effectsOf(action)
         : [];

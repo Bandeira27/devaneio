@@ -2,7 +2,8 @@
 
 Puro como as outras ações: recebe o estado, devolve estado novo e os textos, sem I/O; os dados de
 uma fórmula saem do ``Rng`` do estado. Quem dispara é ``game`` (depois de cada comando); aqui só se
-interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``change_resource``...).
+interpreta. Cada efeito delega a uma ação que já existe (``apply_damage``, ``change_resource``...); os testes que a
+regra pede e os ramos deles rodam em ``rule_steps.py``.
 
 - **Ordem:** os eventos novos em ordem, e para cada um as regras na ordem da lista (sistema, depois
   campanha); o que um efeito gera entra no fim da fila (em largura). Mesma partida, mesmo resultado.
@@ -49,7 +50,8 @@ from devaneio.schema import (
 )
 
 from .conditions import PASSED, rule_holds
-from .effects import EarlyBeat, Who, apply_effect_lean
+from .effects import EarlyBeat, Who
+from .rule_steps import run_steps
 
 # Disparos de regra e eventos gerados por elas numa ação, no máximo. Altos de propósito: só existem
 # para a mesa nunca travar (cada efeito copia o estado; um arquivo com muitos efeitos por regra e
@@ -122,18 +124,16 @@ def apply_rules(
             steps += 1
             before = len(state.events)
             if steps <= MAX_STEPS:
-                for effect in rule.do:
-                    state, effect_texts = apply_effect_lean(
-                        effect,
-                        state,
-                        campaign,
-                        rules,
-                        actor,
-                        early=_trace(campaign, rule),
-                    )
-                    texts += effect_texts
-                    if events + len(state.events) - before > MAX_EVENTS:
-                        break
+                state, more = run_steps(
+                    rule.do,
+                    state,
+                    campaign,
+                    rules,
+                    actor,
+                    early=_trace(campaign, rule),
+                    room=MAX_EVENTS - events,
+                )
+                texts += more
             events += len(state.events) - before
             if steps > MAX_STEPS or events > MAX_EVENTS:
                 state = _limit(state, rule)

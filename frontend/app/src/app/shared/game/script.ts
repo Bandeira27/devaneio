@@ -257,7 +257,9 @@ function ruleLines(rule: Rule): ScriptLine[] {
           key: `do.${i}`,
           depth: 1,
           path: `do.${i}`,
-          body: { type: 'effect', effect },
+          // O teste ganha as linhas dele junto com o resto do roteiro (#189).
+          body:
+            effect.effect === 'check' ? { type: 'closed', count: 0 } : { type: 'effect', effect },
           next: slot(i + 1),
           movable: !alone,
           removable: !alone,

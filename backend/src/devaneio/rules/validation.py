@@ -18,10 +18,12 @@ from devaneio.schema import (
     ResourceAtLeast,
     ResourceAtMost,
     Rule,
+    RuleCheck,
     can_see,
     condition_lists,
     effect_formula,
     walk_conditions,
+    walk_effects,
 )
 
 from .action_check import action_errors, action_issues, walk_steps
@@ -135,13 +137,13 @@ def _rule_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[str, str
         yield label, formula
 
 
-def _located_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[int, int, str, str]]:
-    """As fórmulas dos efeitos: ``(posição da regra, posição do efeito, lugar, texto)``, posições de 0."""
+def _located_formulas(rules: Iterable[Rule], where: str) -> Iterator[tuple[int, str, str, str]]:
+    """As fórmulas dos efeitos: ``(posição da regra, de 0; caminho do efeito nela; lugar; texto)``."""
     for position, rule in enumerate(rules):
-        for index, effect in enumerate(rule.do):
-            formula = effect_formula(effect)
+        for path, number, _, effect in walk_effects(rule):
+            formula = None if isinstance(effect, RuleCheck) else effect_formula(effect)
             if formula is not None:
-                yield position, index, f"regra '{rule.id}' ({where}), efeito {index + 1}", formula
+                yield position, path, f"regra '{rule.id}' ({where}), efeito {number}", formula
 
 
 def _action_formulas(actions: Iterable[Action], where: str) -> Iterator[tuple[str, str]]:
@@ -243,7 +245,8 @@ def validate_campaign_against_rules(campaign: Campaign, rules: RuleSystem) -> li
 def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
     """Os mesmos erros de ``validate_campaign_against_rules``, cada um com o que o editor precisa para achá-lo.
 
-    O erro de uma regra leva ``rules.N`` e, se é de um efeito, ``rules.N.do.M`` (posições de 0); os
+    O erro de uma regra leva ``rules.N`` e, se é de um efeito, o caminho dele (``rules.N.do.M`` ou, num ramo de teste,
+    ``rules.N.do.M.on_fail.K``; posições de 0); os
     outros levam o caminho vazio ("a campanha toda"). Os de ciclo dizem que são e quais regras envolvem.
     """
     issues: list[Issue] = []
@@ -297,9 +300,7 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
             [(label, formula)], rules.attributes, declared_resources(rules, campaign)
         )
         issues.extend(
-            Issue(
-                f"rules.{position}.do.{effect}", message, detail=message.removeprefix(f"{label}: ")
-            )
+            Issue(f"rules.{position}.{effect}", message, detail=message.removeprefix(f"{label}: "))
             for message in found
         )
     for position, step, label, formula in _located_action_formulas(campaign.actions, "campanha"):
@@ -341,7 +342,7 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
         place = f"regra '{issue.rule_id}' (campanha): "
         issues.append(
             Issue(
-                path if issue.effect is None else f"{path}.do.{issue.effect}",
+                path if issue.effect is None else f"{path}.{issue.effect}",
                 issue.message,
                 detail=issue.message.removeprefix(place),
             )

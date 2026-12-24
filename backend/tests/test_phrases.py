@@ -787,3 +787,49 @@ def test_a_host_action_says_so(phrases):
     assert phrases.action(action) == (
         "Lançar feitiço (só o anfitrião): cada personagem sofre 1 de dano."
     )
+
+
+def _check(**fields) -> dict:
+    return {
+        "effect": "check",
+        "target": "each_character",
+        "skill": "lutar",
+        "difficulty": "normal",
+        **fields,
+    }
+
+
+_HURT = {"effect": "damage", "target": "actor", "amount": "1d4"}
+_LOSE = {"effect": "change_resource", "target": "each_character", "resource": "STRESS", "by": "-1"}
+
+
+@pytest.mark.parametrize(
+    ("effects", "expected"),
+    [
+        ([_check()], "cada personagem testa Lutar (Normal)"),
+        (
+            [_check(on_fail=[_HURT])],
+            "cada personagem testa Lutar (Normal); se falhar, quem testou sofre 1d4 de dano",
+        ),
+        (
+            [_check(on_pass=[_LOSE], on_fail=[_HURT])],
+            "cada personagem testa Lutar (Normal); se passar, cada personagem perde 1 de Estresse; "
+            "se falhar, quem testou sofre 1d4 de dano",
+        ),
+        (  # com algo depois, os ramos vão entre parênteses: o efeito seguinte não é de quem falhou
+            [_check(on_fail=[_HURT]), _LOSE],
+            "cada personagem testa Lutar (Normal; se falhar, quem testou sofre 1d4 de dano) e "
+            "cada personagem perde 1 de Estresse",
+        ),
+    ],
+)
+def test_a_rule_that_tests_says_who_tests_and_what_follows(phrases, effects, expected):
+    found = Rule.model_validate({"id": "r", "name": "R", "on": {"event": "move"}, "do": effects})
+    assert phrases.rule(found) == f"Quando o grupo mudar de local, {expected}."
+
+
+def test_who_the_event_affected_can_be_the_one_who_tests(phrases):
+    found = Rule.model_validate(
+        {"id": "r", "name": "R", "on": {"event": "damage"}, "do": [_check(target="actor")]}
+    )
+    assert phrases.rule(found) == "Quando alguém sofrer dano, essa pessoa testa Lutar (Normal)."

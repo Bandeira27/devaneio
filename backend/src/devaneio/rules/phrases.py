@@ -53,10 +53,12 @@ from devaneio.schema import (
     Rule,
     RuleAllOf,
     RuleAnyOf,
+    RuleCheck,
     RuleCondition,
     RuleNot,
     RuleResourceAtLeast,
     RuleResourceAtMost,
+    RuleStep,
     SetResource,
     Step,
     Trigger,
@@ -120,9 +122,31 @@ class Phrases:
         """A regra inteira numa frase: quando, se, então."""
         # Dentro da regra, uma combinação vai sempre entre parênteses: o "então" vem logo depois.
         when = f", se {self.conditions(rule.when, grouped=True)}" if rule.when else ""
-        return _sentence(
-            f"{self.trigger(rule.on)}{when}, {_join([self.effect(e) for e in rule.do])}"
+        return _sentence(f"{self.trigger(rule.on)}{when}, {self._steps(rule.do)}")
+
+    def _steps(self, steps: Sequence[RuleStep]) -> str:
+        last = len(steps) - 1
+        return _join(
+            [
+                self._rule_check(step, closed=i < last)
+                if isinstance(step, RuleCheck)
+                else self.effect(step)
+                for i, step in enumerate(steps)
+            ]
         )
+
+    def _rule_check(self, step: RuleCheck, *, closed: bool) -> str:
+        """O teste e os ramos dele; ``closed`` os põe entre parênteses, para o que vem depois não parecer de um ramo."""
+        who = self._target(step.target, None)
+        level, skill = self._difficulty(step.difficulty), self._skill(step.skill)
+        branches = "; ".join(
+            f"se {word}, {_join([self.effect(e, actor='quem testou') for e in effects])}"
+            for word, effects in (("passar", step.on_pass), ("falhar", step.on_fail))
+            if effects
+        )
+        if branches and closed:
+            return f"{who} testa {skill} ({level}; {branches})"
+        return f"{who} testa {skill} ({level})" + (f"; {branches}" if branches else "")
 
     # --- gatilho ------------------------------------------------------------------------
 
@@ -357,11 +381,7 @@ class Phrases:
             )
             return f"o grupo vai para {where}"
         if isinstance(step, CheckStep):
-            level = next(
-                (d.name for d in self.rules.difficulties if d.id == step.difficulty),
-                step.difficulty,
-            )
-            text = f"testa {self._skill(step.skill)} ({level})"
+            text = f"testa {self._skill(step.skill)} ({self._difficulty(step.difficulty)})"
             branches = [
                 f"se {word}, {_join([self._step(x) for x in leaves])}"
                 for word, leaves in (("passar", step.on_pass), ("falhar", step.on_fail))
@@ -459,6 +479,10 @@ class Phrases:
     def _skill(self, skill_id: str | None) -> str:
         found = next((x for x in self.rules.skills if x.id == skill_id), None)
         return found.name if found else str(skill_id)
+
+    def _difficulty(self, difficulty_id: str) -> str:
+        found = next((x for x in self.rules.difficulties if x.id == difficulty_id), None)
+        return found.name if found else difficulty_id
 
     def _item(self, item: str) -> str:
         found = next((w for w in self.rules.weapons if w.id == item), None)

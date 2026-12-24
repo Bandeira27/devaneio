@@ -12632,7 +12632,7 @@
       },
       "Rule": {
         "additionalProperties": false,
-        "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.",
+        "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.\n\nO teto de ``do`` conta também os efeitos dos ramos dos testes.",
         "properties": {
           "id": {
             "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -12757,6 +12757,7 @@
                   "activate_beat": "#/components/schemas/BeatEffect",
                   "change_disposition": "#/components/schemas/ChangeDisposition",
                   "change_resource": "#/components/schemas/ChangeResource",
+                  "check": "#/components/schemas/RuleCheck",
                   "complete_beat": "#/components/schemas/BeatEffect",
                   "damage": "#/components/schemas/DamageEffect",
                   "fail_beat": "#/components/schemas/BeatEffect",
@@ -12792,6 +12793,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/BeatEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleCheck"
                 }
               ]
             },
@@ -12959,6 +12963,137 @@
           "of"
         ],
         "title": "RuleAnyOf",
+        "type": "object"
+      },
+      "RuleCheck": {
+        "additionalProperties": false,
+        "description": "Um teste de habilidade pedido pela regra: ``on_pass`` roda para quem passa, ``on_fail`` para quem falha.\n\n``target`` diz quem testa: quem o evento afeta ou cada personagem, um de cada vez, cada um com o próprio resultado.\nDentro dos ramos, ``actor`` é quem testou; não cabe outro teste.",
+        "properties": {
+          "effect": {
+            "const": "check",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "actor",
+              "each_character"
+            ],
+            "type": "string"
+          },
+          "skill": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "difficulty": {
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "on_pass": {
+            "default": [],
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "activate_beat": "#/components/schemas/BeatEffect",
+                  "change_disposition": "#/components/schemas/ChangeDisposition",
+                  "change_resource": "#/components/schemas/ChangeResource",
+                  "complete_beat": "#/components/schemas/BeatEffect",
+                  "damage": "#/components/schemas/DamageEffect",
+                  "fail_beat": "#/components/schemas/BeatEffect",
+                  "give_item": "#/components/schemas/ItemEffect",
+                  "heal": "#/components/schemas/HealEffect",
+                  "reveal_fact": "#/components/schemas/RevealFact",
+                  "set_resource": "#/components/schemas/SetResource",
+                  "take_item": "#/components/schemas/ItemEffect"
+                },
+                "propertyName": "effect"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ChangeResource"
+                },
+                {
+                  "$ref": "#/components/schemas/SetResource"
+                },
+                {
+                  "$ref": "#/components/schemas/DamageEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/HealEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeDisposition"
+                },
+                {
+                  "$ref": "#/components/schemas/ItemEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/RevealFact"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatEffect"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "on_fail": {
+            "default": [],
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "activate_beat": "#/components/schemas/BeatEffect",
+                  "change_disposition": "#/components/schemas/ChangeDisposition",
+                  "change_resource": "#/components/schemas/ChangeResource",
+                  "complete_beat": "#/components/schemas/BeatEffect",
+                  "damage": "#/components/schemas/DamageEffect",
+                  "fail_beat": "#/components/schemas/BeatEffect",
+                  "give_item": "#/components/schemas/ItemEffect",
+                  "heal": "#/components/schemas/HealEffect",
+                  "reveal_fact": "#/components/schemas/RevealFact",
+                  "set_resource": "#/components/schemas/SetResource",
+                  "take_item": "#/components/schemas/ItemEffect"
+                },
+                "propertyName": "effect"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ChangeResource"
+                },
+                {
+                  "$ref": "#/components/schemas/SetResource"
+                },
+                {
+                  "$ref": "#/components/schemas/DamageEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/HealEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeDisposition"
+                },
+                {
+                  "$ref": "#/components/schemas/ItemEffect"
+                },
+                {
+                  "$ref": "#/components/schemas/RevealFact"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatEffect"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "effect",
+          "target",
+          "skill",
+          "difficulty",
+          "on_pass",
+          "on_fail"
+        ],
+        "title": "RuleCheck",
         "type": "object"
       },
       "RuleCycle": {
@@ -14184,7 +14319,7 @@
       },
       "ValidationIssue": {
         "additionalProperties": false,
-        "description": "Um erro que impede de salvar.\n\n``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é\ngeral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).\n``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que\nguarda a confirmação velha) ou ``general``. ``about`` são os itens de que o erro fala, para o editor mostrá-lo\njunto de cada um.",
+        "description": "Um erro que impede de salvar.\n\n``path`` é o do campo (``locations.2.name``), ``rules.N`` ou o do efeito nela (``rules.N.do.M``) num erro de regra, ou vazio se é\ngeral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).\n``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que\nguarda a confirmação velha) ou ``general``. ``about`` são os itens de que o erro fala, para o editor mostrá-lo\njunto de cada um.",
         "properties": {
           "path": {
             "type": "string"

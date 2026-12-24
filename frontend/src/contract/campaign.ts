@@ -347,6 +347,8 @@ export interface LoreEntry {
 }
 /**
  * Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
+ *
+ * O teto de ``do`` conta também os efeitos dos ramos dos testes.
  */
 export interface Rule {
   id: string;
@@ -370,7 +372,17 @@ export interface Rule {
    * @maxItems 16
    */
   do: [
-    ChangeResource | SetResource | DamageEffect | HealEffect | ChangeDisposition | ItemEffect | RevealFact | BeatEffect,
+    (
+      | ChangeResource
+      | SetResource
+      | DamageEffect
+      | HealEffect
+      | ChangeDisposition
+      | ItemEffect
+      | RevealFact
+      | BeatEffect
+      | RuleCheck
+    ),
     ...(
       | ChangeResource
       | SetResource
@@ -380,6 +392,7 @@ export interface Rule {
       | ItemEffect
       | RevealFact
       | BeatEffect
+      | RuleCheck
     )[]
   ];
   cycle_ack?: CycleAck | null;
@@ -640,6 +653,24 @@ export interface RevealFact {
 export interface BeatEffect {
   effect: "activate_beat" | "complete_beat" | "fail_beat";
   beat_id: string;
+}
+/**
+ * Um teste de habilidade pedido pela regra: ``on_pass`` roda para quem passa, ``on_fail`` para quem falha.
+ *
+ * ``target`` diz quem testa: quem o evento afeta ou cada personagem, um de cada vez, cada um com o próprio resultado.
+ * Dentro dos ramos, ``actor`` é quem testou; não cabe outro teste.
+ */
+export interface RuleCheck {
+  effect: "check";
+  target: "actor" | "each_character";
+  skill: string;
+  difficulty: string;
+  on_pass?: (
+    ChangeResource | SetResource | DamageEffect | HealEffect | ChangeDisposition | ItemEffect | RevealFact | BeatEffect
+  )[];
+  on_fail?: (
+    ChangeResource | SetResource | DamageEffect | HealEffect | ChangeDisposition | ItemEffect | RevealFact | BeatEffect
+  )[];
 }
 /**
  * A confirmação do autor de que um ciclo de regras termina, e por quê.

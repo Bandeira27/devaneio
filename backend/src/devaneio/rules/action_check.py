@@ -94,8 +94,7 @@ def _step(step: Step | Leaf, action: Action, where: str, known: Known, errors: l
                 f"{where}: ação do anfitrião não tem personagem para o teste de habilidade"
             )
         cite.skill(step.skill)
-        if step.difficulty not in known.difficulties:
-            errors.append(f"{where}: dificuldade '{step.difficulty}' não existe")
+        cite.difficulty(step.difficulty)
     elif isinstance(step, MoveStep):
         if step.to_location_id is not None:
             cite.location(step.to_location_id)

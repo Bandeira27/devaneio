@@ -34,6 +34,7 @@ from devaneio.schema import (
     condition_lists,
     load_campaign,
     walk_conditions,
+    walk_effects,
 )
 
 from .content import load_pack_for, load_rules_for
@@ -124,7 +125,7 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
             for v in walk_conditions(rule.when)
             if v.required and isinstance(v.condition, BeatDone)
         }
-        for effect in rule.do:
+        for _, _, _, effect in walk_effects(rule):
             beat = beats.get(effect.beat_id) if isinstance(effect, BeatEffect) else None
             if beat is None:
                 continue

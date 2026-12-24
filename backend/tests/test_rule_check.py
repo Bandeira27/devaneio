@@ -385,3 +385,65 @@ def test_an_error_outside_rules_has_the_message_as_detail(campaign_data, rules_d
     twin = rule(id="gemea")
     (found,) = issues(campaign_data, rules_data, twin, twin)
     assert found.detail == found.message
+
+
+def check_step(**fields) -> dict:
+    return {
+        "effect": "check",
+        "target": "each_character",
+        "skill": "lutar",
+        "difficulty": "normal",
+        **fields,
+    }
+
+
+def issue_paths(campaign_data, rules_data, *rules) -> dict[str, str]:
+    rules_data["resources"] = [STRESS, SECRET]
+    campaign_data["rules"] = list(rules)
+    system = RuleSystem.model_validate(rules_data)
+    found = campaign_issues(Campaign.model_validate(campaign_data), system)
+    return {issue.path: issue.detail for issue in found}
+
+
+def test_a_check_cites_a_skill_and_a_difficulty_that_exist(campaign_data, rules_data):
+    bad = rule(do=[RAISE, check_step(skill="voar", difficulty="insana")])
+    errors = campaign_errors(campaign_data, rules_data, bad)
+    assert any("habilidade 'voar' não existe" in e for e in errors)
+    assert any("dificuldade 'insana' não existe" in e for e in errors)
+
+
+def test_who_tests_needs_a_trigger_that_affects_someone(campaign_data, rules_data):
+    errors = campaign_errors(campaign_data, rules_data, rule(do=[check_step(target="actor")]))
+    assert any("este gatilho não tem 'essa pessoa'" in e for e in errors)
+
+
+def test_inside_a_check_the_one_who_tested_is_always_there(campaign_data, rules_data):
+    hurt = {"effect": "damage", "target": "actor", "amount": "1d4"}
+    assert campaign_errors(campaign_data, rules_data, rule(do=[check_step(on_fail=[hurt])])) == []
+
+
+def test_an_error_inside_a_check_says_exactly_where_it_is(campaign_data, rules_data):
+    hurt = {"effect": "damage", "target": "actor", "amount": "XYZ"}
+    gone = {"effect": "reveal_fact", "fact_id": "sumiu"}
+    bad = rule(do=[RAISE, check_step(on_pass=[gone], on_fail=[RAISE, hurt])])
+    paths = issue_paths(campaign_data, rules_data, bad)
+    assert "fato 'sumiu' não existe" in paths["rules.0.do.1.on_pass.0"]
+    assert "'XYZ'" in paths["rules.0.do.1.on_fail.1"]
+
+
+def test_a_hidden_resource_cannot_leak_through_a_branch(campaign_data, rules_data):
+    leak = {"effect": "damage", "target": "actor", "amount": "SEGREDO"}
+    errors = campaign_errors(campaign_data, rules_data, rule(do=[check_step(on_fail=[leak])]))
+    assert any("que nem todos veem" in e for e in errors)
+
+
+def test_the_cap_counts_the_effects_inside_the_branches():
+    full = [RAISE] * (MAX_EFFECTS // 2)
+    Rule.model_validate(rule(do=[check_step(on_pass=full, on_fail=full[1:])]))
+    with pytest.raises(ValidationError, match=rf"teto é {MAX_EFFECTS}"):
+        Rule.model_validate(rule(do=[check_step(on_pass=full, on_fail=full)]))
+
+
+def test_a_check_does_not_fit_inside_another():
+    with pytest.raises(ValidationError):
+        Rule.model_validate(rule(do=[check_step(on_pass=[check_step()])]))

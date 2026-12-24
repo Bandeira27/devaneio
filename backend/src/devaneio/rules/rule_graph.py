@@ -21,15 +21,18 @@ from devaneio.schema import (
     HealEffect,
     ItemEffect,
     OnBeat,
+    OnCheck,
     OnItem,
     OnResourceChanged,
     OnReveal,
     Resource,
     RevealFact,
     Rule,
+    RuleCheck,
     SetResource,
     Trigger,
     can_see,
+    walk_effects,
 )
 
 # O evento que cada efeito de marco produz.
@@ -147,12 +150,20 @@ def _all_cycles(rules: Sequence[Rule], resources: Mapping[str, Resource]) -> lis
 def _fired_by(rule: Rule, rules: Iterable[Rule], resources: Mapping[str, Resource]) -> set[str]:
     """As regras que algum efeito de ``rule`` pode disparar."""
     return {
-        other.id for effect in rule.do for other in rules if _triggers(effect, other.on, resources)
+        other.id
+        for placed in walk_effects(rule)
+        for other in rules
+        if _triggers(placed.effect, other.on, resources)
     }
 
 
-def _triggers(effect: Effect, trigger: Trigger, resources: Mapping[str, Resource]) -> bool:
+def _triggers(
+    effect: Effect | RuleCheck, trigger: Trigger, resources: Mapping[str, Resource]
+) -> bool:
     """O evento que o efeito produz casa com o gatilho (filtro ausente casa com tudo)."""
+    if isinstance(effect, RuleCheck):
+        # O resultado depende do dado: o filtro de passar ou falhar sempre pode casar.
+        return isinstance(trigger, OnCheck) and trigger.skill_id in (None, effect.skill)
     if isinstance(effect, (ChangeResource, SetResource)):
         resource = resources.get(effect.resource)
         # Mudança de recurso que o grupo não vê não dispara regra (o efeito a revelaria).

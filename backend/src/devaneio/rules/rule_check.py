@@ -34,11 +34,13 @@ from devaneio.schema import (
     Resource,
     RevealFact,
     Rule,
+    RuleCheck,
     RuleResourceAtLeast,
     RuleResourceAtMost,
     SetResource,
     can_see,
     walk_conditions,
+    walk_effects,
 )
 
 # Na língua da tela do editor ("essa pessoa" é o alvo que ela oferece).
@@ -97,11 +99,12 @@ class World:
 class RuleIssue(NamedTuple):
     """Um problema de uma regra.
 
-    ``rule_id`` é a regra; ``effect`` o efeito (de 0), ou ``None`` se é do gatilho, da condição ou da regra toda.
+    ``rule_id`` é a regra; ``effect`` o caminho do efeito nela (``do.1.on_fail.0``), ou ``None`` se é do gatilho, da
+    condição ou da regra toda.
     """
 
     rule_id: str
-    effect: int | None
+    effect: str | None
     message: str
 
 
@@ -121,9 +124,9 @@ def rule_issues(rules: Iterable[Rule], where: str, known: Known) -> list[RuleIss
     return issues
 
 
-def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
+def _one(rule: Rule, where: str, known: Known) -> list[tuple[str | None, str]]:
     errors: list[str] = []
-    effect_of: dict[int, int] = {}  # posição do erro na lista -> efeito que o causou
+    effect_of: dict[int, str] = {}  # posição do erro na lista -> efeito que o causou
     cite = Citations(where, known, errors)
     has_actor = rule.on.event in EVENTS_WITH_ACTOR
     trigger = rule.on
@@ -162,9 +165,14 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
             if cond.who == "actor" and not has_actor:
                 errors.append(f"{where}: {_NO_ACTOR}")
 
-    for number, effect in enumerate(rule.do):
+    for path, _, tested, effect in walk_effects(rule):
         first = len(errors)
-        if isinstance(effect, (ChangeResource, SetResource)):
+        if isinstance(effect, RuleCheck):
+            cite.skill(effect.skill)
+            cite.difficulty(effect.difficulty)
+            if effect.target == "actor" and not has_actor:
+                errors.append(f"{where}: {_NO_ACTOR}")
+        elif isinstance(effect, (ChangeResource, SetResource)):
             cite.resource(effect.resource)
         elif isinstance(effect, RevealFact):
             cite.fact(effect.fact_id)
@@ -172,12 +180,12 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[int | None, str]]:
             cite.beat(effect.beat_id)
         if isinstance(effect, _TARGETED):
             cite.npc(effect.npc_id)
-            if effect.target == "actor" and not has_actor:
+            if effect.target == "actor" and not (has_actor or tested):
                 errors.append(f"{where}: {_NO_ACTOR}")
-        holder = _HOLDER.get(effect.target) if isinstance(effect, _TARGETED) else None
-        if holder is not None:
-            errors += holder_errors(effect, where, holder)
-        effect_of.update((position, number) for position in range(first, len(errors)))
+            holder = _HOLDER.get(effect.target)
+            if holder is not None:
+                errors += holder_errors(effect, where, holder)
+        effect_of.update((position, path) for position in range(first, len(errors)))
     # a mesma falta citada duas vezes aparece uma
     return [
         (effect_of.get(position), message)
@@ -252,6 +260,11 @@ class Citations:
         """A habilidade existe no sistema."""
         if wanted is not None and wanted not in self.known.skills:
             self.errors.append(f"{self.where}: habilidade '{wanted}' não existe")
+
+    def difficulty(self, wanted: str) -> None:
+        """A dificuldade existe no sistema."""
+        if wanted not in self.known.difficulties:
+            self.errors.append(f"{self.where}: dificuldade '{wanted}' não existe")
 
     def resource(self, wanted: str) -> None:
         """O recurso existe (do sistema ou da campanha)."""

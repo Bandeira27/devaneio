@@ -5,7 +5,8 @@ Uma regra escuta um tipo de evento do log (``on``), confere condições (``when`
 dos efeitos são texto, conferido na carga (``rules/validation.py``), como decide o desenho.
 """
 
-from typing import Annotated, Literal
+from collections.abc import Iterator
+from typing import Annotated, Literal, NamedTuple
 
 from pydantic import Field, StringConstraints, model_validator
 
@@ -272,6 +273,36 @@ Effect = Annotated[
 ]
 
 
+class RuleCheck(StrictModel):
+    """Um teste de habilidade pedido pela regra: ``on_pass`` roda para quem passa, ``on_fail`` para quem falha.
+
+    ``target`` diz quem testa: quem o evento afeta ou cada personagem, um de cada vez, cada um com o próprio resultado.
+    Dentro dos ramos, ``actor`` é quem testou; não cabe outro teste.
+    """
+
+    effect: Literal["check"]
+    target: Literal["actor", "each_character"]
+    skill: Id
+    difficulty: Id
+    on_pass: list[Effect] = []
+    on_fail: list[Effect] = []
+
+
+# O que cabe no "então" de uma regra: um efeito ou um teste com os dois ramos.
+RuleStep = Annotated[
+    ChangeResource
+    | SetResource
+    | DamageEffect
+    | HealEffect
+    | ChangeDisposition
+    | ItemEffect
+    | RevealFact
+    | BeatEffect
+    | RuleCheck,
+    Field(discriminator="effect"),
+]
+
+
 def effect_formula(effect: Effect) -> str | None:
     """A fórmula de um efeito (``by``, ``to`` ou ``amount``), ou ``None`` se ele não tem.
 
@@ -305,12 +336,51 @@ MAX_RULES = 200
 
 
 class Rule(StrictModel):
-    """Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem."""
+    """Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.
+
+    O teto de ``do`` conta também os efeitos dos ramos dos testes.
+    """
 
     id: Id
     name: str
     description: str = ""
     on: Trigger
     when: list[RuleCondition] = []
-    do: list[Effect] = Field(min_length=1, max_length=MAX_EFFECTS)
+    do: list[RuleStep] = Field(min_length=1, max_length=MAX_EFFECTS)
     cycle_ack: CycleAck | None = None
+
+    @model_validator(mode="after")
+    def _effects_within_the_cap(self) -> "Rule":
+        total = sum(1 for _ in walk_effects(self))
+        if total > MAX_EFFECTS:
+            raise ValueError(f"a regra tem {total} efeitos; o teto é {MAX_EFFECTS}")
+        return self
+
+
+class PlacedEffect(NamedTuple):
+    """Um efeito (ou teste) de uma regra e onde ele mora.
+
+    ``path`` é o caminho dentro da regra (``do.1.on_fail.0``); ``number``, a posição na ordem de leitura, de 1;
+    ``tested`` diz se está num ramo de teste, onde ``actor`` é quem testou.
+    """
+
+    path: str
+    number: int
+    tested: bool
+    effect: Effect | RuleCheck
+
+
+def walk_effects(rule: Rule) -> Iterator[PlacedEffect]:
+    """Cada efeito da regra na ordem em que se lê, o teste antes dos ramos dele.
+
+    O único percurso dos efeitos de uma regra: quem confere, procura ciclos ou fórmulas passa por aqui.
+    """
+    number = 0
+    for top, step in enumerate(rule.do):
+        number += 1
+        yield PlacedEffect(f"do.{top}", number, False, step)
+        if isinstance(step, RuleCheck):
+            for branch, effects in (("on_pass", step.on_pass), ("on_fail", step.on_fail)):
+                for index, effect in enumerate(effects):
+                    number += 1
+                    yield PlacedEffect(f"do.{top}.{branch}.{index}", number, True, effect)

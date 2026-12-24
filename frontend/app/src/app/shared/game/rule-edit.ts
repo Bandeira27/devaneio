@@ -11,7 +11,11 @@ import type { RuleCondition } from './references';
 /** O "quando" de uma regra. */
 export type Trigger = Rule['on'];
 /** Um efeito do "então". */
-export type Effect = Rule['do'][number];
+export type RuleStep = Rule['do'][number];
+/** Um teste pedido pela regra: quem testa, a habilidade, a dificuldade e os efeitos de cada ramo. */
+export type RuleCheck = Extract<RuleStep, { effect: 'check' }>;
+/** Um efeito: o que cabe também dentro do ramo de um teste. */
+export type Effect = Exclude<RuleStep, { effect: 'check' }>;
 /** Sobre quem um efeito age. */
 export type Target = Extract<Effect, { target: unknown }>['target'];
 

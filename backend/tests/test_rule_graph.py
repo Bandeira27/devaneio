@@ -222,3 +222,32 @@ def test_a_confirmed_cycle_outside_only_still_counts_as_confirmed_inside():
     (found,) = rule_cycles([a, b], RESOURCES, only=frozenset({"b"}))
     assert found.confirmed is True
     assert cycle_errors([a, b], RESOURCES, only=frozenset({"b"})) == []
+
+
+def check(skill="lutar", on_pass=(), on_fail=()):
+    return {
+        "effect": "check",
+        "target": "each_character",
+        "skill": skill,
+        "difficulty": "normal",
+        "on_pass": list(on_pass),
+        "on_fail": list(on_fail),
+    }
+
+
+def test_a_rule_that_tests_on_every_test_fires_itself():
+    errors = cycle_errors([rule("eco", {"event": "check"}, check())], RESOURCES)
+    assert "a regra 'eco' dispara a si mesma" in errors[0]
+
+
+def test_only_the_same_skill_closes_the_cycle():
+    on_lore = {"event": "check", "skill_id": "saber", "passed": False}
+    assert cycle_errors([rule("a", on_lore, check("lutar"))], RESOURCES) == []
+    assert len(cycle_errors([rule("a", on_lore, check("saber"))], RESOURCES)) == 1
+
+
+def test_what_happens_inside_a_check_counts_for_the_cycle():
+    for branch in ("on_pass", "on_fail"):
+        assert (
+            len(cycle_errors([rule("a", ON_STRESS, check(**{branch: [raise_()]}))], RESOURCES)) == 1
+        )

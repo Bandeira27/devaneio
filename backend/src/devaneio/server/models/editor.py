@@ -66,7 +66,7 @@ class AboutItem(StrictModel):
 class ValidationIssue(StrictModel):
     """Um erro que impede de salvar.
 
-    ``path`` é o do campo (``locations.2.name``), ``rules.N`` ou ``rules.N.do.M`` num erro de regra, ou vazio se é
+    ``path`` é o do campo (``locations.2.name``), ``rules.N`` ou o do efeito nela (``rules.N.do.M``) num erro de regra, ou vazio se é
     geral. ``message`` é a frase inteira e ``detail`` a mesma sem o começo que diz onde (a regra e o efeito).
     ``kind`` diz o tipo: ``rule_cycle`` (``rules`` são as regras da roda), ``rule_ack_stale`` (``rules`` é a que
     guarda a confirmação velha) ou ``general``. ``about`` são os itens de que o erro fala, para o editor mostrá-lo

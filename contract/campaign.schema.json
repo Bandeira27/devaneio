@@ -1767,7 +1767,7 @@
     },
     "Rule": {
       "additionalProperties": false,
-      "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.",
+      "description": "Uma regra: quando ``on`` acontece e todas as de ``when`` valem, aplica ``do`` em ordem.\n\nO teto de ``do`` conta também os efeitos dos ramos dos testes.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -1892,6 +1892,7 @@
                 "activate_beat": "#/$defs/BeatEffect",
                 "change_disposition": "#/$defs/ChangeDisposition",
                 "change_resource": "#/$defs/ChangeResource",
+                "check": "#/$defs/RuleCheck",
                 "complete_beat": "#/$defs/BeatEffect",
                 "damage": "#/$defs/DamageEffect",
                 "fail_beat": "#/$defs/BeatEffect",
@@ -1927,6 +1928,9 @@
               },
               {
                 "$ref": "#/$defs/BeatEffect"
+              },
+              {
+                "$ref": "#/$defs/RuleCheck"
               }
             ]
           },
@@ -2091,6 +2095,135 @@
         "of"
       ],
       "title": "RuleAnyOf",
+      "type": "object"
+    },
+    "RuleCheck": {
+      "additionalProperties": false,
+      "description": "Um teste de habilidade pedido pela regra: ``on_pass`` roda para quem passa, ``on_fail`` para quem falha.\n\n``target`` diz quem testa: quem o evento afeta ou cada personagem, um de cada vez, cada um com o próprio resultado.\nDentro dos ramos, ``actor`` é quem testou; não cabe outro teste.",
+      "properties": {
+        "effect": {
+          "const": "check",
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "actor",
+            "each_character"
+          ],
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "difficulty": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "on_pass": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "on_fail": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "activate_beat": "#/$defs/BeatEffect",
+                "change_disposition": "#/$defs/ChangeDisposition",
+                "change_resource": "#/$defs/ChangeResource",
+                "complete_beat": "#/$defs/BeatEffect",
+                "damage": "#/$defs/DamageEffect",
+                "fail_beat": "#/$defs/BeatEffect",
+                "give_item": "#/$defs/ItemEffect",
+                "heal": "#/$defs/HealEffect",
+                "reveal_fact": "#/$defs/RevealFact",
+                "set_resource": "#/$defs/SetResource",
+                "take_item": "#/$defs/ItemEffect"
+              },
+              "propertyName": "effect"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ChangeResource"
+              },
+              {
+                "$ref": "#/$defs/SetResource"
+              },
+              {
+                "$ref": "#/$defs/DamageEffect"
+              },
+              {
+                "$ref": "#/$defs/HealEffect"
+              },
+              {
+                "$ref": "#/$defs/ChangeDisposition"
+              },
+              {
+                "$ref": "#/$defs/ItemEffect"
+              },
+              {
+                "$ref": "#/$defs/RevealFact"
+              },
+              {
+                "$ref": "#/$defs/BeatEffect"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "skill",
+        "difficulty"
+      ],
+      "title": "RuleCheck",
       "type": "object"
     },
     "RuleNot": {
