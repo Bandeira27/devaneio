@@ -18,19 +18,22 @@
         (input)="patch(position(), loc, { description: fieldValue($event) })"
       ></textarea>
     </dv-field>
-    @if (c.locations.length > 1) {
-      <dv-check-list
-        legend="Daqui se vai para"
-        [options]="others(c.locations, loc.id)"
-        [selected]="loc.connections"
-        (selectedChange)="patch(position(), loc, { connections: [...$event] })"
-      />
-    }
     <dv-lines-field
       label="Notas privadas"
       hint="Só o anfitrião vê. Uma por linha."
       [lines]="loc.private_notes"
       (linesChange)="patch(position(), loc, { private_notes: [...$event] })"
     />
+    @if (c.locations.length > 1) {
+      <dv-disclosure label="Avançado: caminhos de um sentido só">
+        <dv-check-list
+          hint="Em Ligações, o caminho vale na ida e na volta. Aqui você escolhe só a ida."
+          legend="Daqui se vai para"
+          [options]="others(c.locations, loc.id)"
+          [selected]="loc.connections"
+          (selectedChange)="patch(position(), loc, { connections: [...$event] })"
+        />
+      </dv-disclosure>
+    }
   }
 }

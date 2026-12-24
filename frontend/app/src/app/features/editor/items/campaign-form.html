@@ -32,13 +32,12 @@
       </dv-field>
     </dv-disclosure>
   }
-  <dv-select
+  <dv-item-pick
     label="Onde o grupo começa"
-    [announce]="false"
-    [options]="locations()"
+    kind="location"
     [value]="c.start_location_id"
     [error]="store.errorAt('start_location_id')"
-    (valueChange)="set({ start_location_id: $event })"
+    (picked)="set({ start_location_id: $event })"
   />
   <dv-select
     label="Sistema de regras"

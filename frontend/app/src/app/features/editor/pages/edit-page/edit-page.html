@@ -26,7 +26,7 @@
     @if (draft.mode() === 'text') {
       <div class="editor dv-wide-page"><dv-draft-text /></div>
     } @else if (store.campaign(); as c) {
-      <div class="editor dv-wide-page">
+      <div class="editor dv-wide-page dv-touch-full">
         <header class="top">
           <div class="top__title">
             <h1 class="dv-title">{{ c.title || 'Campanha sem título' }}</h1>

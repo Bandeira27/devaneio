@@ -95,9 +95,17 @@ describe('Mundo: criar', () => {
     expect(last().npcs).toHaveLength(campaign.npcs.length + 1);
   });
 
+  it('criar a partir da ficha de outro item também leva o foco ao nome do novo', async () => {
+    const { press, title } = await openAt('locais/0');
+    await press('Criar marco', 'dv-editor-index');
+    expect(title()).toBe('Novo marco');
+    expect((document.activeElement as HTMLInputElement).value).toBe('Novo marco');
+  });
+
   it('pelas ligações, o NPC nasce no local aberto, sem sair dele', async () => {
     const { press, type, router, answer, last, inside } = await openAt('locais/1');
     await press('Criar NPC', 'dv-item-links');
+    expect(document.activeElement).toBe(inside('dv-item-links [data-new-name]'));
     await type('dv-item-links [data-new-name]', 'Marta');
     await press('Criar e ligar');
     await answer();
@@ -107,6 +115,71 @@ describe('Mundo: criar', () => {
       location_id: campaign.locations[1]?.id,
     });
     expect(byRole(inside('dv-item-links'), 'link', 'Marta')).not.toBeNull();
+    expect(document.activeElement?.textContent).toContain('Criar NPC'); // pronto para criar outro
+  });
+});
+
+describe('Mundo: o seletor que também cria', () => {
+  const pick = async (app: Awaited<ReturnType<typeof openAt>>, n: number, value: string) => {
+    const select = app
+      .inside('dv-item-page')
+      .querySelectorAll<HTMLSelectElement>('dv-item-pick select')[n] as HTMLSelectElement;
+    const option = [...select.options].find((o) => o.textContent?.includes(value));
+    select.value = option?.value ?? '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    await app.settle();
+  };
+
+  it('o local que falta nasce na ficha do NPC e já fica escolhido, sem sair dela', async () => {
+    const app = await openAt('npcs/0');
+    await pick(app, 0, '+ Criar local');
+    expect(document.activeElement).toBe(app.inside('dv-item-pick [data-new-name]'));
+    await app.type('dv-item-pick [data-new-name]', 'Moinho');
+    await app.press('Criar e escolher');
+    await app.answer();
+    expect(app.router.url).toBe(`${BASE}/npcs/0`);
+    expect(app.last().locations.at(-1)?.name).toBe('Moinho');
+    expect(app.last().npcs[0]?.location_id).toBe('moinho');
+    expect(app.inside('dv-item-pick [data-new-name]')).toBeNull();
+    expect(document.activeElement?.tagName).toBe('SELECT');
+  });
+
+  it('desistir não cria nada e a escolha volta à de antes', async () => {
+    const app = await openAt('npcs/0');
+    const before = app.last();
+    await pick(app, 1, '+ Criar facção');
+    await app.press('Cancelar');
+    await app.answer();
+    expect(app.last()).toEqual(before);
+    const [select] = app.inside('dv-item-page').querySelectorAll('dv-item-pick select');
+    expect((select as HTMLSelectElement).value).toBe(campaign.npcs[0]?.location_id);
+  });
+
+  it('nenhum local solta o NPC de onde ele estava', async () => {
+    const app = await openAt('npcs/0');
+    await pick(app, 0, '(nenhum)');
+    await app.answer();
+    expect(app.last().npcs[0]?.location_id).toBeNull();
+  });
+});
+
+describe('Mundo: a ficha do NPC', () => {
+  const advanced = (root: HTMLElement) =>
+    [...root.querySelectorAll('details')].find((d) =>
+      d.querySelector('summary')?.textContent?.includes('disposição'),
+    );
+
+  it('o que é menos usado começa recolhido', async () => {
+    const calm = await openAt('npcs/0');
+    expect(advanced(calm.root())?.open).toBe(false);
+  });
+
+  it('com um erro lá dentro, já abre', async () => {
+    const { root } = await openAt('npcs/0', {
+      report: { ...OK, ok: false, errors: [issue('npcs.0.weapon_id', 'arma não existe')] },
+    });
+    expect(advanced(root())?.open).toBe(true);
   });
 });
 

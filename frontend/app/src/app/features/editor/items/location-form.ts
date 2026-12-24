@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import type { Location } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
@@ -15,7 +16,7 @@ import { EditorStore } from '../editor.store';
  */
 @Component({
   selector: 'dv-location-form',
-  imports: [CheckList, DvField, DvInput, LinesField, NameIdFields],
+  imports: [DvDisclosure, CheckList, DvField, DvInput, LinesField, NameIdFields],
   templateUrl: './location-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dv-stack' },

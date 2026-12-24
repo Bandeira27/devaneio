@@ -39,6 +39,14 @@
   }
 }
 
+/* Uma tela em que o botão compacto é o controle principal (o editor): no toque ele tem o alvo inteiro. */
+@media (pointer: coarse) {
+  .dv-touch-full .dv-button--sm {
+    min-width: var(--dv-touch);
+    min-height: var(--dv-touch);
+  }
+}
+
 /* O hover só existe onde há ponteiro: em toque ele ficaria "preso" no botão tocado. */
 @media (hover: hover) {
   .dv-button:hover:not(:disabled):not([aria-disabled='true']) {

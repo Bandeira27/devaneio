@@ -9,6 +9,13 @@ import { EditorStore } from './editor.store';
 /** Para onde o foco vai depois de uma operação que troca o que está na tela. */
 export type FocusTarget = 'name' | 'title' | 'up' | 'down';
 
+/** Um pedido de foco: o alvo e o item em cuja ficha ele está (a ficha de antes ainda está na tela quando ele nasce). */
+export interface FocusRequest {
+  target: FocusTarget;
+  kind: ItemKind;
+  position: number;
+}
+
 /** O que vem depois de `/c/<campanha>/roteiro` no endereço, sem a busca e a âncora. */
 function placeOf(url: string): string[] {
   return (url.split(/[?#]/)[0] ?? '').split('/').slice(4);
@@ -59,8 +66,8 @@ export class EditorDesk {
 
   /** Muda quando o item na mesma posição passa a ser outro (remover, desfazer): a ficha recomeça. */
   readonly revision = signal(0);
-  /** O pedido de foco à espera da próxima ficha desenhada. */
-  readonly focus = signal<FocusTarget | null>(null);
+  /** O pedido de foco à espera da ficha do item dele. */
+  readonly focus = signal<FocusRequest | null>(null);
   /** O último lugar de cada editor, para voltar a ele ao trocar de aba. */
   private readonly last: Record<EditorPart, string[]> = { mundo: [], logica: ['regras'] };
   /** O que foi removido por último, e o aviso que oferece desfazê-lo. */
@@ -144,7 +151,7 @@ export class EditorDesk {
   private show(kind: ItemKind, position: number, focus: FocusTarget, replaceUrl = false): void {
     this.revision.update((n) => n + 1);
     if (sectionOfKind(kind).part === 'mundo') {
-      this.focus.set(focus); // as telas da Lógica cuidam do próprio foco
+      this.focus.set({ target: focus, kind, position }); // as telas da Lógica cuidam do próprio foco
     }
     this.showingIndex.set(false);
     void this.router.navigate(this.itemLink(kind, position), { replaceUrl });

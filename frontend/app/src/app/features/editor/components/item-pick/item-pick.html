@@ -1,0 +1,38 @@
+<dv-select
+  [announce]="false"
+  [label]="label()"
+  [options]="options()"
+  [value]="creating() ? new : value()"
+  [error]="error()"
+  (valueChange)="choose($event)"
+/>
+@if (creating()) {
+  <div class="new">
+    <dv-field [label]="'Nome: ' + one()" hint="O resto você escreve depois.">
+      <input
+        #newName
+        dvInput
+        type="text"
+        data-new-name
+        [value]="name()"
+        (input)="name.set(fieldValue($event))"
+        (keydown.enter)="create()"
+        (keydown.escape)="close()"
+      />
+    </dv-field>
+    <div class="new__foot">
+      <button dvButton dvSize="sm" type="button" (click)="close()">
+        <dv-icon name="close" size="sm" />Cancelar
+      </button>
+      <button
+        dvButton="primary"
+        dvSize="sm"
+        type="button"
+        [disabled]="name().trim() === ''"
+        (click)="create()"
+      >
+        <dv-icon name="add" size="sm" />Criar e escolher
+      </button>
+    </div>
+  </div>
+}

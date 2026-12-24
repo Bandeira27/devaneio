@@ -27,16 +27,18 @@
       @if (adding() === group.id) {
         <dv-field [label]="'Nome: ' + group.one" hint="O resto você escreve depois.">
           <input
+            #newName
             dvInput
             type="text"
             data-new-name
             [value]="name()"
             (input)="name.set(fieldValue($event))"
             (keydown.enter)="create(group)"
+            (keydown.escape)="close(group)"
           />
         </dv-field>
         <div class="foot">
-          <button dvButton dvSize="sm" type="button" (click)="adding.set(null)">
+          <button dvButton dvSize="sm" type="button" (click)="close(group)">
             <dv-icon name="close" size="sm" />Cancelar
           </button>
           <button
@@ -50,7 +52,13 @@
           </button>
         </div>
       } @else {
-        <button dvButton dvSize="sm" type="button" (click)="start(group)">
+        <button
+          dvButton
+          dvSize="sm"
+          type="button"
+          [attr.data-start]="group.id"
+          (click)="start(group)"
+        >
           <dv-icon name="add" size="sm" />Criar {{ group.one }}
         </button>
       }

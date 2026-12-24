@@ -1,22 +1,31 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import type { Npc } from '@contract/api_responses';
 import { replaceAt } from '@shared/game/campaign-edit';
 import { outside, rangeLabel } from '@shared/game/resource-text';
 import { DvButton } from '@shared/ui/button/button';
 import { DvChoice, type ChoiceOption } from '@shared/ui/choice/choice';
+import { DvDisclosure } from '@shared/ui/disclosure/disclosure';
+import { DvIcon } from '@shared/ui/icon/icon';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue, integerOf } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
 import { DvSelect, type SelectOption } from '@shared/ui/select/select';
 import { DvStepper } from '@shared/ui/stepper/stepper';
+import { ItemPick } from '../components/item-pick/item-pick';
 import { ItemProblems } from '../components/item-problems';
 import { NpcAttributes } from '../components/npc-attributes';
 import { LinesField } from '../components/lines-field';
 import { NameIdFields } from '../components/name-id-fields';
 import { NpcTalkEditor } from '../components/npc-talk';
 import { EditorStore } from '../editor.store';
-
-const NONE: SelectOption = { value: '', label: '(nenhum)' };
 
 /** Um recurso que um NPC pode carregar, com o valor inicial padrão quando a campanha o conhece. */
 interface StartingResource {
@@ -35,6 +44,9 @@ interface StartingResource {
 @Component({
   selector: 'dv-npc-form',
   imports: [
+    DvDisclosure,
+    DvIcon,
+    ItemPick,
     DvButton,
     DvChoice,
     DvField,
@@ -58,6 +70,28 @@ export class NpcForm {
 
   protected readonly store = inject(EditorStore);
   protected readonly fieldValue = fieldValue;
+  /** O "Avançado" abre sozinho quando há erro dentro, e não fecha sozinho depois. */
+  protected readonly advancedOpen = signal(false);
+  private readonly advancedError = computed(() => {
+    const npc = this.item();
+    return (
+      npc !== undefined &&
+      (this.orphans(npc).length > 0 ||
+        this.resources().some((res) => this.startError(npc, res) !== '') ||
+        ['weapon_id', 'attributes', 'resources', 'disposition'].some(
+          (field) => this.store.errorAt(`npcs.${this.position()}.${field}`) !== '',
+        ))
+    );
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.advancedError()) {
+        this.advancedOpen.set(true);
+      }
+    });
+  }
+
   protected readonly deathOptions: readonly ChoiceOption[] = [
     { value: 'plain', label: 'Só o texto', detail: 'Cai e morre no feed, sem cena.' },
     {
@@ -66,17 +100,6 @@ export class NpcForm {
       detail: 'A mesa vê uma caveira cair quando ele morre.',
     },
   ];
-  protected readonly locations = computed<SelectOption[]>(() => [
-    NONE,
-    ...(this.store.campaign()?.locations ?? []).map((l) => ({
-      value: l.id,
-      label: l.name || l.id,
-    })),
-  ]);
-  protected readonly factions = computed<SelectOption[]>(() => [
-    NONE,
-    ...(this.store.campaign()?.factions ?? []).map((f) => ({ value: f.id, label: f.name || f.id })),
-  ]);
   protected readonly weapons = computed<SelectOption[]>(() => [
     { value: '', label: '(a arma padrão do sistema)' },
     ...(this.store.rules()?.weapons ?? []).map((w) => ({ value: w.id, label: w.name })),

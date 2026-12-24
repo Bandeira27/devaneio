@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { entriesOf } from '@shared/game/campaign-index';
 import { linksOf, type ItemRef, type LinkGroup } from '@shared/game/links';
@@ -89,6 +101,24 @@ export class ItemLinks {
     }
   }
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly newName = viewChild<ElementRef<HTMLInputElement>>('newName');
+
+  constructor() {
+    effect(() => this.newName()?.nativeElement.focus()); // o nome aparece porque a pessoa pediu para criar
+  }
+
+  /** Fecha o nome e devolve o foco ao "Criar" do grupo. */
+  protected close(group: LinkGroup): void {
+    this.adding.set(null);
+    afterNextRender(
+      () =>
+        this.host.nativeElement.querySelector<HTMLElement>(`[data-start="${group.id}"]`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   protected start(group: LinkGroup): void {
     this.name.set('');
     this.adding.set(group.id);
@@ -98,7 +128,7 @@ export class ItemLinks {
     const name = this.name().trim();
     if (group.adds !== undefined && name !== '') {
       this.store.addLinked(group.adds, name, this.item(), group.reversed);
-      this.adding.set(null);
+      this.close(group);
     }
   }
 }

@@ -18,88 +18,21 @@
       (input)="patch(position(), npc, { description: fieldValue($event) })"
     ></textarea>
   </dv-field>
-  <dv-select
-    [announce]="false"
+  <dv-item-pick
     label="Onde começa"
-    [options]="locations()"
+    kind="location"
+    none="(nenhum)"
     [value]="npc.location_id ?? ''"
     [error]="store.errorAt('npcs.' + position() + '.location_id')"
-    (valueChange)="patch(position(), npc, { location_id: $event === '' ? null : $event })"
+    (picked)="patch(position(), npc, { location_id: $event === '' ? null : $event })"
   />
-  <dv-select
-    [announce]="false"
+  <dv-item-pick
     label="Facção"
-    [options]="factions()"
+    kind="faction"
+    none="(nenhuma)"
     [value]="npc.faction_id ?? ''"
     [error]="store.errorAt('npcs.' + position() + '.faction_id')"
-    (valueChange)="patch(position(), npc, { faction_id: $event === '' ? null : $event })"
-  />
-  <dv-stepper
-    label="Disposição"
-    hint="Quanto mais baixo, mais hostil ao grupo."
-    [min]="-10"
-    [max]="10"
-    [value]="npc.disposition"
-    (valueChange)="patch(position(), npc, { disposition: $event })"
-  />
-  <dv-select
-    [announce]="false"
-    label="Arma"
-    [options]="weapons()"
-    [value]="npc.weapon_id ?? ''"
-    [error]="store.errorAt('npcs.' + position() + '.weapon_id')"
-    (valueChange)="patch(position(), npc, { weapon_id: $event === '' ? null : $event })"
-  />
-  <dv-choice
-    legend="Cena de morte"
-    [options]="deathOptions"
-    [value]="npc.death_mark ? 'skull' : 'plain'"
-    (valueChange)="patch(position(), npc, { death_mark: $event === 'skull' })"
-  />
-  <dv-npc-attributes
-    [npc]="npc"
-    (attributesChange)="patch(position(), npc, { attributes: $event })"
-  />
-  @if (resources().length > 0) {
-    <fieldset class="starts">
-      <legend class="dv-note">Recursos no começo</legend>
-      @for (res of resources(); track res.id) {
-        <dv-field
-          [label]="res.label"
-          [hint]="res.hint"
-          [error]="startError(npc, res)"
-          [announce]="false"
-        >
-          <input
-            dvInput
-            type="number"
-            step="1"
-            [value]="npc.resources[res.id] ?? ''"
-            (input)="setStart(position(), npc, res.id, $event)"
-            (blur)="restoreStart($event, npc, res.id)"
-          />
-        </dv-field>
-      }
-    </fieldset>
-  }
-  @for (gone of orphans(npc); track gone) {
-    <div class="orphan">
-      <p>{{ gone }} = {{ npc.resources[gone] }}: esse recurso não existe mais nesta campanha.</p>
-      <button
-        dvButton
-        dvSize="sm"
-        type="button"
-        [attr.aria-label]="'Tirar o valor de ' + gone"
-        (click)="dropStart(position(), npc, gone)"
-      >
-        Tirar
-      </button>
-    </div>
-  }
-  <dv-npc-talk
-    [talk]="npc.talk ?? null"
-    [index]="position()"
-    (talkChange)="patch(position(), npc, { talk: $event })"
+    (picked)="patch(position(), npc, { faction_id: $event === '' ? null : $event })"
   />
   <dv-lines-field
     label="Notas privadas"
@@ -107,4 +40,77 @@
     [lines]="npc.private_notes"
     (linesChange)="patch(position(), npc, { private_notes: [...$event] })"
   />
+  <dv-npc-talk
+    [talk]="npc.talk ?? null"
+    [index]="position()"
+    (talkChange)="patch(position(), npc, { talk: $event })"
+  />
+  <dv-disclosure label="Avançado: disposição, arma, vida e recursos" [(open)]="advancedOpen">
+    <div class="dv-stack">
+      <dv-stepper
+        label="Disposição"
+        hint="Quanto mais baixo, mais hostil ao grupo."
+        [min]="-10"
+        [max]="10"
+        [value]="npc.disposition"
+        (valueChange)="patch(position(), npc, { disposition: $event })"
+      />
+      <dv-select
+        [announce]="false"
+        label="Arma"
+        [options]="weapons()"
+        [value]="npc.weapon_id ?? ''"
+        [error]="store.errorAt('npcs.' + position() + '.weapon_id')"
+        (valueChange)="patch(position(), npc, { weapon_id: $event === '' ? null : $event })"
+      />
+      <dv-choice
+        legend="Cena de morte"
+        [options]="deathOptions"
+        [value]="npc.death_mark ? 'skull' : 'plain'"
+        (valueChange)="patch(position(), npc, { death_mark: $event === 'skull' })"
+      />
+      <dv-npc-attributes
+        [npc]="npc"
+        (attributesChange)="patch(position(), npc, { attributes: $event })"
+      />
+      @if (resources().length > 0) {
+        <fieldset class="starts">
+          <legend class="dv-note">Recursos no começo</legend>
+          @for (res of resources(); track res.id) {
+            <dv-field
+              [label]="res.label"
+              [hint]="res.hint"
+              [error]="startError(npc, res)"
+              [announce]="false"
+            >
+              <input
+                dvInput
+                type="number"
+                step="1"
+                [value]="npc.resources[res.id] ?? ''"
+                (input)="setStart(position(), npc, res.id, $event)"
+                (blur)="restoreStart($event, npc, res.id)"
+              />
+            </dv-field>
+          }
+        </fieldset>
+      }
+      @for (gone of orphans(npc); track gone) {
+        <div class="orphan">
+          <p>
+            {{ gone }} = {{ npc.resources[gone] }}: esse recurso não existe mais nesta campanha.
+          </p>
+          <button
+            dvButton
+            dvSize="sm"
+            type="button"
+            [attr.aria-label]="'Tirar o valor de ' + gone"
+            (click)="dropStart(position(), npc, gone)"
+          >
+            <dv-icon name="close" size="sm" />Tirar
+          </button>
+        </div>
+      }
+    </div>
+  </dv-disclosure>
 }

@@ -95,10 +95,11 @@ export class ItemPage {
 
   constructor() {
     effect(() => {
-      const target = this.desk.focus();
-      if (target !== null && this.item() !== null) {
+      const request = this.desk.focus();
+      const item = this.item();
+      if (request !== null && request.kind === item?.kind && request.position === item.position) {
         untracked(() => this.desk.focus.set(null));
-        afterNextRender(() => this.focusOn(target), { injector: this.injector });
+        afterNextRender(() => this.focusOn(request.target), { injector: this.injector });
       }
     });
   }
