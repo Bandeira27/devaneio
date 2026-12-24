@@ -54,7 +54,6 @@ export function newStep(
   choices: Choices,
   difficulties: readonly string[],
   action: Action,
-  inBranch = false,
 ): Step {
   if (kind === 'check') {
     return {
@@ -72,7 +71,6 @@ export function newStep(
         action.param === 'location' ? null : (choices.campaign.locations[0]?.id ?? null),
     };
   }
-  void inBranch;
   return newEffect(kind, choices, action.role === 'action') as Effect as Step;
 }
 

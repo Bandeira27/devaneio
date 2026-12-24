@@ -486,6 +486,15 @@ export function rule(id: string, name: string, choices: Choices): Rule {
   };
 }
 
+/**
+ * A regra que reage à mudança de um recurso, a partir de uma recém-criada. O efeito é dano, e não o de sempre: mudar um
+ * recurso poderia ser mudar o próprio, e a regra dispararia a si mesma.
+ */
+export function reactingTo(rule: Rule, resource: string, choices: Choices): Rule {
+  const on: Trigger = { event: 'resource_changed', resource, direction: null };
+  return { ...rule, on, do: [newEffect('damage', choices, true, on)] };
+}
+
 /** Acrescenta uma regra; `reserved` são os ids das regras do sistema, que ela não pode repetir. */
 export function addRule(
   campaign: Campaign,

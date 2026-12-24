@@ -1,4 +1,4 @@
-<dv-disclosure label="Conversa" [open]="talk() !== null">
+<dv-disclosure label="Conversa" [autoOpen]="talk() !== null">
   <div class="dv-stack">
     <dv-select
       [announce]="false"
@@ -112,11 +112,12 @@
                 ></textarea>
               </dv-field>
             }
-            <dv-disclosure label="Quando está disponível" [open]="topic.when.length > 0">
+            <dv-disclosure label="Quando está disponível" [autoOpen]="topic.when.length > 0">
               <dv-script
                 label="Condições para o assunto aparecer"
                 head="aparece quando"
                 empty="sempre"
+                [owner]="topic.id"
                 [doc]="topic.when"
                 [path]="path() + '.topics.' + j + '.when'"
                 (docChange)="edit(j, topic, { when: conditionsOf($event) })"

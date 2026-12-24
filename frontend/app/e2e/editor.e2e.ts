@@ -125,6 +125,15 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
   await page.keyboard.press('Control+z');
   await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(2);
 
+  // Outro Ctrl+Z seguido continua valendo: o foco não se perdeu com a linha que saiu.
+  await page.keyboard.press('Control+z');
+  await expect(lines(rule).getByRole('textbox', { name: 'Quanto' })).toHaveCount(1);
+  // Com a linha em branco aberta, o clique noutro convite abre o outro.
+  await lines(rule).getByRole('button', { name: '+ condição' }).click();
+  await lines(rule).getByRole('button', { name: '+ efeito' }).click();
+  await expect(page.getByRole('listbox', { name: 'Sugestões' })).toContainText('Dar dano');
+  await page.keyboard.press('Escape');
+
   await index(page).getByRole('button', { name: 'Criar ação' }).click();
   await expect(page.getByLabel(/^Nome/)).toBeFocused();
   await page.keyboard.type('Benzer');
@@ -144,7 +153,7 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
     .getByRole('link', { name: /^Regras/ })
     .click();
   await index(page).getByRole('link', { name: 'Vingança' }).click();
-  await expect(line(rule, 6)).toBeVisible();
+  await expect(line(rule, 5)).toBeVisible();
   await expect(lines(rule)).toContainText('estiver caído');
   await expect(page.getByText('Sem erros')).toBeVisible(); // reabrir não muda nada
 });

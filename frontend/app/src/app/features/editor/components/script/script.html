@@ -8,6 +8,7 @@
         class="number"
         data-handle
         [attr.aria-label]="'Linha ' + (i + 1) + (parent > 0 ? ', dentro da ' + parent : '')"
+        [attr.aria-describedby]="id + '-' + i"
         [attr.aria-expanded]="on"
         [attr.tabindex]="on || (current() === '' && i === 0) ? 0 : -1"
         (click)="current.set(on ? '' : line.key)"
@@ -17,6 +18,7 @@
       </button>
       <div class="body" [style.--depth]="line.depth">
         <dv-script-line
+          [id]="id + '-' + i"
           [body]="line.body"
           [head]="head()"
           [empty]="empty()"

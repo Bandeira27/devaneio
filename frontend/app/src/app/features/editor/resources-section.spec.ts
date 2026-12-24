@@ -427,6 +427,7 @@ describe('Editor de campanhas: recursos', () => {
       expect(last().rules[1]).toMatchObject({
         name: 'Quando Estresse mudar',
         on: { event: 'resource_changed', resource: 'ESTRESSE', direction: null },
+        do: [{ effect: 'damage' }], // mudar o próprio recurso a faria disparar a si mesma
       });
       expect(router.url).toBe('/c/c/roteiro/regras/1');
     });

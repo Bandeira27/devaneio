@@ -20,7 +20,7 @@
     </dv-field>
     <dv-disclosure
       label="Quando começa"
-      [open]="beat.requires.length > 0 || beat.activate_when.length > 0"
+      [autoOpen]="beat.requires.length > 0 || beat.activate_when.length > 0"
     >
       <div class="dv-stack">
         @if (c.beats.length === 1) {
@@ -48,7 +48,7 @@
         />
       </div>
     </dv-disclosure>
-    <dv-disclosure label="Quando termina" [open]="beat.complete_when.length > 0">
+    <dv-disclosure label="Quando termina" [autoOpen]="beat.complete_when.length > 0">
       <dv-script
         label="Condições para terminar"
         head="termina quando"
@@ -59,7 +59,7 @@
         (docChange)="patch(position(), beat, { complete_when: conditionsOf($event) })"
       />
     </dv-disclosure>
-    <dv-disclosure label="Notas privadas" [open]="beat.private_notes.length > 0">
+    <dv-disclosure label="Notas privadas" [autoOpen]="beat.private_notes.length > 0">
       <dv-lines-field
         label="Notas privadas"
         hint="Só o anfitrião vê. Uma por linha."

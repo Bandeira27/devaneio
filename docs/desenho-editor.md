@@ -102,7 +102,28 @@ JSON, e criar uma cena obrigava a trocar de seção várias vezes, porque os sel
 
 Descartado (rule 13): manter as seções na barra lateral com um "criar" em cada seletor (não dá visão do que se liga a
 quê); documento contínuo (ruim de achar coisa em campanha grande); o mapa como tela principal (o pior no celular; entra
-como vista do Mundo na #171). As condições seguem no componente de lacunas até a #170 trocar por roteiro em todo lugar.
+como vista do Mundo na #171).
+
+## O roteiro: regras, ações e condições (#170, 2026-12-24)
+
+A regra, a ação e as condições de marcos, fatos e assuntos se montam no mesmo componente, `dv-script`: linhas numeradas com
+recuo, que se leem como código ("quando", "se", "então"; numa ação, "se passar" e "se falhar"). Vale para as partes 3, 7 e 8
+abaixo, que contam a versão por lacunas soltas que ele substituiu.
+
+- **As partes marcadas** de cada linha continuam sendo as lacunas (`dv-blank`), que só oferecem o que vale ali. **Uma linha
+  nova se escreve**: "bram caido" ou "dano 1d4" já trazem a linha pronta, e o que existe mas não cabe ali aparece com o motivo.
+- **O número é o cabo da linha.** Nele, Enter escreve embaixo, Backspace apaga, Alt com as setas move e as setas andam;
+  tocar mostra os mesmos comandos em botões. Ctrl+Z desfaz, só as linhas e só o que se fez naquele roteiro.
+- **`shared/game/script.ts`** transforma a regra, a ação ou a lista em linhas e as muda, em funções puras. A chave de uma linha é a
+  lista em que ela mora e a posição (`when.1.0`): uma linha que tem outras dentro só precisa dizer quais são as listas dela, e é
+  assim que laços caberiam (#174). Cada linha sabe o caminho com que o servidor a chama, e o erro dele aparece nela.
+  `script-suggest.ts` são as sugestões.
+- **Regra, ação, recurso e campo da ficha têm página de item**, como no Mundo (`regras/2`, `recursos/0`). As páginas de Regras e
+  de Ações listam cada uma com a frase do servidor; nas Regras, também na ordem em que valem. Ao lado do recurso está o que
+  ele faz (`dv-resource-use`); ao lado do campo, como o jogador o vê.
+
+Descartado pelo dono, depois de prototipar (#176): blocos de encaixar e a frase com lacunas de antes. Ainda não dá para criar de
+dentro do roteiro o NPC ou local que falta: a sugestão diz que não há.
 
 ## Partes
 
@@ -114,8 +135,7 @@ As partes abaixo contam como o editor foi construído; onde falam de seção na 
    item. O app vive em `features/editor/`; os componentes novos são `dv-select` e `dv-list-editor`, e a folha de confirmar
    subiu para `shared/ui` (`dv-confirm-sheet`). O servidor é quem valida; o app só mostra.
 3. **App, marcos e fatos** (feito; a seção **Crônica**, páginas públicas da história do mundo, veio depois, com o Livro: [`desenho-livro.md`](desenho-livro.md)): marcos com requisitos e condições de começar e de terminar; fatos com o assunto
-   (local, NPC, facção ou marco) e as condições de revelar. Desde a fatia 6c as condições se montam pela mesma árvore
-   por lacunas das regras (`dv-condition-tree`, ver a parte 6), sem "essa pessoa" e sem o próprio marco entre os
+   (local, NPC, facção ou marco) e as condições de revelar. As condições se montam no mesmo roteiro das regras, sem "essa pessoa" e sem o próprio marco entre os
    marcos; todas as condições da lista de fora precisam valer, e lista vazia quer dizer "só o anfitrião move". Os
    erros de integridade e os avisos de autoria que o servidor devolve em frases (`marco 'x', ...`) aparecem dentro do
    item.
@@ -147,12 +167,12 @@ As partes abaixo contam como o editor foi construído; onde falam de seção na 
    vão para `cycle_ack`. Toda regra tem pelo menos um efeito; remover tem desfazer. O "Usado em" dos recursos leva à
    regra.
 8. **Grupos de condições** (feito, fatia 6c): o "se" das regras e as condições de marcos e fatos são a mesma árvore
-   (`features/editor/components/condition-tree`, sobre `shared/game/condition-tree.ts`). Um grupo é uma cabeça
+   (`shared/game/condition-tree.ts`). Um grupo é uma cabeça
    "[ao menos uma destas ▾] valer:" com as condições recuadas dentro; os modos "ao menos uma", "todas", "nenhuma" e
    "nem todas" são `any`, `all`, `not(any)` e `not(all)`. A tela monta até dois níveis; um grupo mais fundo, vindo do
    arquivo, só se lê, dizendo quantas condições tem. O grupo nasce com uma condição e a última dele não sai (o servidor
-   recusa grupo vazio): tira-se o grupo pelo × da cabeça dele, com desfazer, como uma combinação que a tela não monta.
-   Cada grupo é um grupo com nome para o leitor de tela, e o fio que o marca é pontilhado (informação, não controle).
+   recusa grupo vazio): apaga-se o grupo, com desfazer, como uma combinação que a tela não monta.
+   O número de cada linha diz ao leitor de tela em qual ela está dentro.
 
 ## Alternativa futura: dois listeners
 

@@ -12,6 +12,7 @@ import type {
   Campaign,
   EditorCampaign,
   PreviewView,
+  Resource,
   RuleCycle,
   ActionPhrase,
   RulePhrase,
@@ -46,7 +47,7 @@ import { entriesOf } from '@shared/game/campaign-index';
 import { linkItems, unlinkItems, type ItemRef, type LinkGroup } from '@shared/game/links';
 import { slugify, uniqueId } from '@shared/game/names';
 import { addAction } from '@shared/game/action-edit';
-import { addRule, type Choices } from '@shared/game/rule-edit';
+import { addRule, reactingTo, type Choices } from '@shared/game/rule-edit';
 import { vocabulary, type RuleVocabulary } from './components/rule-vocabulary';
 import type { LoadState } from '@shared/game/load-state';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
@@ -308,6 +309,20 @@ export class EditorStore {
     );
   }
 
+  /** Acrescenta uma regra que reage à mudança de um recurso, numa edição só. */
+  addReaction(resource: Resource): number | null {
+    return this.create(
+      'rule',
+      `Quando ${resource.name || resource.id} mudar`,
+      (campaign, created) => ({
+        ...campaign,
+        rules: campaign.rules.map((r) =>
+          r.id === created.id ? reactingTo(r, resource.id, { campaign, ...this.ruleChoices() }) : r,
+        ),
+      }),
+    );
+  }
+
   /** Liga dois itens que já existem (o que cada par quer dizer está em `linkItems`). */
   link(from: ItemRef, to: ItemRef): void {
     this.update((c) => linkItems(c, from, to));
@@ -381,7 +396,7 @@ export class EditorStore {
   }
 
   /**
-   * Oferece desfazer uma edição que já foi aplicada (tirar um grupo de condições inteiro): `before` é a campanha de
+   * Oferece desfazer uma edição que já foi aplicada (desfazer uma ligação, tirar a conversa de um NPC): `before` é a campanha de
    * antes dela. Vale como o desfazer de `remove`, até a próxima edição.
    */
   offerUndo(message: string, before: Campaign): void {

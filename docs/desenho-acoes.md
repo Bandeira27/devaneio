@@ -86,7 +86,7 @@ Cada uma começa pelo teste (rule 04):
   Saber (Normal); se passar, o alvo escolhido sofre 2d6 de dano; se falhar, quem usa perde 1 de Mana."). A conferência do
   editor devolve `actions` (frases) junto de `rules`, e os erros de autoria chegam com o caminho `actions.N.steps.M`.
 - **Editor:** seções "Ações" (lista) e a tela da ação (`roteiro/acoes/N`), no padrão das regras: nome, quem usa, mestre de IA,
-  alvo e passos com lacunas. As linhas de efeito são as mesmas das regras, com "quem usa" e "o alvo escolhido" no lugar de
+  alvo e passos em roteiro (ver [`desenho-editor.md`](desenho-editor.md)). As linhas de efeito são as mesmas das regras, com "quem usa" e "o alvo escolhido" no lugar de
   "essa pessoa"; o teste tem os ramos "se passar" e "se falhar". Renomear um local, NPC, recurso, marco ou fato atualiza as
   ações que o citam.
 - **Mesa:** o menu de ações ganha "Usar uma ação" quando o papel de quem pergunta tem ações; a folha lista as ações (com a

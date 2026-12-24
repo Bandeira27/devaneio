@@ -182,6 +182,34 @@ describe('sugestões de uma linha nova', () => {
     expect(only[0]?.label).toContain('16');
   });
 
+  it('um nome que termina em número se acha pelo nome, e o número também vale como quantia', () => {
+    const rooms = Array.from({ length: 9 }, (_, i) => `Sala ${i + 1}`).reduce(
+      (c, name) => addLocation(c, name),
+      campaign,
+    );
+    const ctx = { ...condition, choices: { ...choices, campaign: rooms } };
+    expect(first(ctx, 'sala 2')?.label).toBe('o grupo estiver em Sala 2');
+    expect(first(ctx, 'sala 9')?.label).toBe('o grupo estiver em Sala 9');
+    expect(first(ctx, 'turno 9')?.piece).toEqual({ kind: 'turn_at_least', turn: 9 });
+  });
+
+  it('a ação do anfitrião não testa habilidade, e a sugestão diz por quê', () => {
+    const host = { ...step, actor: false, action: { ...action, role: 'host' as const } };
+    for (const query of ['', 'testa lutar']) {
+      const test = suggest(host, query).find((s) => /^testa/i.test(s.label));
+      expect(test).toMatchObject({ piece: null });
+      expect(test?.reason).toContain('anfitrião');
+    }
+  });
+
+  it('a regra com 16 efeitos não aceita outro, mas ainda aceita condição', () => {
+    expect(suggest({ ...effect, effects: 16 }, 'dano')).toEqual([
+      expect.objectContaining({ piece: null, label: expect.stringContaining('16') }),
+    ]);
+    expect(first({ ...condition, effects: 16 }, 'pedra')?.piece).not.toBeNull();
+    expect(first({ ...effect, effects: 15 }, 'dano')?.piece).not.toBeNull();
+  });
+
   it('funciona na campanha de exemplo dos testes, sem nada quebrar', () => {
     const real = { ...condition, choices: { ...choices, campaign: hostCampaign } };
     for (const query of ['', 'a', '1', '1d6', 'xyz']) {

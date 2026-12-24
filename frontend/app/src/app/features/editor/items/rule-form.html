@@ -20,7 +20,7 @@
   </p>
   <dv-rule-cycle [rule]="rule" (ackChange)="patch(rule, { cycle_ack: $event })" />
   <dv-game-reading kind="rule" [id]="rule.id" />
-  <dv-disclosure label="Para que serve (opcional)" [open]="rule.description !== ''">
+  <dv-disclosure label="Para que serve (opcional)" [autoOpen]="rule.description !== ''">
     <dv-field label="Para que serve" [announce]="false">
       <textarea
         dvInput

@@ -128,13 +128,8 @@ export class EditorDesk {
 
   /** Cria uma regra que dispara quando um recurso muda, e a abre. */
   createReaction(resource: Resource): void {
-    const position = this.store.add('rule', `Quando ${resource.name || resource.id} mudar`);
-    const rule = position === null ? undefined : this.store.campaign()?.rules[position];
-    if (position !== null && rule !== undefined) {
-      this.store.replaceIn('rules', position, {
-        ...rule,
-        on: { event: 'resource_changed', resource: resource.id, direction: null },
-      });
+    const position = this.store.addReaction(resource);
+    if (position !== null) {
       this.show('rule', position, 'name');
     }
   }

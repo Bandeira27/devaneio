@@ -9,15 +9,16 @@ import { EditorStore } from '../../editor.store';
 import { vocabulary } from '../rule-vocabulary';
 import { Script } from './script';
 
-const campaign: Campaign = addResource(addNpc(emptyCampaign('c', 'C'), 'Bram'), 'Estresse');
+const base: Campaign = addResource(addNpc(emptyCampaign('c', 'C'), 'Bram'), 'Estresse');
+const campaign = signal(base);
 const errors = signal<{ path: string; message: string; detail: string }[]>([]);
 const locked = signal(false);
 const store = {
-  campaign: signal(campaign),
+  campaign,
   rules: signal(rulesView()),
-  vocabulary: computed(() => vocabulary(campaign, rulesView())),
+  vocabulary: computed(() => vocabulary(campaign(), rulesView())),
   conditionChoices: computed(() => ({
-    campaign,
+    campaign: campaign(),
     skills: ['lutar'],
     publicResources: ['ESTRESSE'],
     items: ['punhos'],
@@ -33,12 +34,14 @@ const store = {
   template: `<dv-script
     label="Roteiro"
     path="rules.0"
+    [owner]="owner()"
     [doc]="doc()"
     (docChange)="doc.set($event)"
   />`,
 })
 class Host {
   readonly doc = signal<ScriptDoc>([]);
+  readonly owner = signal('');
 }
 
 const turn = (n: number): RuleCondition => ({ kind: 'turn_at_least', turn: n });
@@ -62,6 +65,7 @@ const rule: Rule = {
 describe('Script', () => {
   beforeEach(() => {
     errors.set([]);
+    campaign.set(base);
     locked.set(false);
     Element.prototype.scrollIntoView = () => undefined; // o jsdom não o tem
     TestBed.configureTestingModule({ providers: [{ provide: EditorStore, useValue: store }] });
@@ -229,6 +233,71 @@ describe('Script', () => {
     expect((button('Desfazer') as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('a história é do dono do roteiro: outro item com as mesmas linhas não a herda', async () => {
+    const { fixture, handle, press, button } = await render([turn(2)]);
+    fixture.componentInstance.owner.set('a');
+    await fixture.whenStable();
+    handle(2).focus();
+    await press('Backspace');
+    expect(button('Desfazer')).toBeDefined();
+    fixture.componentInstance.owner.set('b'); // a lista reaproveita o componente, e o de B também está vazio
+    await fixture.whenStable();
+    expect(button('Desfazer')).toBeUndefined();
+  });
+
+  it('renomear um item recomeça a história: desfazer traria de volta um id que não existe mais', async () => {
+    const { fixture, handle, press, button } = await render(rule);
+    handle(3).focus();
+    await press('Backspace');
+    expect((button('Desfazer') as HTMLButtonElement).disabled).toBe(false);
+    campaign.set({ ...base, npcs: base.npcs.map((n) => ({ ...n, id: 'zeca', name: 'Zeca' })) });
+    await fixture.whenStable();
+    expect((button('Desfazer') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('dois Ctrl+Z seguidos desfazem duas linhas: o foco não se perde; com Shift não desfaz', async () => {
+    const { now, handle, press, type, root } = await render(rule);
+    for (const text of ['dano 7', 'dano 8']) {
+      handle(6).focus();
+      await press('Enter');
+      await type(text);
+      await press('Enter');
+    }
+    expect(now().do).toHaveLength(4);
+    await press('Z', { ctrlKey: true, shiftKey: true });
+    expect(now().do).toHaveLength(4);
+    handle(7).focus();
+    await press('z', { ctrlKey: true });
+    expect(root.contains(document.activeElement)).toBe(true);
+    await press('z', { ctrlKey: true });
+    expect(now()).toEqual(rule);
+    expect(root.contains(document.activeElement)).toBe(true);
+  });
+
+  it('um clique noutro convite com a linha em branco aberta não se perde', async () => {
+    const { root, fixture, click, button } = await render(rule);
+    await click('+ condição');
+    const field = document.activeElement as HTMLElement;
+    const other = button('+ efeito') as HTMLElement;
+    other.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    field.blur();
+    await fixture.whenStable();
+    expect(root.querySelector('[role="combobox"]')).not.toBeNull(); // ainda no lugar, sob o ponteiro
+    other.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    other.click();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(root.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(root.querySelector('[role="listbox"]')?.textContent).toContain('Dar dano');
+  });
+
+  it('o número diz ao leitor de tela o que há na linha', async () => {
+    const { root, handle } = await render(rule);
+    const text = root.querySelector(`#${handle(5).getAttribute('aria-describedby')}`);
+    expect(text?.textContent).toContain('sofre');
+  });
+
   it('Enter num campo de número abre a linha de baixo', async () => {
     const { root, press, focused } = await render(rule);
     (root.querySelector('[data-key="do.0"] input') as HTMLInputElement).focus();
@@ -269,6 +338,39 @@ describe('Script', () => {
       on_pass: [],
       on_fail: [{ effect: 'damage', target: 'actor', amount: '2' }],
     });
+  });
+
+  it('o erro de um passo de dentro do teste aparece nele, e não no teste', async () => {
+    const { root } = await render({
+      id: 'a',
+      name: 'A',
+      description: '',
+      role: 'action',
+      llm: false,
+      param: null,
+      steps: [
+        {
+          effect: 'check',
+          skill: 'lutar',
+          difficulty: 'normal',
+          on_pass: [hurt('1'), hurt('XYZ')],
+          on_fail: [],
+        },
+      ],
+    } as Action);
+    errors.set([
+      {
+        path: 'rules.0.steps.0', // o caminho é o do `path` do hospedeiro; o servidor aponta o passo de fora
+        message: "ação 'a' (campanha), passo 3: fórmula usa 'XYZ'",
+        detail: "fórmula usa 'XYZ'",
+      },
+    ]);
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-key="steps.0.on_pass.1"]')?.textContent).toContain(
+        "fórmula usa 'XYZ'",
+      ),
+    );
+    expect(root.querySelector('[data-key="steps.0"]')?.textContent).not.toContain('XYZ');
   });
 
   it('só para ler: sem convites, sem comandos e sem desfazer', async () => {

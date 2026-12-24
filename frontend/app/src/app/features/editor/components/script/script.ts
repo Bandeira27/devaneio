@@ -11,6 +11,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
+import type { ValidationIssue } from '@contract/api_responses';
 import { scopeOf } from '@shared/game/action-edit';
 import { hasActor } from '@shared/game/rule-edit';
 import {
@@ -33,8 +34,18 @@ import { EditorStore } from '../../editor.store';
 import { ScriptEntry } from './script-entry';
 import { ScriptLineView } from './script-line';
 
+/** O que o roteiro mostra e de quem ele é: quando muda por fora, a história recomeça. */
+interface State {
+  content: string;
+  scope: string;
+}
+
+let nextId = 0;
+
 /** O número de uma linha, que é o cabo dela: ali valem as teclas e ali o foco volta. */
 const HANDLE = '[data-handle]';
+/** O número do passo numa frase do servidor ("ação 'x' (campanha), passo 3: ..."). */
+const STEP_NUMBER = /(?:^|, )passo (\d+): /;
 /** A primeira parte que se mexe numa linha. */
 const CONTENT = 'dv-script-line button, dv-script-line input';
 
@@ -70,6 +81,8 @@ export class Script {
   readonly empty = input('sempre');
   /** O marco dono das condições: ele não pode citar a si mesmo. */
   readonly ownBeatId = input('');
+  /** De quem é o roteiro, quando o componente é reaproveitado entre itens (o assunto de um NPC, numa lista). */
+  readonly owner = input('');
   readonly docChange = output<ScriptDoc>();
 
   protected readonly store = inject(EditorStore);
@@ -77,6 +90,7 @@ export class Script {
   private readonly injector = inject(Injector);
   private readonly view = inject(ChangeDetectorRef);
 
+  protected readonly id = `dv-script-${nextId++}`;
   protected readonly lines = computed(() => linesOf(this.doc()));
   private readonly action = computed(() => {
     const doc = this.doc();
@@ -85,6 +99,10 @@ export class Script {
   private readonly trigger = computed(() => {
     const doc = this.doc();
     return 'on' in doc ? doc.on : undefined;
+  });
+  private readonly effectCount = computed(() => {
+    const doc = this.doc();
+    return 'do' in doc ? doc.do.length : 0;
   });
   protected readonly actionName = computed(() => this.action()?.name || '(sem nome)');
   protected readonly scope = computed(() => {
@@ -103,24 +121,36 @@ export class Script {
 
   /** As linhas como texto: diz se elas mudaram, sem contar o nome nem a descrição. */
   private readonly content = computed(() => JSON.stringify(this.lines().map((l) => l.body)));
+  /** De quem é e o que ele pode citar: se um id muda (o nome novo de um NPC), o que a história guarda já não vale. */
+  private readonly scopeKey = computed(() => {
+    const c = this.store.campaign();
+    const lists = c ? [c.locations, c.npcs, c.beats, c.facts, c.resources] : [];
+    const ids = lists.map((list) => list.map((x) => x.id).filter((id) => id !== this.ownBeatId()));
+    return JSON.stringify([this.owner(), ids]);
+  });
+  private readonly state = computed(() => ({ content: this.content(), scope: this.scopeKey() }), {
+    equal: (a, b) => a.content === b.content && a.scope === b.scope,
+  });
   /** O conteúdo que este roteiro acabou de gravar: outro qualquer veio de fora. */
   private mine = '';
   private keep<T>(fallback: T) {
-    return (content: string, before?: { value: T }): T =>
-      before !== undefined && content === this.mine ? before.value : fallback;
+    return (now: State, before?: { source: State; value: T }): T =>
+      before !== undefined && now.content === this.mine && now.scope === before.source.scope
+        ? before.value
+        : fallback;
   }
   /** A linha com os comandos à vista. */
-  protected readonly current = linkedSignal<string, string>({
-    source: this.content,
+  protected readonly current = linkedSignal<State, string>({
+    source: this.state,
     computation: this.keep(''),
   });
   /** A linha em branco aberta: `>chave` embaixo de uma linha, `+lista` no fim de uma parte, ou `''`. */
-  protected readonly writing = linkedSignal<string, string>({
-    source: this.content,
+  protected readonly writing = linkedSignal<State, string>({
+    source: this.state,
     computation: this.keep(''),
   });
-  protected readonly past = linkedSignal<string, readonly ScriptDoc[]>({
-    source: this.content,
+  protected readonly past = linkedSignal<State, readonly ScriptDoc[]>({
+    source: this.state,
     computation: this.keep<readonly ScriptDoc[]>([]),
   });
   /** O campo de texto em que se está escrevendo: enquanto for o mesmo, é uma mudança só para desfazer. */
@@ -146,15 +176,30 @@ export class Script {
       case 'condition':
         return this.store.errorAt(at);
       case 'effect':
-      case 'step':
-        return this.store
-          .errors()
-          .filter((e) => e.path === at)
-          .map((e) => e.detail || e.message)
-          .join('; ');
+        return this.said((e) => e.path === at);
+      case 'step': {
+        // O servidor aponta o passo de fora e diz o número contando os de dentro, na ordem em que eles se leem aqui.
+        const steps = this.lines().filter((l) => l.body.type === 'step');
+        const number = steps.indexOf(line) + 1;
+        return this.said((e) => {
+          const cited = STEP_NUMBER.exec(e.message)?.[1];
+          return cited === undefined
+            ? e.path === at
+            : Number(cited) === number && e.path.startsWith(`${this.path()}.steps.`);
+        });
+      }
       default:
         return ''; // o de um grupo aparece nas linhas dele
     }
+  }
+
+  /** As frases do servidor que casam, sem o "passo 3:" do começo: a linha já diz qual é. */
+  private said(match: (error: ValidationIssue) => boolean): string {
+    return this.store
+      .errors()
+      .filter(match)
+      .map((e) => (e.detail || e.message).replace(STEP_NUMBER, ''))
+      .join('; ');
   }
 
   protected tailLabel(slot: Slot): string {
@@ -185,6 +230,7 @@ export class Script {
         trigger: this.trigger(),
         action: this.action(),
         ownBeatId: this.ownBeatId(),
+        effects: this.effectCount(),
       }
     );
   }
@@ -208,7 +254,7 @@ export class Script {
     const next = replaceLine(this.doc(), line.key, value);
     const field =
       document.activeElement instanceof HTMLInputElement ? document.activeElement : null;
-    if (field !== null && field === this.typingIn) {
+    if (field !== null && field === this.typingIn && this.past().length > 0) {
       this.emit(next);
     } else {
       this.save(next);
@@ -268,14 +314,34 @@ export class Script {
     if (last === undefined || this.store.locked()) {
       return;
     }
+    const at = this.focusedLine();
     this.typingIn = null;
     this.current.set('');
     this.writing.set('');
     this.past.update((past) => past.slice(0, -1));
     this.emit(withLinesOf(this.doc(), last));
-    if (this.past().length === 0) {
-      this.focus(linesOf(last)[0]?.key ?? '', HANDLE); // o botão de desfazer some ou se desabilita
-    }
+    this.keepFocus(at);
+  }
+
+  /** A posição da linha em que o foco está; no botão de desfazer, a última. */
+  private focusedLine(): number {
+    const key = document.activeElement?.closest<HTMLElement>('[data-key]')?.dataset['key'];
+    const at = this.lines().findIndex((l) => l.key === key);
+    return at < 0 ? this.lines().length - 1 : at;
+  }
+
+  /** Se a linha (ou o botão) que tinha o foco saiu, ele vai à linha mais perto: outro Ctrl+Z continua valendo. */
+  private keepFocus(at: number): void {
+    afterNextRender(
+      () => {
+        const now = document.activeElement;
+        if (!this.host.nativeElement.contains(now) || now?.matches(':disabled')) {
+          const handles = this.host.nativeElement.querySelectorAll<HTMLElement>(HANDLE);
+          handles[Math.min(at, handles.length - 1)]?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   // --- teclado -----------------------------------------------------------------------------
@@ -287,7 +353,12 @@ export class Script {
   protected keyAnywhere(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     const typing = target instanceof HTMLInputElement;
-    if (!typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+    if (
+      !typing &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 'z'
+    ) {
       event.preventDefault();
       this.undo();
     } else if (typing && event.key === 'Enter') {

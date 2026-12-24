@@ -59,9 +59,16 @@ export interface SuggestContext {
   /** O evento da regra; sem ele nem `action`, as condições são de um marco, fato ou assunto. */
   trigger?: Trigger;
   action?: Action;
+  /** Quantos efeitos a regra já tem (o servidor aceita até `MAX_EFFECTS`). */
+  effects?: number;
   /** O marco dono das condições: ele não pode citar a si mesmo. */
   ownBeatId?: string;
 }
+
+/** O teto de efeitos de uma regra, o mesmo do servidor. */
+export const MAX_EFFECTS = 16;
+/** Por que uma ação do anfitrião não testa habilidade. */
+const NO_TESTER = 'A ação do anfitrião não tem quem faça o teste';
 
 /** Quantas linhas que cabem e quantas que não cabem a lista mostra, no máximo. */
 const FITTING = 7;
@@ -229,12 +236,11 @@ function steps(ctx: SuggestContext, action: Action): Suggestion[] {
   const blank = newStep('check', choices, ctx.difficulties, action);
   return [
     ...(ctx.accepts === 'step'
-      ? ctx.words.skills.map((s) =>
-          fits(`testa ${s.label}, com “se passar” e “se falhar”`, {
-            ...blank,
-            skill: s.value,
-          } as Step),
-        )
+      ? ctx.words.skills.map((s) => ({
+          label: `testa ${s.label}, com “se passar” e “se falhar”`,
+          reason: action.role === 'host' ? NO_TESTER : '',
+          piece: action.role === 'host' ? null : ({ ...blank, skill: s.value } as Step),
+        }))
       : []),
     ...(action.param === 'location'
       ? [
@@ -291,9 +297,13 @@ function kinds(ctx: SuggestContext): Suggestion[] {
   }
   return STEP_KINDS.filter((s) => ctx.accepts === 'step' || s.kind !== 'check').map((s) => {
     const reason =
-      s.kind === 'check' && choices.skills.length === 0
-        ? 'O sistema não tem habilidades'
-        : (reasons.get(s.kind) ?? '');
+      s.kind !== 'check'
+        ? (reasons.get(s.kind) ?? '')
+        : action.role === 'host'
+          ? NO_TESTER
+          : choices.skills.length === 0
+            ? 'O sistema não tem habilidades'
+            : '';
     return {
       label: s.label,
       reason,
@@ -323,10 +333,16 @@ function elsewhere({ accepts, trigger, action }: SuggestContext): Suggestion[] {
 /** As sugestões para o que a pessoa digitou, com as que cabem primeiro. Vazio mostra todos os tipos de linha. */
 export function suggest(ctx: SuggestContext, query: string): Suggestion[] {
   const { action } = ctx;
-  if (action !== undefined && stepCount(action) >= MAX_STEPS) {
+  const full =
+    action !== undefined && stepCount(action) >= MAX_STEPS
+      ? `A ação já tem ${MAX_STEPS} passos, o máximo`
+      : ctx.accepts === 'effect' && (ctx.effects ?? 0) >= MAX_EFFECTS
+        ? `A regra já tem ${MAX_EFFECTS} efeitos, o máximo`
+        : '';
+  if (full !== '') {
     return [
       {
-        label: `A ação já tem ${MAX_STEPS} passos, o máximo`,
+        label: full,
         reason: 'Apague um para pôr outro no lugar',
         piece: null,
       },
@@ -336,16 +352,23 @@ export function suggest(ctx: SuggestContext, query: string): Suggestion[] {
   if (words.length === 0) {
     return kinds(ctx);
   }
-  const match = (s: Suggestion): boolean => {
+  const has = (s: Suggestion, all: readonly string[]): boolean => {
     const label = plain(s.label);
-    return words.every((word) => label.includes(word));
+    return all.every((word) => label.includes(word));
   };
+  const match = (s: Suggestion): boolean => has(s, words);
+  // "sala 2" pode ser o nome "Sala 2" ou "Sala" com a quantia 2: quem tem tudo o que se escreveu vem antes.
+  const typed = plain(query).split(/\s+/).filter(Boolean);
+  const literal = (list: Suggestion[]): Suggestion[] => [
+    ...list.filter((s) => has(s, typed)),
+    ...list.filter((s) => !has(s, typed)),
+  ];
   const ready =
     ctx.accepts === 'condition'
       ? conditions(ctx, amount)
       : [...(action ? steps(ctx, action) : []), ...effects(ctx, amount)];
   return [
-    ...[...ready, ...kinds(ctx)].filter(match).slice(0, FITTING),
+    ...literal([...ready, ...kinds(ctx)].filter(match)).slice(0, FITTING),
     ...elsewhere(ctx).filter(match).slice(0, MISFITS),
   ];
 }
