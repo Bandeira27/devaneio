@@ -3,6 +3,7 @@ import type { Campaign } from '@contract/api_responses';
 import type { Step } from '@shared/game/action-edit';
 import type { ActionScope, Effect } from '@shared/game/rule-edit';
 import { DvBlank, type BlankOption } from '@shared/ui/blank/blank';
+import { CheckLine } from './check-line';
 import { RuleEffect } from './rule-effect';
 import type { RuleVocabulary } from './rule-vocabulary';
 
@@ -13,7 +14,7 @@ import type { RuleVocabulary } from './rule-vocabulary';
  */
 @Component({
   selector: 'dv-action-step',
-  imports: [DvBlank, RuleEffect],
+  imports: [CheckLine, DvBlank, RuleEffect],
   templateUrl: './action-step.html',
   styleUrl: './rule-line.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

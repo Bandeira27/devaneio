@@ -42,10 +42,21 @@
       <dv-rule-effect
         [effect]="one.effect"
         [actor]="actor()"
+        [tested]="one.tested"
         [campaign]="campaign"
         [vocabulary]="lexicon"
         [problem]="problem()"
         (edited)="edited.emit($event)"
+      />
+    }
+    @case ('check') {
+      <dv-check-line
+        [check]="one.check"
+        [skills]="lexicon.skills"
+        [difficulties]="difficulties()"
+        [testers]="testers()"
+        [problem]="problem()"
+        (edited)="editCheck(one.check, $event)"
       />
     }
     @case ('step') {

@@ -348,13 +348,12 @@ export function targetChoices(
   actor: boolean,
   campaign: Campaign,
   scope: ActionScope | null = null,
+  tested = false,
 ): TargetChoice[] {
   const kind = effectKind(effect);
   const reason = (value: string): string => {
     if (value === 'actor' && !actor) {
-      return scope === null
-        ? 'Este gatilho não afeta ninguém'
-        : 'A ação do anfitrião não tem quem a use';
+      return scope === null ? NOBODY : 'A ação do anfitrião não tem quem a use';
     }
     if (value === 'param') {
       if (scope?.param === null || scope?.param === undefined) {
@@ -379,13 +378,16 @@ export function targetChoices(
     return '';
   };
   return [
-    { value: 'actor', label: scope === null ? 'essa pessoa' : 'quem usa' },
+    { value: 'actor', label: tested ? 'quem testou' : scope === null ? 'essa pessoa' : 'quem usa' },
     ...(scope === null ? [] : [{ value: 'param', label: 'o alvo escolhido' }]),
     { value: 'each_character', label: 'cada personagem' },
     { value: 'npcs_here', label: 'cada NPC do local' },
     ...campaign.npcs.map((n) => ({ value: `npc:${n.id}`, label: n.name || n.id })),
   ].map((c) => ({ ...c, reason: reason(c.value) }));
 }
+
+/** Por que "essa pessoa" não vale. */
+const NOBODY = 'Este gatilho não afeta ninguém';
 
 /**
  * A preposição diante de quem: "dessa pessoa", "do alvo escolhido", "de cada personagem", "de Bram". Mesma regra de
@@ -402,6 +404,38 @@ export function ofWho(who: string): string {
     }
   }
   return `de ${who}`;
+}
+
+/** Quem pode fazer o teste de uma regra: quem o evento afeta (se afeta alguém) ou cada personagem. */
+export function testerChoices(actor: boolean): TargetChoice[] {
+  return [
+    { value: 'actor', label: 'essa pessoa', reason: actor ? '' : NOBODY },
+    { value: 'each_character', label: 'cada personagem', reason: '' },
+  ];
+}
+
+/** Um teste novo, sem nada nos ramos. */
+export function newCheck(
+  target: RuleCheck['target'],
+  skill: string,
+  difficulties: readonly string[],
+): RuleCheck {
+  return {
+    effect: 'check',
+    target,
+    skill,
+    difficulty: difficulties[0] ?? '',
+    on_pass: [],
+    on_fail: [],
+  };
+}
+
+/** Quantos efeitos a regra tem para o teto do servidor: os do "então" e do "senão", com os testes e os ramos deles. */
+export function effectCount(rule: Rule): number {
+  return [...rule.do, ...rule.otherwise].reduce(
+    (total, s) => total + 1 + (s.effect === 'check' ? s.on_pass.length + s.on_fail.length : 0),
+    0,
+  );
 }
 
 /** O motivo de o alvo atual não valer (o gatilho mudou, por exemplo), ou `''`. */

@@ -1,19 +1,21 @@
 import type { Action, Rule } from '@contract/api_responses';
 import { groupOf } from './condition-tree';
 import type { RuleCondition } from './references';
+import type { Effect } from './rule-edit';
 import {
   insertPiece,
   linesOf,
   moveLine,
   removeLine,
   replaceLine,
+  withLinesOf,
   type ScriptDoc,
   type ScriptLine,
 } from './script';
 
 const at = (id: string): RuleCondition => ({ kind: 'at_location', location_id: id });
 const turn = (n: number): RuleCondition => ({ kind: 'turn_at_least', turn: n });
-const hurt = (amount: string): Rule['do'][number] => ({
+const hurt = (amount: string): Effect => ({
   effect: 'damage',
   target: 'each_character',
   npc_id: null,
@@ -71,6 +73,81 @@ describe('linhas do roteiro', () => {
     ]);
   });
 
+  const testing: Rule = {
+    ...rule,
+    when: [turn(5)],
+    do: [
+      {
+        effect: 'check',
+        target: 'each_character',
+        skill: 'lutar',
+        difficulty: 'normal',
+        on_pass: [],
+        on_fail: [{ ...hurt('1'), target: 'actor' } as Effect],
+      },
+      hurt('2'),
+    ],
+    otherwise: [hurt('3')],
+  };
+
+  it('o teste de uma regra abre os dois ramos, e o "senão" vem depois do "então"', () => {
+    expect(show(testing)).toEqual([
+      'on trigger',
+      'when word',
+      '  when.0 condition',
+      'do word',
+      '  do.0 check',
+      '    do.0.on_pass word',
+      '    do.0.on_fail word',
+      '      do.0.on_fail.0 effect',
+      '  do.1 effect',
+      'otherwise word',
+      '  otherwise.0 effect',
+    ]);
+    expect(line(testing, 'do.0.on_fail.0').body).toMatchObject({ tested: true });
+    expect(line(testing, 'do.1').body).toMatchObject({ tested: false });
+  });
+
+  it('nos ramos só cabem efeitos, e no "senão" cabe tudo o que cabe no "então"', () => {
+    const accepts = (key: string) => line(testing, key).next.accepts;
+    expect(['do.0', 'do.0.on_pass', 'do.0.on_fail.0', 'otherwise'].map(accepts)).toEqual([
+      'effect',
+      'branch',
+      'branch',
+      'effect',
+    ]);
+  });
+
+  it('escrever, trocar e apagar dentro de um ramo e do "senão" muda só aquele lugar', () => {
+    const { doc, key } = insertPiece(testing, line(testing, 'do.0.on_pass').next, hurt('9'));
+    expect(key).toBe('do.0.on_pass.0');
+    expect(line(doc, key).body).toMatchObject({ effect: { amount: '9' } });
+    expect({ ...(doc as Rule), do: testing.do }).toEqual(testing);
+    const swapped = replaceLine(testing, 'otherwise.0', hurt('7')) as Rule;
+    expect([swapped.otherwise, swapped.do]).toEqual([[hurt('7')], testing.do]);
+    expect(show(removeLine(testing, 'do.0.on_fail.0') as Rule)).not.toContain(
+      '      do.0.on_fail.0 effect',
+    );
+  });
+
+  it('o "senão" é um convite, só com condição, e some quando o último efeito dele sai', () => {
+    const invites = (doc: Rule) =>
+      linesOf(doc).flatMap((l) => l.tails.map((t) => `${t.list} ${t.depth}`));
+    const simple: Rule = { ...testing, otherwise: [], do: [hurt('1')] };
+    expect(invites(simple)).toEqual(['when 1', 'do 1', 'otherwise 0']);
+    expect(invites({ ...simple, when: [] })).toEqual(['when 1', 'do 1']);
+    const without = removeLine(testing, 'otherwise.0') as Rule;
+    expect(without.otherwise).toEqual([]);
+    expect(show(without)).not.toContain('otherwise word');
+  });
+
+  it('desfazer devolve também o "senão"', () => {
+    expect(withLinesOf({ ...testing, name: 'Outro', otherwise: [] }, testing)).toEqual({
+      ...testing,
+      name: 'Outro',
+    });
+  });
+
   it('uma ação vira os passos, e o teste abre os dois ramos', () => {
     expect(show(action)).toEqual([
       'steps word',
@@ -112,7 +189,11 @@ describe('linhas do roteiro', () => {
   it('a última linha de cada parte convida a acrescentar outra ali', () => {
     const tails = (doc: ScriptDoc): string[] =>
       linesOf(doc).flatMap((l) => l.tails.map((t) => `${l.key} > ${t.list}.${t.at} ${t.accepts}`));
-    expect(tails(rule)).toEqual(['when.1.1.0 > when.2 condition', 'do.1 > do.2 effect']);
+    expect(tails(rule)).toEqual([
+      'when.1.1.0 > when.2 condition',
+      'do.1 > do.2 effect',
+      'do.1 > otherwise.0 effect',
+    ]);
     expect(tails(action)).toEqual([
       'steps.0.on_pass.0 > steps.0.on_pass.1 leaf',
       'steps.0.on_fail > steps.0.on_fail.0 leaf',

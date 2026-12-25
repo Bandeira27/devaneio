@@ -394,4 +394,71 @@ describe('Script', () => {
     await press('Backspace');
     expect(now()).toEqual(rule);
   });
+
+  describe('teste e "senão" numa regra', () => {
+    const testing: Rule = {
+      ...rule,
+      do: [
+        {
+          effect: 'check',
+          target: 'each_character',
+          skill: 'lutar',
+          difficulty: 'normal',
+          on_pass: [],
+          on_fail: [{ ...hurt('1'), target: 'actor' } as Rule['do'][number] & { effect: 'damage' }],
+        },
+      ],
+    };
+
+    it('lê-se quem testa, os ramos e quem sofre em cada um', async () => {
+      const { root, read } = await render(testing);
+      const lines = Array.from(root.querySelectorAll('dv-script-line')).map(read);
+      expect(lines[4]).toMatch(/^cada personagem testa Lutar/);
+      expect(lines[5]).toBe('se passar: (nada acontece)');
+      expect(lines[6]).toBe('se falhar:');
+      expect(lines[7]).toMatch(/^quem testou sofre/);
+    });
+
+    it('escreve um teste, enche um ramo e põe o "senão", só pelo teclado e pelos convites', async () => {
+      const { now, handle, press, type, click, button } = await render(rule);
+      handle(5).focus();
+      await press('Enter');
+      await type('testa lutar');
+      await press('Enter');
+      expect(now().do[1]).toMatchObject({ effect: 'check', target: 'each_character' });
+      await click('+ efeito, se falhar');
+      await type('dano 1d4');
+      await press('Enter');
+      expect(now().do[1]).toMatchObject({ on_fail: [{ target: 'actor', amount: '1d4' }] });
+      await click('+ senão');
+      await type('dano 2');
+      await press('Enter');
+      expect(now().otherwise).toMatchObject([{ effect: 'damage', amount: '2' }]);
+      expect(button('+ senão')).toBeUndefined();
+    });
+
+    it('o erro de um efeito de dentro aparece na linha dele, e só nela', async () => {
+      errors.set([
+        {
+          path: 'rules.0.do.0.on_fail.0',
+          message: 'fórmula inválida',
+          detail: 'fórmula inválida',
+        },
+      ]);
+      const { root, read } = await render(testing);
+      const said = Array.from(root.querySelectorAll('dv-script-line'))
+        .map(read)
+        .filter((text) => text.includes('fórmula inválida'));
+      expect(said).toHaveLength(1);
+      expect(said[0]).toMatch(/^quem testou/);
+    });
+
+    it('sem quem o evento afete, "essa pessoa" que testa fica marcada com o motivo', async () => {
+      const step = { ...testing.do[0], target: 'actor' } as Rule['do'][number];
+      const { root, read } = await render({ ...testing, do: [step] });
+      expect(read(root.querySelectorAll('dv-script-line')[4])).toContain(
+        'este gatilho não afeta ninguém',
+      );
+    });
+  });
 });

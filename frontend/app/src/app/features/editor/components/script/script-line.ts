@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GROUP_MODES } from '@shared/game/condition-tree';
-import type { ActionScope } from '@shared/game/rule-edit';
+import { testerChoices, type ActionScope, type RuleCheck } from '@shared/game/rule-edit';
 import type { LineBody, LineValue } from '@shared/game/script';
 import { DvBlank } from '@shared/ui/blank/blank';
 import { EditorStore } from '../../editor.store';
 import { ActionStep } from '../action-step';
+import { CheckLine, type CheckParts } from '../check-line';
 import { RuleCondition } from '../rule-condition';
 import { RuleEffect } from '../rule-effect';
 import { RuleTrigger } from '../rule-trigger';
@@ -23,7 +24,7 @@ interface Phrase {
  */
 @Component({
   selector: 'dv-script-line',
-  imports: [ActionStep, DvBlank, RuleCondition, RuleEffect, RuleTrigger],
+  imports: [ActionStep, CheckLine, DvBlank, RuleCondition, RuleEffect, RuleTrigger],
   templateUrl: './script-line.html',
   styleUrl: './script-line.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +61,19 @@ export class ScriptLineView {
     (this.store.rules()?.difficulties ?? []).map((d) => ({ value: d.id, label: d.name })),
   );
 
+  protected readonly testers = computed(() =>
+    testerChoices(this.actor()).map((t) => ({
+      value: t.value,
+      label: t.label,
+      disabled: t.reason !== '',
+      hint: t.reason || (t.value === 'actor' ? 'Quem o evento afetou' : 'Um de cada vez'),
+    })),
+  );
+
+  protected editCheck(check: RuleCheck, patch: Partial<CheckParts>): void {
+    this.edited.emit({ ...check, ...patch } as RuleCheck);
+  }
+
   protected readonly phrase = computed<Phrase | null>(() => {
     const body = this.body();
     if (body.type !== 'word') {
@@ -76,6 +90,8 @@ export class ScriptLineView {
         };
       case 'effects':
         return { word: 'então', tone: 'entao', text: '' };
+      case 'otherwise':
+        return { word: 'senão', tone: 'entao', text: '' };
       case 'steps':
         return { word: 'quando', tone: 'quando', text: `alguém usar ${this.actionName()}:` };
       case 'on_pass':

@@ -21,22 +21,11 @@
     />
   </p>
 } @else {
-  <p class="line">
-    testa
-    <dv-blank
-      label="Habilidade"
-      [invalid]="problem()"
-      placeholder="qual habilidade"
-      [options]="vocabulary().skills"
-      [value]="s.skill"
-      (valueChange)="patch({ skill: $event })"
-    />
-    <dv-blank
-      label="Dificuldade"
-      placeholder="qual dificuldade"
-      [options]="difficulties()"
-      [value]="s.difficulty"
-      (valueChange)="patch({ difficulty: $event })"
-    />
-  </p>
+  <dv-check-line
+    [check]="s"
+    [skills]="vocabulary().skills"
+    [difficulties]="difficulties()"
+    [problem]="problem()"
+    (edited)="patch($any($event))"
+  />
 }

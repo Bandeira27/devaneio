@@ -149,6 +149,12 @@
           Uma quantia pode ser um número (3), um dado (1d4) ou uma conta (1d4 + 2). Um atributo vale
           o de quem recebe o efeito.
         </p>
+        @if (trigger()) {
+          <p>
+            Num teste, “quem testou” é cada um que rolou. Um efeito em “cada personagem” ali dentro
+            se repete para cada um deles.
+          </p>
+        }
         <dl>
           <dt><kbd>Enter</kbd></dt>
           <dd>escreve embaixo</dd>

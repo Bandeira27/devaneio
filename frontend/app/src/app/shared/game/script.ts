@@ -2,23 +2,33 @@ import type { Action, Rule } from '@contract/api_responses';
 import type { Step } from './action-edit';
 import { MAX_SCREEN_DEPTH, nodeOf, withChildren, withMode, type GroupMode } from './condition-tree';
 import type { RuleCondition } from './references';
-import { fromLine, type ConditionLine, type Effect, type Trigger } from './rule-edit';
+import {
+  fromLine,
+  type ConditionLine,
+  type Effect,
+  type RuleCheck,
+  type RuleStep,
+  type Trigger,
+} from './rule-edit';
 
 /**
  * O roteiro: uma regra, uma ação ou uma lista de condições vista como linhas com recuo, e as operações sobre elas.
  * Funções puras. Uma linha é achada pela chave, que é a lista em que ela mora e a posição (`when.1.0` é a primeira
  * condição de dentro do grupo da posição 1): por isso toda operação é "leia a lista, mude-a, ponha-a de volta", e uma
- * linha que tem outras dentro (hoje o grupo e o teste) só precisa dizer que listas são as dela.
+ * linha que tem outras dentro (o grupo e o teste) só precisa dizer que listas são as dela.
  */
 
 /** O que o roteiro edita. */
 export type ScriptDoc = Rule | Action | readonly RuleCondition[];
 
-/** O que cabe numa linha nova: uma condição, um efeito, um passo de ação ou um passo de dentro de um teste. */
-export type Accepts = 'condition' | 'effect' | 'step' | 'leaf';
+/**
+ * O que cabe numa linha nova: uma condição; numa regra, um efeito ou teste (`effect`) ou só um efeito, no ramo de um teste
+ * (`branch`); numa ação, um passo (`step`) ou um passo de dentro de um teste (`leaf`).
+ */
+export type Accepts = 'condition' | 'effect' | 'branch' | 'step' | 'leaf';
 
 /** Uma linha nova: o que ela é na campanha. */
-export type Piece = RuleCondition | Effect | Step;
+export type Piece = RuleCondition | RuleStep | Step;
 
 /** Um lugar para uma linha nova: a lista, a posição nela e o recuo. */
 export interface Slot {
@@ -30,8 +40,8 @@ export interface Slot {
   groups: boolean;
 }
 
-/** As partes de um roteiro que são só uma palavra ("se", "então", "se passar"). */
-export type ScriptWord = 'conditions' | 'effects' | 'steps' | 'on_pass' | 'on_fail';
+/** As partes de um roteiro que são só uma palavra ("se", "então", "senão", "se passar"). */
+export type ScriptWord = 'conditions' | 'effects' | 'otherwise' | 'steps' | 'on_pass' | 'on_fail';
 
 /** O que há numa linha. */
 export type LineBody =
@@ -39,7 +49,9 @@ export type LineBody =
   | { type: 'trigger'; trigger: Trigger }
   | { type: 'condition'; line: ConditionLine }
   | { type: 'group'; mode: GroupMode }
-  | { type: 'effect'; effect: Effect }
+  /** `tested`: está no ramo de um teste, onde "essa pessoa" é quem testou. */
+  | { type: 'effect'; effect: Effect; tested: boolean }
+  | { type: 'check'; check: RuleCheck }
   | { type: 'step'; step: Step }
   /** Uma combinação feita no arquivo que a tela não monta; `count` são as condições dela, se é um grupo. */
   | { type: 'closed'; count: number };
@@ -61,7 +73,8 @@ export interface ScriptLine {
   tails: Slot[];
 }
 
-type Item = RuleCondition | Effect | Step;
+type Item = RuleCondition | RuleStep | Step;
+type Branch = 'on_pass' | 'on_fail';
 
 function isConditions(doc: ScriptDoc): doc is readonly RuleCondition[] {
   return Array.isArray(doc);
@@ -69,7 +82,7 @@ function isConditions(doc: ScriptDoc): doc is readonly RuleCondition[] {
 
 // --- as listas ---------------------------------------------------------------------------
 
-/** A lista de um caminho (`when`, `when.1`, `do`, `steps`, `steps.0.on_pass`). */
+/** A lista de um caminho (`when`, `when.1`, `do`, `otherwise`, `steps`, `steps.0.on_pass`). */
 function readList(doc: ScriptDoc, list: string): readonly Item[] {
   const [head = '', ...rest] = list.split('.');
   if (head === 'when') {
@@ -79,16 +92,24 @@ function readList(doc: ScriptDoc, list: string): readonly Item[] {
       return node && node.type === 'group' ? node.of : [];
     }, start);
   }
-  if (head === 'do') {
-    return 'do' in doc ? doc.do : [];
-  }
-  const steps: readonly Step[] = 'steps' in doc ? doc.steps : [];
+  const steps = stepsOf(doc, head);
   const [at, branch] = rest;
   if (at === undefined) {
     return steps;
   }
   const step = steps[Number(at)];
-  return step?.effect === 'check' ? step[branch as 'on_pass' | 'on_fail'] : [];
+  return step?.effect === 'check' ? step[branch as Branch] : [];
+}
+
+/** Uma lista de fora de efeitos ou passos: o "então" ou o "senão" de uma regra, ou os passos de uma ação. */
+function stepsOf(doc: ScriptDoc, head: string): readonly (RuleStep | Step)[] {
+  if ('steps' in doc) {
+    return doc.steps;
+  }
+  if ('do' in doc) {
+    return head === 'otherwise' ? doc.otherwise : doc.do;
+  }
+  return [];
 }
 
 /** O documento com outra lista no lugar da de um caminho; o resto é o mesmo. */
@@ -99,17 +120,14 @@ function writeList(doc: ScriptDoc, list: string, items: readonly Item[]): Script
     const when = inside(start, rest.map(Number), items as readonly RuleCondition[]);
     return isConditions(doc) ? when : ({ ...doc, when } as Rule);
   }
-  if (head === 'do') {
-    return { ...doc, do: items } as unknown as Rule;
-  }
   const [at, branch] = rest;
-  if (at === undefined) {
-    return { ...doc, steps: items } as unknown as Action;
-  }
-  const steps = (doc as Action).steps.map((step, i) =>
-    i === Number(at) ? { ...step, [branch as string]: items } : step,
-  );
-  return { ...doc, steps } as Action;
+  const next =
+    at === undefined
+      ? items
+      : stepsOf(doc, head).map((step, i) =>
+          i === Number(at) ? { ...step, [branch as string]: items } : step,
+        );
+  return { ...doc, [head]: next } as unknown as Rule | Action;
 }
 
 function inside(
@@ -235,77 +253,75 @@ function conditionPart(items: readonly RuleCondition[], path: string): ScriptLin
 
 function ruleLines(rule: Rule): ScriptLine[] {
   const conditions = conditionPart(rule.when, 'when');
-  const slot = (at: number): Slot => ({
-    accepts: 'effect',
-    list: 'do',
-    at,
-    depth: 1,
-    groups: false,
-  });
-  const alone = rule.do.length === 1;
-  return [
+  const lines: ScriptLine[] = [
     {
       ...wordLine('on', 0, 'conditions', 0, (conditions[0] as ScriptLine).next),
       body: { type: 'trigger', trigger: rule.on },
       stuck: STUCK.trigger,
     },
     ...conditions,
-    ...withTail(
-      [
-        wordLine('do', 0, 'effects', rule.do.length, slot(0)),
-        ...rule.do.map((effect, i): ScriptLine => ({
-          key: `do.${i}`,
-          depth: 1,
-          path: `do.${i}`,
-          // O teste ganha as linhas dele junto com o resto do roteiro (#189).
-          body:
-            effect.effect === 'check' ? { type: 'closed', count: 0 } : { type: 'effect', effect },
-          next: slot(i + 1),
-          movable: !alone,
-          removable: !alone,
-          stuck: alone ? STUCK.effect : '',
-          tails: [],
-        })),
-      ],
-      slot(rule.do.length),
-    ),
+    ...stepPart(rule.do, 'do', 0, 'effects'),
   ];
+  if (rule.otherwise.length > 0) {
+    return [...lines, ...stepPart(rule.otherwise, 'otherwise', 0, 'otherwise')];
+  }
+  // Sem condição a regra sempre vale, e um "senão" nunca rodaria: nem se oferece.
+  return rule.when.length === 0
+    ? lines
+    : withTail(lines, { accepts: 'effect', list: 'otherwise', at: 0, depth: 0, groups: false });
 }
 
-/** Uma lista de passos com a cabeça dela: os da ação, ou os de um ramo do teste. */
+/** O que cabe numa parte e nos ramos dela: nas regras, efeitos e testes; nas ações, passos. */
+const FITS: Record<ScriptWord, Accepts> = {
+  conditions: 'condition',
+  effects: 'effect',
+  otherwise: 'effect',
+  steps: 'step',
+  on_pass: 'leaf',
+  on_fail: 'leaf',
+};
+
+/** A linha de um efeito, de um teste ou de um passo. */
+function bodyOf(step: RuleStep | Step, accepts: Accepts): LineBody {
+  if (accepts === 'step' || accepts === 'leaf') {
+    return { type: 'step', step: step as Step };
+  }
+  return step.effect === 'check'
+    ? { type: 'check', check: step as RuleCheck }
+    : { type: 'effect', effect: step as Effect, tested: accepts === 'branch' };
+}
+
+/** Uma lista de efeitos ou passos com a cabeça dela: o "então", o "senão", os da ação, ou os de um ramo de teste. */
 function stepPart(
-  items: readonly Step[],
+  items: readonly (RuleStep | Step)[],
   list: string,
   depth: number,
   word: ScriptWord,
+  accepts = FITS[word],
 ): ScriptLine[] {
-  const top = word === 'steps';
-  const slot = (at: number): Slot => ({
-    accepts: top ? 'step' : 'leaf',
-    list,
-    at,
-    depth: depth + 1,
-    groups: false,
-  });
-  const alone = top && items.length === 1;
+  const slot = (at: number): Slot => ({ accepts, list, at, depth: depth + 1, groups: false });
+  // O servidor recusa regra sem "então" e ação sem passo; o "senão" e os ramos podem ficar vazios.
+  const stuck = word === 'effects' ? STUCK.effect : word === 'steps' ? STUCK.step : '';
+  const alone = stuck !== '' && items.length === 1;
+  const inner = accepts === 'effect' ? 'branch' : 'leaf';
   const lines = items.flatMap((step, i): ScriptLine[] => {
     const key = `${list}.${i}`;
     const line: ScriptLine = {
       key,
       depth: depth + 1,
       path: key,
-      body: { type: 'step', step },
+      body: bodyOf(step, accepts),
       next: slot(i + 1),
       movable: items.length > 1,
       removable: !alone,
-      stuck: alone ? STUCK.step : '',
+      stuck: alone ? stuck : '',
       tails: [],
     };
     return step.effect === 'check'
       ? [
           line,
-          ...stepPart(step.on_pass, `${key}.on_pass`, depth + 2, 'on_pass'),
-          ...stepPart(step.on_fail, `${key}.on_fail`, depth + 2, 'on_fail'),
+          ...stepPart(step.on_pass, `${key}.on_pass`, depth + 2, 'on_pass', inner),
+          ...stepPart(step.on_fail, `${key}.on_fail`, depth + 2, 'on_fail', inner),
         ]
       : [line];
   });
@@ -339,7 +355,7 @@ export function insertPiece(doc: ScriptDoc, slot: Slot, piece: Piece): Edited {
 }
 
 /** O que uma linha editada pode virar: o que a lacuna dela devolve. */
-export type LineValue = Trigger | ConditionLine | GroupMode | Effect | Step;
+export type LineValue = Trigger | ConditionLine | GroupMode | RuleStep | Step;
 
 /** Troca o que há numa linha: o evento, a condição, o modo do grupo, o efeito ou o passo. */
 export function replaceLine(doc: ScriptDoc, key: string, value: LineValue): ScriptDoc {
@@ -400,7 +416,7 @@ export function withLinesOf(into: ScriptDoc, from: ScriptDoc): ScriptDoc {
     return { ...into, steps: from.steps };
   }
   if ('on' in into && 'on' in from) {
-    return { ...into, on: from.on, when: from.when, do: from.do };
+    return { ...into, on: from.on, when: from.when, do: from.do, otherwise: from.otherwise };
   }
   return into;
 }

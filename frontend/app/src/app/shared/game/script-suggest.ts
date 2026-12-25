@@ -10,15 +10,18 @@ import {
   conditionChoices,
   effectChoices,
   fromLine,
+  newCheck,
   newCondition,
   newEffect,
   ofWho,
   targetChoices,
+  testerChoices,
   withTarget,
   type Choices,
   type ConditionKind,
   type Effect,
   type EffectKind,
+  type RuleCheck,
   type SimpleCondition,
   type Trigger,
 } from './rule-edit';
@@ -55,7 +58,7 @@ export interface SuggestContext {
     resources: readonly Named[];
   };
   difficulties: readonly string[];
-  /** Vale "essa pessoa" (ou "quem usa", numa ação)? */
+  /** Vale "essa pessoa" (ou "quem usa", numa ação, ou "quem testou", no ramo de um teste)? */
   actor: boolean;
   /** O evento da regra; sem ele nem `action`, as condições são de um marco, fato ou assunto. */
   trigger?: Trigger;
@@ -70,6 +73,10 @@ export interface SuggestContext {
 export const MAX_EFFECTS = 16;
 /** Por que uma ação do anfitrião não testa habilidade. */
 const NO_TESTER = 'A ação do anfitrião não tem quem faça o teste';
+
+const CHECK = 'Testar uma habilidade';
+const NO_SKILLS = 'O sistema não tem habilidades';
+const NO_NESTING = 'Um teste não cabe dentro de outro';
 
 /** Quantas linhas que cabem e quantas que não cabem a lista mostra, no máximo. */
 const FITTING = 7;
@@ -155,11 +162,12 @@ function effects(ctx: SuggestContext, amount: string): Suggestion[] {
   const c = choices.campaign;
   const n = amount || '1';
   const scope = action ? scopeOf(action) : null;
+  const tested = ctx.accepts === 'branch';
   const make = (kind: EffectKind, patch: object = {}): Effect =>
     ({ ...newEffect(kind, choices, actor, trigger), ...patch }) as Effect;
   /** Uma linha por alvo que vale; `say` escreve a frase com o nome dele. */
   const each = (effect: Effect, say: (who: string) => string): Suggestion[] =>
-    targetChoices(effect, actor, c, scope)
+    targetChoices(effect, actor, c, scope, tested)
       .filter((t) => t.reason === '')
       .map((t) => fits(say(t.label), withTarget(effect, t.value) as Piece));
   const rows: Suggestion[][] = [
@@ -225,6 +233,28 @@ function effects(ctx: SuggestContext, amount: string): Suggestion[] {
   ).flat();
 }
 
+/** Os testes que uma regra pode pedir: cada habilidade, por quem o evento afetou e por cada personagem. */
+function checks(ctx: SuggestContext): Suggestion[] {
+  return testerChoices(ctx.actor)
+    .filter((who) => who.reason === '')
+    .flatMap((who) =>
+      ctx.words.skills.map((s) =>
+        fits(
+          `${who.label} testa ${s.label}, com “se passar” e “se falhar”`,
+          newCheck(who.value as RuleCheck['target'], s.value, ctx.difficulties),
+        ),
+      ),
+    );
+}
+
+/** O teste entre os tipos de linha de uma regra. */
+function checkKind({ choices, actor, difficulties }: SuggestContext): Suggestion {
+  const skill = choices.skills[0];
+  return skill === undefined
+    ? { label: CHECK, reason: NO_SKILLS, piece: null }
+    : fits(CHECK, newCheck(actor ? 'actor' : 'each_character', skill, difficulties));
+}
+
 /** Os passos que só uma ação tem: o teste (fora de outro teste) e o movimento do grupo. */
 function steps(ctx: SuggestContext, action: Action): Suggestion[] {
   const { choices } = ctx;
@@ -281,14 +311,17 @@ function kinds(ctx: SuggestContext): Suggestion[] {
   }
   const reasons = new Map<string, string>(effectChoices(choices).map((e) => [e.kind, e.reason]));
   if (action === undefined) {
-    return EFFECTS.map((e) => {
-      const reason = reasons.get(e.kind) ?? '';
-      return {
-        label: e.label,
-        reason,
-        piece: reason ? null : (newEffect(e.kind, choices, actor, trigger) as Piece),
-      };
-    });
+    return [
+      ...(ctx.accepts === 'effect' ? [checkKind(ctx)] : []),
+      ...EFFECTS.map((e) => {
+        const reason = reasons.get(e.kind) ?? '';
+        return {
+          label: e.label,
+          reason,
+          piece: reason ? null : (newEffect(e.kind, choices, actor, trigger) as Piece),
+        };
+      }),
+    ];
   }
   return STEP_KINDS.filter((s) => ctx.accepts === 'step' || s.kind !== 'check').map((s) => {
     const reason =
@@ -297,7 +330,7 @@ function kinds(ctx: SuggestContext): Suggestion[] {
         : action.role === 'host'
           ? NO_TESTER
           : choices.skills.length === 0
-            ? 'O sistema não tem habilidades'
+            ? NO_SKILLS
             : '';
     return {
       label: s.label,
@@ -318,6 +351,7 @@ function elsewhere({ accepts, trigger, action }: SuggestContext): Suggestion[] {
     return no([...EFFECTS, ...TRIGGERS], 'Só vale numa regra: crie uma na Lógica');
   }
   return [
+    ...(accepts === 'branch' ? no([{ label: CHECK }], NO_NESTING) : []),
     ...(accepts === 'condition'
       ? no(EFFECTS, 'É um efeito: vai no “então”')
       : no(CONDITIONS, 'É uma condição: vai no “se”')),
@@ -331,7 +365,7 @@ export function suggest(ctx: SuggestContext, query: string): Suggestion[] {
   const full =
     action !== undefined && stepCount(action) >= MAX_STEPS
       ? `A ação já tem ${MAX_STEPS} passos, o máximo`
-      : ctx.accepts === 'effect' && (ctx.effects ?? 0) >= MAX_EFFECTS
+      : (ctx.accepts === 'effect' || ctx.accepts === 'branch') && (ctx.effects ?? 0) >= MAX_EFFECTS
         ? `A regra já tem ${MAX_EFFECTS} efeitos, o máximo`
         : '';
   if (full !== '') {
@@ -361,7 +395,10 @@ export function suggest(ctx: SuggestContext, query: string): Suggestion[] {
   const ready =
     ctx.accepts === 'condition'
       ? conditions(ctx, amount)
-      : [...(action ? steps(ctx, action) : []), ...effects(ctx, amount)];
+      : [
+          ...(action ? steps(ctx, action) : ctx.accepts === 'effect' ? checks(ctx) : []),
+          ...effects(ctx, amount),
+        ];
   return [
     ...literal([...ready, ...kinds(ctx)].filter(match)).slice(0, FITTING),
     ...elsewhere(ctx).filter(match).slice(0, MISFITS),

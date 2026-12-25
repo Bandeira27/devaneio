@@ -1,0 +1,27 @@
+<p class="line">
+  @if (testers().length > 0) {
+    <dv-blank
+      label="Quem testa"
+      [options]="testers()"
+      [value]="check().target ?? ''"
+      [invalid]="testerProblem()"
+      (valueChange)="edited.emit({ target: $event })"
+    />
+  }
+  testa
+  <dv-blank
+    label="Habilidade"
+    [invalid]="testerProblem() ? '' : problem()"
+    placeholder="qual habilidade"
+    [options]="skills()"
+    [value]="check().skill"
+    (valueChange)="edited.emit({ skill: $event })"
+  />
+  <dv-blank
+    label="Dificuldade"
+    placeholder="qual dificuldade"
+    [options]="difficulties()"
+    [value]="check().difficulty"
+    (valueChange)="edited.emit({ difficulty: $event })"
+  />
+</p>

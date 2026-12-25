@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import type { ValidationReport } from '@contract/api_responses';
+import type { Campaign, ValidationReport } from '@contract/api_responses';
 import { REPORT_RULES, editorServer } from '../../../testing/demo-editor';
 import {
   CELULAR,
@@ -56,6 +56,39 @@ export const RoteiroCelular: StoryObj = screen(server, at('regras/2'), LINES, CE
 export const RegraCurta: StoryObj = screen(server, at('regras/0'), LINES, DESKTOP);
 export const RegraCurtaCelular: StoryObj = screen(server, at('regras/0'), LINES, CELULAR);
 
+/** A mesma campanha com uma regra que pede um teste a cada personagem e tem um "senão". */
+const TESTING = {
+  ...VALE,
+  rules: [
+    ...VALE.rules,
+    {
+      id: 'degraus-da-cripta',
+      name: 'Degraus da cripta',
+      description: '',
+      on: { event: 'move', to_location_id: 'cripta', from_location_id: null },
+      when: [{ kind: 'turn_at_least', turn: 5 }],
+      do: [
+        {
+          effect: 'check',
+          target: 'each_character',
+          skill: 'lutar',
+          difficulty: 'normal',
+          on_pass: [],
+          on_fail: [
+            { effect: 'damage', target: 'actor', npc_id: null, amount: '1d4', source: 'regra' },
+          ],
+        },
+      ],
+      otherwise: [{ effect: 'reveal_fact', fact_id: 'tunel' }],
+      cycle_ack: null,
+    },
+  ],
+} as Campaign;
+const tests = editorServer({ fullCampaigns: { 'sombra-do-vale': TESTING }, report: REPORT });
+/** Uma regra que testa: quem testa, os dois ramos (vazios dizem que nada acontece) e o "senão" das condições. */
+export const RegraComTeste: StoryObj = screen(tests, at('regras/3'), LINES, DESKTOP);
+export const RegraComTesteCelular: StoryObj = screen(tests, at('regras/3'), LINES, CELULAR);
+
 /** Escrevendo uma linha: "dano 1d4" já vira a linha pronta, e o que não cabe ali diz onde mora. */
 const typing = inOrder(
   pressing('[data-key="do.1"] [data-handle]'),
@@ -102,6 +135,27 @@ const broken = editorServer({
     ],
   },
 });
+const brokenTest = editorServer({
+  fullCampaigns: { 'sombra-do-vale': TESTING },
+  report: {
+    ...REPORT,
+    ok: false,
+    errors: [
+      {
+        path: 'rules.3.do.0.on_fail.0',
+        message:
+          "regra 'degraus-da-cripta' (campanha), efeito 2: fórmula usa 'XYZ', que não existe",
+        kind: 'general',
+        rules: [],
+        detail: "fórmula usa 'XYZ', que não existe",
+        about: [],
+      },
+    ],
+  },
+});
+/** O erro de um efeito de dentro de um ramo aparece na linha dele. */
+export const ErroNumRamo: StoryObj = screen(brokenTest, at('regras/3'), LINES, DESKTOP);
+
 /** Um erro escrito na linha dele, e um ciclo que pede a confirmação com o motivo. */
 export const RegraComErro: StoryObj = screen(broken, at('regras/2'), LINES, DESKTOP);
 export const RegraComErroCelular: StoryObj = screen(broken, at('regras/2'), LINES, CELULAR);

@@ -627,7 +627,7 @@ export class EditorStore {
    * O que o servidor disse de um item (marco, fato, NPC, recurso ou regra): erros de integridade e avisos de autoria,
    * para aparecerem junto dele. O servidor diz de quais itens cada um fala (`about`), e é por isso que se acham; a
    * frase não se lê. Os erros de uma regra se acham também pelo caminho dela (`rules.N`) ou de um efeito
-   * (`rules.N.do.M`), e os de recurso aceitam os que moram numa regra, porque uma regra pode citar um recurso.
+   * (`rules.N.do.M`, `rules.N.otherwise.M`, com o ramo do teste se for de um), e os de recurso aceitam os que moram numa regra, porque uma regra pode citar um recurso.
    */
   problemsOf(
     word: 'marco' | 'fato' | 'npc' | 'recurso' | 'regra',
@@ -640,7 +640,10 @@ export class EditorStore {
       word === 'regra' ? (this.campaign()?.rules.findIndex((r) => r.id === id) ?? -1) : -1;
     const ofRule = (path: string): boolean =>
       rule >= 0 &&
-      (path === `rules.${rule}` || new RegExp(`^rules\\.${rule}\\.do\\.\\d+$`).test(path));
+      (path === `rules.${rule}` ||
+        new RegExp(`^rules\\.${rule}\\.(do|otherwise)\\.\\d+(\\.on_(pass|fail)\\.\\d+)?$`).test(
+          path,
+        ));
     return {
       errors: this.errors()
         .filter((e) => (word === 'regra' ? ofRule(e.path) : about(e.about)))

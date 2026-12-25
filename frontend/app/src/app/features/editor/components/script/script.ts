@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import type { ValidationIssue } from '@contract/api_responses';
 import { scopeOf } from '@shared/game/action-edit';
-import { hasActor } from '@shared/game/rule-edit';
+import { effectCount, hasActor } from '@shared/game/rule-edit';
 import {
   insertPiece,
   linesOf,
@@ -98,13 +98,13 @@ export class Script {
     const doc = this.doc();
     return 'steps' in doc ? doc : undefined;
   });
-  private readonly trigger = computed(() => {
+  protected readonly trigger = computed(() => {
     const doc = this.doc();
     return 'on' in doc ? doc.on : undefined;
   });
-  private readonly effectCount = computed(() => {
+  private readonly effects = computed(() => {
     const doc = this.doc();
-    return 'do' in doc ? doc.do.length : 0;
+    return 'do' in doc ? effectCount(doc) : 0;
   });
   protected readonly actionName = computed(() => this.action()?.name || '(sem nome)');
   protected readonly scope = computed(() => {
@@ -178,6 +178,7 @@ export class Script {
       case 'condition':
         return this.store.errorAt(at);
       case 'effect':
+      case 'check':
         return this.said((e) => e.path === at);
       case 'step': {
         // O servidor aponta o passo de fora e diz o número contando os de dentro, na ordem em que eles se leem aqui.
@@ -209,7 +210,9 @@ export class Script {
       case 'condition':
         return 'condição';
       case 'effect':
-        return 'efeito';
+        return slot.list === 'otherwise' && slot.at === 0 ? 'senão' : 'efeito';
+      case 'branch':
+        return slot.list.endsWith('on_pass') ? 'efeito, se passar' : 'efeito, se falhar';
       case 'step':
         return 'passo';
       case 'leaf':
@@ -228,11 +231,11 @@ export class Script {
         choices,
         words,
         difficulties: (this.store.rules()?.difficulties ?? []).map((d) => d.id),
-        actor: this.actor(),
+        actor: slot.accepts === 'branch' || this.actor(),
         trigger: this.trigger(),
         action: this.action(),
         ownBeatId: this.ownBeatId(),
-        effects: this.effectCount(),
+        effects: this.effects(),
       }
     );
   }

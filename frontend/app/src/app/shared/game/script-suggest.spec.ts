@@ -216,4 +216,40 @@ describe('sugestões de uma linha nova', () => {
       expect(suggest(real, query).length).toBeLessThan(30);
     }
   });
+
+  it('numa regra há o teste, por cada um que pode fazê-lo; num ramo, só o motivo de ele não caber', () => {
+    expect(labels(effect, 'testa lutar')).toEqual([
+      'cada personagem testa Lutar, com “se passar” e “se falhar”',
+    ]);
+    expect(labels({ ...effect, actor: true }, 'testa lutar')).toEqual([
+      'essa pessoa testa Lutar, com “se passar” e “se falhar”',
+      'cada personagem testa Lutar, com “se passar” e “se falhar”',
+    ]);
+    expect(first(effect, 'testa lutar')?.piece).toEqual({
+      effect: 'check',
+      target: 'each_character',
+      skill: 'lutar',
+      difficulty: 'normal',
+      on_pass: [],
+      on_fail: [],
+    });
+    expect(labels(effect, '')).toContain('Testar uma habilidade');
+    const branch: SuggestContext = { ...effect, accepts: 'branch', actor: true };
+    expect(labels(branch, '')).not.toContain('Testar uma habilidade');
+    expect(suggest(branch, 'testar')).toEqual([
+      {
+        label: 'Testar uma habilidade',
+        reason: 'Um teste não cabe dentro de outro',
+        piece: null,
+      },
+    ]);
+  });
+
+  it('no ramo de um teste, o alvo de sempre é quem testou', () => {
+    const branch: SuggestContext = { ...effect, accepts: 'branch', actor: true };
+    expect(first(branch, 'dano 1d4')).toMatchObject({
+      label: 'quem testou sofre 1d4 de dano',
+      piece: { target: 'actor', amount: '1d4' },
+    });
+  });
 });
