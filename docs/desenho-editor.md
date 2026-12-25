@@ -147,6 +147,9 @@ abaixo, que contam a versão por lacunas soltas que ele substituiu.
 - **O número é o cabo da linha.** Nele, Enter escreve embaixo, Backspace apaga, Alt com as setas move e as setas andam;
   tocar mostra os mesmos comandos em botões. Ctrl+Z desfaz, só as linhas e só o que se fez naquele roteiro.
 - **O × apaga a linha** e "+ condição" e "+ efeito" são botões, sempre à vista: quem não conhece as teclas não precisa delas.
+- **Uma regra também testa e tem "senão"** (#189). O teste usa as mesmas linhas do das ações, mais quem testa; nos ramos, o alvo se
+  chama "quem testou". O "+ senão" é um convite no fim, só em regra com condição, e some com o último efeito dele: regra simples
+  continua curta. Nos ramos não cabe outro teste, e a busca diz por quê.
 - **Uma quantia rola dados.** Entrar no campo mostra `1d4`, `1d6`... e os nomes que entram em contas; outro (`3d8`, `1d6 + Força`) se escreve. O campo mostra e aceita o nome do atributo e guarda a sigla (`shared/game/formula-names.ts`), e ao lado diz quanto aquilo dá ("de 1 a 5, conforme a ficha").
 - **Conferir espera a pessoa parar.** Cada conferência leva a campanha inteira ao servidor, então ela sai 1,5 s depois da última
   letra, ou na hora ao sair do campo ou clicar; uma edição nova cancela a que estava em curso.

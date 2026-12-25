@@ -167,6 +167,10 @@ ordem. Uma regra também pode escutar `resource_changed`, e é assim que "ao che
 }
 ```
 
+Desde a #189 (2026-12-24), `do` também aceita um **teste** com dois ramos, e a regra pode ter um **"senão"** (`otherwise`), para quando
+as condições não valem. O formato e a semântica estão em [`sistema-de-regras.md`](sistema-de-regras.md). Continua sem laço: os ramos
+não aceitam outro teste, o "senão" gasta a mesma vez da regra, e o teste entra no grafo de ciclos como causa do evento `check`.
+
 ## Garantias de segurança e de término
 
 - **Sem laço.** Uma regra roda quando um evento acontece; os efeitos dela geram eventos, que podem disparar outras

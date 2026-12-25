@@ -42,6 +42,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 | `editor.e2e.ts`        | Monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igual                                      |
 |                        | No mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, grava e reabre                      |
 |                        | Escolher um cartão do mapa não faz a página pular; no celular, ela vai à ficha                                |
+|                        | Monta uma regra que testa, com "se falhar" e "senão", grava, reabre e a vê acontecer na mesa                  |
 |                        | Abrir uma campanha gravada não a muda                                                                         |
 |                        | No celular, uma coluna por vez e Gravar ao alcance                                                            |
 |                        | Trocar de aba ou de item não mostra a chave nem vira a página                                                 |

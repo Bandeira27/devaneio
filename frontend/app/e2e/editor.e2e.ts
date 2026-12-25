@@ -314,3 +314,74 @@ test('escolher um cartão do mapa não faz a página pular; no celular, ela vai 
   expect((await scrolls('Vila de Pedra Alta')).length).toBeLessThanOrEqual(2); // um movimento só
   await expect(page.locator('dv-item-page h2').first()).toBeInViewport();
 });
+
+test('monta uma regra que testa, com "se falhar" e "senão", e ela acontece na mesa', async ({
+  page,
+}) => {
+  test.setTimeout(60_000); // monta, grava e joga dois turnos, e a mesa conta a história no ritmo de quem lê
+  // Uma cópia só deste teste: a original fica só para leitura assim que outro teste cria uma mesa com ela.
+  await page.goto('/');
+  const id = `teste-${Date.now()}`;
+  await page.evaluate(async (copy) => {
+    const original = await (await fetch('/editor/campaigns/sombra-do-vale')).json();
+    await fetch('/editor/campaigns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaign: { ...original, id: copy, title: copy, rules: [] } }),
+    });
+  }, id);
+  await page.goto(`/#/c/${id}/roteiro/regras`);
+  await index(page).getByRole('button', { name: 'Criar regra' }).click();
+  await expect(page.getByLabel(/^Nome/)).toBeFocused();
+  await page.keyboard.type('Raízes');
+
+  const lines = page.getByRole('list', { name: 'Roteiro da regra' });
+  const line = (n: number) => lines.getByRole('button', { name: new RegExp(`^Linha ${n}(,|$)`) });
+  const invite = async (name: string, text: string) => {
+    await lines.getByRole('button', { name, exact: true }).press('Enter');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  };
+  await expect(lines).toContainText('o grupo for para'); // é como toda regra nasce
+  await invite('+ condição', 'turno 1');
+  await line(4).focus(); // o "então": o teste entra antes do efeito com que a regra nasce
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('cada personagem testa lutar');
+  await page.keyboard.press('Enter');
+  await expect(lines).toContainText('se passar: (nada acontece)');
+  await invite('+ efeito, se falhar', 'quem testou dano 1');
+  await invite('+ efeito, se passar', 'quem testou dano 1');
+  await expect(lines).toContainText('quem testou');
+  await invite('+ senão', 'cada personagem dano 2');
+  await expect(lines).toContainText('senão');
+  await expect(lines.getByRole('button', { name: '+ senão', exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Gravar' }).click();
+  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(lines).toContainText('testa');
+  await expect(lines).toContainText('senão');
+  await expect(page.getByText('Não gravado')).toHaveCount(0);
+
+  await page.goto(`/#/c/${id}/nova-mesa`);
+  await page.getByLabel('Seu nome').fill('Ana');
+  await page.getByRole('button', { name: 'Criar mesa' }).click();
+  await page.getByLabel('Nome do personagem').fill('Mira');
+  await page.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
+  await page.getByRole('button', { name: 'Iniciar campanha' }).click();
+  const story = page.getByRole('region', { name: 'A história' });
+  await expect(story).toContainText('A partida começou.');
+  const go = async (place: string) => {
+    await page.getByRole('button', { name: 'Ir', exact: true }).click();
+    await page.getByRole('button', { name: `Ir para ${place}` }).click();
+  };
+  // No turno 0 a condição não vale: roda o "senão", sem teste nenhum.
+  await go('Floresta Cinzenta');
+  await expect(story).toContainText('Mira sofre 2 de dano', { timeout: 20_000 });
+  await expect(story).not.toContainText('Mira testa');
+  // No turno 1 vale: a mesa vê a rolagem de Mira e o que veio dela, passando ou falhando.
+  await expect(story).toContainText('Fim do turno 0', { timeout: 20_000 });
+  await go('Vila de Pedra Alta');
+  await expect(story).toContainText('Mira testa Lutar', { timeout: 20_000 });
+  await expect(story).toContainText('Mira sofre 1 de dano', { timeout: 20_000 });
+});

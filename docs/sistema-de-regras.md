@@ -134,12 +134,20 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   fazer falhar um marco ainda pendente, ativar sem os exigidos concluídos) também é pulado, mas deixa o rastro
   `rule_skipped`, só do anfitrião: a regra não dispara de novo para o mesmo evento, e a campanha pode ficar sem saída. O
   editor avisa antes, na conferência, quando a regra não espera o que o marco exige.
+- **Teste (`check`, em `do`):** a regra pede um teste de `skill` contra `difficulty` a `actor` ou a `each_character`, um de cada vez,
+  cada um com o próprio resultado, e roda logo `on_pass` ou `on_fail`. Nos ramos, `actor` é **quem testou** (mesmo num gatilho sem
+  actor), e não cabe outro teste. Quem está fora de combate não testa, salvo com `combat.fallen_can_act`, e NPC caído também não: são
+  pulados com os dois ramos. É um teste como os outros: a mesa vê a rolagem, regras de `check` o escutam e ele conta para
+  `check_passed`. Não depende de `test_skills`, que só limita o que o jogador pode pedir. Um efeito em `each_character` dentro de um
+  ramo se repete para cada um que testou.
+- **Senão (`otherwise`):** roda no lugar de `do` quando `on` acontece e `when` não vale. Gasta a mesma vez da regra: na mesma cascata,
+  quem rodou o "senão" não roda o "então" depois. Sem `when` ele nunca valeria, e a carga o recusa.
 - **Sigilo:** recurso que o grupo não vê não entra no gatilho, no `when` nem em fórmula (o efeito o revelaria); pode ser
   alvo de `change_resource`/`set_resource`, e essa mudança não dispara regra nenhuma.
 - **Quando rodam:** depois de cada comando, sobre os eventos novos; o que um efeito gera entra no fim da fila. Marcos e
   fatos se acomodam em seguida, e as regras veem também os eventos deles, até nada mais mudar. Cada regra dispara no máximo uma vez por evento de origem e por pessoa afetada (um efeito que fere todo o grupo faz "quando alguém sofre dano" valer para cada um). No `fim`, marcos só se repassam se uma regra mudou algo. Iniciar, pausar ou
   encerrar a mesa não dispara regra.
-- **Ciclos:** a carga acusa regras que se disparam em roda (`estafa` sobe e baixa o Estresse) e só aceita com
+- **Ciclos:** a carga acusa regras que se disparam em roda (`estafa` sobe e baixa o Estresse; uma que escuta testes e pede um) e só aceita com
   `cycle_ack` numa delas: os ids do ciclo e o motivo de ele terminar. Se o ciclo mudar, a confirmação volta a ser
   pedida. Se algo escapar, a trava do motor para a cascata em 100 disparos ou 200 efeitos numa ação e avisa só o
   anfitrião (`rule_limit`).
@@ -147,7 +155,7 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   local). O evento continua escondido, mas um efeito que todos veem conta que algo aconteceu longe; use de propósito.
 - **Frases:** a prévia do editor mostra cada regra numa frase em português ("Quando o grupo for para Ruínas, cada
   personagem sofre 1d4 de dano."), e o copiloto as lê assim. É o jeito de conferir se a regra diz o que você quis.
-- **Tetos:** até 16 efeitos por regra e 200 regras por arquivo (sistema ou campanha), para um arquivo grande não pesar a
+- **Tetos:** até 16 efeitos por regra (contando os testes, os ramos deles e o "senão") e 200 regras por arquivo (sistema ou campanha), para um arquivo grande não pesar a
   cada comando. Dano que dá zero ou menos não fere nem dispara regra de dano.
 
 ## Sistema e narração do autor

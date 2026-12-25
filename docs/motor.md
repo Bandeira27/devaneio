@@ -14,23 +14,23 @@ Toda ação do motor (`backend/src/devaneio/engine/`) é uma função pura: rece
 avançado e um `Event` no log. O estado de entrada nunca é alterado. O acerto de um ataque
 é um `resolve_check`; o dano é um `deal_damage` separado, para quem orquestra decidir.
 
-| Ação                                            | Precisa de          | Evento                                              |
-| ----------------------------------------------- | ------------------- | --------------------------------------------------- |
-| `initial_state`                                 | campanha, regras    | —                                                   |
-| `add_character`                                 | campanha, regras    | `character_joined`                                  |
-| `move`                                          | campanha            | `move` (e o grupo passa a conhecer o local)         |
-| `resolve_check`                                 | regras              | `check`                                             |
-| `deal_damage` / `apply_damage`                  | campanha (+ regras) | `damage`                                            |
-| `heal` / `rest`                                 | campanha (+ regras) | `heal` / `rest`                                     |
-| `change_resource` / `set_resource`              | campanha, regras    | `resource_changed` (nenhum se nada muda)            |
-| `give_item` / `take_item`                       | —                   | `item_gained` / `item_lost` (nenhum se nada muda)   |
-| `change_disposition`                            | campanha            | `disposition_changed` (só o anfitrião vê)           |
-| `talk` / `open_topics`                          | campanha, regras    | `talk` (com o `check` antes, se o tópico tem teste) |
+| Ação                                            | Precisa de          | Evento                                                                                       |
+| ----------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| `initial_state`                                 | campanha, regras    | —                                                                                            |
+| `add_character`                                 | campanha, regras    | `character_joined`                                                                           |
+| `move`                                          | campanha            | `move` (e o grupo passa a conhecer o local)                                                  |
+| `resolve_check`                                 | regras              | `check`                                                                                      |
+| `deal_damage` / `apply_damage`                  | campanha (+ regras) | `damage`                                                                                     |
+| `heal` / `rest`                                 | campanha (+ regras) | `heal` / `rest`                                                                              |
+| `change_resource` / `set_resource`              | campanha, regras    | `resource_changed` (nenhum se nada muda)                                                     |
+| `give_item` / `take_item`                       | —                   | `item_gained` / `item_lost` (nenhum se nada muda)                                            |
+| `change_disposition`                            | campanha            | `disposition_changed` (só o anfitrião vê)                                                    |
+| `talk` / `open_topics`                          | campanha, regras    | `talk` (com o `check` antes, se o tópico tem teste)                                          |
 | `apply_rules`                                   | campanha, regras    | os eventos dos efeitos; `rule_limit` na trava; `rule_skipped` no efeito de marco cedo demais |
-| `activate_beat` / `complete_beat` / `fail_beat` | campanha            | `beat_activated` / `beat_done` / `beat_failed`      |
-| `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara)     |
-| `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                            |
-| `end_turn`                                      | —                   | `turn_end`                                          |
+| `activate_beat` / `complete_beat` / `fail_beat` | campanha            | `beat_activated` / `beat_done` / `beat_failed`                                               |
+| `direct` / `pass_turn`                          | campanha, regras    | `director` (+ os eventos das ações que dispara)                                              |
+| `reveal_facts` / `reveal_fact`                  | campanha            | `reveal`                                                                                     |
+| `end_turn`                                      | —                   | `turn_end`                                                                                   |
 
 ## Conversa com NPC
 
@@ -48,6 +48,9 @@ registra `action_used` (`action_id`, `actor_*`, `target_*`), depois cada passo e
 de `resolve_check` (ramos `on_pass`/`on_fail`) e o movimento de `move`. Um passo recusado recusa a ação inteira; um efeito que não
 se aplica é pulado. Com `param: location`, a ação de um personagem só aceita local que o grupo conhece
 (`reachable_location_ids`: o atual, os ligados a ele e os já visitados). No jogo, `usar [<ação> [<alvo>]]` (sem argumentos, lista); os eventos da ação contam no orçamento das regras.
+
+As regras do autor também pedem testes (`rule_steps.py`): para cada um que testa, o `check` entra no log e logo depois os eventos do ramo dele.
+Um NPC afetado pelo evento testa com `npc_check`.
 
 ## O que o grupo conheceu
 
