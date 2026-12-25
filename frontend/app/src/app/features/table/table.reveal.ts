@@ -6,6 +6,11 @@ export const REVEAL_LEAD_STEPS = 1;
 /** O passo quando o token do CSS não chega (nunca zero: a espera não tem como ser desligada). */
 export const REVEAL_STEP_FALLBACK_MS = 1000;
 
+/** Quanto a cena de quem caiu fica à vista: a vela se apaga ou a caveira cai (1200 ms), a placa entra e dá para ler o nome. */
+export const FALL_SHOW_MS = 3000;
+/** Quanto a história espera por ela, com a saída: um dado que venha logo depois não cai por cima da cena. */
+export const FALL_HOLD_MS = FALL_SHOW_MS + 250;
+
 /** O que a fila pede ao mundo: assim ela é testável sem DOM nem relógio de verdade. */
 export interface RevealClock {
   /** O tempo, em ms, de um passo da fila. Sempre maior que zero. */
@@ -75,9 +80,10 @@ export class RevealQueue {
    * Põe um texto de `textLength` caracteres na fila; `reveal` roda quando chega a vez dele. Uma rolagem de dado passa
    * também `onRoll`: na vez dela a cena do dado começa (`onRoll`), e o texto, que já contaria o resultado, só aparece
    * quando o dado pousa (`RevealClock.diceMs`), a mesma espera que o texto seguinte também faz. Sem movimento a mostrar
-   * (`diceMs` zero), não há cena e o texto entra na vez de sempre.
+   * (`diceMs` zero), não há cena e o texto entra na vez de sempre. `holdMs` é quanto o seguinte espera, no mínimo, depois
+   * deste: o tempo de uma cena que começa com o texto (quem caiu).
    */
-  enqueue(textLength: number, reveal: () => void, onRoll?: () => void): void {
+  enqueue(textLength: number, reveal: () => void, onRoll?: () => void, holdMs = 0): void {
     if (this.clock.skipsWait()) {
       reveal();
       return;
@@ -86,7 +92,7 @@ export class RevealQueue {
     const now = this.clock.now();
     const roll = onRoll === undefined ? 0 : this.clock.diceMs();
     const start = this.endsAt > now ? this.endsAt : now + REVEAL_LEAD_STEPS * step;
-    this.endsAt = start + roll + revealWeight(textLength) * step;
+    this.endsAt = start + roll + Math.max(revealWeight(textLength) * step, holdMs);
     this.pending.update((count) => count + 1);
     const entry: { reveal: () => void; cancels: (() => void)[] } = { reveal, cancels: [] };
     this.waiting.push(entry);

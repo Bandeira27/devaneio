@@ -4,6 +4,7 @@ import { DvBadge } from '../badge/badge';
 import { DvButton } from '../button/button';
 import { DvPips } from '../pips/pips';
 import { story } from '../../../testing/story';
+import { DvSceneVeil } from '../scene-veil/scene-veil';
 import { DvFallScene } from './fall-scene';
 
 /** Os tokens de movimento reduzido (tokens.css, `prefers-reduced-motion`), para ver o estado final sem mexer no sistema. */
@@ -31,8 +32,8 @@ interface Member {
 
 /**
  * A mesa de mentira onde as cenas de queda são vistas (só para as stories): a situação presa no topo, o grupo ao
- * lado (ou acima, no celular), a coluna da história, onde a cena fica por cima, e a barra de ações embaixo. A linha de
- * quem está a 0 de vida é a prevista na #97: cinza (`--dv-text-muted`) com o pulso `dv-pulse` depois que a cena sai.
+ * lado (ou acima, no celular), a coluna da história e a barra de ações embaixo. A linha de
+ * quem está a 0 de vida é a prevista na #97: cinza (`--dv-text-muted`) com o pulso `dv-pulse`.
  */
 @Component({
   selector: 'dv-fall-stage',
@@ -48,11 +49,7 @@ interface Member {
       <div class="stage__body">
         <ul class="stage__party" aria-label="Grupo">
           @for (member of members(); track member.name) {
-            <li
-              class="stage__row"
-              [class.stage__row--down]="member.hp <= 0"
-              [style.--row-delay]="settle()"
-            >
+            <li class="stage__row" [class.stage__row--down]="member.hp <= 0">
               <span class="stage__name">{{ member.name }}</span>
               <dv-pips [value]="member.hp" [max]="member.max" />
               @if (member.you) {
@@ -64,11 +61,10 @@ interface Member {
             </li>
           }
         </ul>
-        <!-- A camada da cena cobre a coluna visível (o que sobra entre a situação e as ações), não o texto que rola dentro dela. -->
         <section class="stage__story dv-card dv-card--page" aria-label="História">
           <div class="stage__scroll">
             @for (line of lines(); track $index) {
-              <p class="stage__line" [class.stage__line--ink]="reveal()" [style.--i]="$index">
+              <p class="stage__line">
                 {{ line }}
               </p>
             }
@@ -86,7 +82,7 @@ interface Member {
     /*
      * A mesa ocupa a janela inteira (a situação no topo, as ações embaixo): é assim que o celular a vê. O piso de altura
      * é o de um celular: o Storybook encolhe a janela da story à altura do painel, e sem ele a coluna da história some
-     * e a cena cai por cima do texto.
+     * .
      */
     :host {
       display: block;
@@ -134,12 +130,11 @@ interface Member {
       font-family: var(--dv-font-pixel);
       font-size: var(--dv-text-narration);
     }
-    /* Depois da cena: a linha fica cinza e pulsa enquanto a pessoa estiver a 0. */
+    /* A linha fica cinza e pulsa enquanto a pessoa estiver a 0. */
     .stage__row--down {
       animation:
-        stage-mute var(--dv-duration-base) var(--dv-ease-standard) var(--row-delay) both,
-        dv-pulse var(--dv-duration-pending) var(--dv-ease-standard) var(--row-delay)
-          var(--dv-iterations-pending);
+        stage-mute var(--dv-duration-base) var(--dv-ease-standard) both,
+        dv-pulse var(--dv-duration-pending) var(--dv-ease-standard) var(--dv-iterations-pending);
     }
     .stage__story {
       position: relative;
@@ -147,17 +142,13 @@ interface Member {
       min-height: 0;
       overflow: hidden;
     }
-    /* O feed rola até o fim: o evento novo fica embaixo da coluna, e a camada da cena cai por cima do que já foi lido. */
+    /* O feed rola até o fim: o evento novo fica embaixo da coluna, como na mesa. */
     .stage__scroll {
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       min-height: 0;
       overflow: auto;
-    }
-    .stage__line--ink {
-      animation: stage-ink var(--dv-duration-narrative) var(--dv-ease-decelerate)
-        calc(var(--i) * var(--dv-reveal-step)) both;
     }
     .stage__dock {
       display: flex;
@@ -182,38 +173,24 @@ interface Member {
         color: var(--dv-text-muted);
       }
     }
-    @keyframes stage-ink {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
   `,
 })
 class FallStage {
   readonly members = input<readonly Member[]>([]);
   readonly lines = input<readonly string[]>([]);
-  /** O texto do evento entra um passo da fila por vez (a revelação da #91). */
-  readonly reveal = input(false, { transform: booleanAttribute });
   /** Movimento reduzido: os tokens de duração caem a 1 ms, como com `prefers-reduced-motion`. */
   readonly reduced = input(false, { transform: booleanAttribute });
-  /** Quando a linha de quem caiu muda (uma duração CSS): depois que a cena sai. */
-  readonly settle = input('0ms');
   protected readonly reducedVars = REDUCED;
 }
 
 const meta: Meta = { title: 'Cenas e animações/Queda e morte' };
 export default meta;
 
-const IMPORTS = [DvFallScene, FallStage];
+const IMPORTS = [DvFallScene, DvSceneVeil, FallStage];
 const GRUPO = `[{ name: 'Mira', hp: 7, max: 10, you: true }, { name: 'Zed', hp: 5, max: 10 }, { name: 'Ana', hp: 8, max: 10 }]`;
 const MIRA_CAIDA = `[{ name: 'Mira', hp: 0, max: 10, you: true }, { name: 'Zed', hp: 5, max: 10 }, { name: 'Ana', hp: 8, max: 10 }]`;
 const TODOS_CAIDOS = `[{ name: 'Mira', hp: 0, max: 10, you: true }, { name: 'Zed', hp: 0, max: 10 }, { name: 'Ana', hp: 0, max: 10 }]`;
 const FALA = `['O lobo salta da ponte e fecha a mandíbula no braço de Mira.', 'Ela cai de joelhos e o escudo rola pelas pedras.']`;
-/** Depois de a cena sair (a vela apagando, 3 passos de leitura e a saída), a linha do grupo muda. */
-const DEPOIS_DA_CENA = `calc(var(--dv-duration-fall) + 3 * var(--dv-reveal-step) + var(--dv-duration-fast))`;
 
 const DESKTOP = { viewport: { value: 'desktop', isRotated: false } };
 const CELULAR = { viewport: { value: 'celular', isRotated: false } };
@@ -230,39 +207,32 @@ const ANTES = `<dv-fall-stage [members]="${GRUPO}" [lines]="${FALA}" />`;
 export const Antes: StoryObj = desktop(IMPORTS, ANTES);
 export const AntesCelular: StoryObj = celular(IMPORTS, ANTES);
 
-const VELA = `<dv-fall-stage [members]="${MIRA_CAIDA}" [lines]="${FALA}" settle="${DEPOIS_DA_CENA}">
-  <dv-fall-scene kind="down" [names]="['Mira']" animate leaves />
+const VELA = `<dv-fall-stage [members]="${MIRA_CAIDA}" [lines]="${FALA}">
+  <dv-scene-veil><dv-fall-scene kind="down" [names]="['Mira']" animate /></dv-scene-veil>
 </dv-fall-stage>`;
 export const VelaApagando: StoryObj = desktop(IMPORTS, VELA);
 export const VelaApagandoCelular: StoryObj = celular(IMPORTS, VELA);
 
 const QUEDA = `<dv-fall-stage [members]="${GRUPO}" [lines]="['O Irmão Vael recua, a lâmina de Zed na garganta.']">
-  <dv-fall-scene kind="dead" [names]="['Irmão Vael']" animate />
+  <dv-scene-veil><dv-fall-scene kind="dead" [names]="['Irmão Vael']" animate /></dv-scene-veil>
 </dv-fall-stage>`;
 export const CaveiraCaindo: StoryObj = desktop(IMPORTS, QUEDA);
 export const CaveiraCaindoCelular: StoryObj = celular(IMPORTS, QUEDA);
 
 const POUSADA = `<dv-fall-stage [members]="${GRUPO}" [lines]="['O Irmão Vael recua, a lâmina de Zed na garganta.']">
-  <dv-fall-scene kind="dead" [names]="['Irmão Vael']" />
+  <dv-scene-veil><dv-fall-scene kind="dead" [names]="['Irmão Vael']" /></dv-scene-veil>
 </dv-fall-stage>`;
 export const CaveiraPousada: StoryObj = desktop(IMPORTS, POUSADA);
 export const CaveiraPousadaCelular: StoryObj = celular(IMPORTS, POUSADA);
 
 const REDUZIDO = `<dv-fall-stage reduced [members]="${MIRA_CAIDA}" [lines]="${FALA}">
-  <dv-fall-scene kind="down" [names]="['Mira']" animate />
+  <dv-scene-veil><dv-fall-scene kind="down" [names]="['Mira']" animate /></dv-scene-veil>
 </dv-fall-stage>`;
 export const MovimentoReduzido: StoryObj = desktop(IMPORTS, REDUZIDO);
 export const MovimentoReduzidoCelular: StoryObj = celular(IMPORTS, REDUZIDO);
 
 const TRES = `<dv-fall-stage [members]="${TODOS_CAIDOS}" [lines]="['A ponte cede. Ninguém do grupo se levanta.']">
-  <dv-fall-scene kind="dead" [names]="['Mira', 'Zed', 'Ana']" animate />
+  <dv-scene-veil><dv-fall-scene kind="dead" [names]="['Mira', 'Zed', 'Ana']" animate /></dv-scene-veil>
 </dv-fall-stage>`;
 export const TresQuedasNaMesmaRodada: StoryObj = desktop(IMPORTS, TRES);
 export const TresQuedasNaMesmaRodadaCelular: StoryObj = celular(IMPORTS, TRES);
-
-const REVELACAO = `<dv-fall-stage reveal [members]="${GRUPO}"
-  [lines]="['O Irmão Vael ergue o cajado e a ponte range.', 'Zed responde com um golpe curto, sem pensar.', 'O Irmão Vael cai de costas, e o cajado rola para o rio.']">
-  <dv-fall-scene kind="dead" [names]="['Irmão Vael']" animate delay="calc(3 * var(--dv-reveal-step))" />
-</dv-fall-stage>`;
-export const ComARevelacaoDoFeed: StoryObj = desktop(IMPORTS, REVELACAO);
-export const ComARevelacaoDoFeedCelular: StoryObj = celular(IMPORTS, REVELACAO);

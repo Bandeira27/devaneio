@@ -1,5 +1,4 @@
+/* Sem cena, a camada não ocupa lugar na página; com ela, o palco vai para a camada de cima da janela. */
 :host {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+  display: contents;
 }

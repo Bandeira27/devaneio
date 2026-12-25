@@ -123,6 +123,18 @@ describe('RevealQueue', () => {
     expect(queue.idle()).toBe(true);
   });
 
+  it('um texto que abre uma cena segura o seguinte até ela acabar', () => {
+    const { clock, advance } = fakeClock();
+    const queue = new RevealQueue(clock);
+    const shown: string[] = [];
+    queue.enqueue(10, () => shown.push('queda'), undefined, 3000);
+    queue.enqueue(10, () => shown.push('depois'));
+    advance(3999);
+    expect(shown).toEqual(['queda']);
+    advance(1);
+    expect(shown).toEqual(['queda', 'depois']);
+  });
+
   describe('uma rolagem de dado', () => {
     it('avisa que começou na vez dela e só mostra o texto depois que o dado pousa', () => {
       const { clock, advance } = fakeClock();

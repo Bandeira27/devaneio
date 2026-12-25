@@ -1,3 +1,5 @@
-@for (shown of visible(); track shown.key) {
-  <dv-fall-scene [kind]="shown.kind" [names]="shown.names" [animate]="animates()" leaves />
+@if (scene(); as shown) {
+  <dv-scene-veil animate.leave="dv-leave" (dismissed)="dismiss()">
+    <dv-fall-scene [kind]="shown.kind" [names]="shown.names" [animate]="animates()" />
+  </dv-scene-veil>
 }

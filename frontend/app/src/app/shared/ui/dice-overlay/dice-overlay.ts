@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { DvDiceScene } from '../dice-scene/dice-scene';
+import { showOnTop } from '../scene-veil/scene-veil';
 
 /** Quanto a cena fica à vista: a rolagem (900 ms) e uma pausa para ver o resultado pousado. */
 export const DICE_SHOW_MS = 2000;
@@ -28,7 +29,7 @@ export const DICE_LEAVE_MS = 250;
   selector: 'dv-dice-overlay',
   imports: [DvDiceScene],
   templateUrl: './dice-overlay.html',
-  styleUrl: './dice-overlay.css',
+  styleUrl: '../scene-veil/scene-veil.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     popover: 'manual',
@@ -52,13 +53,7 @@ export class DvDiceOverlay {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    afterNextRender(() => {
-      const el = this.element.nativeElement;
-      // Sem popover (navegador antigo, jsdom), a cena fica escondida pelo CSS: o resultado já está no texto.
-      if (typeof el.showPopover === 'function') {
-        el.showPopover();
-      }
-    });
+    afterNextRender(() => showOnTop(this.element.nativeElement));
     this.timer = setTimeout(() => this.dismiss(), DICE_SHOW_MS);
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }

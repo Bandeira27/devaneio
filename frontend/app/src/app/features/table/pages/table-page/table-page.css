@@ -81,27 +81,6 @@
   gap: var(--dv-space-4);
 }
 
-/*
- * A camada da vela fica sobre a coluna da história sem ocupar lugar nela: uma faixa sem altura, presa abaixo do
- * cabeçalho na mesma célula do feed, e a caixa de altura fixa que a cena cobre (a página rola, então a camada
- * acompanha a janela e não o texto).
- */
-.table__fall {
-  position: sticky;
-  top: calc(var(--dv-bar-height) + var(--dv-space-4));
-  z-index: var(--dv-z-sticky);
-  grid-row: 1;
-  grid-column: 1;
-  align-self: start;
-  height: 0;
-  pointer-events: none;
-}
-
-.table__fall-box {
-  position: relative;
-  height: min(22rem, 60dvh);
-}
-
 .table__mine {
   display: none; /* só na tela muito larga; antes, a ficha é a folha do botão "Ficha" */
   gap: var(--dv-space-3);

@@ -14,7 +14,13 @@ import { isRetryable, messageOf } from '@core/api/api-failure';
 import { LiveFeed, LiveStatus } from '@core/live/live-feed';
 import { TableLive } from '@core/live/table-live';
 import { SessionStore } from '@core/session/session-store';
-import { buildFeed, type FallScene, type FeedEvent, type RollScene } from '@shared/game/feed';
+import {
+  buildFeed,
+  type FallScene,
+  type FeedEvent,
+  type FeedItem,
+  type RollScene,
+} from '@shared/game/feed';
 import { revealTextLength } from '@shared/game/reveal';
 import { llmNoticeOf } from '@shared/game/llm-notice';
 import type { LoadState } from '@shared/game/load-state';
@@ -34,7 +40,7 @@ import {
   targetsOf,
   turnStatusOf,
 } from './table.derived';
-import { REVEAL_CLOCK, RevealQueue } from './table.reveal';
+import { REVEAL_CLOCK, RevealQueue, FALL_HOLD_MS } from './table.reveal';
 
 /** A chave da cena da caveira do grupo na derrota (não é de nenhum item do feed). */
 const DEFEAT_KEY = 'defeat';
@@ -401,7 +407,7 @@ export class TableStore implements OnDestroy {
 
   private enqueueNew(items: ReturnType<typeof buildFeed>): void {
     let carry: string[] = []; // marcadores de turno aparecem junto do primeiro texto do turno
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       if (this.known.has(item.key)) {
         continue;
       }
@@ -428,6 +434,8 @@ export class TableStore implements OnDestroy {
           }
         },
         scene === null ? undefined : () => this.dice.set(scene),
+        // Quem cai logo em seguida entra na mesma cena: só o último segura a história.
+        hasFallScene(item) && !hasFallScene(items[index + 1]) ? FALL_HOLD_MS : 0,
       );
     }
   }
@@ -548,4 +556,10 @@ export class TableStore implements OnDestroy {
       }
     });
   }
+}
+
+/** O item derruba alguém que tem cena: um personagem (a vela) ou um NPC com a marca do autor (a caveira)? */
+function hasFallScene(item: FeedItem | undefined): boolean {
+  const fallen = item?.type === 'event' ? item.fallen : null;
+  return fallen !== null && (fallen.kind === 'character' || fallen.skull);
 }

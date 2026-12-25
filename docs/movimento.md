@@ -123,41 +123,32 @@ indicador de pendência, não brilho nem decoração solta. Sem mola nem salto: 
   sobra o quadro 0, a chave de frente, ainda pelos 600 ms mínimos (o mínimo é temporizador, não movimento).
 - **Sprite por script.** `tools/gerar_chave.py` gera `public/sprites/chave.png` (o bronze da paleta única, três tons).
 
-**A cena de queda e morte (protótipo; exceção a aprovar pelo dono, story #97).** `dv-fall-scene` mostra quem caiu: uma vela
-que se apaga (fora de combate, "{nome} caiu, ainda dá para salvar") ou uma caveira que cai reta, quica, rola de lado e fica caída e torta (morte de
+**A cena de queda e morte (#97; no centro da janela por decisão do dono em 2026-12-24).** `dv-fall-scene` mostra quem caiu: uma vela que
+se apaga (fora de combate, "{nome} caiu, ainda dá para salvar") ou uma caveira que cai reta, quica, rola de lado e fica caída (morte de
 verdade, com a placa "caiu de vez"). Responde às perguntas 1 e 2 (o sistema avisa quem precisa de ajuda e o que não tem volta).
-Por enquanto só existe como stories (`Cenas e animações/Queda e morte`, no Storybook do Pages); nada dela está ligado à mesa nem ao contrato.
 
 - **Por que uma vela.** Fora de combate não é morte: a luz se apaga, mas a brasa fica no pavio e dá para acender de novo (a cura). A
   caveira é o contrário, o fim que não volta. A chama usa o vermelho de `manga` e a fumaça o tom escuro do osso, as cores da paleta atual.
-- **Camada, não véu.** Fica por cima da coluna da história, sem `--dv-scrim` e com `pointer-events: none`; `aria-hidden`,
-  porque o feed e a faixa do grupo já dizem o que aconteceu. Diferente da cena do dado, **não bloqueia nada**.
+- **O mesmo palco do dado.** `dv-scene-veil` escurece a mesa (`--dv-scrim`) e põe a cena no centro da janela, na camada de cima
+  (`popover="manual"`), sem tirar o foco. Enquanto está à vista o toque no fundo não chega à página, mas nunca prende: um toque em
+  qualquer ponto ou Esc a dispensa, e ela sai sozinha em 3 s (`FALL_SHOW_MS`). É `aria-hidden`: o feed e a faixa do grupo já dizem o
+  que aconteceu. Antes era uma camada presa à coluna da história, sem véu, e passava despercebida ao lado do dado.
+- **Uma cena por vez.** O texto seguinte espera a cena acabar (`RevealQueue`, `FALL_HOLD_MS`), para um dado que venha logo depois não
+  cair por cima dela. Quem cai logo em seguida, sem outro texto no meio, entra na mesma cena, com o próprio nome.
 - **Só o que é barato.** Quadros do sprite por `transform: translateX` com `steps()`, a queda da caveira por `translateY`
   e a entrada e a saída por `opacity`. A duração é `--dv-duration-fall` (1200 ms), exclusivo da cena;
-  com `prefers-reduced-motion` cai a 1 ms e sobra o estado final (vela apagada com a brasa, caveira caída).
+  com `prefers-reduced-motion` a vela já aparece apagada e a caveira, caída.
 - **A queda da caveira (decisão do dono, 2026-12-14).** Ela cai reta, sem girar; ao tocar o chão o sprite vira o quadro
-  achatado, ela quica já tombando de lado (1,25 rem), bate de novo, dá um saltinho (0,375 rem) e rola até 2 rem
-  e fica caída, em quadros da folha (a rolada passa do ponto e volta um pouco). Cada caveira da mesma rodada termina
-  numa pose diferente: torta, de costas olhando para cima ou deitada de lado (com quatro ou mais, a pose se repete,
-  mas num ponto diferente). Sozinha, rola para a direita. Com várias, o rolo se espalha em passos iguais da esquerda para a
-  direita (com três: esquerda, no lugar e direita) e nenhum par vizinho rola um para o outro; o lado esquerdo é o sprite
-  espelhado por `scaleX(-1)`, que é `transform`. É a única
-  exceção à regra de "sem mola nem salto" e vale só para a caveira: a vela só se apaga, sem cair. Cai de pouco acima do lugar
-  dela (no celular, 4 rem), nunca do topo da camada, para não atravessar o texto nem sair da tela.
-- **No celular.** Em coluna estreita (até 30 rem) várias figuras ficam lado a lado, em colunas que dividem a largura, o
-  sprite sobre a placa (empilhar uma por linha estoura a altura de um celular baixo), e o rolo lateral é de 0,5 rem. Em
-  camada também baixa (até 20 rem, como um celular de 640 de altura) o sprite fica no tamanho original, 3 rem (1x da
-  folha, nunca escala fracionada), e uma figura só vai ao lado da placa, sem rolar. Verificado em 360 × 640, 375 × 667,
-  390 × 844 e 412 × 915.
-- **Tempo.** Cada figura espera a sua vez na fila da história (`--fall-delay`), apaga ou cai, e a placa entra depois
-  (`base`, `decelerate`). Várias entram lado a lado, escalonadas em até 3 (`--dv-stagger`). A camada sai sozinha depois de 3 × `--dv-reveal-step` (`dv-leave`).
-- **Na mesa (#97, a vela).** `dv-fall-layer` (`features/table/components/fall-layer`) mostra a `dv-fall-scene` por cima da
-  coluna da história: uma faixa sem altura presa abaixo do cabeçalho (`.table__fall`) que a cena cobre, sem ocupar lugar
-  no texto. A vela entra na vez do texto do evento (`RevealQueue`, junto com ele) ou logo que o jogador pula a espera, só
-  para o que chegou depois do carregamento, e só para personagem (`EventView.fallen`); vários que caem juntos dividem a camada.
-  Um toque em qualquer ponto ou Esc a tira (o toque segue adiante: a camada não pega evento) e, sem toque, ela sai depois
-  de 3 passos de leitura mais a queda. Com movimento reduzido aparece já apagada. A caveira usa a mesma camada: cai o NPC com a marca do
-  autor (`Npc.death_mark`, que chega em `EventView.fallen.skull`) e, na derrota da mesa, uma caveira por personagem, quando a
+  achatado, ela quica já tombando de lado, bate de novo, dá um saltinho e rola (as distâncias seguem o tamanho da figura). Sozinha, cai um
+  pouco à esquerda e rola até o centro. Com várias, o rolo se espalha em passos iguais da esquerda para a direita, nenhum par vizinho rola
+  um para o outro, e cada uma termina numa pose diferente: torta, de costas olhando para cima ou deitada de lado (com quatro ou mais, a pose
+  se repete); o lado esquerdo é o sprite espelhado por `scaleX(-1)`, que é `transform`. É a única exceção à regra de "sem mola nem salto" e vale só para a
+  caveira: a vela só se apaga, sem cair.
+- **Tamanho.** Sempre um múltiplo inteiro do sprite de 48: 12 rem para uma figura e 9 para várias; em janela estreita ou baixa, 9 e 6. Várias
+  ficam lado a lado, escalonadas em até 3 (`--dv-stagger`). Verificado em 1440 × 900, 390 × 844, 360 × 640 e 844 × 390.
+- **Na mesa.** `dv-fall-layer` (`features/table/components/fall-layer`) mostra a cena na vez do texto do evento, junto com ele, ou logo que o
+  jogador pula a espera, só para o que chegou depois do carregamento. A vela é de personagem (`EventView.fallen`); a caveira, do NPC com a
+  marca do autor (`Npc.death_mark`, que chega em `EventView.fallen.skull`) e, na derrota da mesa, uma por personagem, quando a
   tela alcança a partida perdida (todo o texto já apareceu). O cartão de desfecho espera a caveira sair (`defeatHeld`); uma mesa
   que já abre perdida não encena nada. A caveira não cede à vela que chega depois, e a vela cede à caveira.
 - **A linha do grupo.** Depois da cena, quem está a 0 fica em `--dv-text-muted` (transição de `color`) e com o `dv-pulse`

@@ -1,36 +1,38 @@
 /*
- * Escala: 1 pixel do sprite = --dv-pixel (2 px). A vela e a caveira têm quadros de 48 (6 rem). A camada
- * cobre a coluna da história (o ancestral posicionado), sem véu e sem pegar toque. Só `transform` e `opacity` se animam.
+ * Escala: o quadro do sprite tem 48 pixels, e a figura é sempre um múltiplo inteiro dele (6 rem = 2x, 9 = 3x, 12 = 4x), para
+ * o pixel não borrar. A cena enche o palco (`dv-scene-veil`) e fica no centro dele. Só `transform` e `opacity` se animam.
  *
- * Tempo de cada figura: espera `--fall-delay` (a vez dela na fila da história) mais o escalonamento, apaga ou cai em
- * `--fall-time` (de `--dv-duration-fall`), e só então a placa entra. Com `leaves`, a camada inteira sai depois de 3
- * passos de leitura.
+ * Tempo de cada figura: espera o escalonamento, apaga ou cai em `--fall-time` (de `--dv-duration-fall`), e só então a placa
+ * entra.
  */
 :host {
-  position: absolute;
-  inset: 0;
   display: block;
+  width: 100%;
+  height: 100%;
   container-type: size;
-  overflow: hidden;
-  pointer-events: none;
   --fall-time: var(--dv-duration-fall);
   --ea: var(--dv-ease-accelerate);
   --ed: var(--dv-ease-decelerate);
 }
 
 .fall {
+  --fall-size: 12rem;
   --fall-from: -30cqh;
-  --fall-size: 6rem;
   display: flex;
   flex-wrap: wrap;
+  align-content: center;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--dv-space-4);
-  padding: 30cqh var(--dv-space-3) 0;
+  gap: var(--dv-space-6);
+  height: 100%;
+}
+
+.fall--many {
+  --fall-size: 9rem;
 }
 
 .fall__one {
-  --fall-start: calc(var(--fall-delay) + var(--fall-order) * var(--dv-stagger));
+  --fall-start: calc(var(--fall-order) * var(--dv-stagger));
   display: grid;
   justify-items: center;
   gap: var(--dv-space-2);
@@ -91,7 +93,7 @@
  * espelhado (`--fall-dir`). Com várias, o rolo se espalha da esquerda para a direita: nenhuma repete a outra.
  */
 .fall--dead .fall__one {
-  --fall-reach: 2rem;
+  --fall-reach: calc(var(--fall-size) / 3);
   --fall-roll: calc(var(--fall-spread) * var(--fall-reach));
 }
 
@@ -102,6 +104,11 @@
 
 .fall__drop {
   transform: translateX(var(--fall-roll, 0));
+}
+
+/* Sozinha, a caveira cai um pouco à esquerda e rola até o centro, em cima da placa dela. */
+.fall--dead:not(.fall--many) .fall__frame {
+  transform: translateX(calc(var(--fall-roll) * -1)) scaleX(var(--fall-dir, 1));
 }
 
 .fall__plaque {
@@ -117,22 +124,23 @@
 }
 
 /*
- * Coluna estreita (o celular). A caveira cai de pouco acima do lugar dela (cair do topo da camada atravessaria o texto e
- * sairia da tela). Uma figura só fica centrada, junto do topo. Várias ficam lado a lado, em colunas que dividem a
- * largura, o sprite sobre a placa: empilhar uma por linha estoura a altura de um celular baixo (a coluna da história
- * tem uns 17 rem) e as de baixo saem da camada. Quando não cabem na largura, quebram para a linha de baixo.
+ * Janela estreita ou baixa (o celular, em pé ou deitado): figuras menores. Várias ficam lado a lado, em colunas que dividem
+ * a largura, o sprite sobre a placa, e quebram para a linha de baixo quando não cabem.
  */
-@container (max-width: 30rem) {
+@container (max-width: 40rem) or (max-height: 26rem) {
   .fall {
-    --fall-from: -4rem;
-    gap: var(--dv-space-3) var(--dv-space-2);
-    padding: var(--dv-space-4) var(--dv-space-2) 0;
+    --fall-size: 9rem;
+    gap: var(--dv-space-4) var(--dv-space-2);
+  }
+
+  .fall--many {
+    --fall-size: 6rem;
   }
 
   .fall--many .fall__one {
     --fall-reach: 0.5rem;
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 6rem;
     max-width: 8rem;
   }
 
@@ -140,27 +148,6 @@
     justify-self: stretch;
     padding-inline: var(--dv-space-1);
     overflow-wrap: anywhere;
-  }
-}
-
-/*
- * Camada estreita e baixa (um celular pequeno, em que a coluna da história tem uns 15 rem): o sprite de 6 rem mais a
- * placa e as linhas da história não cabem juntos, e a cena cobriria o texto. O sprite fica no tamanho original (3 rem, 1x
- * da folha: nunca uma escala fracionada) e a cena sobe para o topo.
- */
-@container (max-width: 30rem) and (max-height: 20rem) {
-  .fall {
-    --fall-from: -3rem;
-    --fall-size: 3rem;
-    padding-top: var(--dv-space-2);
-  }
-
-  /* Uma figura só: o sprite ao lado da placa gasta metade da altura. A caveira não rola, para não passar por baixo da placa. */
-  .fall:not(.fall--many) .fall__one {
-    --fall-reach: 0rem;
-    grid-auto-flow: column;
-    align-items: center;
-    gap: var(--dv-space-3);
   }
 }
 
@@ -191,13 +178,6 @@
 /* A placa entra depois que a vela apaga ou a caveira para. */
 .fall--animated .fall__plaque {
   animation: dv-enter var(--dv-duration-base) var(--ed) calc(var(--fall-start) + var(--fall-time))
-    both;
-}
-
-/* Saída sozinha: a camada inteira some depois de 3 passos de leitura (a última figura já pousada). */
-:host(.fall--leaves) {
-  animation: dv-leave var(--dv-duration-fast) var(--dv-ease-accelerate)
-    calc(var(--fall-delay) + 2 * var(--dv-stagger) + var(--fall-time) + 3 * var(--dv-reveal-step))
     both;
 }
 
@@ -255,7 +235,7 @@
     animation-timing-function: var(--ed);
   }
   48% {
-    transform: translate(calc(var(--fall-roll) * 0.3), -1.25rem);
+    transform: translate(calc(var(--fall-roll) * 0.3), calc(var(--fall-size) * -5 / 24));
     animation-timing-function: var(--ea);
   }
   60% {
@@ -263,7 +243,7 @@
     animation-timing-function: var(--ed);
   }
   68% {
-    transform: translate(calc(var(--fall-roll) * 0.8), -0.375rem);
+    transform: translate(calc(var(--fall-roll) * 0.8), calc(var(--fall-size) / -16));
     animation-timing-function: var(--ea);
   }
   76% {

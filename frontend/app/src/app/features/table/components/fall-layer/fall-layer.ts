@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  computed,
   effect,
   inject,
   input,
@@ -10,29 +9,21 @@ import {
 } from '@angular/core';
 import type { FallScene } from '@shared/game/feed';
 import { DvFallScene } from '@shared/ui/fall-scene/fall-scene';
-import { REVEAL_CLOCK } from '../../table.reveal';
-
-/** Quanto a camada fica à vista depois que a última vela pousa: três passos de leitura, como a saída do CSS. */
-const SHOW_STEPS = 3;
-/** A queda (1200 ms), o escalonamento e a saída da camada, com folga, antes de tirá-la da tela. */
-const SETTLE_MS = 2000;
+import { DvSceneVeil } from '@shared/ui/scene-veil/scene-veil';
+import { FALL_SHOW_MS, REVEAL_CLOCK } from '../../table.reveal';
 
 /**
- * A camada da cena de quem caiu (`dv-fall-scene`) por cima da coluna da história. É decoração: `aria-hidden`, sem véu e
- * sem pegar toque (`pointer-events: none`), porque o feed e a faixa do grupo já dizem o que aconteceu. Um toque em
- * qualquer ponto da página ou Esc a dispensa, e o toque segue para o que foi tocado; sem toque ela sai sozinha. `closed`
- * avisa, uma vez por cena, com a chave dela.
+ * A cena de quem caiu ou morreu (`dv-fall-scene`) no palco das cenas da mesa (`dv-scene-veil`): a mesa escurece e a vela ou a
+ * caveira fica no centro da janela, como o dado. É decoração, porque o feed e a faixa do grupo já dizem o que aconteceu. Um
+ * toque em qualquer ponto ou Esc a dispensa; sem isso ela sai sozinha em `FALL_SHOW_MS`, contados de novo se alguém mais cai
+ * com ela à vista. `closed` avisa, uma vez por cena, com a chave dela.
  */
 @Component({
   selector: 'dv-fall-layer',
-  imports: [DvFallScene],
+  imports: [DvFallScene, DvSceneVeil],
   templateUrl: './fall-layer.html',
   styleUrl: './fall-layer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(document:pointerdown)': 'dismiss()',
-    '(document:keydown.escape)': 'dismiss()',
-  },
 })
 export class FallLayer {
   readonly scene = input<FallScene | null>(null);
@@ -44,10 +35,6 @@ export class FallLayer {
     return !this.clock.skipsWait();
   }
   private cancel: (() => void) | undefined;
-  protected readonly visible = computed(() => {
-    const scene = this.scene();
-    return scene === null ? [] : [scene];
-  });
 
   constructor() {
     effect(() => {
@@ -55,10 +42,7 @@ export class FallLayer {
       this.cancel?.();
       this.cancel = undefined;
       if (scene !== null) {
-        this.cancel = this.clock.setTimer(
-          () => this.closed.emit(scene.key),
-          SHOW_STEPS * this.clock.stepMs() + SETTLE_MS,
-        );
+        this.cancel = this.clock.setTimer(() => this.closed.emit(scene.key), FALL_SHOW_MS);
       }
     });
     inject(DestroyRef).onDestroy(() => this.cancel?.());

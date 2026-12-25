@@ -643,7 +643,7 @@ describe('Mesa', () => {
         http.expectOne(`/tables/${TABLE_ID}/campaign`).flush(campaignView());
         await settle();
         await reveal(1);
-        document.dispatchEvent(new Event('pointerdown'));
+        root().querySelector<HTMLElement>('dv-scene-veil')?.click();
         await settle();
         expect(root().querySelector('dv-fall-scene')).toBeNull();
         expect(card(root)).toContain('Derrota');
@@ -669,6 +669,23 @@ describe('Mesa', () => {
       expect(root().querySelectorAll('.fall__plaque')).toHaveLength(2);
       expect(names(root)).toContain('Zed caiu');
       expect(names(root)).toContain('Bia caiu');
+    });
+
+    it('a cena ocupa o palco no centro da janela, como o dado, e o próximo texto espera ela acabar', async () => {
+      const { root, events, settle, reveal } = await open();
+      events('0').flush(eventsView(3, [event(1, 1)]));
+      await settle();
+      events('20').flush(eventsView(4, [fall(2), event(3, 1)]));
+      await settle();
+      await reveal(1);
+      const veil = root().querySelector('dv-scene-veil');
+      expect(veil?.getAttribute('popover')).toBe('manual');
+      expect(veil?.getAttribute('aria-hidden')).toBe('true');
+      await reveal(2);
+      expect(root().textContent).not.toContain('prosa 3');
+      await reveal(2);
+      expect(root().querySelector('dv-scene-veil')).toBeNull();
+      expect(root().textContent).toContain('prosa 3');
     });
 
     it('pular a espera mostra o texto e a vela logo em seguida', async () => {
@@ -701,15 +718,15 @@ describe('Mesa', () => {
 
       events('20').flush(eventsView(5, [fall(3, 'bia')]));
       await settle();
-      await reveal(1);
+      await reveal(4); // a história ainda espera o tempo da cena dispensada
       expect(root().querySelector('dv-fall-scene')).not.toBeNull();
-      document.dispatchEvent(new Event('pointerdown'));
+      root().querySelector<HTMLElement>('dv-scene-veil')?.click();
       await settle();
       expect(root().querySelector('dv-fall-scene')).toBeNull();
 
       events('20').flush(eventsView(6, [fall(4)]));
       await settle();
-      await reveal(1);
+      await reveal(4);
       expect(root().querySelector('dv-fall-scene')).not.toBeNull();
       await reveal(10); // sem toque, sai sozinha
       expect(root().querySelector('dv-fall-scene')).toBeNull();

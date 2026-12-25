@@ -1,5 +1,5 @@
 /*
- * A cena do dado sobre a mesa (docs/movimento.md): `popover="manual"` a põe na camada de cima da janela, acima de tudo
+ * O palco das cenas da mesa, o dado, a vela e a caveira (docs/movimento.md): `popover="manual"` a põe na camada de cima da janela, acima de tudo
  * que a página tem (barras, dock, conversa), sem depender de onde o elemento está na árvore. Sem o popover aberto (ou
  * sem suporte), fica escondida: o resultado já está no texto do feed.
  */
