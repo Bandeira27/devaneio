@@ -11,7 +11,7 @@
   testa
   <dv-blank
     label="Habilidade"
-    [invalid]="testerProblem() ? '' : problem()"
+    [invalid]="testerProblem() || badDifficulty() ? '' : problem()"
     placeholder="qual habilidade"
     [options]="skills()"
     [value]="check().skill"
@@ -19,6 +19,7 @@
   />
   <dv-blank
     label="Dificuldade"
+    [invalid]="badDifficulty() ? problem() || 'não existe mais' : ''"
     placeholder="qual dificuldade"
     [options]="difficulties()"
     [value]="check().difficulty"

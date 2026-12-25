@@ -453,6 +453,22 @@ describe('Script', () => {
       expect(said[0]).toMatch(/^quem testou/);
     });
 
+    it('o erro de um campo do efeito também cai na linha; o de um ramo não sobe para a do teste', async () => {
+      const error = (path: string) => ({ path, message: path, detail: path });
+      errors.set([error('rules.0.do.0.on_fail.0.amount'), error('rules.0.do.0.difficulty')]);
+      const { root, read } = await render(testing);
+      const said = Array.from(root.querySelectorAll('dv-script-line')).map(read);
+      expect(said[4]).toContain('rules.0.do.0.difficulty');
+      expect(said[4]).not.toContain('on_fail');
+      expect(said[7]).toContain('rules.0.do.0.on_fail.0.amount');
+    });
+
+    it('os convites do "então" e do "senão" têm nomes diferentes', async () => {
+      const { button } = await render({ ...testing, otherwise: [hurt('2')] });
+      expect(button('+ efeito')).toBeDefined();
+      expect(button('+ efeito, no senão')).toBeDefined();
+    });
+
     it('sem quem o evento afete, "essa pessoa" que testa fica marcada com o motivo', async () => {
       const step = { ...testing.do[0], target: 'actor' } as Rule['do'][number];
       const { root, read } = await render({ ...testing, do: [step] });

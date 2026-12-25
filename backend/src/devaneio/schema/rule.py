@@ -363,12 +363,12 @@ class PlacedEffect(NamedTuple):
     """Um efeito (ou teste) de uma regra e onde ele mora.
 
     ``path`` é o caminho dentro da regra (``do.1.on_fail.0``); ``number``, a posição na ordem de leitura, de 1;
-    ``tested`` diz se está num ramo de teste, onde ``actor`` é quem testou.
+    ``tester``, num ramo de teste, é quem ele manda testar (ali ``actor`` é quem testou); fora de ramo, ``None``.
     """
 
     path: str
     number: int
-    tested: bool
+    tester: Literal["actor", "each_character"] | None
     effect: Effect | RuleCheck
 
 
@@ -382,9 +382,9 @@ def walk_effects(rule: Rule) -> Iterator[PlacedEffect]:
     steps += [(f"otherwise.{i}", s) for i, s in enumerate(rule.otherwise)]
     for path, step in steps:
         number += 1
-        yield PlacedEffect(path, number, False, step)
+        yield PlacedEffect(path, number, None, step)
         if isinstance(step, RuleCheck):
             for branch, effects in (("on_pass", step.on_pass), ("on_fail", step.on_fail)):
                 for index, effect in enumerate(effects):
                     number += 1
-                    yield PlacedEffect(f"{path}.{branch}.{index}", number, True, effect)
+                    yield PlacedEffect(f"{path}.{branch}.{index}", number, step.target, effect)

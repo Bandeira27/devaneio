@@ -475,3 +475,64 @@ def test_a_rule_saved_before_the_otherwise_is_the_same_rule():
     """O carimbo do sistema ignora valores padrão: uma mesa em andamento não acusa mudança."""
     old = rule(when=[TURN])
     assert "otherwise" not in Rule.model_validate(old).model_dump(exclude_defaults=True)
+
+
+def test_a_system_rule_cannot_cite_the_campaign_inside_a_branch_or_the_otherwise(rules_data):
+    reveal = {"effect": "reveal_fact", "fact_id": "segredo"}
+    beat = {"effect": "complete_beat", "beat_id": "chegada"}
+    cites = rule(when=[TURN], do=[check_step(on_pass=[reveal])], otherwise=[beat])
+    assert system_errors(rules_data, cites) == [
+        "regra 'r' (sistema): regra do sistema não pode citar o fato 'segredo', que é da campanha",
+        "regra 'r' (sistema): regra do sistema não pode citar o marco 'chegada', que é da campanha",
+    ]
+
+
+def test_a_system_rule_has_its_check_and_its_formulas_verified(rules_data):
+    hurt = {"effect": "damage", "target": "actor", "amount": "XYZ"}
+    bad = rule(when=[TURN], otherwise=[check_step(skill="voar", on_fail=[hurt])])
+    errors = system_errors(rules_data, bad)
+    assert any("habilidade 'voar' não existe" in e for e in errors)
+    assert any("'XYZ'" in e for e in errors)
+
+
+def test_an_extension_may_test_with_the_skills_of_the_parent():
+    tested = rule(id="cansaco", when=[TURN], do=[check_step(on_fail=[RAISE])], otherwise=[RAISE])
+    child = {"id": "meu", "extends": "default", "resources": [STRESS], "rules": [tested]}
+    extended = load_rules_extending(child, builtin_rules_dict)
+    assert extended.rules == [Rule.model_validate(tested)]
+    assert validate_rules(extended) == []
+
+
+def test_an_extension_replaces_the_whole_rule_of_the_parent():
+    old = rule(when=[TURN], do=[check_step(on_fail=[RAISE])], otherwise=[RAISE])
+    parent = builtin_rules_dict("default") | {"resources": [STRESS], "rules": [old]}
+    new = rule(do=[check_step(on_pass=[RAISE])])
+    extended = load_rules_extending(
+        {"id": "meu", "extends": "default", "rules": [new]}, lambda _id: parent
+    )
+    assert extended.rules == [Rule.model_validate(new)]
+
+
+def test_a_campaign_with_tests_and_otherwise_reads_back_the_same(campaign_data):
+    hurt = {"effect": "damage", "target": "actor", "amount": "1d4"}
+    campaign_data["rules"] = [
+        rule(
+            when=[TURN], do=[check_step(on_pass=[RAISE], on_fail=[hurt])], otherwise=[check_step()]
+        )
+    ]
+    campaign = Campaign.model_validate(campaign_data)
+    assert Campaign.model_validate_json(campaign.model_dump_json()) == campaign
+    assert campaign.model_dump(mode="json")["rules"][0]["do"][0]["on_fail"][0]["amount"] == "1d4"
+
+
+MOOD = {"effect": "change_disposition", "target": "actor", "by": "1"}
+
+
+def test_who_tested_has_no_mood_when_it_is_always_a_character(campaign_data, rules_data):
+    errors = campaign_errors(campaign_data, rules_data, rule(do=[check_step(on_fail=[MOOD])]))
+    assert any("personagem não tem humor" in e for e in errors)
+
+
+def test_who_the_event_affected_can_be_an_npc_and_have_a_mood(campaign_data, rules_data):
+    hurt = rule(on={"event": "damage"}, do=[check_step(target="actor", on_fail=[MOOD])])
+    assert campaign_errors(campaign_data, rules_data, hurt) == []

@@ -10,10 +10,12 @@ import type { RuleCondition } from './references';
 
 /** O "quando" de uma regra. */
 export type Trigger = Rule['on'];
-/** Um efeito do "então". */
+/** O que cabe no "então" e no "senão" de uma regra: um efeito ou um teste. */
 export type RuleStep = Rule['do'][number];
 /** Um teste pedido pela regra: quem testa, a habilidade, a dificuldade e os efeitos de cada ramo. */
 export type RuleCheck = Extract<RuleStep, { effect: 'check' }>;
+/** Quem um teste de regra manda testar; dentro dos ramos, é quem "quem testou" pode ser. */
+export type Tester = RuleCheck['target'];
 /** Um efeito: o que cabe também dentro do ramo de um teste. */
 export type Effect = Exclude<RuleStep, { effect: 'check' }>;
 /** Sobre quem um efeito age. */
@@ -348,7 +350,7 @@ export function targetChoices(
   actor: boolean,
   campaign: Campaign,
   scope: ActionScope | null = null,
-  tested = false,
+  tester: Tester | null = null,
 ): TargetChoice[] {
   const kind = effectKind(effect);
   const reason = (value: string): string => {
@@ -369,7 +371,9 @@ export function targetChoices(
         return 'NPC não carrega itens';
       }
     }
-    if (kind === 'change_disposition' && value === 'each_character') {
+    const character =
+      value === 'each_character' || (value === 'actor' && tester === 'each_character');
+    if (kind === 'change_disposition' && character) {
       return 'Personagem não tem humor';
     }
     if (kind === 'item' && (value === 'npcs_here' || value.startsWith('npc:'))) {
@@ -378,7 +382,10 @@ export function targetChoices(
     return '';
   };
   return [
-    { value: 'actor', label: tested ? 'quem testou' : scope === null ? 'essa pessoa' : 'quem usa' },
+    {
+      value: 'actor',
+      label: tester !== null ? 'quem testou' : scope === null ? 'essa pessoa' : 'quem usa',
+    },
     ...(scope === null ? [] : [{ value: 'param', label: 'o alvo escolhido' }]),
     { value: 'each_character', label: 'cada personagem' },
     { value: 'npcs_here', label: 'cada NPC do local' },
@@ -444,10 +451,12 @@ export function targetProblem(
   actor: boolean,
   campaign: Campaign,
   scope: ActionScope | null = null,
+  tester: Tester | null = null,
 ): string {
   const current = targetValue(effect);
   return (
-    targetChoices(effect, actor, campaign, scope).find((c) => c.value === current)?.reason ?? ''
+    targetChoices(effect, actor, campaign, scope, tester).find((c) => c.value === current)
+      ?.reason ?? ''
   );
 }
 

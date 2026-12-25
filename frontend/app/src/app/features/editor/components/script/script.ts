@@ -178,8 +178,11 @@ export class Script {
       case 'condition':
         return this.store.errorAt(at);
       case 'effect':
-      case 'check':
-        return this.said((e) => e.path === at);
+      case 'check': {
+        // O erro é da linha ou de um campo dela (`do.0.amount`); os dos ramos têm linha própria.
+        const own = (rest: string) => rest === '' || /^\.(?!on_(pass|fail)\.)/.test(rest);
+        return this.said((e) => e.path.startsWith(at) && own(e.path.slice(at.length)));
+      }
       case 'step': {
         // O servidor aponta o passo de fora e diz o número contando os de dentro, na ordem em que eles se leem aqui.
         const steps = this.lines().filter((l) => l.body.type === 'step');
@@ -210,7 +213,7 @@ export class Script {
       case 'condition':
         return 'condição';
       case 'effect':
-        return slot.list === 'otherwise' && slot.at === 0 ? 'senão' : 'efeito';
+        return slot.list !== 'otherwise' ? 'efeito' : slot.at === 0 ? 'senão' : 'efeito, no senão';
       case 'branch':
         return slot.list.endsWith('on_pass') ? 'efeito, se passar' : 'efeito, se falhar';
       case 'step':
@@ -234,6 +237,7 @@ export class Script {
         actor: slot.accepts === 'branch' || this.actor(),
         trigger: this.trigger(),
         action: this.action(),
+        tester: slot.tester,
         ownBeatId: this.ownBeatId(),
         effects: this.effects(),
       }

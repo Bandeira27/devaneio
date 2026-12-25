@@ -69,7 +69,7 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 | `POST /editor/tables/{id}/host-access`                      | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                      |
 
 O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
-(`rules.N`) ou o de um efeito dela (`rules.N.do.M`), posições de 0; nos outros erros de integridade ele vem vazio ("a
+(`rules.N`) ou o de um efeito dela (`rules.N.do.M` ou `rules.N.otherwise.M`; no ramo de um teste, `rules.N.do.M.on_fail.K`), posições de 0; nos outros erros de integridade ele vem vazio ("a
 campanha toda"). `kind` diz o tipo (`general`, `rule_cycle` com as regras da roda em `rules`, `rule_ack_stale` com a regra
 que guarda a confirmação velha) e `detail` é a frase sem o começo que diz onde. `about` (em erros e avisos) lista os itens de que a frase
 fala (`beat`, `fact`, `npc`, `resource`, `rule`, com o id), para o editor mostrá-la junto de cada um. O app acha regra,

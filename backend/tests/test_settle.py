@@ -5,7 +5,7 @@ import json
 import pytest
 
 from devaneio.engine import MAX_STEPS
-from devaneio.game import execute, new_game
+from devaneio.game import execute, load_game, new_game, save_game
 
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 10}
 
@@ -190,3 +190,83 @@ def test_the_second_pass_does_not_give_the_cascade_a_new_origin(play, campaign_d
         "resource_changed",
         "beat_activated",
     ]
+
+
+# --- a regra que testa -----------------------------------------------------------------
+
+
+@pytest.fixture
+def play_checks(tmp_path, campaign_data, play):
+    """Como ``play``, num sistema do autor que estende o padrão com dificuldades que decidem o teste sozinhas."""
+    system = {
+        "id": "meu",
+        "extends": "default",
+        "name": "Meu",
+        "difficulties": [
+            {"id": "certa", "name": "Certa", "value": -100},
+            {"id": "impossivel", "name": "Impossível", "value": 100},
+        ],
+    }
+    (tmp_path / "sistemas").mkdir()
+    (tmp_path / "sistemas" / "meu.json").write_text(json.dumps(system), encoding="utf-8")
+    campaign_data["rules_id"] = "meu"
+    return play
+
+
+def ambush(difficulty, on_pass=(), on_fail=()):
+    return {
+        "id": "emboscada",
+        "name": "Emboscada",
+        "on": {"event": "move", "to_location_id": "floresta"},
+        "do": [
+            {
+                "effect": "check",
+                "target": "each_character",
+                "skill": "lutar",
+                "difficulty": difficulty,
+                "on_pass": list(on_pass),
+                "on_fail": list(on_fail),
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("difficulty", "expected"),
+    [("certa", ["move", "check", "beat_activated"]), ("impossivel", ["move", "check"])],
+)
+def test_a_check_asked_by_a_rule_counts_for_a_beat_in_the_same_command(
+    play_checks, campaign_data, difficulty, expected
+):
+    campaign_data["beats"][1]["activate_when"] = [{"kind": "check_passed", "skill_id": "lutar"}]
+    session = play_checks(ambush(difficulty))
+    before = len(session.state.events)
+    session, text = run(session, "ir floresta")
+    assert kinds_after(session, before) == expected
+    assert "Aria testa Lutar" in text
+
+
+def test_a_beat_a_rule_check_unlocked_fires_its_own_rules(play_checks, campaign_data):
+    campaign_data["beats"][1]["activate_when"] = [{"kind": "check_passed", "skill_id": "lutar"}]
+    pista = {
+        "id": "pista",
+        "name": "Pista",
+        "on": {"event": "beat_activated", "beat_id": "pista"},
+        "do": [{"effect": "give_item", "target": "each_character", "item": "mapa"}],
+    }
+    session = play_checks(ambush("certa"), pista)
+    session, _ = run(session, "ir floresta")
+    assert session.state.characters["aria"].inventory == ["mapa"]
+
+
+def test_a_saved_game_goes_on_with_the_same_dice(play, tmp_path):
+    by = {"effect": "change_resource", "target": "actor", "resource": "STRESS", "by": "1d4"}
+    session = play(ambush("normal", on_pass=[by], on_fail=[by]))
+    session, _ = run(session, 'entrar zed "Zed"', "ir floresta", "ir vila")
+    save_game(session)
+    reopened = load_game(tmp_path / "partida.json")
+    assert reopened.campaign == session.campaign
+    straight, _ = run(session, "ir floresta")
+    resumed, _ = run(reopened, "ir floresta")
+    assert resumed.state == straight.state
+    assert kinds_after(resumed, len(session.state.events)).count("check") == 2

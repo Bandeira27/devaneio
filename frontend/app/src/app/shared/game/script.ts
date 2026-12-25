@@ -8,6 +8,7 @@ import {
   type Effect,
   type RuleCheck,
   type RuleStep,
+  type Tester,
   type Trigger,
 } from './rule-edit';
 
@@ -36,6 +37,8 @@ export interface Slot {
   list: string;
   at: number;
   depth: number;
+  /** No ramo de um teste de regra, quem ele manda testar; fora dele, `null`. */
+  tester: Tester | null;
   /** Cabe um grupo aqui? Fundo demais, a tela não o mostraria em linhas. */
   groups: boolean;
 }
@@ -49,8 +52,8 @@ export type LineBody =
   | { type: 'trigger'; trigger: Trigger }
   | { type: 'condition'; line: ConditionLine }
   | { type: 'group'; mode: GroupMode }
-  /** `tested`: está no ramo de um teste, onde "essa pessoa" é quem testou. */
-  | { type: 'effect'; effect: Effect; tested: boolean }
+  /** `tester`: no ramo de um teste, quem ele manda testar (ali "essa pessoa" é quem testou). */
+  | { type: 'effect'; effect: Effect; tester: Tester | null }
   | { type: 'check'; check: RuleCheck }
   | { type: 'step'; step: Step }
   /** Uma combinação feita no arquivo que a tela não monta; `count` são as condições dela, se é um grupo. */
@@ -193,7 +196,14 @@ function conditionLines(
   depth: number,
 ): ScriptLine[] {
   const groups = depth <= MAX_SCREEN_DEPTH;
-  const slot = (at: number): Slot => ({ accepts: 'condition', list, at, depth, groups });
+  const slot = (at: number): Slot => ({
+    accepts: 'condition',
+    list,
+    at,
+    depth,
+    tester: null,
+    groups,
+  });
   return items.flatMap((item, i): ScriptLine[] => {
     const node = nodeOf(item);
     const key = `${list}.${i}`;
@@ -225,6 +235,7 @@ function conditionLines(
           list: key,
           at: 0,
           depth: depth + 1,
+          tester: null,
           groups: depth + 1 <= MAX_SCREEN_DEPTH,
         },
       },
@@ -240,6 +251,7 @@ function conditionPart(items: readonly RuleCondition[], path: string): ScriptLin
     list: 'when',
     at,
     depth: 1,
+    tester: null,
     groups: true,
   });
   return withTail(
@@ -268,7 +280,14 @@ function ruleLines(rule: Rule): ScriptLine[] {
   // Sem condição a regra sempre vale, e um "senão" nunca rodaria: nem se oferece.
   return rule.when.length === 0
     ? lines
-    : withTail(lines, { accepts: 'effect', list: 'otherwise', at: 0, depth: 0, groups: false });
+    : withTail(lines, {
+        accepts: 'effect',
+        list: 'otherwise',
+        at: 0,
+        depth: 0,
+        tester: null,
+        groups: false,
+      });
 }
 
 /** O que cabe numa parte e nos ramos dela: nas regras, efeitos e testes; nas ações, passos. */
@@ -282,13 +301,13 @@ const FITS: Record<ScriptWord, Accepts> = {
 };
 
 /** A linha de um efeito, de um teste ou de um passo. */
-function bodyOf(step: RuleStep | Step, accepts: Accepts): LineBody {
+function bodyOf(step: RuleStep | Step, accepts: Accepts, tester: Tester | null): LineBody {
   if (accepts === 'step' || accepts === 'leaf') {
     return { type: 'step', step: step as Step };
   }
   return step.effect === 'check'
     ? { type: 'check', check: step as RuleCheck }
-    : { type: 'effect', effect: step as Effect, tested: accepts === 'branch' };
+    : { type: 'effect', effect: step as Effect, tester };
 }
 
 /** Uma lista de efeitos ou passos com a cabeça dela: o "então", o "senão", os da ação, ou os de um ramo de teste. */
@@ -298,8 +317,16 @@ function stepPart(
   depth: number,
   word: ScriptWord,
   accepts = FITS[word],
+  tester: Tester | null = null,
 ): ScriptLine[] {
-  const slot = (at: number): Slot => ({ accepts, list, at, depth: depth + 1, groups: false });
+  const slot = (at: number): Slot => ({
+    accepts,
+    list,
+    at,
+    depth: depth + 1,
+    tester,
+    groups: false,
+  });
   // O servidor recusa regra sem "então" e ação sem passo; o "senão" e os ramos podem ficar vazios.
   const stuck = word === 'effects' ? STUCK.effect : word === 'steps' ? STUCK.step : '';
   const alone = stuck !== '' && items.length === 1;
@@ -310,18 +337,19 @@ function stepPart(
       key,
       depth: depth + 1,
       path: key,
-      body: bodyOf(step, accepts),
+      body: bodyOf(step, accepts, tester),
       next: slot(i + 1),
       movable: items.length > 1,
       removable: !alone,
       stuck: alone ? stuck : '',
       tails: [],
     };
+    const testing = step.effect === 'check' && 'target' in step ? step.target : null;
     return step.effect === 'check'
       ? [
           line,
-          ...stepPart(step.on_pass, `${key}.on_pass`, depth + 2, 'on_pass', inner),
-          ...stepPart(step.on_fail, `${key}.on_fail`, depth + 2, 'on_fail', inner),
+          ...stepPart(step.on_pass, `${key}.on_pass`, depth + 2, 'on_pass', inner, testing),
+          ...stepPart(step.on_fail, `${key}.on_fail`, depth + 2, 'on_fail', inner, testing),
         ]
       : [line];
   });

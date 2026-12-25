@@ -13,6 +13,7 @@ import {
   withSign,
   withTarget,
   type Effect,
+  type Tester,
 } from '@shared/game/rule-edit';
 import { DvBlank, type BlankOption } from '@shared/ui/blank/blank';
 import { DvBlankField } from '@shared/ui/blank/blank-field';
@@ -39,17 +40,17 @@ export class RuleEffect {
   readonly problem = input('');
   /** Dentro de uma ação própria: quem usa e o alvo escolhido entram nas lacunas de "quem" (`null` numa regra). */
   readonly scope = input<ActionScope | null>(null);
-  /** No ramo de um teste, "essa pessoa" é quem testou, e sempre há uma. */
-  readonly tested = input(false);
+  /** No ramo de um teste, quem ele manda testar: ali "essa pessoa" é quem testou, e sempre há uma. */
+  readonly tester = input<Tester | null>(null);
   readonly edited = output<Effect>();
 
   private readonly choices = computed(() =>
     targetChoices(
       this.effect(),
-      this.actor() || this.tested(),
+      this.actor() || this.tester() !== null,
       this.campaign(),
       this.scope(),
-      this.tested(),
+      this.tester(),
     ),
   );
 
@@ -57,7 +58,7 @@ export class RuleEffect {
 
   /** Os alvos, com o motivo dos que não valem; `of` escreve "dessa pessoa", "de cada personagem"... */
   protected targets(of: boolean): BlankOption[] {
-    const byEvent = this.scope() === null && !this.tested();
+    const byEvent = this.scope() === null && this.tester() === null;
     return this.choices().map((t) => ({
       value: t.value,
       label: of ? ofWho(t.label) : t.label,
@@ -69,9 +70,10 @@ export class RuleEffect {
   protected readonly targetProblem = computed(() =>
     targetProblem(
       this.effect(),
-      this.actor() || this.tested(),
+      this.actor() || this.tester() !== null,
       this.campaign(),
       this.scope(),
+      this.tester(),
     ).toLowerCase(),
   );
 

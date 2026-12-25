@@ -513,3 +513,58 @@ def test_waiting_in_the_condition_does_not_cover_the_otherwise(campaign_data, ru
     harmless = {"effect": "heal", "target": "each_character", "amount": "1"}
     campaign_data["rules"] = [early_rule(when=done) | {"do": [harmless], "otherwise": [early]}]
     assert len(findings(campaign_data, rules, pack)) == 1
+
+
+def otherwise_rule(*, when):
+    early = {"effect": "complete_beat", "beat_id": "confronto"}
+    harmless = {"effect": "heal", "target": "each_character", "amount": "1"}
+    return early_rule(when=when) | {"do": [harmless], "otherwise": [early]}
+
+
+def test_the_warning_of_an_otherwise_gives_an_advice_that_works(campaign_data, rules, pack):
+    campaign_data["rules"] = [otherwise_rule(when=[{"kind": "turn_at_least", "turn": 5}])]
+    [warning] = findings(campaign_data, rules, pack)
+    assert "ponha o efeito no “então” de uma regra" in warning
+    assert "Acrescente à regra" not in warning
+
+
+def test_an_otherwise_that_only_runs_with_the_beat_done_does_not_warn(campaign_data, rules, pack):
+    done = {"kind": "beat_done", "beat_id": "pista"}
+    campaign_data["rules"] = [otherwise_rule(when=[{"kind": "not", "condition": done}])]
+    assert findings(campaign_data, rules, pack) == []
+
+
+def test_the_same_early_beat_in_both_branches_warns_once(campaign_data, rules, pack):
+    early = {"effect": "complete_beat", "beat_id": "confronto"}
+    check = {
+        "effect": "check",
+        "target": "each_character",
+        "skill": "lutar",
+        "difficulty": "normal",
+        "on_pass": [early],
+        "on_fail": [early],
+    }
+    campaign_data["rules"] = [early_rule() | {"do": [check]}]
+    assert len(findings(campaign_data, rules, pack)) == 1
+
+
+def structure_errors(campaign_data, *effects) -> dict[str, str]:
+    campaign_data["rules"] = [early_rule() | {"do": list(effects)}]
+    with pytest.raises(ValidationError) as caught:
+        Campaign.model_validate(campaign_data)
+    return dict(explain_validation_error(caught.value))
+
+
+def test_a_structure_error_in_an_effect_points_to_its_line(campaign_data):
+    empty = {"effect": "damage", "target": "actor", "amount": ""}
+    check = {"effect": "check", "target": "actor", "skill": "lutar", "difficulty": "normal"}
+    out = structure_errors(campaign_data, empty, check | {"on_fail": [empty]})
+    assert set(out) == {"rules.0.do.0.amount", "rules.0.do.1.on_fail.0.amount"}
+
+
+def test_a_check_inside_another_is_explained(campaign_data):
+    check = {"effect": "check", "target": "actor", "skill": "lutar", "difficulty": "normal"}
+    out = structure_errors(campaign_data, check | {"on_pass": [check]})
+    assert out["rules.0.do.0.on_pass.0"].endswith("um teste não cabe dentro de outro")
+    out = structure_errors(campaign_data, {"effect": "explodir"})
+    assert out["rules.0.do.0"].endswith("tipo de efeito que não cabe aqui")

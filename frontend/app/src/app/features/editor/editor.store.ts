@@ -640,10 +640,7 @@ export class EditorStore {
       word === 'regra' ? (this.campaign()?.rules.findIndex((r) => r.id === id) ?? -1) : -1;
     const ofRule = (path: string): boolean =>
       rule >= 0 &&
-      (path === `rules.${rule}` ||
-        new RegExp(`^rules\\.${rule}\\.(do|otherwise)\\.\\d+(\\.on_(pass|fail)\\.\\d+)?$`).test(
-          path,
-        ));
+      (path === `rules.${rule}` || new RegExp(`^rules\\.${rule}\\.(do|otherwise)\\.`).test(path));
     return {
       errors: this.errors()
         .filter((e) => (word === 'regra' ? ofRule(e.path) : about(e.about)))

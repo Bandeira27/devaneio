@@ -34,4 +34,8 @@ export class CheckLine {
     const chosen = this.testers().find((t) => t.value === this.check().target);
     return chosen?.disabled ? (chosen.hint ?? '').toLowerCase() : '';
   });
+  /** A dificuldade saiu do sistema: o problema é dela, e não da habilidade. */
+  protected readonly badDifficulty = computed(
+    () => !this.difficulties().some((d) => d.value === this.check().difficulty),
+  );
 }

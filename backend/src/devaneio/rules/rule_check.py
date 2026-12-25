@@ -170,7 +170,7 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[str | None, str]]:
             f"{where}: sem condições, a regra sempre vale e o “senão” nunca vai valer; "
             "ponha uma condição ou apague o “senão”"
         )
-    for path, _, tested, effect in walk_effects(rule):
+    for path, _, tester, effect in walk_effects(rule):
         first = len(errors)
         if isinstance(effect, RuleCheck):
             cite.skill(effect.skill)
@@ -185,9 +185,11 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[str | None, str]]:
             cite.beat(effect.beat_id)
         if isinstance(effect, _TARGETED):
             cite.npc(effect.npc_id)
-            if effect.target == "actor" and not (has_actor or tested):
+            if effect.target == "actor" and not (has_actor or tester):
                 errors.append(f"{where}: {_NO_ACTOR}")
-            holder = _HOLDER.get(effect.target)
+            # Num teste de cada personagem, quem testou é sempre um personagem.
+            always = effect.target == "actor" and tester == "each_character"
+            holder = "character" if always else _HOLDER.get(effect.target)
             if holder is not None:
                 errors += holder_errors(effect, where, holder)
         effect_of.update((position, path) for position in range(first, len(errors)))

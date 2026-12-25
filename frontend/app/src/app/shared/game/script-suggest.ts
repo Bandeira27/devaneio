@@ -21,7 +21,7 @@ import {
   type ConditionKind,
   type Effect,
   type EffectKind,
-  type RuleCheck,
+  type Tester,
   type SimpleCondition,
   type Trigger,
 } from './rule-edit';
@@ -63,6 +63,8 @@ export interface SuggestContext {
   /** O evento da regra; sem ele nem `action`, as condições são de um marco, fato ou assunto. */
   trigger?: Trigger;
   action?: Action;
+  /** No ramo de um teste de regra, quem ele manda testar. */
+  tester?: Tester | null;
   /** Quantos efeitos a regra já tem (o servidor aceita até `MAX_EFFECTS`). */
   effects?: number;
   /** O marco dono das condições: ele não pode citar a si mesmo. */
@@ -162,17 +164,18 @@ function effects(ctx: SuggestContext, amount: string): Suggestion[] {
   const c = choices.campaign;
   const n = amount || '1';
   const scope = action ? scopeOf(action) : null;
-  const tested = ctx.accepts === 'branch';
   const make = (kind: EffectKind, patch: object = {}): Effect =>
     ({ ...newEffect(kind, choices, actor, trigger), ...patch }) as Effect;
   /** Uma linha por alvo que vale; `say` escreve a frase com o nome dele. */
   const each = (effect: Effect, say: (who: string) => string): Suggestion[] =>
-    targetChoices(effect, actor, c, scope, tested)
+    targetChoices(effect, actor, c, scope, ctx.tester)
       .filter((t) => t.reason === '')
       .map((t) => fits(say(t.label), withTarget(effect, t.value) as Piece));
   const rows: Suggestion[][] = [
     each(make('damage', { amount: n }), (who) => `${who} sofre ${n} de dano`),
     each(make('heal', { amount: n }), (who) => `${who} recupera ${n} de vida`),
+    // Uma linha só: as habilidades são muitas, e escrever "cada personagem" deve achar também os efeitos.
+    action === undefined && ctx.accepts === 'effect' ? checks(ctx) : [],
     ...ctx.words.resources.flatMap((r) => [
       each(
         make('change_resource', { resource: r.value, by: n }),
@@ -241,7 +244,7 @@ function checks(ctx: SuggestContext): Suggestion[] {
       ctx.words.skills.map((s) =>
         fits(
           `${who.label} testa ${s.label}, com “se passar” e “se falhar”`,
-          newCheck(who.value as RuleCheck['target'], s.value, ctx.difficulties),
+          newCheck(who.value as Tester, s.value, ctx.difficulties),
         ),
       ),
     );
@@ -395,10 +398,7 @@ export function suggest(ctx: SuggestContext, query: string): Suggestion[] {
   const ready =
     ctx.accepts === 'condition'
       ? conditions(ctx, amount)
-      : [
-          ...(action ? steps(ctx, action) : ctx.accepts === 'effect' ? checks(ctx) : []),
-          ...effects(ctx, amount),
-        ];
+      : [...(action ? steps(ctx, action) : []), ...effects(ctx, amount)];
   return [
     ...literal([...ready, ...kinds(ctx)].filter(match)).slice(0, FITTING),
     ...elsewhere(ctx).filter(match).slice(0, MISFITS),

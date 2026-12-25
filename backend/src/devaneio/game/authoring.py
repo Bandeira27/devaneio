@@ -28,9 +28,12 @@ from devaneio.schema import (
     OnBeat,
     ResourceAtLeast,
     ResourceAtMost,
+    Rule,
     RuleCondition,
+    RuleNot,
     RuleResourceAtLeast,
     RuleResourceAtMost,
+    Step,
     condition_lists,
     load_campaign,
     walk_conditions,
@@ -131,21 +134,35 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
                 continue
             if isinstance(rule.on, OnBeat) and rule.on.beat_id == beat.id:
                 continue
-            # O "senão" roda justamente quando as condições não valem: elas não garantem a espera.
-            sure = set() if path.startswith("otherwise") else waited
+            other = path.startswith("otherwise")
+            sure = _sure_in_otherwise(rule) if other else waited
             missing = [beats[r].title for r in beat.requires if r not in sure and r in beats]
             if not missing:
                 continue
             names = " e ".join(f"“{title}”" for title in missing)
-            found.append(
-                Finding(
-                    "aviso",
-                    f"regra '{rule.id}': {_BEAT_VERBS[effect.effect]} o marco “{beat.title}”, que só "
-                    f"fica ativo depois de {names}; se ela disparar antes, o efeito é pulado e nada o "
-                    f"refará. Acrescente à regra a condição “Um marco estiver concluído” para {names}.",
-                )
+            way_out = (
+                f"O “senão” roda quando as condições não valem: ponha o efeito no “então” de uma regra com a "
+                f"condição “Um marco estiver concluído” para {names}."
+                if other
+                else f"Acrescente à regra a condição “Um marco estiver concluído” para {names}."
             )
+            finding = Finding(
+                "aviso",
+                f"regra '{rule.id}': {_BEAT_VERBS[effect.effect]} o marco “{beat.title}”, que só "
+                f"fica ativo depois de {names}; se ela disparar antes, o efeito é pulado e nada o "
+                f"refará. {way_out}",
+            )
+            if finding not in found:  # o mesmo efeito nos dois ramos de um teste é um aviso só
+                found.append(finding)
     return found
+
+
+def _sure_in_otherwise(rule: Rule) -> set[str]:
+    """Os marcos que o "senão" sabe concluídos: só o de uma condição única "não estiver concluído"."""
+    only = rule.when[0] if len(rule.when) == 1 else None
+    if isinstance(only, RuleNot) and isinstance(only.condition, BeatDone):
+        return {only.condition.beat_id}
+    return set()
 
 
 def _kit_findings(campaign: Campaign, rules: RuleSystem) -> list[Finding]:
@@ -255,6 +272,14 @@ _CONDITION_KINDS = frozenset(
 )
 
 
+# O mesmo para os efeitos de regra e os passos de ação (que são os mesmos efeitos, mais o teste e o movimento).
+_EFFECT_KINDS = frozenset(
+    kind
+    for model in get_args(get_args(Step)[0])
+    for kind in get_args(model.model_fields["effect"].annotation)
+)
+
+
 def explain_validation_error(error: ValidationError) -> list[tuple[str, str]]:
     """Os erros de estrutura do Pydantic em português: ``(caminho, mensagem)``.
 
@@ -273,7 +298,7 @@ def explain_validation_error(error: ValidationError) -> list[tuple[str, str]]:
 
 
 def _clean_loc(loc: tuple[int | str, ...]) -> list[int | str]:
-    """O caminho sem o nome da variante de condição que o Pydantic põe antes do campo.
+    """O caminho sem o nome da variante de condição ou de efeito que o Pydantic põe antes do campo.
 
     A variante vem depois do índice na lista (``activate_when.0.at_location``) ou, dentro de um
     ``not``, depois de ``condition`` (``0.not.condition.at_location``).
@@ -283,9 +308,11 @@ def _clean_loc(loc: tuple[int | str, ...]) -> list[int | str]:
         for index, part in enumerate(loc)
         if not (
             isinstance(part, str)
-            and part in _CONDITION_KINDS
             and index > 0
-            and (isinstance(loc[index - 1], int) or loc[index - 1] == "condition")
+            and (
+                (part in _CONDITION_KINDS and loc[index - 1] == "condition")
+                or (part in _CONDITION_KINDS | _EFFECT_KINDS and isinstance(loc[index - 1], int))
+            )
         )
     ]
 
@@ -330,7 +357,11 @@ def _explain(item: Any, field: str) -> str:
     if kind == "literal_error":
         return f"{field} tem um valor que não é aceito"
     if kind in {"union_tag_invalid", "union_tag_not_found"}:
-        return f"{field}: tipo de condição desconhecido"
+        if "effect" not in str(ctx.get("discriminator")):
+            return f"{field}: tipo de condição desconhecido"
+        if ctx.get("tag") == "check":
+            return f"{field}: um teste não cabe dentro de outro"
+        return f"{field}: tipo de efeito que não cabe aqui"
     if kind == "too_short":
         return f"{field} precisa de ao menos {ctx.get('min_length')} item"
     if kind == "recursion_depth_exceeded":

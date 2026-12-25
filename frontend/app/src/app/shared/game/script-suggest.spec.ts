@@ -234,7 +234,12 @@ describe('sugestões de uma linha nova', () => {
       on_fail: [],
     });
     expect(labels(effect, '')).toContain('Testar uma habilidade');
-    const branch: SuggestContext = { ...effect, accepts: 'branch', actor: true };
+    const branch: SuggestContext = {
+      ...effect,
+      accepts: 'branch',
+      actor: true,
+      tester: 'each_character',
+    };
     expect(labels(branch, '')).not.toContain('Testar uma habilidade');
     expect(suggest(branch, 'testar')).toEqual([
       {
@@ -246,10 +251,36 @@ describe('sugestões de uma linha nova', () => {
   });
 
   it('no ramo de um teste, o alvo de sempre é quem testou', () => {
-    const branch: SuggestContext = { ...effect, accepts: 'branch', actor: true };
+    const branch: SuggestContext = {
+      ...effect,
+      accepts: 'branch',
+      actor: true,
+      tester: 'each_character',
+    };
     expect(first(branch, 'dano 1d4')).toMatchObject({
       label: 'quem testou sofre 1d4 de dano',
       piece: { target: 'actor', amount: '1d4' },
     });
+  });
+
+  it('escrever a frase na ordem acha os efeitos, mesmo num sistema de muitas habilidades', () => {
+    const skills = Array.from({ length: 9 }, (_, i) => ({ value: `h${i}`, label: `Saber ${i}` }));
+    const many = { ...effect, words: { ...words, skills } };
+    const found = labels(many, 'cada personagem');
+    expect(found.filter((l) => l.includes('testa'))).toHaveLength(1);
+    expect(found).toContain('cada personagem sofre 1 de dano');
+    expect(labels(many, 'testa').length).toBeGreaterThan(5);
+  });
+
+  it('quem testou não tem humor quando é sempre um personagem; pode ter quando é quem o evento afetou', () => {
+    const branch = (tester: 'actor' | 'each_character'): SuggestContext => ({
+      ...effect,
+      accepts: 'branch',
+      actor: true,
+      tester,
+    });
+    const mood = 'o humor de quem testou com o grupo melhora em 1';
+    expect(labels(branch('each_character'), 'humor')).not.toContain(mood);
+    expect(labels(branch('actor'), 'humor')).toContain(mood);
   });
 });

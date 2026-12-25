@@ -4,6 +4,7 @@ import pytest
 
 from devaneio.engine import (
     MAX_EVENTS,
+    MAX_STEPS,
     RuleBudget,
     add_character,
     apply_damage,
@@ -16,6 +17,7 @@ from devaneio.schema import Campaign, GameState
 
 SEED = 99
 STRESS = {"id": "STRESS", "name": "Estresse", "max": 50}
+SECRET = {"id": "SEGREDO", "name": "Segredo", "max": 5, "visible_to": "host"}
 ON_MOVE = {"event": "move"}
 # Dificuldades que decidem o teste sem depender do dado: ninguém falha numa, ninguém passa na outra.
 SURE, HOPELESS = "certa", "impossivel"
@@ -44,8 +46,9 @@ def rule(rule_id, on, *effects, **extra):
 def world(campaign_data, rules_data):
     """Uma função que monta (campanha, sistema, estado com Aria e Zed) com as regras dadas."""
 
-    def build(*campaign_rules, fallen_can_act=False):
-        rules_data["resources"] = [STRESS]
+    def build(*campaign_rules, system_rules=(), fallen_can_act=False):
+        rules_data["resources"] = [STRESS, SECRET]
+        rules_data["rules"] = list(system_rules)
         rules_data["difficulties"] += [
             {"id": SURE, "name": "Certa", "value": -100},
             {"id": HOPELESS, "name": "Impossível", "value": 100},
@@ -315,3 +318,132 @@ def test_without_otherwise_a_rule_can_still_fire_later_in_the_cascade(world):
     )
     done = after_hurting(campaign, rules, state, "aria").state
     assert levels(done) == {"aria": 13, "zed": 0}
+
+
+def hurt(amount="999", target="each_character"):
+    return {"effect": "damage", "target": target, "amount": amount}
+
+
+def give(item, target="actor"):
+    return {"effect": "give_item", "target": target, "item": item}
+
+
+def test_who_falls_in_the_branch_of_another_does_not_test(world):
+    campaign, rules, state = world(
+        rule("cripta", ON_MOVE, check(HOPELESS, on_fail=[hurt(), give("marca")]))
+    )
+    done = after_moving(campaign, rules, state).state
+    assert done.characters["zed"].hp == 0
+    assert who_tested(done) == ["aria"]
+    assert done.characters["zed"].inventory == []
+
+
+def test_who_is_skipped_rolls_no_dice(world):
+    campaign, rules, state = world(rule("cripta", ON_MOVE, check(SURE)))
+    alone = state.model_copy(deep=True)
+    alone.characters["aria"].hp = 0
+    both = after_moving(campaign, rules, state).state.rng_draws - state.rng_draws
+    one = after_moving(campaign, rules, alone).state.rng_draws - alone.rng_draws
+    assert one > 0
+    assert both == 2 * one
+
+
+def test_a_character_the_event_felled_does_not_test(world):
+    campaign, rules, state = world(
+        rule("dor", {"event": "damage"}, check(HOPELESS, "actor", on_fail=[stress("2")]))
+    )
+    done = after_hurting(campaign, rules, state, "aria", 999).state
+    assert who_tested(done) == []
+    assert levels(done) == {"aria": 0, "zed": 0}
+
+
+def test_a_system_rule_tests_and_has_an_otherwise(world):
+    late = [{"kind": "turn_at_least", "turn": 50}]
+    campaign, rules, state = world(
+        system_rules=[
+            rule("cripta", ON_MOVE, check(HOPELESS, on_fail=[stress("2")])),
+            rule(
+                "noite",
+                ON_MOVE,
+                stress("30"),
+                when=late,
+                otherwise=[check(SURE, on_pass=[stress("5")])],
+            ),
+        ]
+    )
+    assert levels(after_moving(campaign, rules, state).state) == {"aria": 7, "zed": 7}
+
+
+def test_the_otherwise_is_decided_for_each_one_the_event_affected(world):
+    campaign, rules, state = world(
+        rule("queda", ON_MOVE, hurt("1")),
+        rule("dor", {"event": "damage"}, give("coragem"), when=calm(1), otherwise=[give("medo")]),
+    )
+    state.characters["aria"].resources["STRESS"] = 1
+    done = after_moving(campaign, rules, state).state
+    assert done.characters["aria"].inventory == ["coragem"]
+    assert done.characters["zed"].inventory == ["medo"]
+
+
+def test_a_hidden_change_inside_a_branch_fires_no_rule(world):
+    secret = {"effect": "change_resource", "target": "actor", "resource": "SEGREDO", "by": "1"}
+    campaign, rules, state = world(
+        rule("cripta", ON_MOVE, check(HOPELESS, on_fail=[secret])),
+        rule(
+            "olho",
+            {"event": "resource_changed"},
+            give("pista"),
+            when=calm(1),
+            otherwise=[give("aviso")],
+        ),
+    )
+    done = after_moving(campaign, rules, state).state
+    assert done.characters["aria"].resources["SEGREDO"] == 1
+    assert done.characters["aria"].inventory == []
+
+
+def test_a_visible_change_inside_a_branch_fires_the_rules_about_it(world):
+    campaign, rules, state = world(
+        rule("cripta", ON_MOVE, check(HOPELESS, on_fail=[stress()])),
+        rule("olho", {"event": "resource_changed"}, give("pista")),
+    )
+    done = after_moving(campaign, rules, state).state
+    assert done.characters["aria"].inventory == ["pista"]
+    assert done.characters["zed"].inventory == ["pista"]
+
+
+def test_the_event_cap_counts_the_tests_and_stops_at_the_first_event_over_it(world):
+    campaign, rules, state = world(
+        rule(
+            "cripta", ON_MOVE, check(HOPELESS, on_fail=[stress()] * 14), give("x", "each_character")
+        )
+    )
+    for n in range(20):
+        state = add_character(state, campaign, rules, character_id=f"p{n}", name=f"P{n}").state
+    result = after_moving(campaign, rules, state)
+    generated = [e.kind for e in result.state.events[len(state.events) + 1 :]]
+    assert result.budget.limited is True
+    assert len(generated) == MAX_EVENTS + 2  # o evento que passou do teto e o aviso
+    assert generated[-1] == "rule_limit"
+    assert "item_gained" not in generated
+
+
+def test_the_firing_cap_counts_what_the_branches_set_off(world):
+    # O ramo de cada um dispara as 60 regras: 1 + 60 + 60 passa do teto na segunda pessoa.
+    watchers = [rule(f"r{i}", {"event": "resource_changed"}, give("x")) for i in range(60)]
+    campaign, rules, state = world(
+        rule("cripta", ON_MOVE, check(HOPELESS, on_fail=[stress()])), *watchers
+    )
+    result = after_moving(campaign, rules, state)
+    items = {who: len(c.inventory) for who, c in result.state.characters.items()}
+    assert result.budget.limited is True
+    assert items == {"aria": 60, "zed": MAX_STEPS - 61}
+    assert result.state.events[-1].kind == "rule_limit"
+
+
+def test_a_test_the_system_no_longer_has_is_skipped_and_the_rule_goes_on(world):
+    gone = check("sumiu", on_pass=[stress("9")], on_fail=[stress("9")])
+    campaign, rules, state = world(rule("cripta", ON_MOVE, gone, stress("2", "each_character")))
+    done = after_moving(campaign, rules, state).state
+    assert who_tested(done) == []
+    assert levels(done) == {"aria": 2, "zed": 2}

@@ -104,12 +104,13 @@ describe('linhas do roteiro', () => {
       'otherwise word',
       '  otherwise.0 effect',
     ]);
-    expect(line(testing, 'do.0.on_fail.0').body).toMatchObject({ tested: true });
-    expect(line(testing, 'do.1').body).toMatchObject({ tested: false });
+    expect(line(testing, 'do.0.on_fail.0').body).toMatchObject({ tester: 'each_character' });
+    expect(line(testing, 'do.1').body).toMatchObject({ tester: null });
   });
 
   it('nos ramos só cabem efeitos, e no "senão" cabe tudo o que cabe no "então"', () => {
     const accepts = (key: string) => line(testing, key).next.accepts;
+    expect(line(testing, 'do.0.on_pass').next.tester).toBe('each_character');
     expect(['do.0', 'do.0.on_pass', 'do.0.on_fail.0', 'otherwise'].map(accepts)).toEqual([
       'effect',
       'branch',
