@@ -152,7 +152,7 @@ todos" **pedem a senha de novo**: token roubado dá acesso à sessão, não a po
 
 ## Abuso no login
 
-O servidor atende cada pedido em uma thread, sem limite. Um login com scrypt, sem controle, esgotaria a memória.
+O servidor atende muitos pedidos ao mesmo tempo, cada um numa thread. Um login com scrypt, sem controle, esgotaria a memória.
 
 - **Convite de cadastro conferido antes do scrypt** (só leitura; o gasto continua atômico na criação da conta), então código ruim não custa CPU. **Limite de tentativas antes do scrypt**, por par (usuário, origem), com espera crescente. **Não** bloqueia a conta
   inteira: isso deixaria qualquer um trancar a conta do outro. Atrás do proxy, a origem só vem de `X-Forwarded-For` com a
@@ -198,7 +198,7 @@ procura o `Player` com aquele `account_id`.
 
 ## API
 
-Rotas novas na tabela `ENDPOINTS` (`server/routes.py`), com a referência em [`api-http.md`](api-http.md):
+Rotas em `server/http/routes/accounts.py`, com a referência em [`api-http.md`](api-http.md):
 
 | Rota                                         | Para quê                                                                               |
 | -------------------------------------------- | -------------------------------------------------------------------------------------- |

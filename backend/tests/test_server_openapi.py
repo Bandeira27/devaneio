@@ -1,15 +1,16 @@
 import ast
-import inspect
+import importlib
 import json
+import pkgutil
 import re
 from pathlib import Path
 
 import pytest
+from fastapi import APIRouter
 
 from devaneio.export_schema import DEFAULT_OUT
-from devaneio.server.http import Handler
-from devaneio.server.openapi import build_document, render_document
-from devaneio.server.routes import ENDPOINTS
+from devaneio.server.http import routes
+from devaneio.server.http.openapi import api_routes, build_document, render_document
 
 REGENERATE = "contract/openapi.json desatualizado: rode `python -m devaneio.export_schema`"
 PATH_PARAM = re.compile(r"\{(\w+)\}")
@@ -41,48 +42,38 @@ def refs_in(node):
             yield from refs_in(item)
 
 
-def operation(document, endpoint):
-    return document["paths"][endpoint.path][endpoint.method.lower()]
+ROUTES = list(api_routes())
 
 
-def test_the_router_serves_exactly_the_declared_endpoints():
-    declared = {(e.method, e.handler) for e in ENDPOINTS}
-    served = {(method, handler.__name__) for method, _pattern, handler in Handler.ROUTES}
-    assert served == declared
-    assert len(Handler.ROUTES) == len(ENDPOINTS)
+def operation(document, route):
+    (method,) = route.methods
+    return document["paths"][route.path][method.lower()]
 
 
-def route_methods():
-    """Os métodos de ``Handler`` (e da parte de conta que ele herda) que atendem rota: os que devolvem ``(status, corpo)``."""
-    return {
-        name
-        for name, method in inspect.getmembers(Handler)
-        if inspect.isfunction(method)
-        and inspect.signature(method).return_annotation == "tuple[int, Payload]"
-    }
+def success(route):
+    return str(route.status_code or 200)
 
 
-def test_no_route_method_is_left_out_of_the_table():
-    # Um método novo que ninguém listou em routes.py não seria servido nem documentado.
-    assert route_methods() == {e.handler for e in ENDPOINTS}
-
-
-def test_every_declared_route_is_unique():
-    keys = [(e.method, e.path) for e in ENDPOINTS]
+def test_every_route_is_unique_and_titled(document):
+    keys = [(route.path, *route.methods) for route in ROUTES]
     assert len(keys) == len(set(keys))
+    assert all(operation(document, route)["summary"] for route in ROUTES)
 
 
-def test_a_path_parameter_matches_one_segment_only():
-    by_handler = {handler.__name__: pattern for _m, pattern, handler in Handler.ROUTES}
-    pattern = by_handler["_get_table"]
-    assert pattern.match("/tables/abc")
-    assert not pattern.match("/tables/abc/extra")
-    assert not pattern.match("/tables/")
+def test_the_document_has_exactly_the_served_routes(document):
+    documented = sum(len(operations) for operations in document["paths"].values())
+    assert documented == len(ROUTES)
 
 
-def test_the_document_has_every_endpoint(document):
-    for endpoint in ENDPOINTS:
-        assert endpoint.method.lower() in document["paths"][endpoint.path]
+def test_no_group_of_routes_is_left_out():
+    # Um ``router(...)`` novo fora de ``ROUTERS`` não seria servido nem documentado, sem nenhum erro.
+    modules = [
+        importlib.import_module(m.name)
+        for m in pkgutil.iter_modules(routes.__path__, "devaneio.server.http.routes.")
+    ]
+    groups = [g for m in modules for g in vars(m).values() if isinstance(g, APIRouter)]
+    assert groups
+    assert {id(group) for group in groups} == {id(group) for group in routes.ROUTERS}
 
 
 def test_every_ref_resolves(document):
@@ -93,64 +84,69 @@ def test_every_ref_resolves(document):
 
 
 def test_every_path_parameter_is_declared_as_required_path_parameter(document):
-    for endpoint in ENDPOINTS:
+    for route in ROUTES:
         declared = {
-            p["name"]: p for p in operation(document, endpoint)["parameters"] if p["in"] == "path"
+            p["name"]: p
+            for p in operation(document, route).get("parameters", [])
+            if p["in"] == "path"
         }
-        assert set(declared) == set(PATH_PARAM.findall(endpoint.path))
+        assert set(declared) == set(PATH_PARAM.findall(route.path))
         assert all(p["required"] for p in declared.values())
 
 
 def test_player_routes_ask_for_a_bearer_token_and_open_routes_do_not(document):
-    for endpoint in ENDPOINTS:
-        security = operation(document, endpoint).get("security")
-        if endpoint.access in ("bearer", "host"):
-            assert security == [{"bearer": []}], endpoint.path
+    for route in ROUTES:
+        security = operation(document, route).get("security")
+        if route.access in ("bearer", "host"):
+            assert security == [{"bearer": []}], route.path
         else:
-            assert not security, endpoint.path
+            assert not security, route.path
 
 
 def test_host_only_and_local_only_routes_say_so(document):
-    for endpoint in ENDPOINTS:
-        text = operation(document, endpoint)["description"]
-        if endpoint.access == "host":
-            assert "anfitrião" in text, endpoint.path
-        if endpoint.access == "local":
-            assert "própria máquina" in text, endpoint.path
+    for route in ROUTES:
+        text = operation(document, route)["description"]
+        if route.access == "host":
+            assert "anfitrião" in text, route.path
+        if route.access == "local":
+            assert "própria máquina" in text, route.path
 
 
 def test_request_body_points_at_the_declared_model(document):
-    for endpoint in ENDPOINTS:
-        body = operation(document, endpoint).get("requestBody")
-        if endpoint.request is None:
-            assert body is None, endpoint.path
+    for route in ROUTES:
+        body = operation(document, route).get("requestBody")
+        if route.body_field is None:
+            assert body is None, route.path
             continue
         schema = body["content"]["application/json"]["schema"]
         assert body["required"] is True
-        assert resolve(document, schema["$ref"])["title"] == endpoint.request.__name__
+        assert (
+            resolve(document, schema["$ref"])["title"]
+            == route.body_field.field_info.annotation.__name__
+        )
 
 
 def test_the_success_status_is_documented_with_a_body(document):
-    for endpoint in ENDPOINTS:
-        response = operation(document, endpoint)["responses"][str(endpoint.status)]
-        assert response["content"]["application/json"]["schema"], endpoint.path
+    for route in ROUTES:
+        response = operation(document, route)["responses"][success(route)]
+        assert response["content"]["application/json"]["schema"], route.path
 
 
 def test_errors_use_the_error_envelope(document):
-    for endpoint in ENDPOINTS:
+    for route in ROUTES:
         errors = {
             code: response
-            for code, response in operation(document, endpoint)["responses"].items()
-            if code != str(endpoint.status)
+            for code, response in operation(document, route)["responses"].items()
+            if code != success(route)
         }
-        assert errors, endpoint.path
+        assert errors, route.path
         for response in errors.values():
             schema = response["content"]["application/json"]["schema"]
             assert schema == {"$ref": "#/components/schemas/ErrorResponse"}
 
 
 def test_the_long_poll_documents_its_query_parameters(document):
-    events = next(e for e in ENDPOINTS if e.handler == "_get_events")
+    events = next(route for route in ROUTES if route.name == "get_events")
     query = {p["name"]: p for p in operation(document, events)["parameters"] if p["in"] == "query"}
     assert set(query) == {
         "since",
@@ -164,10 +160,10 @@ def test_the_long_poll_documents_its_query_parameters(document):
 
 
 def test_every_route_documents_the_errors_that_any_route_can_give(document):
-    for endpoint in ENDPOINTS:
-        responses = operation(document, endpoint)["responses"]
-        assert "500" in responses, endpoint.path
-        assert "503" in responses, endpoint.path
+    for route in ROUTES:
+        responses = operation(document, route)["responses"]
+        assert "500" in responses, route.path
+        assert "503" in responses, route.path
 
 
 def test_committed_openapi_matches_the_routes_and_models():
@@ -192,7 +188,7 @@ def raised_failures():
     de fases) não aparece aqui, então este teste é um piso, não a prova de que tudo está documentado.
     """
     found = set()
-    for path in sorted(SERVER_SOURCE.glob("*.py")):
+    for path in sorted(SERVER_SOURCE.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "ApiFailure"):
                 continue
@@ -217,6 +213,6 @@ def documented_failures(document):
 
 def test_every_error_the_server_raises_is_documented_on_some_route(document):
     # O ponto frágil da tabela: os erros são escritos à mão. Código novo no servidor sem uma
-    # linha em routes.py deixa a referência da API mentindo.
+    # linha no ``fails(...)`` da rota deixa a referência da API mentindo.
     missing = sorted(raised_failures() - documented_failures(document))
     assert missing == [], f"erros que o servidor levanta e nenhuma rota documenta: {missing}"

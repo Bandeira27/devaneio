@@ -90,7 +90,7 @@ def world(tmp_path, clock):
 def serve(world, *, trust_proxy=False):
     tables, accounts = world
     server = make_server("127.0.0.1", 0, tables, accounts=accounts, trust_proxy=trust_proxy)
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -298,7 +298,7 @@ def test_behind_https_an_http_origin_is_refused(proxied):
 def test_without_accounts_the_routes_are_404(world):
     tables, _ = world
     server = make_server("127.0.0.1", 0, tables)
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         web = Web(f"http://127.0.0.1:{server.server_address[1]}")

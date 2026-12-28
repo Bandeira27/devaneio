@@ -10,7 +10,7 @@ O servidor guarda o que a aplicação gera e muda em **SQLite**, pelo **SQLAlche
 
 - **SQLite** pela biblioteca padrão por baixo; **SQLAlchemy 2.0** como ORM (dependência de runtime nova, regra 5 do
   `AGENTS.md`). Justificativa: mapeamento tipado (`Mapped[...]`, mypy estrito), transações e pool de conexões entre as
-  threads do `http.server` resolvidos pela biblioteca, o esquema declarado num lugar só e consultas que sobrevivem a uma
+  threads do servidor resolvidos pela biblioteca, o esquema declarado num lugar só e consultas que sobrevivem a uma
   troca de SGBD. O SQL continua por baixo: o ORM o gera.
 - **Modelos do ORM são separados dos Pydantic do contrato**: o ORM guarda, o Pydantic valida; a conversão fica na borda
   do armazenamento, em `server/`. Nada de SQLModel.
@@ -31,7 +31,7 @@ banco, então rodá-lo ao lado não conflita.
 
 ## Concorrência
 
-O `http.server` cria uma thread por pedido; o **lock por mesa em memória continua** (serializa ler-alterar-gravar da mesma
+Cada pedido roda numa thread; o **lock por mesa em memória continua** (serializa ler-alterar-gravar da mesma
 mesa, e a espera de long-poll segue na `Condition` em memória, sem conexão). O SQLite tem **um escritor por vez no arquivo
 inteiro**: mesas diferentes não se bloqueiam no Python, mas se enfileiram no banco. O WAL deixa leitores e um escritor
 andarem juntos; **não** cria vários escritores.

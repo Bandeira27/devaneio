@@ -2,7 +2,7 @@
 
 Uso: ``python -m devaneio.export_schema [--out DIR]``
 
-Também grava ``openapi.json`` (as rotas da API, de ``server/routes.py``). Os tipos TypeScript do frontend são
+Também grava ``openapi.json`` (as rotas da API, de ``server/http/routes``). Os tipos TypeScript do frontend são
 derivados desses arquivos; nada é escrito duas vezes.
 """
 
@@ -19,8 +19,8 @@ from .narration import NarrationPack, NarrationPackExtension
 from .rules import RuleSystem, RuleSystemExtension
 from .schema import Campaign, GameState
 from .schema.json_schema import NoFieldTitles
+from .server.http.openapi import OPENAPI_FILE, render_document
 from .server.models import ApiRequests, ApiResponses
-from .server.openapi import OPENAPI_FILE, render_document
 
 # <raiz>/backend/src/devaneio/export_schema.py -> <raiz>/contract
 DEFAULT_OUT = Path(__file__).resolve().parents[3] / "contract"

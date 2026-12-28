@@ -13,7 +13,6 @@ import pytest
 
 from conftest import CAMPAIGN_PATH, make_storage
 from devaneio.server import ApiFailure, Catalog, TableService
-from devaneio.server import http as server_http
 from devaneio.server.__main__ import browser_url
 from devaneio.server.catalog import CatalogError
 from devaneio.server.editor import (
@@ -25,7 +24,7 @@ from devaneio.server.editor import (
     peer_is_local,
 )
 from devaneio.server.folders import project_root, resolve_folders
-from devaneio.server.http import make_server
+from devaneio.server.http import exchange, make_server
 from devaneio.server.models import CreateTableRequest
 from devaneio.server.storage import Record
 
@@ -78,7 +77,7 @@ def serve(setup, *, editor=True):
     server = make_server(
         "127.0.0.1", 0, service, None, EditorService(catalog, storage) if editor else None
     )
-    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
 
@@ -175,7 +174,7 @@ def serve_on_the_network(setup):
     """Escuta em todas as interfaces, como ``--host 0.0.0.0``: o editor tem de seguir só da própria máquina."""
     catalog, storage, service = setup
     server = make_server("0.0.0.0", 0, service, None, EditorService(catalog, storage))  # noqa: S104 — teste do --host 0.0.0.0
-    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
 
@@ -205,7 +204,7 @@ def test_a_simulated_peer_from_the_network_gets_404_in_the_editor_and_the_table_
     server = serve(setup)
     api = Api(server.server_address[1])
     # A origem de rede é simulada, depois de o servidor já ter decidido que escuta só aqui (`local_only`).
-    monkeypatch.setattr(server_http, "peer_is_local", lambda _address: False)
+    monkeypatch.setattr(exchange, "peer_is_local", lambda _address: False)
     try:
         for method, path in [
             ("GET", "/editor/campaigns"),
@@ -750,7 +749,7 @@ def test_a_refused_write_closes_the_connection_and_the_body_is_not_a_second_requ
     reply = raw_exchange(api.port, request)  # termina só se o servidor fechar a conexão
     assert reply.count(b"HTTP/1.1 ") == 1
     assert b"403" in reply.split(b"\r\n", 1)[0]
-    assert b"Connection: close" in reply
+    assert b"connection: close" in reply.lower()
 
 
 def test_a_405_on_a_post_without_reading_the_body_closes_the_connection(api):

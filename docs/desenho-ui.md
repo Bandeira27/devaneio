@@ -100,7 +100,7 @@ uma feature não importa outra; só `shared/ui` importa o CDK. Isso é imposto p
 
 ## Dependências novas (regra 5)
 
-Só do front, em `frontend/app/`; o backend continua só com a stdlib.
+Só do front, em `frontend/app/`; o backend tem as próprias dependências ([rule 03](../.agents/rules/03-arquitetura.md)).
 
 | Dependência                                                                                                      | Por quê                                                                                                                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -144,8 +144,7 @@ dele ficam para a barra lateral do anfitrião.
 ## Limites conhecidos
 
 - A carga inicial do feed pega os últimos 50 eventos; histórico mais antigo fica fora (o anfitrião tem o `log`).
-- Cliente que desiste de um long-poll deixa a thread do servidor esperando até 30 s; o cliente mitiga com `wait` curto,
-  backoff e um laço por aba.
+- Cada aba mantém um long-poll aberto, que ocupa uma conexão do servidor; o cliente usa backoff e um laço por aba.
 - Sem teste ponta a ponta automatizado: há testes de integração por feature com HTTP simulado e verificação manual.
 - HTTP em claro na rede local, como hoje.
 - O aviso de privacidade do LLM (`TableView.llm.notice`) só chega depois de entrar, pois a leitura da mesa exige o

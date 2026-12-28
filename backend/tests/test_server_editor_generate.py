@@ -40,7 +40,7 @@ def serve(folder, tmp_path, model, *, config=CONFIG):
     storage = make_storage(tmp_path / "mesas", max_tables=10)
     editor = EditorService(catalog, storage, Settings(config), connect=lambda _config: model)
     server = make_server("127.0.0.1", 0, TableService(catalog, storage), None, editor)
-    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
 

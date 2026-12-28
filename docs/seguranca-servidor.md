@@ -26,7 +26,8 @@ tira. O anfitrião não faz isso pelo app.
 
 ### Item 14
 
-**HTTP na stdlib**: corpo até 64 KiB (`413` antes de ler), `Content-Length` obrigatório (`411`),
+**HTTP em FastAPI sobre uvicorn** (`server/http/`). As bibliotecas interpretam o protocolo; os limites abaixo são nossos,
+porque elas não os trazem: corpo até 64 KiB (`413` antes de ler), `Content-Length` obrigatório (`411`),
 `Transfer-Encoding` recusado, só `application/json` (`415`; é também a defesa contra CSRF nas rotas sem
 token), timeout de socket, `Cache-Control: no-store`, bind `127.0.0.1` por padrão com aviso em `0.0.0.0`.
 O corpo inteiro tem 20 s para chegar (`408`) e cada origem (o último `X-Forwarded-For`) tem no máximo 16 corpos
@@ -34,7 +35,15 @@ sendo lidos ao mesmo tempo (`429`): quem manda a conta-gotas não ocupa todas as
 **Corpo que o servidor não leu fecha a conexão**, em qualquer método e status (e também cabeçalho malformado):
 numa conexão reaproveitada, esses bytes seriam o pedido seguinte, sem os cabeçalhos do proxy (passando por "desta
 máquina", item 25) e com a resposta caindo no pedido de outra pessoa (request smuggling). A checagem é uma só, na
-escrita da resposta; os testes estão em `test_server_unread_body.py`.
+escrita da resposta (`perimeter.py`); os testes estão em `test_server_unread_body.py`.
+**Um passo antes do FastAPI**: ele lê o corpo antes de qualquer dependência, então quem pode mandar corpo é conferido em
+`body.guarded_route`, e um anônimo é recusado sem o corpo ser lido. O corpo é validado ali também, numa thread: no laço de
+eventos, um corpo cheio de erros atrasaria todos os outros pedidos. A resposta lista no máximo 10 problemas.
+**Prazos da conexão** (`serving.py`): 15 s para o cabeçalho inteiro chegar, 15 s para o cliente ler o que falta da resposta
+(qualquer sobra conta, por isso o limite do buffer de escrita é 0) e 15 s de conexão parada. Isso estende o `H11Protocol`,
+classe interna do uvicorn: a versão menor é fixa e, ao atualizar, rode `test_server_http_guards.py`.
+**O uvicorn não lê `X-Forwarded-*`** (`proxy_headers=False`): ligado, ele trocaria o endereço TCP pelo que o cliente
+escreveu, e a guarda "desta máquina" (item 25) cairia. A telemetria do FastAPI fica desligada.
 
 ### Item 15
 
@@ -107,7 +116,8 @@ aceita no máximo `MAX_WAITERS` (16) esperas: acima disso responde de imediato. 
 esperar, e a vaga é devolvida num `finally`. A versão da mesa é lida antes de carregar a visão, para uma gravação
 no meio não ser dormida. Risco aceito: um jogador autenticado pode ocupar as 16 vagas da própria mesa (os outros
 degradam para polling). O teto geral é o de conexões simultâneas (`--max-conexoes`); conexões ociosas caem em
-15 s.
+15 s. Cada espera ocupa uma thread, e o grupo de threads é o dobro do teto de conexões. Quando o cliente sai ou o servidor
+encerra, a espera termina na hora (`http/waits.py`): senão a thread seguiria presa sem contar no teto.
 
 ### Item 19
 
@@ -238,6 +248,8 @@ própria máquina (`404` fora dela, `403` para `Host` de fora), mesmo sem editor
 anfitrião e do editor. Ela é o `scalar.js` de terceiros guardado em `server/apidocs/` (versão fixa, hash conferido por
 teste, origem em `NOTICE.md`): o CSP só deixa a página falar com a própria origem, e `docs.js` desliga a telemetria, o
 agente de IA e a barra de anúncios do Scalar. Atualizar o arquivo é decisão do dono. Os testes estão em `test_server_apidocs.py`.
+Bloquear `/editor` no proxy pelo texto do caminho não substitui `--sem-editor`: o servidor decodifica o caminho antes de
+casar a rota (`/%65ditor` vale `/editor`), e a guarda olha esse mesmo caminho.
 
 ### Item 26
 

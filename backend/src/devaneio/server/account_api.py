@@ -1,6 +1,6 @@
 """A fronteira HTTP das contas: conexão segura, CSRF e o cookie da sessão (rule 05, item 26).
 
-O ``Handler`` só pergunta aqui. Toda rota de conta exige conexão segura (``secure_connection``) e, se muda algo, a
+As rotas perguntam aqui, por ``http/door.py``. Toda rota de conta exige conexão segura (``secure_connection``) e, se muda algo, a
 prova de CSRF. A credencial de quem usa a sessão é o cookie, lido só em conexão segura e só depois de a sessão valer.
 """
 

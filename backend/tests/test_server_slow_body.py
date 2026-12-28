@@ -11,15 +11,23 @@ from conftest import CAMPAIGN_PATH, make_storage
 from devaneio.server import Catalog, TableService
 from devaneio.server.accounts import AccountService
 from devaneio.server.http import make_server
+from devaneio.server.http.body import BodyReads
 
 
 @pytest.fixture
-def port(tmp_path):
+def reads():
+    return BodyReads()
+
+
+@pytest.fixture
+def port(tmp_path, reads):
     storage = make_storage(tmp_path / "mesas", max_tables=5)
     service = TableService(Catalog(CAMPAIGN_PATH.parent), storage)
     accounts = AccountService(storage.database, clock=time.time)
-    server = make_server("127.0.0.1", 0, service, accounts=accounts, trust_proxy=True)
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+    server = make_server(
+        "127.0.0.1", 0, service, accounts=accounts, trust_proxy=True, body_reads=reads
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         yield server.server_address[1]
@@ -43,8 +51,8 @@ def status_of(conn):
     return int(conn.recv(4096).split()[1])
 
 
-def test_a_body_that_drips_is_cut_at_the_total_deadline(port, monkeypatch):
-    monkeypatch.setattr("devaneio.server.http.Handler.body_deadline", 0.5)
+def test_a_body_that_drips_is_cut_at_the_total_deadline(port, reads):
+    reads.deadline = 0.5
     started = time.monotonic()
     with start(port, "10.0.0.1") as conn:
         conn.settimeout(0.1)  # cada gota chega bem antes do prazo por leitura
@@ -59,8 +67,8 @@ def test_a_body_that_drips_is_cut_at_the_total_deadline(port, monkeypatch):
     assert answer.startswith(b"HTTP/1.1 408")
 
 
-def test_one_origin_cannot_hold_every_body_read(port, monkeypatch):
-    monkeypatch.setattr("devaneio.server.http.MAX_BODY_READS_PER_ORIGIN", 2)
+def test_one_origin_cannot_hold_every_body_read(port, reads):
+    reads.per_origin = 2
     held = [start(port, "10.0.0.1") for _ in range(2)]
     time.sleep(0.3)  # as duas já estão sendo lidas
     try:

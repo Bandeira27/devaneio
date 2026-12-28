@@ -14,7 +14,7 @@ import pytest
 from conftest import CAMPAIGN_PATH, make_storage
 from devaneio.server import Catalog, TableService
 from devaneio.server.http import make_server
-from devaneio.server.openapi import render_document
+from devaneio.server.http.openapi import render_document
 from devaneio.server.static import CSP
 
 APIDOCS = Path(__file__).resolve().parents[1] / "src" / "devaneio" / "server" / "apidocs"
@@ -34,7 +34,7 @@ class Client:
         response = connection.getresponse()
         body = response.read()
         connection.close()
-        return response.status, dict(response.getheaders()), body
+        return response.status, response.headers, body
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def client(tmp_path):
     (folder / "sombra-do-vale.json").write_bytes(CAMPAIGN_PATH.read_bytes())
     service = TableService(Catalog(folder), make_storage(tmp_path / "mesas", max_tables=10))
     server = make_server("127.0.0.1", 0, service, None, None)  # sem editor: /docs não depende dele
-    threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True).start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     yield Client(server.server_address[1])
     server.shutdown()
     server.server_close()
@@ -157,3 +157,8 @@ def test_the_reference_files_ship_with_the_package():
     )
     patterns = pyproject["tool"]["setuptools"]["package-data"]["devaneio"]
     assert "server/apidocs/*" in patterns
+
+
+def test_extra_slashes_do_not_get_around_the_guard(client):
+    for path in ("//docs", "///docs/openapi.json", "/%64ocs", "//docs/scalar.js"):
+        assert client.call("GET", path, headers={"X-Forwarded-For": "10.0.0.1"})[0] == 404, path

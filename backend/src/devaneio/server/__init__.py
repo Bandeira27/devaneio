@@ -1,7 +1,7 @@
-"""Servidor HTTP para jogar em grupo: uma mesa por partida, só biblioteca padrão.
+"""Servidor HTTP para jogar em grupo: uma mesa por partida.
 
 Aqui só o serviço e os modelos; o adaptador HTTP fica em ``devaneio.server.http``, para
-``export_schema`` ler ``server.models`` sem carregar ``http.server``.
+quem usa os serviços não carregar o FastAPI.
 """
 
 from .app import TableService

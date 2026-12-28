@@ -8,8 +8,12 @@ version = "0.1.0"
 description = "Mesa de RPG com mestre de IA — backend (esquema, motor de regras)"
 requires-python = ">=3.12"
 dependencies = [
+    # `starlette` e `anyio`, usados em server/http, vêm com ele: a versão compatível quem escolhe é o FastAPI.
+    "fastapi>=0.169,<0.170",
     "pydantic>=2.5",
     "sqlalchemy>=2.0,<2.2",
+    # O protocolo de conexões estende classes do uvicorn: a versão menor fica fixa.
+    "uvicorn>=0.58,<0.59",
 ]
 
 [project.scripts]
@@ -109,7 +113,7 @@ allow-magic-value-types = ["str", "bytes", "int"]
 
 [tool.importlinter]
 root_package = "devaneio"
-include_external_packages = true  # o contrato de banco olha sqlalchemy e sqlite3
+include_external_packages = true  # os contratos de banco e de HTTP olham pacotes de fora
 
 # Dependências só apontam para baixo. engine, narration e llm são irmãos e não se
 # importam entre si (llm não conhece o motor: game traduz a proposta em comandos).
@@ -141,6 +145,71 @@ source_modules = [
     "devaneio.rng",
 ]
 forbidden_modules = ["sqlalchemy", "sqlite3"]
+
+# O framework HTTP é só do adaptador: os serviços do servidor e tudo abaixo não o conhecem, e ele pode ser trocado.
+[[tool.importlinter.contracts]]
+name = "Framework HTTP só no servidor"
+type = "forbidden"
+source_modules = [
+    "devaneio.cli",
+    "devaneio.game",
+    "devaneio.engine",
+    "devaneio.narration",
+    "devaneio.llm",
+    "devaneio.rules",
+    "devaneio.schema",
+    "devaneio.rng",
+    "devaneio.server.accesslog",
+    "devaneio.server.account_api",
+    "devaneio.server.account_store",
+    "devaneio.server.accounts",
+    "devaneio.server.app",
+    "devaneio.server.auth",
+    "devaneio.server.auto_backup",
+    "devaneio.server.banner",
+    "devaneio.server.catalog",
+    "devaneio.server.chat",
+    "devaneio.server.cli_tools",
+    "devaneio.server.cookies",
+    "devaneio.server.copilot",
+    "devaneio.server.database",
+    "devaneio.server.devices",
+    "devaneio.server.direct_invites",
+    "devaneio.server.editing",
+    "devaneio.server.editor",
+    "devaneio.server.editor_tables",
+    "devaneio.server.errors",
+    "devaneio.server.files",
+    "devaneio.server.folders",
+    "devaneio.server.friends",
+    "devaneio.server.library",
+    "devaneio.server.lifecycle",
+    "devaneio.server.llm_budget",
+    "devaneio.server.llm_gate",
+    "devaneio.server.metrics",
+    "devaneio.server.metrics_http",
+    "devaneio.server.metrics_sources",
+    "devaneio.server.migrations",
+    "devaneio.server.my_tables",
+    "devaneio.server.orm",
+    "devaneio.server.passwords",
+    "devaneio.server.policy",
+    "devaneio.server.presentation",
+    "devaneio.server.rate_limit",
+    "devaneio.server.records",
+    "devaneio.server.reload",
+    "devaneio.server.say",
+    "devaneio.server.secure_connection",
+    "devaneio.server.settings_store",
+    "devaneio.server.static",
+    "devaneio.server.storage",
+    "devaneio.server.table_tool",
+    "devaneio.server.talk",
+    "devaneio.server.transfer",
+    "devaneio.server.turns",
+    "devaneio.server.models",
+]
+forbidden_modules = ["fastapi", "starlette", "uvicorn", "anyio"]
 
 # O contrato da API (modelos Pydantic) não depende de como o servidor guarda: nada do ORM nem do banco.
 [[tool.importlinter.contracts]]

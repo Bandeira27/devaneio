@@ -19,7 +19,7 @@ def port(tmp_path):
     service = TableService(Catalog(CAMPAIGN_PATH.parent), storage)
     accounts = AccountService(storage.database, clock=time.time)
     server = make_server("127.0.0.1", 0, service, accounts=accounts)  # sem editor, como na imagem
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         yield server.server_address[1]

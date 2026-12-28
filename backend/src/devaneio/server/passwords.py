@@ -2,7 +2,7 @@
 
 O formato é ``scrypt$N$r$p$sal$hash`` (sal e hash em base64). Quem verifica lê os parâmetros do texto guardado,
 então endurecer o custo depois não quebra as contas que já existem. O scrypt gasta memória (cerca de 32 MiB por
-cálculo no custo de jogo) e o servidor atende cada pedido numa thread, sem limite: por isso o cálculo só roda dentro
+cálculo no custo de jogo) e o servidor atende muitos pedidos ao mesmo tempo: por isso o cálculo só roda dentro
 de um semáforo, e quem chega com ele cheio recebe ``429`` em vez de esperar.
 """
 

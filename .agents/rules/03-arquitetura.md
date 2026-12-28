@@ -13,8 +13,10 @@ schema | rng                   modelos Pydantic e gerador reprodutível
 Dependências só apontam para baixo. `game` reexporta o que `cli` e `server` precisam de `llm` (`LlmConfig`,
 `LlmError`, `ChatClient`): os dois só falam com `game`. `llm/` não conhece o motor: a proposta do modelo vira **linhas de comando**
 e passa por `execute()` (`game/commands/`), reaproveitando as validações. `export_schema.py` é ferramenta de
-build, no topo: importa `server.models` para exportar o contrato da API, e `server/__init__.py` não reexporta o
-adaptador HTTP (`server/http.py`), para a ferramenta de build não carregar `http.server`. O documento OpenAPI (`server/openapi.py`, gravado em `contract/openapi.json` pelo `export_schema` e servido em `/docs`) lê a tabela de rotas (`server/routes.py` e `server/account_routes.py`, dados puros) e os modelos; o roteador lê a mesma tabela, então rota nova entra **só** ali.
+build, no topo: importa `server.models` e as rotas para exportar o contrato da API. O adaptador HTTP é o pacote
+`server/http/` (FastAPI sobre uvicorn) e só ele conhece o framework; `server/__init__.py` não o reexporta. Uma rota é
+declarada **só** em `server/http/routes/`: a função, o caminho, os modelos e os erros. O documento OpenAPI
+(`server/http/openapi.py`, gravado em `contract/openapi.json` e servido em `/docs`) sai dessas mesmas rotas.
 Se uma mudança parece exigir quebrar o contrato de camadas, o desenho está errado ou a decisão é do dono:
 pare e pergunte, não ajuste o contrato.
 
@@ -47,7 +49,8 @@ O que cabe dentro de um arquivo (uma responsabilidade por módulo) está na [rul
 
 ## Dependências
 
-- Runtime hoje: **só `pydantic`**. O cliente LLM e o servidor HTTP (`http.server`) usam a biblioteca padrão por decisão. Nova dependência de runtime
+- Runtime hoje: `pydantic`, `sqlalchemy` (o banco), `fastapi` e `uvicorn` (o HTTP), os três últimos só no `server`.
+  O cliente LLM usa a biblioteca padrão por decisão. Nova dependência de runtime
   exige: necessidade que a stdlib não cobre, alternativa considerada, custo de manutenção, e **aprovação do dono**.
 - Dependência de desenvolvimento só entra se for usada por `scripts/check`. Intervalos de versão seguem
   `pyproject.toml`/`package.json`; o `ruff` é fixado na versão menor porque o formatador muda entre menores.

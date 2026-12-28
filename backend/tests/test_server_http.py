@@ -17,7 +17,8 @@ from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.__main__ import main
 from devaneio.server.accounts import AccountService
 from devaneio.server.database import StorageBusy
-from devaneio.server.http import ApiServer, make_server
+from devaneio.server.http import WebServer, make_server
+from devaneio.server.http.body import BodyReads
 from fakes import FakeLlmServer
 
 TOKENS = count(1)
@@ -41,9 +42,9 @@ class Client:
         )
         try:
             with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 — URL local do teste
-                return response.status, json.loads(response.read()), dict(response.headers)
+                return response.status, json.loads(response.read()), response.headers
         except urllib.error.HTTPError as exc:
-            return exc.code, json.loads(exc.read()), dict(exc.headers)
+            return exc.code, json.loads(exc.read()), exc.headers
 
     def connection(self):
         """Conexão crua, para requisições que o urllib não monta (cabeçalhos a mão)."""
@@ -72,9 +73,14 @@ def service(tmp_path, issued):
 
 
 @pytest.fixture
-def client(service):
-    server = make_server("127.0.0.1", 0, service)
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+def reads():
+    return BodyReads()
+
+
+@pytest.fixture
+def client(service, reads):
+    server = make_server("127.0.0.1", 0, service, body_reads=reads)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         yield Client(f"http://127.0.0.1:{server.server_address[1]}", service)
@@ -435,7 +441,7 @@ def test_errors_are_json_with_code_and_message(client):
         (("GET", "/nada"), 404, "not_found"),
         (("GET", "/tables"), 405, "method_not_allowed"),
         (("GET", f"/tables/{table_id}"), 401, "unauthorized"),
-        (("GET", "/tables/..%2F..%2Fetc%2Fpasswd"), 404, "table_not_found"),
+        (("GET", "/tables/..%2F..%2Fetc%2Fpasswd"), 404, "not_found"),
         (("GET", "/tables/0123456789abcdef"), 404, "table_not_found"),
         (("POST", "/tables", {"campaign_id": "nada", "host_name": "x"}), 404, "campaign_not_found"),
         (("POST", "/tables", {"campaign_id": "sombra-do-vale"}), 400, "bad_request"),
@@ -546,11 +552,11 @@ def test_duplicated_or_unicode_content_length_is_refused(client):
     response = conn.getresponse()
     body = json.loads(response.read())
     conn.close()
-    assert (response.status, body["error"]["code"]) == (411, "length_required")
+    assert (response.status, body["error"]["code"]) == (400, "bad_request")
 
 
-def test_short_body_times_out_without_a_traceback(client, monkeypatch, capsys):
-    monkeypatch.setattr("devaneio.server.http.Handler.timeout", 0.3)
+def test_short_body_times_out_without_a_traceback(client, reads, capsys):
+    reads.deadline = 0.3
     conn = client.connection()
     conn.putrequest("POST", "/tables")
     conn.putheader("Content-Type", "application/json")
@@ -660,7 +666,7 @@ def test_main_on_loopback_prints_the_port_and_the_llm_without_warning(
 ):
     monkeypatch.setenv("DEVANEIO_LLM_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("DEVANEIO_LLM_MODEL", "qwen3")
-    monkeypatch.setattr(ApiServer, "serve_forever", interrupt)
+    monkeypatch.setattr(WebServer, "serve_forever", interrupt)
     assert main(main_args(tmp_path, "--porta", "0")) == 0
     out, err = capsys.readouterr()
     assert err == ""
@@ -674,7 +680,7 @@ def test_main_on_loopback_prints_the_port_and_the_llm_without_warning(
 def test_main_sem_llm_ignores_the_environment(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DEVANEIO_LLM_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("DEVANEIO_LLM_MODEL", "qwen3")
-    monkeypatch.setattr(ApiServer, "serve_forever", interrupt)
+    monkeypatch.setattr(WebServer, "serve_forever", interrupt)
     assert main(main_args(tmp_path, "--porta", "0", "--sem-llm")) == 0
     assert "LLM        desligado" in capsys.readouterr().out
 
@@ -882,9 +888,7 @@ def test_the_copilot_route_answers_the_host_only(tmp_path, issued):
             invite_source=lambda: "convite",
         )
         server = make_server("127.0.0.1", 0, service)
-        thread = threading.Thread(
-            target=lambda: server.serve_forever(poll_interval=0.02), daemon=True
-        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             http = Client(f"http://127.0.0.1:{server.server_address[1]}", service)

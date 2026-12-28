@@ -45,7 +45,7 @@ def fetch(server, method, path, *, headers=None):
     try:
         conn.request(method, path, headers=headers or {})
         response = conn.getresponse()
-        return response.status, dict(response.getheaders()), response.read()
+        return response.status, response.headers, response.read()
     finally:
         conn.close()
 
@@ -59,7 +59,7 @@ def server(tmp_path, web):
         invite_source=lambda: "convite-x",
     )
     httpd = make_server("127.0.0.1", 0, service, StaticSite(web))
-    thread = threading.Thread(target=lambda: httpd.serve_forever(poll_interval=0.02), daemon=True)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:
         yield httpd
@@ -117,7 +117,7 @@ def test_a_long_lowercase_word_in_the_name_is_not_a_hash(server):
 def test_a_file_that_grows_past_the_limit_after_the_lookup_is_still_refused(
     server, web, monkeypatch
 ):
-    monkeypatch.setattr("devaneio.server.http.MAX_STATIC_BYTES", 5)
+    monkeypatch.setattr("devaneio.server.http.files.MAX_STATIC_BYTES", 5)
     status, _, body = fetch(server, "GET", f"/{HASHED_JS}")
     assert status == 404
     assert json.loads(body)["error"]["code"] == "not_found"
@@ -135,8 +135,8 @@ def test_a_file_that_vanishes_after_the_lookup_is_a_404(server, web, monkeypatch
     assert fetch(server, "GET", f"/{HASHED_JS}")[0] == 404
 
 
-def test_a_leading_double_slash_is_normalized_by_the_stdlib_and_stays_confined(server):
-    """``http.server`` troca ``//x`` por ``/x`` antes de o handler ver o caminho: nunca vira host."""
+def test_a_leading_double_slash_is_normalized_and_stays_confined(server):
+    """``//x`` vale ``/x``: nunca vira host."""
     assert fetch(server, "GET", "//index.html")[0] == 200
     assert fetch(server, "GET", "///index.html")[0] == 200
     assert fetch(server, "GET", "//../fora.txt")[0] == 404
@@ -226,7 +226,7 @@ def test_without_the_flag_the_server_is_json_only(tmp_path):
         Catalog(CAMPAIGN_PATH.parent), make_storage(tmp_path / "m", max_tables=1)
     )
     httpd = make_server("127.0.0.1", 0, service)
-    thread = threading.Thread(target=lambda: httpd.serve_forever(poll_interval=0.02), daemon=True)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:
         status, _, body = fetch(httpd, "GET", "/")

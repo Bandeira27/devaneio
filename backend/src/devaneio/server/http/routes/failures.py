@@ -1,78 +1,16 @@
-"""Os tipos da tabela de rotas e os erros e rótulos que as rotas repetem.
-
-``Endpoint`` descreve uma rota para o roteador (``http.py``) e para o documento OpenAPI (``openapi.py``). Só dados:
-nada aqui importa o servidor HTTP. As rotas em si ficam em ``routes.py`` (mesa, jogo, catálogo, editor) e em
-``account_routes.py`` (conta, amigos e convites diretos).
-"""
+"""Os erros que uma rota pode devolver, como a referência da API os descreve, e os rótulos que agrupam as rotas."""
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
-from typing import Literal
-
-from pydantic import BaseModel
-
-type Access = Literal["public", "bearer", "host", "local", "account"]
-"""Quem chama: ``public`` sem token; ``bearer`` jogador ou anfitrião; ``host`` só o anfitrião; ``local`` só a própria máquina; ``account`` quem tem sessão de conta (cookie)."""
-
-
-@dataclass(frozen=True)
-class ListOf:
-    """A resposta é uma lista de ``item``."""
-
-    item: type[BaseModel]
-
-
-@dataclass(frozen=True)
-class OneOf:
-    """A resposta é um dos ``options``, conforme quem pergunta."""
-
-    options: tuple[type[BaseModel], ...]
-
-
-type Body = type[BaseModel] | ListOf | OneOf
-
-
-@dataclass(frozen=True)
-class Query:
-    """Um parâmetro de query inteiro."""
-
-    name: str
-    description: str
-    minimum: int = 0
-    maximum: int | None = None
 
 
 @dataclass(frozen=True)
 class Failure:
-    """Um erro que a rota pode devolver, com o código estável e o motivo."""
+    """Um erro documentado: o status e o motivo, com o código estável entre crases."""
 
     status: int
     meaning: str
-
-
-@dataclass(frozen=True)
-class Endpoint:
-    """Uma rota: o que o roteador atende e o que a documentação conta dela."""
-
-    method: str
-    path: str  # com parâmetros entre chaves: /tables/{table_id}
-    handler: str  # nome do método de Handler que atende a rota
-    tag: str
-    summary: str
-    access: Access
-    response: Body
-    status: int = 200
-    request: type[BaseModel] | None = None
-    query: tuple[Query, ...] = ()
-    failures: tuple[Failure, ...] = ()
-    notes: str = ""
-
-    @property
-    def pattern(self) -> re.Pattern[str]:
-        """A expressão que reconhece o caminho: cada ``{nome}`` casa um segmento inteiro."""
-        return re.compile("^" + re.sub(r"\{\w+\}", "([^/]+)", self.path) + "$")
 
 
 BAD_BODY = Failure(400, "`bad_request`: corpo inválido")

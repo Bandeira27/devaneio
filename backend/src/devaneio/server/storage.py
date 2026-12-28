@@ -459,6 +459,14 @@ class Storage:
         with self._registry:
             return table.waiters
 
+    def wake(self, table_id: str) -> None:
+        """Acorda as esperas da mesa sem mudar nada; mesa que ninguém abriu não tem quem acordar."""
+        with self._registry:
+            table = self._tables.get(table_id)
+        if table is not None:
+            with table.changed:
+                table.changed.notify_all()
+
     def enter_wait(self, table_id: str) -> bool:
         """Reserva uma vaga de espera; ``False`` se a mesa já tem ``MAX_WAITERS``."""
         table = self._table(table_id)

@@ -420,6 +420,7 @@ class TableService:
         since_chat: int | None = None,
         since_speaking: str | None = None,
         since_draft: int | None = None,
+        given_up: Callable[[], bool] = lambda: False,
     ) -> EventsView:
         """Eventos e falas novos desde a última leitura, com espera opcional.
 
@@ -439,6 +440,8 @@ class TableService:
 
         ``since_draft`` é o ``draft_seq`` que o cliente já viu: cada frase nova da narração em escrita o muda e
         acorda a espera. Sem ele, o rascunho só vem junto do que a acordou.
+
+        ``given_up`` diz se quem pediu já foi embora; é conferido sempre que a espera acorda (``wake_waiters``).
         """
         # Antes da carga: uma gravação entre as duas deixaria a visão velha com a versão nova.
         # Só com mesa existente, porque ``version`` cria entrada e o id ainda não foi validado.
@@ -454,7 +457,9 @@ class TableService:
         if _news(view, cursor) or wait <= 0 or not self.storage.enter_wait(table_id):
             return view
         try:
-            return self._wait_for_events(table_id, token, cursor, wait=wait, view=view, seen=seen)
+            return self._wait_for_events(
+                table_id, token, cursor, wait=wait, view=view, seen=seen, given_up=given_up
+            )
         finally:
             self.storage.leave_wait(table_id)
 
@@ -496,6 +501,7 @@ class TableService:
         wait: float,
         view: EventsView,
         seen: int,
+        given_up: Callable[[], bool],
     ) -> EventsView:
         deadline = self.storage.now() + wait
         changed = self.storage.condition(table_id)
@@ -503,15 +509,19 @@ class TableService:
             baseline = seen
 
             def moved(baseline: int = baseline) -> bool:
-                return self.storage.version(table_id) != baseline
+                return given_up() or self.storage.version(table_id) != baseline
 
             with changed:  # o lock da mesa: wait() o solta enquanto espera
                 remaining = deadline - self.storage.now()
-                if remaining <= 0 or not changed.wait_for(moved, remaining):
+                if remaining <= 0 or not changed.wait_for(moved, remaining) or given_up():
                     return view
                 seen = self.storage.version(table_id)
             view = self._events_view(table_id, token, cursor)
         return view
+
+    def wake_waiters(self, table_id: str) -> None:
+        """Acorda as esperas da mesa para reverem se ainda vale esperar."""
+        self.storage.wake(table_id)
 
     def post_chat(
         self, table_id: str, token: Credential | None, request: ChatRequest

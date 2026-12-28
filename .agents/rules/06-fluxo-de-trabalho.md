@@ -34,7 +34,7 @@ Descrição curta: o que mudou, por quê, como foi verificado. Sem atribuição 
 
 1. `scripts/check` completo verde (não só o que você acha relevante).
 2. Testes novos para o comportamento novo; teste de regressão para bug.
-3. Documentação atualizada: `docs/motor.md` se mudou ação do motor ou comando do CLI, `docs/api-http.md` se mudou a API (e, numa rota, a entrada em `server/routes.py` com os erros conferidos: skill `add-api-route`), `docs/llm.md` se mudou configuração do LLM; o `README.md` só se mudou o passo a passo de rodar.
+3. Documentação atualizada: `docs/motor.md` se mudou ação do motor ou comando do CLI, `docs/api-http.md` se mudou a API (e, numa rota, a rota em `server/http/routes/` com os erros conferidos: skill `add-api-route`), `docs/llm.md` se mudou configuração do LLM; o `README.md` só se mudou o passo a passo de rodar.
 4. Contrato regenerado se um modelo ou uma rota mudou (`contract/*.schema.json`, `contract/openapi.json` e os tipos).
 5. Resumo ao usuário diz o que foi feito e o que **não** foi verificado. O próximo passo e o status da tarefa ficam
    no acompanhamento (ver "Fluxo de trabalho" no `AGENTS.md`), não aqui.

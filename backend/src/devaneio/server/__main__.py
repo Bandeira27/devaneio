@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         "--max-conexoes",
         type=int,
         default=DEFAULT_MAX_CONNECTIONS,
-        help="máximo de conexões simultâneas (cada uma ocupa uma thread; as esperas de mudança contam); acima, 503. 0: sem teto",
+        help="máximo de conexões simultâneas (as esperas de mudança contam); acima, 503. 0: sem teto",
     )
     parser.add_argument(
         "--segredos-no-llm",
