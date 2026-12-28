@@ -18,10 +18,14 @@ dist/
 # Node
 node_modules/
 
-# Editores
+# Editores e sistema
 .vscode/
 .idea/
 *.swp
+.DS_Store
+
+# Permissões pessoais do Claude Code (o resto de .claude/ é versionado)
+.claude/settings.local.json
 
 # Partidas salvas localmente
 partida*.json
@@ -29,9 +33,12 @@ partida*.json
 
 # Caches e relatórios das ferramentas de qualidade
 .coverage
+.coverage.*
 .mypy_cache/
 .ruff_cache/
 htmlcov/
+test-results/
+playwright-report/
 
 # Partidas salvas pelo servidor (--dados): estado de jogo, não conteúdo do projeto
 mesas/
