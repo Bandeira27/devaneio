@@ -66,6 +66,11 @@ O volume `devaneio-dados` sobrevive à troca.
 Quem automatiza a troca deve fazê-la só com a mesa vazia (sem conexão aberta na porta do servidor), esperar o `/health`
 responder `200` e manter a imagem anterior com outra tag para voltar se a nova não ficar saudável.
 
+**A volta da imagem pode precisar da volta do banco.** Uma versão nova migra o banco ao subir, e a anterior recusa um banco
+mais novo que ela. Então, com o servidor parado: tire uma cópia antes de trocar a imagem e, se a nova falhar, rode na
+imagem **anterior** `restaurar --se-migrou <cópia>` antes de subi-la. Com essa opção o banco só volta se a versão nova chegou a
+migrá-lo; sem migração, nada muda. Depois que a versão nova ficou saudável, não restaure sozinho: já pode haver jogada gravada.
+
 ## Tarefas do dono
 
 - **Convite de cadastro**, com o servidor no ar: `podman exec devaneio devaneio convite --campanhas /app/campaigns --dados /dados`.
@@ -84,3 +89,11 @@ responder `200` e manter a imagem anterior com outra tag para voltar se a nova n
   banco nem no backup.
 - **Backup avulso**, com o servidor no ar: `podman exec devaneio devaneio backup --dados /dados /dados/backup-manual.db`
   (cópia consistente pela API de backup do SQLite; nunca `cp` do arquivo, que ignora o `-wal`; o destino não pode já existir).
+- **Restaurar uma cópia** (exige o servidor parado): pare o contêiner e rode
+  `podman run --rm --init -v devaneio-dados:/dados localhost/devaneio:latest restaurar --campanhas /app/campaigns --dados /dados <cópia>`,
+  com a cópia dentro de `/dados` (por exemplo `/dados/backups/backup-<data UTC>.db` ou `/dados/devaneio.db.pre-vN.bak`). A cópia
+  é conferida antes. O banco que estava no lugar fica ao lado, em `devaneio.db.antes-de-restaurar-<data>.bak`: dá para voltar
+  atrás restaurando esse arquivo. **O que foi jogado depois da cópia sai do jogo.** Os
+  `.antes-de-restaurar` não são apagados sozinhos. Com `--se-migrou`, um banco atual danificado é recusado, porque não dá para ler a versão
+  dele: rode sem a opção. Não troque o arquivo à mão: o `-wal` antigo,
+  se ficar, estraga o banco restaurado.

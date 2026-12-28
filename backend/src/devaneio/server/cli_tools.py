@@ -3,7 +3,8 @@
 ``devaneio importar`` (partidas JSON de antes do banco para dentro), ``devaneio exportar`` (uma mesa para fora, no
 formato do CLI), ``devaneio backup`` (uma cópia consistente do banco) e ``devaneio conta`` (redefinir a senha de uma
 conta). Todas pegam o mesmo ``flock`` do servidor: um banco, um processo. Nenhuma toca na chave do LLM.
-As mesas têm a sua ferramenta em ``table_tool.py`` (``devaneio mesa``).
+As mesas têm a sua ferramenta em ``table_tool.py`` (``devaneio mesa``) e a volta de uma cópia, em ``restore_tool.py``
+(``devaneio restaurar``).
 A exceção é ``devaneio convite``, que não pega a trava: grava uma linha no banco com o servidor de pé ou parado.
 """
 

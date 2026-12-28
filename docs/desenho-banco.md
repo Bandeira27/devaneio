@@ -90,7 +90,8 @@ nova**: uma falha desfaz tudo e a próxima subida tenta de novo. Antes de migrar
    o que muda e formate com o `ruff`.
 4. Teste com dados em `test_server_migrations.py`. O mesmo arquivo falha se as classes e o banco se afastarem.
 
-Nunca edite uma migração já publicada, e não há volta (downgrade): para voltar, restaure a cópia.
+Nunca edite uma migração já publicada, e não há volta (downgrade): para voltar, restaure a cópia com
+`devaneio restaurar` ([`servidor-em-conteiner.md`](servidor-em-conteiner.md#tarefas-do-dono)).
 
 **O que é nosso, e por quê:**
 

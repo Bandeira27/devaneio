@@ -40,6 +40,7 @@ from .metrics_http import make_metrics_server
 from .metrics_sources import watch_server
 from .migrations import migrate
 from .reload import RELOAD_FLAG, watch_and_restart
+from .restore_tool import restore_main
 from .settings_store import SettingsStore
 from .static import StaticError, StaticSite
 from .storage import Storage
@@ -75,7 +76,7 @@ def browser_url(host: str, port: int) -> str:
 def main(argv: list[str] | None = None) -> int:
     """Sobe o servidor da mesa em grupo; devolve o código de saída do processo."""
     arguments = sys.argv[1:] if argv is None else argv
-    tools = {**TOOLS, "mesa": table_main}
+    tools = {**TOOLS, "mesa": table_main, "restaurar": restore_main}
     if arguments[:1] and arguments[0] in tools:
         return tools[arguments[0]](arguments[1:])
     parser = argparse.ArgumentParser(prog="devaneio", description="Devaneio: mesa em grupo.")
