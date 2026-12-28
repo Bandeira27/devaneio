@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Mesa de RPG com mestre de IA — backend (esquema, motor de regras)"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20,<2",
     # `starlette` e `anyio`, usados em server/http, vêm com ele: a versão compatível quem escolhe é o FastAPI.
     "fastapi>=0.169,<0.170",
     "pydantic>=2.5",
@@ -144,7 +145,7 @@ source_modules = [
     "devaneio.schema",
     "devaneio.rng",
 ]
-forbidden_modules = ["sqlalchemy", "sqlite3"]
+forbidden_modules = ["sqlalchemy", "alembic", "sqlite3"]
 
 # O framework HTTP é só do adaptador: os serviços do servidor e tudo abaixo não o conhecem, e ele pode ser trocado.
 [[tool.importlinter.contracts]]
@@ -218,6 +219,7 @@ type = "forbidden"
 source_modules = ["devaneio.server.models"]
 forbidden_modules = [
     "sqlalchemy",
+    "alembic",
     "sqlite3",
     "devaneio.server.orm",
     "devaneio.server.database",

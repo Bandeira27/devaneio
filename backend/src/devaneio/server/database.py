@@ -19,6 +19,7 @@ import importlib
 import os
 import sqlite3
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -141,19 +142,59 @@ class Database:
 
         ``work`` pode rodar mais de uma vez: só mexe no banco e relê o que precisa dentro dele.
         """
-        for attempt in range(len(self._retry_delays) + 1):
+
+        def attempt() -> T:
+            with self._writer.begin() as session:
+                return work(session)
+
+        return self._insisting(attempt)
+
+    def change_schema(self, work: Callable[[Connection], None]) -> None:
+        """Roda ``work`` numa transação de escrita com as chaves estrangeiras desligadas, para as migrações.
+
+        No SQLite, mudar uma coluna recria a tabela, e apagar a antiga com as chaves ligadas apagaria em cascata as linhas
+        que apontam para ela. O ``PRAGMA`` não vale dentro da transação, por isso vem antes; no fim, uma referência
+        que ``work`` quebrou desfaz tudo com ``DatabaseError`` (a que já estava quebrada não impede o servidor de subir).
+        """
+
+        def attempt() -> None:
+            with self.engine.connect() as opened:
+                connection = opened.execution_options(**{MODE_OPTION: "write"})
+                driver = connection.connection.driver_connection
+                if not isinstance(driver, sqlite3.Connection):
+                    raise DatabaseError("o driver do banco não é o sqlite3")
+                driver.execute("PRAGMA foreign_keys=OFF")
+                try:
+                    with connection.begin():
+                        already = _broken_references(connection)
+                        work(connection)
+                        broken = _broken_references(connection) - already
+                        if broken:
+                            raise DatabaseError(
+                                f"a migração deixaria uma referência quebrada na tabela {min(broken)}"
+                            )
+                finally:
+                    # Ainda numa transação: o COMMIT falhou, e dentro dela o ``PRAGMA`` não vale.
+                    if driver.in_transaction:
+                        driver.rollback()
+                    driver.execute("PRAGMA foreign_keys=ON")
+
+        self._insisting(attempt)
+
+    def _insisting(self, attempt: Callable[[], T]) -> T:
+        """O resultado de ``attempt``, repetido após uma espera enquanto o banco estiver ocupado."""
+        for delay in (*self._retry_delays, None):
             try:
-                with self._writer.begin() as session:
-                    return work(session)
+                return attempt()
             except PoolTimeoutError:
                 raise StorageBusy() from None
             except OperationalError as exc:
                 failure = _classify(exc)
                 if not isinstance(failure, StorageBusy):
                     raise
-                if attempt == len(self._retry_delays):
+                if delay is None:
                     raise failure from exc
-                time.sleep(self._retry_delays[attempt])
+                time.sleep(delay)
         raise AssertionError("inalcançável")  # pragma: no cover
 
     @contextmanager
@@ -197,6 +238,11 @@ class Database:
     def close(self) -> None:
         """Fecha as conexões do pool."""
         self.engine.dispose()
+
+
+def _broken_references(connection: Connection) -> Counter[str]:
+    """Quantas linhas de cada tabela apontam para o que não existe."""
+    return Counter(row[0] for row in connection.exec_driver_sql("PRAGMA foreign_key_check"))
 
 
 def _classify(exc: OperationalError) -> Exception:

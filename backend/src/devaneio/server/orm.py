@@ -1,12 +1,12 @@
 """Modelos do ORM (SQLAlchemy): como o servidor guarda; não são os modelos do contrato (Pydantic).
 
-O esquema real do arquivo vem das migrações (``migrations.py``); estes modelos descrevem o que elas
-produzem, e um teste confere que os dois não se afastam.
+O esquema real do arquivo vem das migrações (``migrations/``), que o Alembic rascunha comparando estes modelos com a última
+versão; um teste confere que os dois não se afastam.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import REAL, ForeignKey, Index, Integer, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -19,7 +19,7 @@ class Setting(Base):
 
     __tablename__ = "settings"
 
-    key: Mapped[str] = mapped_column(String, primary_key=True)
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
 
 
@@ -33,15 +33,15 @@ class GameTable(Base):
     __tablename__ = "tables"
     __table_args__ = (Index("ix_tables_campaign_path", "campaign_path"),)
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    campaign_path: Mapped[str] = mapped_column(String, nullable=False)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    campaign_path: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False)
     meta: Mapped[str] = mapped_column(Text, nullable=False)
     content: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
-    updated_at: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    updated_at: Mapped[float] = mapped_column(REAL, nullable=False)
     # Nulo = ativa. Arquivada: fora da lista, do jogo, do limite e da trava da campanha; estado e log ficam.
-    archived_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    archived_at: Mapped[float | None] = mapped_column(REAL, nullable=True)
 
 
 class ChatMessage(Base):
@@ -54,16 +54,16 @@ class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
     table_id: Mapped[str] = mapped_column(
-        String, ForeignKey("tables.id", ondelete="CASCADE"), primary_key=True
+        Text, ForeignKey("tables.id", ondelete="CASCADE"), primary_key=True
     )
     seq: Mapped[int] = mapped_column(Integer, primary_key=True)
-    player_id: Mapped[str] = mapped_column(String, nullable=False)
+    player_id: Mapped[str] = mapped_column(Text, nullable=False)
     # Nulo = mensagem para a mesa toda; preenchido = sussurro, visto só por quem enviou e por este jogador.
-    to_player_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    role: Mapped[str] = mapped_column(String, nullable=False)
+    to_player_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
 
 
 class Account(Base):
@@ -75,12 +75,12 @@ class Account(Base):
 
     __tablename__ = "accounts"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    handle: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    display_name: Mapped[str] = mapped_column(String, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String, nullable=False)
-    recovery_hash: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    handle: Mapped[str] = mapped_column(Text, nullable=False, unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    recovery_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
 
 
 class SignupInvite(Base):
@@ -88,11 +88,11 @@ class SignupInvite(Base):
 
     __tablename__ = "signup_invites"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    code_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
-    expires_at: Mapped[float] = mapped_column(Float, nullable=False)
-    used_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    code_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    expires_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    used_at: Mapped[float | None] = mapped_column(REAL, nullable=True)
 
 
 class AccountSession(Base):
@@ -103,15 +103,15 @@ class AccountSession(Base):
 
     __tablename__ = "account_sessions"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
     account_id: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    token_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    label: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
-    last_seen_at: Mapped[float] = mapped_column(Float, nullable=False)
-    revoked_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True, index=True)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    last_seen_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    revoked_at: Mapped[float | None] = mapped_column(REAL, nullable=True)
 
 
 class Friendship(Base):
@@ -124,13 +124,13 @@ class Friendship(Base):
     __tablename__ = "friendships"
 
     requester_id: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
     )
     addressee_id: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
     )
-    status: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
 
 
 class TableInvite(Base):
@@ -143,15 +143,15 @@ class TableInvite(Base):
     __tablename__ = "table_invites"
 
     table_id: Mapped[str] = mapped_column(
-        String, ForeignKey("tables.id", ondelete="CASCADE"), primary_key=True
+        Text, ForeignKey("tables.id", ondelete="CASCADE"), primary_key=True
     )
     account_id: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     invited_by: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
     )
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
 
 
 class LibraryCharacter(Base):
@@ -163,15 +163,15 @@ class LibraryCharacter(Base):
 
     __tablename__ = "library_characters"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
     account_id: Mapped[str] = mapped_column(
-        String, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
+        Text, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    system_id: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    system_id: Mapped[str] = mapped_column(Text, nullable=False)
     attributes: Mapped[str] = mapped_column(Text, nullable=False)
     sheet: Mapped[str] = mapped_column(Text, nullable=False)
     inventory: Mapped[str] = mapped_column(Text, nullable=False)
-    origin_title: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[float] = mapped_column(Float, nullable=False)
-    updated_at: Mapped[float] = mapped_column(Float, nullable=False)
+    origin_title: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    updated_at: Mapped[float] = mapped_column(REAL, nullable=False)

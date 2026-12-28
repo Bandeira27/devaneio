@@ -74,14 +74,33 @@ andarem juntos; **não** cria vários escritores.
 
 ## Migrações
 
-`PRAGMA user_version` e uma lista numerada em `server/migrations.py` (o módulo do dialeto: `PRAGMA user_version` e `sqlite_master` vivem ali de propósito). Cada migração é SQL explícito (não `create_all`) e
-roda **inteira numa transação `BEGIN IMMEDIATE`, junto com o novo `user_version`**: uma falha desfaz o DDL e a versão
-juntos. Só roda o que a versão atual ainda não tem. Antes de migrar um banco com dados sai uma cópia consistente
-`devaneio.db.pre-vN.bak` (`0600`). Um teste migra do zero e confere o resultado contra os modelos do ORM.
+Com o **Alembic**, um arquivo por versão em `server/migrations/versions/`, numerados (`v0011_...py`). O servidor aplica na
+subida o que o banco ainda não tem. Cada migração roda **inteira numa transação `BEGIN IMMEDIATE`, junto com a versão
+nova**: uma falha desfaz tudo e a próxima subida tenta de novo. Antes de migrar um banco com dados sai uma cópia consistente
+`devaneio.db.pre-vN.bak` (`0600`).
 
-**Quando adotar Alembic:** cerca de dez migrações ou mais; migração de dados em várias etapas ou necessidade de reverter
-(downgrade); autogerar diferenças passar a compensar; mais de um ambiente de implantação; ou troca de SGBD (DDL e transação
-mudam). Antes disso é uma dependência a mais sem ganho.
+**Para mudar o banco:**
+
+1. Mude as classes em `server/orm.py`.
+2. Rode `cd backend && .venv/bin/python -m devaneio.server.migrations "o que muda"`. Ele compara as classes com um banco
+   temporário na última versão e escreve o rascunho.
+3. **Leia e ajuste o rascunho.** O Alembic vê coluna renomeada como uma que some e outra que nasce (os dados se perdem) e não
+   sabe preencher coluna nova obrigatória numa tabela com linhas. Um `DELETE` numa migração não apaga em cascata: apague
+   também o que aponta para as linhas, ou ela é desfeita. Troque os comentários gerados por uma docstring que diga
+   o que muda e formate com o `ruff`.
+4. Teste com dados em `test_server_migrations.py`. O mesmo arquivo falha se as classes e o banco se afastarem.
+
+Nunca edite uma migração já publicada, e não há volta (downgrade): para voltar, restaure a cópia.
+
+**O que é nosso, e por quê:**
+
+- **`PRAGMA user_version` continua gravado junto.** Um servidor antigo só conhece ele, e é assim que recusa um banco mais
+  novo. Um banco de antes do Alembic é registrado na primeira migração que receber.
+- **As chaves estrangeiras ficam desligadas durante a migração** (`Database.change_schema`). O SQLite muda uma coluna
+  recriando a tabela, e apagar a antiga com as chaves ligadas apagaria em cascata, por exemplo, o chat das mesas. No fim, uma
+  referência quebrada desfaz a migração.
+- **A versão 11** só mudou a forma de declarar as chaves estrangeiras: o SQLAlchemy não lê o `ON DELETE CASCADE` escrito na
+  coluna, e uma migração futura o perderia sem aviso. Declare-as sempre na tabela, como o Alembic já faz.
 
 ## Portabilidade
 
@@ -91,7 +110,7 @@ preparar Postgres antecipadamente.
 
 ## O que mudou onde (fatia 1)
 
-`server/database.py` (arquivo, conexões, transações), `server/migrations.py`, `server/orm.py`, `server/settings_store.py`
+`server/database.py` (arquivo, conexões, transações), `server/migrations/`, `server/orm.py`, `server/settings_store.py`
 (configuração do LLM), `server/models/settings.py` e as rotas `/editor/settings/llm` ([`api-http.md`](api-http.md)); o
 `TableService` consulta o LLM em uso a cada pedido, e `SayDesk` e `CopilotDesk` sempre existem.
 
