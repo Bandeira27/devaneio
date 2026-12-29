@@ -214,21 +214,21 @@ describe('edição da campanha', () => {
   });
 
   it('a condição padrão de cada tipo aponta para o primeiro item que existe', () => {
-    expect(defaultCondition('at_location', hostCampaign, [])).toEqual({
+    expect(defaultCondition('at_location', hostCampaign)).toEqual({
       kind: 'at_location',
       location_id: hostCampaign.locations[0]?.id,
     });
-    expect(defaultCondition('npc_down', hostCampaign, [])).toMatchObject({ npc_id: 'ferreiro' });
-    expect(defaultCondition('turn_at_least', hostCampaign, [])).toEqual({
+    expect(defaultCondition('npc_down', hostCampaign)).toMatchObject({ npc_id: 'ferreiro' });
+    expect(defaultCondition('turn_at_least', hostCampaign)).toEqual({
       kind: 'turn_at_least',
       turn: 1,
     });
-    expect(defaultCondition('check_passed', hostCampaign, ['lutar'])).toEqual({
+    expect(defaultCondition('check_passed', hostCampaign, { skills: ['lutar'] })).toEqual({
       kind: 'check_passed',
       skill_id: 'lutar',
       location_id: null,
     });
-    expect(defaultCondition('check_passed', hostCampaign, [])).toEqual({
+    expect(defaultCondition('check_passed', hostCampaign)).toEqual({
       kind: 'check_passed',
       skill_id: '',
       location_id: null,
@@ -236,15 +236,30 @@ describe('edição da campanha', () => {
   });
 
   it('a condição "marco concluído" nunca aponta para o próprio marco', () => {
-    expect(defaultCondition('beat_done', hostCampaign, [], 'chegada')).toEqual({
+    expect(defaultCondition('beat_done', hostCampaign, { own: { beat: 'chegada' } })).toEqual({
       kind: 'beat_done',
       beat_id: 'altar',
     });
     const alone = { ...hostCampaign, beats: hostCampaign.beats.slice(0, 1) };
-    expect(defaultCondition('beat_done', alone, [], 'chegada')).toEqual({
+    expect(defaultCondition('beat_done', alone, { own: { beat: 'chegada' } })).toEqual({
       kind: 'beat_done',
       beat_id: '',
     });
+  });
+
+  it('nos tipos que citam o sistema ou o fato dono da lista, o primeiro que vale', () => {
+    const facts = hostCampaign.facts;
+    expect(
+      defaultCondition('fact_revealed', hostCampaign, { own: { fact: facts[0]?.id } }),
+    ).toEqual({ kind: 'fact_revealed', fact_id: facts[1]?.id ?? '' });
+    expect(defaultCondition('carries_item', hostCampaign, { items: ['Corda'] })).toEqual({
+      kind: 'carries_item',
+      who: 'any_character',
+      item: 'Corda',
+    });
+    expect(
+      defaultCondition('attribute_at_least', hostCampaign, { attributes: ['FOR'] }),
+    ).toMatchObject({ attribute: 'FOR', value: 1 });
   });
 
   it('remover um marco limpa os requisitos dos outros', () => {
@@ -303,7 +318,9 @@ describe('edição da campanha', () => {
   });
 
   it('a condição de recurso nasce olhando algum personagem, no primeiro recurso que todos veem', () => {
-    const fresh = defaultCondition('resource_at_least', hostCampaign, [], '', ['FE', 'MANA']);
+    const fresh = defaultCondition('resource_at_least', hostCampaign, {
+      resources: ['FE', 'MANA'],
+    });
     expect(fresh).toEqual({
       kind: 'resource_at_least',
       who: 'any_character',

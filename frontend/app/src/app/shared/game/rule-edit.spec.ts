@@ -4,10 +4,14 @@ import { removeItem, renameId, resource } from './campaign-edit';
 import {
   TRIGGERS,
   addRule,
+  carriable,
   conditionChoices,
   effectChoices,
   asLine,
   fromLine,
+  fromMeasure,
+  isMeasure,
+  measureOf,
   hasActor,
   magnitude,
   newCondition,
@@ -22,6 +26,7 @@ import {
   withSign,
   withTarget,
   type Choices,
+  type MeasureCondition,
   type Trigger,
 } from './rule-edit';
 
@@ -29,6 +34,7 @@ const choices: Choices = {
   campaign: { ...hostCampaign, resources: [resource('ESTRESSE', 'Estresse')] },
   skills: ['lutar'],
   publicResources: ['ESTRESSE'],
+  attributes: ['FOR'],
   items: ['adaga'],
 };
 
@@ -74,6 +80,48 @@ describe('regra montada por lacunas', () => {
       skill_id: 'lutar',
       location_id: null,
     });
+  });
+
+  it('recurso e atributo são a mesma linha: trocar um pelo outro troca o tipo da condição', () => {
+    const { condition } = newCondition('resource', choices, false);
+    expect(isMeasure(condition)).toBe(true);
+    const fe = measureOf(condition as MeasureCondition);
+    const force = fromMeasure({ ...fe, stat: 'FOR', attribute: true, most: true, value: 3 });
+    expect(force).toEqual({
+      kind: 'attribute_at_most',
+      who: 'any_character',
+      attribute: 'FOR',
+      value: 3,
+    });
+    expect(fromMeasure({ ...measureOf(force), stat: 'ESTRESSE', attribute: false })).toEqual({
+      kind: 'resource_at_most',
+      who: 'any_character',
+      npc_id: null,
+      resource: 'ESTRESSE',
+      value: 3,
+    });
+  });
+
+  it('atributo de NPC não existe no contrato: a linha o guarda sem perder o que se escolheu', () => {
+    const force = { stat: 'FOR', attribute: true, most: false, value: 2 };
+    const wrong = fromMeasure({ ...force, who: 'npc', npc_id: 'ferreiro' });
+    expect(wrong).toMatchObject({ kind: 'resource_at_least', npc_id: 'ferreiro', resource: 'FOR' });
+    const back = fromMeasure({ ...force, who: 'every_character', npc_id: null });
+    expect(back).toMatchObject({ kind: 'attribute_at_least', attribute: 'FOR', value: 2 });
+  });
+
+  it('sem recurso que todos veem, a condição de número nasce num atributo', () => {
+    const bare = { ...choices, publicResources: [] };
+    expect(newCondition('resource', bare, true).condition).toMatchObject({
+      kind: 'attribute_at_least',
+      who: 'actor',
+    });
+    expect(conditionChoices(bare).every((c) => c.reason === '')).toBe(true);
+  });
+
+  it('dá para carregar os itens do kit inicial e os do sistema, sem repetir', () => {
+    const campaign = { ...hostCampaign, starting_kit: ['Corda', 'adaga', 'Corda'] };
+    expect(carriable(campaign, ['adaga', 'arco'])).toEqual(['Corda', 'adaga', 'arco']);
   });
 
   it('o efeito padrão vale para o gatilho: "essa pessoa" só com quem afetar; humor vai para um NPC', () => {
@@ -163,7 +211,7 @@ describe('regras na campanha', () => {
     ]);
     const bare = addRule(
       { ...hostCampaign, resources: [] },
-      { skills: [], publicResources: [], items: [] },
+      { skills: [], publicResources: [], attributes: [], items: [] },
     );
     expect(bare.rules.at(-1)?.do[0]).toMatchObject({ effect: 'damage', amount: '1' });
   });
@@ -191,6 +239,7 @@ describe('regras na campanha', () => {
       campaign: { ...hostCampaign, npcs: [], beats: [], facts: [], resources: [] },
       skills: [],
       publicResources: [],
+      attributes: [],
       items: [],
     };
     const reasons = (list: { kind: string; reason: string }[]) =>
@@ -198,7 +247,11 @@ describe('regras na campanha', () => {
     expect(reasons(conditionChoices(empty))).toMatchObject({
       at_location: '',
       npc_down: 'Ainda não há NPCs',
+      npc_hostile: 'Ainda não há NPCs',
       beat_done: 'Ainda não há marcos',
+      beat_failed: 'Ainda não há marcos',
+      fact_revealed: 'Ainda não há fatos',
+      carries_item: 'Não há itens no sistema nem no kit inicial',
       check_passed: 'O sistema não tem habilidades',
       resource: 'Ainda não há recurso que todos veem',
     });

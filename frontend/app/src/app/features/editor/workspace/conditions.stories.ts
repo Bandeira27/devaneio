@@ -1,15 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import type { RuleTrialView } from '@contract/api_responses';
+import type { Campaign, RuleTrialView } from '@contract/api_responses';
 import { REPORT_RULES, editorServer } from '../../../testing/demo-editor';
 import { CELULAR, DESKTOP, filling, inOrder, pressing, screen } from '../../../testing/screen';
 import { VALE } from '../../../testing/workspace/campaign';
-import { conditionRoutes } from '../../../testing/workspace/conditions/conditions-page';
-import type { NewLine } from '../../../testing/workspace/conditions/lines';
 
 /**
- * Protótipo dos tipos novos de condição (#188): fato revelado, item carregado, NPC hostil, marco em qualquer ponto e atributo ou
- * recurso. Clique nas partes sublinhadas para trocar, ou em "+ condição" e escreva "hostil", "corda" ou o nome de um fato. Nada é
- * gravado, e o teste da regra responde sempre o mesmo.
+ * Os tipos de condição sobre fato, item, humor, ponto do marco e atributo (#188), numa regra da campanha. Clique nas partes
+ * sublinhadas para trocar, ou em "+ condição" e escreva "hostil", "corda" ou o nome de um fato. Nada é gravado, e o teste da
+ * regra responde sempre o mesmo.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Condições novas' };
 export default meta;
@@ -17,12 +15,14 @@ export default meta;
 type Size = typeof DESKTOP | typeof CELULAR;
 type Play = (canvas: HTMLElement) => Promise<void>;
 
-const LINES: NewLine[] = [
-  { kind: 'fact', fact: 'tunel', not: true },
-  { kind: 'item', who: 'any', item: 'Corda' },
-  { kind: 'hostile', npc: 'bram', not: false },
-  { kind: 'beat', beat: 'ultima-vela', state: 'active', not: false },
-  { kind: 'stat', who: 'every', stat: 'FOR', bound: 'least', value: '3' },
+type Conditions = Campaign['rules'][number]['when'];
+
+const LINES: Conditions = [
+  { kind: 'not', condition: { kind: 'fact_revealed', fact_id: 'tunel' } },
+  { kind: 'carries_item', who: 'any_character', item: 'Corda' },
+  { kind: 'npc_hostile', npc_id: 'bram' },
+  { kind: 'beat_active', beat_id: 'ultima-vela' },
+  { kind: 'attribute_at_least', who: 'every_character', attribute: 'FOR', value: 3 },
 ];
 
 const choice = (id: string, label: string, value: string, options: [string, string][]) => ({
@@ -98,20 +98,14 @@ const TRIAL: RuleTrialView = {
   },
 };
 
-function at(lines: NewLine[], size: Size, play?: Play): StoryObj {
+function at(when: Conditions, size: Size, play?: Play): StoryObj {
+  const rules = VALE.rules.map((rule, i) => (i === 0 ? { ...rule, when } : rule));
   const server = editorServer({
-    fullCampaigns: { 'sombra-do-vale': VALE },
+    fullCampaigns: { 'sombra-do-vale': { ...VALE, rules } },
     report: REPORT_RULES,
     ruleTrial: TRIAL,
   });
-  const url = '/c/sombra-do-vale/roteiro/regras/0';
-  return screen(
-    server,
-    { url, routes: conditionRoutes(lines) },
-    'dv-demo-conditions-page h2',
-    size,
-    play,
-  );
+  return screen(server, { url: '/c/sombra-do-vale/roteiro/regras/0' }, 'dv-script', size, play);
 }
 
 /** Os cinco tipos novos numa regra. */
@@ -134,14 +128,14 @@ export const Atributos: StoryObj = at(LINES, DESKTOP, stats);
 export const AtributosCelular: StoryObj = at(LINES, CELULAR, stats);
 
 /** Um atributo de NPC não vale: a linha diz por quê. */
-const OF_NPC: NewLine[] = [
-  { kind: 'stat', who: 'npc:bram', stat: 'FOR', bound: 'least', value: '3' },
+const OF_NPC: Conditions = [
+  { kind: 'resource_at_least', who: 'npc', npc_id: 'bram', resource: 'FOR', value: 3 },
 ];
 export const AtributoDeNpc: StoryObj = at(OF_NPC, DESKTOP);
 export const AtributoDeNpcCelular: StoryObj = at(OF_NPC, CELULAR);
 
 /** Escrevendo uma condição: "hostil" já sugere cada NPC. */
-const typing = inOrder(pressing('[data-add]'), filling('dv-suggest input', 'hostil'));
+const typing = inOrder(pressing('dv-script button.add'), filling('dv-suggest input', 'hostil'));
 export const Escrevendo: StoryObj = at([], DESKTOP, typing);
 export const EscrevendoCelular: StoryObj = at([], CELULAR, typing);
 

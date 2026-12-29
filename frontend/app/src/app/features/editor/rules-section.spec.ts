@@ -341,7 +341,7 @@ describe('Editor de campanhas: regras', () => {
 
   it('"nenhum personagem" e "nem todos" negam a condição de recurso; um NPC começa sem "não"', async () => {
     const { choose, add, last } = await openRules({ rule: true });
-    await add('condição', 'Alguém tiver um tanto de um recurso');
+    await add('condição', 'Alguém tiver um tanto de um recurso ou atributo');
     await choose('Quem:', 'nenhum personagem');
     expect(last().rules[0]?.when[0]).toMatchObject({
       kind: 'not',

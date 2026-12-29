@@ -18,11 +18,17 @@ const choices: Choices = {
   campaign,
   skills: ['lutar'],
   publicResources: ['MANA', 'ESTRESSE'],
+  attributes: ['FOR'],
   items: ['punhos'],
 };
 const words = {
   skills: [{ value: 'lutar', label: 'Lutar' }],
   items: [{ value: 'punhos', label: 'Punhos' }],
+  carried: [
+    { value: 'Corda', label: 'Corda' }, // do kit inicial
+    { value: 'punhos', label: 'Punhos' },
+  ],
+  attributes: [{ value: 'FOR', label: 'Força' }],
   resources: [
     { value: 'MANA', label: 'Mana' }, // do sistema
     { value: 'ESTRESSE', label: 'Estresse' },
@@ -83,6 +89,53 @@ describe('sugestões de uma linha nova', () => {
       kind: 'check_passed',
       skill_id: 'lutar',
     });
+  });
+
+  it('acha fato, humor, ponto do marco, item e atributo, com a frase que a linha vai ter', () => {
+    expect(first(condition, 'hostil')).toMatchObject({
+      label: 'Bram estiver hostil',
+      piece: { kind: 'npc_hostile', npc_id: 'bram' },
+    });
+    expect(first(condition, 'altar revelado')).toMatchObject({
+      label: 'o fato «O altar está vivo» já tiver sido revelado',
+      piece: { kind: 'fact_revealed' },
+    });
+    expect(labels(condition, 'cripta')).toEqual(
+      expect.arrayContaining([
+        'o marco «A cripta» estiver concluído',
+        'o marco «A cripta» estiver em andamento',
+        'o marco «A cripta» tiver falhado',
+      ]),
+    );
+    expect(first(condition, 'corda')?.piece).toEqual({
+      kind: 'carries_item',
+      who: 'any_character',
+      item: 'Corda',
+    });
+    expect(first(condition, 'forca 3')).toMatchObject({
+      label: 'algum personagem tiver Força de pelo menos 3',
+      piece: { kind: 'attribute_at_least', who: 'any_character', attribute: 'FOR', value: 3 },
+    });
+  });
+
+  it('com quem o evento afeta, item e atributo perguntam dessa pessoa, também com "não"', () => {
+    const hit = { ...condition, actor: true };
+    expect(first(hit, 'corda')).toMatchObject({
+      label: 'essa pessoa carregar Corda',
+      piece: { who: 'actor' },
+    });
+    expect(first(hit, 'nao corda')?.label).toBe('essa pessoa não carregar Corda');
+    expect(first(hit, 'forca no maximo 2')?.piece).toMatchObject({
+      kind: 'attribute_at_most',
+      who: 'actor',
+      value: 2,
+    });
+    expect(first(condition, 'nenhum corda')?.label).toBe('nenhum personagem carregar Corda');
+  });
+
+  it('um fato não se oferece como condição de si mesmo', () => {
+    const own = { fact: campaign.facts[0]?.id };
+    expect(labels({ ...condition, own }, 'altar')).toEqual([]);
   });
 
   it('"não" traz a condição negada', () => {
@@ -151,7 +204,7 @@ describe('sugestões de uma linha nova', () => {
     expect(labels(condition, 'segredo')).toEqual([]); // recurso escondido não entra em condição
     expect(first(effect, 'segredo')?.piece).toMatchObject({ resource: 'SEGREDO' }); // mudar pode
     expect(labels(effect, 'essa pessoa')).toEqual([]); // o turno acabar não afeta ninguém
-    expect(labels({ ...condition, ownBeatId: 'a-cripta' }, 'cripta')).toEqual([]);
+    expect(labels({ ...condition, own: { beat: 'a-cripta' } }, 'cripta')).toEqual([]);
     expect(labels(effect, 'bram recebe punhos')).toEqual([]); // NPC não carrega itens
   });
 

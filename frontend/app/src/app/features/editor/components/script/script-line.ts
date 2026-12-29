@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GROUP_MODES } from '@shared/game/condition-tree';
 import { testerChoices, type ActionScope, type RuleCheck } from '@shared/game/rule-edit';
+import type { Own } from '@shared/game/campaign-edit';
 import type { LineBody, LineValue } from '@shared/game/script';
 import { DvBlank } from '@shared/ui/blank/blank';
 import { EditorStore } from '../../editor.store';
@@ -43,14 +44,21 @@ export class ScriptLineView {
   readonly scope = input<ActionScope | null>(null);
   /** O que o servidor disse desta linha, ou `''`. */
   readonly problem = input('');
-  /** O marco dono das condições: não se oferece a si mesmo. */
-  readonly ownBeatId = input('');
+  /** O marco ou o fato dono das condições: não se oferece a si mesmo. */
+  readonly own = input<Own>({});
   readonly edited = output<LineValue>();
 
   protected readonly store = inject(EditorStore);
   protected readonly words = computed(() => {
     const words = this.store.vocabulary();
-    return words && { ...words, beats: words.beats.filter((b) => b.value !== this.ownBeatId()) };
+    const { beat, fact } = this.own();
+    return (
+      words && {
+        ...words,
+        beats: words.beats.filter((b) => b.value !== beat),
+        facts: words.facts.filter((f) => f.value !== fact),
+      }
+    );
   });
   protected readonly modes = GROUP_MODES.map((m) => ({
     value: m.mode,

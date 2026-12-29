@@ -21,6 +21,7 @@
     label="Condições para revelar"
     head="o grupo descobre quando"
     empty="só o anfitrião revela"
+    [own]="{ fact: fact.id }"
     [doc]="fact.reveal_when"
     [path]="'facts.' + position() + '.reveal_when'"
     (docChange)="patch(position(), fact, { reveal_when: conditionsOf($event) })"

@@ -21,6 +21,7 @@ const store = {
     campaign: campaign(),
     skills: ['lutar'],
     publicResources: ['ESTRESSE'],
+    attributes: ['FOR'],
     items: ['punhos'],
   })),
   eventsWithActor: () => rulesView().events_with_actor,

@@ -1,5 +1,5 @@
 import type { Campaign, Rule } from '@contract/api_responses';
-import { defaultCondition, freeId, freshName } from './campaign-edit';
+import { defaultCondition, freeId, freshName, type Own } from './campaign-edit';
 import type { RuleCondition } from './references';
 
 /**
@@ -101,16 +101,31 @@ export function newTrigger(kind: TriggerKind): Trigger {
 
 /** O tipo de condição que o "se" oferece numa linha (uma negação simples fica na mesma linha). */
 export type ConditionKind =
-  'at_location' | 'npc_down' | 'beat_done' | 'turn_at_least' | 'check_passed' | 'resource';
+  | 'at_location'
+  | 'npc_down'
+  | 'npc_hostile'
+  | 'beat_done'
+  | 'beat_active'
+  | 'beat_failed'
+  | 'fact_revealed'
+  | 'carries_item'
+  | 'turn_at_least'
+  | 'check_passed'
+  | 'resource';
 
 /** Os tipos de condição, como o botão "+ condição" os oferece. */
 export const CONDITIONS: readonly { kind: ConditionKind; label: string }[] = [
   { kind: 'at_location', label: 'O grupo estiver num lugar' },
   { kind: 'npc_down', label: 'Um NPC estiver caído' },
+  { kind: 'npc_hostile', label: 'Um NPC estiver hostil' },
   { kind: 'beat_done', label: 'Um marco estiver concluído' },
+  { kind: 'beat_active', label: 'Um marco estiver em andamento' },
+  { kind: 'beat_failed', label: 'Um marco tiver falhado' },
+  { kind: 'fact_revealed', label: 'Um fato já tiver sido revelado' },
+  { kind: 'carries_item', label: 'Alguém carregar um item' },
   { kind: 'turn_at_least', label: 'O turno for tal' },
   { kind: 'check_passed', label: 'Alguém tiver passado num teste' },
-  { kind: 'resource', label: 'Alguém tiver um tanto de um recurso' },
+  { kind: 'resource', label: 'Alguém tiver um tanto de um recurso ou atributo' },
 ];
 
 /** Uma condição simples (sem `any`, `all` nem `not`). */
@@ -143,6 +158,54 @@ function isSimple(condition: RuleCondition): condition is SimpleCondition {
   return condition.kind !== 'any' && condition.kind !== 'all' && condition.kind !== 'not';
 }
 
+/** As condições que comparam um número de alguém: um recurso ou um atributo, na mesma linha da tela. */
+export type MeasureCondition = Extract<
+  SimpleCondition,
+  { kind: 'resource_at_least' | 'resource_at_most' | 'attribute_at_least' | 'attribute_at_most' }
+>;
+
+/** Uma condição de número como a linha a mostra: de quem, o quê (recurso ou atributo) e o limite. */
+export interface Measure {
+  who: 'actor' | 'any_character' | 'every_character' | 'npc';
+  npc_id: string | null;
+  stat: string;
+  /** `stat` é um atributo do sistema? Senão, é um recurso. */
+  attribute: boolean;
+  most: boolean;
+  value: number;
+}
+
+/** A condição compara um número (de recurso ou de atributo)? */
+export function isMeasure(condition: SimpleCondition): condition is MeasureCondition {
+  return 'resource' in condition || 'attribute' in condition;
+}
+
+/** A condição de número como a linha a mostra. */
+export function measureOf(c: MeasureCondition): Measure {
+  const most = c.kind === 'resource_at_most' || c.kind === 'attribute_at_most';
+  return 'attribute' in c
+    ? { who: c.who, npc_id: null, stat: c.attribute, attribute: true, most, value: c.value }
+    : {
+        who: c.who,
+        npc_id: c.npc_id ?? null,
+        stat: c.resource,
+        attribute: false,
+        most,
+        value: c.value,
+      };
+}
+
+/**
+ * O contrário de `measureOf`. O contrato não tem condição sobre atributo de NPC (os jogadores não o veem): enquanto a linha
+ * junta os dois, ela fica como de recurso, que o servidor recusa, e a tela diz por quê.
+ */
+export function fromMeasure(m: Measure): MeasureCondition {
+  const { who, npc_id, stat, attribute, most, value } = m;
+  return who !== 'npc' && attribute
+    ? { kind: most ? 'attribute_at_most' : 'attribute_at_least', who, attribute: stat, value }
+    : { kind: most ? 'resource_at_most' : 'resource_at_least', who, npc_id, resource: stat, value };
+}
+
 /** O que a regra precisa saber da campanha para oferecer escolhas: quem existe e o que se pode citar. */
 export interface Choices {
   campaign: Campaign;
@@ -150,6 +213,8 @@ export interface Choices {
   skills: readonly string[];
   /** Os recursos que todos veem (só eles entram em gatilho, condição e conta). */
   publicResources: readonly string[];
+  /** Os atributos do sistema. */
+  attributes: readonly string[];
   /** Os itens que o sistema conhece (para dar ou tirar). */
   items: readonly string[];
 }
@@ -161,19 +226,46 @@ export interface KindChoice<K> {
   reason: string;
 }
 
+/** Os itens que um personagem pode carregar: os do sistema e os do kit inicial da campanha, sem repetir. */
+export function carriable(campaign: Campaign, items: readonly string[]): string[] {
+  return [...new Set([...campaign.starting_kit, ...items])];
+}
+
 /**
- * As condições que dá para acrescentar: a que cita um tipo de item que a campanha não tem vem com o motivo. Nas
- * condições de um marco (`ownBeatId`), ele mesmo não conta como marco para citar.
+ * As condições que dá para acrescentar: a que cita um tipo de item que a campanha não tem vem com o motivo. O marco ou o
+ * fato dono da lista (`own`) não conta como um para citar.
  */
-export function conditionChoices(choices: Choices, ownBeatId = ''): KindChoice<ConditionKind>[] {
+export function conditionChoices(choices: Choices, own: Own = {}): KindChoice<ConditionKind>[] {
   const { campaign } = choices;
-  const otherBeats = campaign.beats.filter((b) => b.id !== ownBeatId).length;
+  const none = (
+    list: readonly { id: string }[],
+    mine: string | undefined,
+    many: string,
+    other: string,
+  ): string =>
+    list.some((x) => x.id !== mine)
+      ? ''
+      : mine
+        ? `Ainda não há outro ${other}`
+        : `Ainda não há ${many}`;
+  const npcs = none(campaign.npcs, undefined, 'NPCs', 'NPC');
+  const beats = none(campaign.beats, own.beat, 'marcos', 'marco');
   const missing: Partial<Record<ConditionKind, string>> = {
-    npc_down: campaign.npcs.length === 0 ? 'Ainda não há NPCs' : '',
-    beat_done:
-      otherBeats === 0 ? (ownBeatId ? 'Ainda não há outro marco' : 'Ainda não há marcos') : '',
+    npc_down: npcs,
+    npc_hostile: npcs,
+    beat_done: beats,
+    beat_active: beats,
+    beat_failed: beats,
+    fact_revealed: none(campaign.facts, own.fact, 'fatos', 'fato'),
+    carries_item:
+      carriable(campaign, choices.items).length === 0
+        ? 'Não há itens no sistema nem no kit inicial'
+        : '',
     check_passed: choices.skills.length === 0 ? 'O sistema não tem habilidades' : '',
-    resource: choices.publicResources.length === 0 ? 'Ainda não há recurso que todos veem' : '',
+    resource:
+      choices.publicResources.length + choices.attributes.length === 0
+        ? 'Ainda não há recurso que todos veem'
+        : '',
   };
   return CONDITIONS.map((c) => ({ ...c, reason: missing[c.kind] ?? '' }));
 }
@@ -193,25 +285,25 @@ export function effectChoices(choices: Choices): KindChoice<EffectKind>[] {
 }
 
 /**
- * A condição padrão de um tipo: a mesma dos marcos e fatos (`defaultCondition`, o primeiro item que existe), e a de
- * recurso sobre "essa pessoa" quando o gatilho afeta alguém. `ownBeatId` é o marco dono da lista: "marco concluído"
- * nunca nasce apontando para ele.
+ * A condição padrão de um tipo: a mesma dos marcos e fatos (`defaultCondition`), sobre "essa pessoa" nas que perguntam algo
+ * de alguém, quando o gatilho afeta alguém. Nunca nasce apontando para o dono da lista (`own`).
  */
 export function newCondition(
   kind: ConditionKind,
   choices: Choices,
   actor: boolean,
-  ownBeatId = '',
+  own: Own = {},
 ): ConditionLine {
-  const base = defaultCondition(
-    kind === 'resource' ? 'resource_at_least' : kind,
-    choices.campaign,
-    choices.skills,
-    ownBeatId,
-    choices.publicResources,
-  );
-  const condition: SimpleCondition =
-    base.kind === 'resource_at_least' && actor ? { ...base, who: 'actor' } : base;
+  const { campaign, skills, publicResources, attributes } = choices;
+  const number = publicResources.length > 0 ? 'resource_at_least' : 'attribute_at_least';
+  const base = defaultCondition(kind === 'resource' ? number : kind, campaign, {
+    skills,
+    resources: publicResources,
+    attributes,
+    items: carriable(campaign, choices.items),
+    own,
+  });
+  const condition: SimpleCondition = 'who' in base && actor ? { ...base, who: 'actor' } : base;
   return { condition, negated: false };
 }
 

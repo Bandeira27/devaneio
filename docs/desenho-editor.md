@@ -36,7 +36,10 @@ autoria e uma prévia do que o jogador e o LLM veem. Um formato só: o editor l�
   campanha" a grava. Com a campanha travada, o motivo do "Finalizar" bloqueado diz só a saída ("Edite uma cópia para poder
   finalizar."), e nenhum selo de situação aparece.
 - **Escopo completo** da campanha: título e premissa, locais, NPCs, facções, marcos e fatos, com as condições (`at_location`,
-  `npc_down`, `beat_done`, `turn_at_least`, `check_passed`) escolhidas em listas guiadas.
+  `npc_down`, `npc_hostile`, `beat_active`, `beat_done`, `beat_failed`, `fact_revealed`, `turn_at_least`, `check_passed`,
+  `carries_item`, recurso e atributo) escolhidas em listas guiadas. O marco escolhe o ponto e o "não" numa lacuna só; recurso e
+  atributo são a mesma linha, e o atributo de um NPC aparece com o motivo de não valer; os itens são os do sistema e os do kit
+  inicial, com a origem (#188).
 - **O servidor valida; o app só mostra.** `POST /editor/validate` devolve os erros em português (estrutura traduzida,
   integridade, cruzamento com o sistema e a narração) e os avisos de autoria (`game/authoring.check_content`). Só se grava
   sem erro.

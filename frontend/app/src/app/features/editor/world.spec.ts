@@ -333,7 +333,7 @@ describe('Mundo: grupos do índice e a coluna do celular', () => {
 describe('Mundo: só leitura', () => {
   it('a Lógica também não se edita', async () => {
     const { inside } = await openAt('regras/0', {
-      campaign: addRule(campaign, { skills: [], publicResources: [], items: [] }),
+      campaign: addRule(campaign, { skills: [], publicResources: [], attributes: [], items: [] }),
       list: [{ id: 'c', title: 'C', writable: false, version: 'v1' }],
     });
     expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);

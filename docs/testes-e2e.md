@@ -43,6 +43,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 |                        | No mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, finaliza e reabre                   |
 |                        | Escolher um cartão do mapa não faz a página pular; no celular, ela vai à ficha                                |
 |                        | Monta e testa uma regra com "se falhar" e "senão", finaliza, reabre e a vê acontecer na mesa                  |
+|                        | Escreve condições de item, humor, fato, marco e atributo, testa, finaliza e a regra dispara na mesa           |
 |                        | Abrir uma campanha finalizada não a muda                                                                      |
 |                        | No celular, uma coluna por vez e Salvar ao alcance                                                            |
 |                        | Para no meio com um erro, recarrega, continua pela tela Rascunhos, finaliza e apaga outro                     |

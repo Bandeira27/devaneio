@@ -21,7 +21,7 @@
       head="começa quando"
       [empty]="startsAlone(beat)"
       [doc]="beat.activate_when"
-      [ownBeatId]="beat.id"
+      [own]="{ beat: beat.id }"
       [path]="'beats.' + position() + '.activate_when'"
       (docChange)="patch(position(), beat, { activate_when: conditionsOf($event) })"
     />
@@ -32,7 +32,7 @@
       head="termina quando"
       empty="só o anfitrião conclui"
       [doc]="beat.complete_when"
-      [ownBeatId]="beat.id"
+      [own]="{ beat: beat.id }"
       [path]="'beats.' + position() + '.complete_when'"
       (docChange)="patch(position(), beat, { complete_when: conditionsOf($event) })"
     />

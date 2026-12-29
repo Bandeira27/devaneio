@@ -34,7 +34,60 @@
         (valueChange)="negate($event)"
       />
     }
-    @case ('beat_done') {
+    @case ('npc_hostile') {
+      <dv-blank
+        [invalid]="problem()"
+        label="NPC"
+        [options]="vocabulary().npcs"
+        [value]="cond.npc_id"
+        (valueChange)="patch({ npc_id: $event })"
+      />
+      <dv-blank
+        label="Valer ou não"
+        [options]="negations('estiver hostil', 'não estiver hostil')"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+    }
+    @case ('fact_revealed') {
+      o fato
+      <dv-blank
+        [invalid]="problem()"
+        label="Fato"
+        [options]="vocabulary().facts"
+        [value]="cond.fact_id"
+        (valueChange)="patch({ fact_id: $event })"
+      />
+      <dv-blank
+        label="Valer ou não"
+        [options]="negations('já tiver sido revelado', 'ainda não tiver sido revelado')"
+        [value]="not"
+        (valueChange)="negate($event)"
+      />
+    }
+    @case ('carries_item') {
+      <dv-blank
+        label="Quem"
+        [options]="people()"
+        [value]="holder()"
+        [invalid]="holderProblem() || problem()"
+        (valueChange)="setHolder($event)"
+      />
+      @if (line().negated && holder() === 'actor') {
+        não
+      }
+      {{ plural() ? 'carregarem' : 'carregar' }}
+      <dv-blank
+        label="Item"
+        placeholder="qual item"
+        [options]="items()"
+        [value]="cond.item"
+        (valueChange)="patch({ item: $event })"
+      />
+    }
+    @case ('beat_active')
+    @case ('beat_done')
+    @case ('beat_failed') {
       o marco
       <dv-blank
         [invalid]="problem()"
@@ -44,10 +97,10 @@
         (valueChange)="patch({ beat_id: $event })"
       />
       <dv-blank
-        label="Valer ou não"
-        [options]="negations('estiver concluído', 'não estiver concluído')"
-        [value]="not"
-        (valueChange)="negate($event)"
+        label="Em que ponto"
+        [options]="points"
+        [value]="cond.kind + (not && ':not')"
+        (valueChange)="setPoint($event)"
       />
     }
     @case ('turn_at_least') {
@@ -63,7 +116,7 @@
         label="Turno"
         [value]="'' + cond.turn"
         [integer]="true"
-        (valueChange)="setNumber('turn', $event)"
+        (valueChange)="setTurn($event)"
       />
     }
     @case ('check_passed') {
@@ -89,36 +142,39 @@
       />
     }
     @default {
-      <dv-blank
-        label="Quem"
-        [options]="holders()"
-        [value]="holder()"
-        [invalid]="holderProblem() || problem()"
-        (valueChange)="setHolder($event)"
-      />
-      @if (line().negated && (holder() === 'actor' || holder().startsWith('npc:'))) {
-        não
+      @if (measure(); as measure) {
+        <dv-blank
+          label="Quem"
+          [options]="holders()"
+          [value]="holder()"
+          [invalid]="holderProblem() || (statProblem() ? '' : problem())"
+          (valueChange)="setHolder($event)"
+        />
+        @if (line().negated && (holder() === 'actor' || holder().startsWith('npc:'))) {
+          não
+        }
+        {{ plural() ? 'tiverem' : 'tiver' }}
+        <dv-blank
+          label="Recurso ou atributo"
+          placeholder="qual recurso ou atributo"
+          [options]="stats()"
+          [value]="measure.stat"
+          [invalid]="statProblem()"
+          (valueChange)="setMeasure({ stat: $event })"
+        />
+        <dv-blank
+          label="Limite"
+          [options]="bounds"
+          [value]="measure.most ? 'most' : 'least'"
+          (valueChange)="setMeasure({ most: $event === 'most' })"
+        />
+        <dv-blank-field
+          label="Valor"
+          [value]="'' + measure.value"
+          [integer]="true"
+          (valueChange)="setValue($event)"
+        />
       }
-      {{ holder() === 'every' || holder() === 'notall' ? 'tiverem' : 'tiver' }}
-      <dv-blank
-        label="Recurso"
-        placeholder="qual recurso"
-        [options]="vocabulary().publicResources"
-        [value]="cond.resource"
-        (valueChange)="patch({ resource: $event })"
-      />
-      <dv-blank
-        label="Limite"
-        [options]="bounds"
-        [value]="cond.kind"
-        (valueChange)="setBound($event)"
-      />
-      <dv-blank-field
-        label="Valor"
-        [value]="'' + cond.value"
-        [integer]="true"
-        (valueChange)="setNumber('value', $event)"
-      />
     }
   }
 </p>

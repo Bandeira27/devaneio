@@ -162,6 +162,124 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     expect(resources.find((r) => r.label === 'Segredo')?.disabled).toBe(true);
   });
 
+  it('o marco escolhe o ponto e o "não" numa lacuna só', async () => {
+    const { add, choose, last } = await openBeats();
+    await add('Um marco estiver em andamento');
+    const when = () => last().beats[0]?.activate_when;
+    expect(when()).toEqual([{ kind: 'beat_active', beat_id: 'altar' }]);
+    await choose('Em que ponto', 'não tiver falhado');
+    expect(when()).toEqual([{ kind: 'not', condition: { kind: 'beat_failed', beat_id: 'altar' } }]);
+    await choose('Em que ponto', 'estiver concluído');
+    expect(when()).toEqual([{ kind: 'beat_done', beat_id: 'altar' }]);
+  });
+
+  it('o item vem do kit ou do sistema, com a origem, e "nenhum" nega a condição', async () => {
+    const { add, choose, sheetChoices, last } = await openBeats({
+      ...hostCampaign,
+      id: 'c',
+      starting_kit: ['Corda'],
+    });
+    await add('Alguém carregar um item');
+    const items = await sheetChoices('Item');
+    expect(items[0]).toEqual({ label: 'Corda', disabled: false, hint: 'do kit inicial' });
+    expect(items[1]?.hint).toBe('do sistema');
+    await choose('Quem', 'nenhum personagem');
+    expect(last().beats[0]?.activate_when).toEqual([
+      { kind: 'not', condition: { kind: 'carries_item', who: 'any_character', item: 'Corda' } },
+    ]);
+  });
+
+  it('um item que só o arquivo da campanha cita continua valendo e aparece', async () => {
+    const beats = hostCampaign.beats.map((b) => ({
+      ...b,
+      activate_when: [
+        { kind: 'carries_item' as const, who: 'any_character' as const, item: 'Mapa velho' },
+      ],
+    }));
+    const { tree, sheetChoices } = await openBeats({ ...hostCampaign, id: 'c', beats });
+    expect(byRole(tree(), 'button', 'Item: Mapa velho')).not.toBeNull();
+    expect((await sheetChoices('Item')).at(-1)?.hint).toBe('fora do sistema e do kit inicial');
+  });
+
+  it('o atributo entra com os recursos; de um NPC, a linha diz por que não vale', async () => {
+    const { add, choose, sheetChoices, last, tree } = await openBeats({
+      ...hostCampaign,
+      id: 'c',
+      resources: [resource('FE', 'Fé', 'all')],
+    });
+    await add('Alguém tiver um tanto de um recurso');
+    await choose('Recurso ou atributo', 'Força');
+    const when = () => last().beats[0]?.activate_when;
+    const force = { who: 'any_character', attribute: 'FOR', value: 1 };
+    expect(when()).toEqual([{ kind: 'attribute_at_least', ...force }]);
+    await choose('Limite', 'de no máximo');
+    expect(when()).toEqual([{ kind: 'attribute_at_most', ...force }]);
+    await choose('Quem', 'Bram');
+    expect(tree().textContent).toContain('os jogadores não veem os atributos dos NPCs');
+    const stats = await sheetChoices('Recurso ou atributo');
+    expect(stats.find((s) => s.label === 'Força')?.disabled).toBe(true);
+    expect(stats.find((s) => s.label === 'Fé')).toMatchObject({ disabled: false, hint: 'recurso' });
+    await choose('Quem', 'todos os personagens');
+    expect(when()).toEqual([{ kind: 'attribute_at_most', ...force, who: 'every_character' }]);
+  });
+
+  it('um atributo que o sistema de agora não tem continua atributo ao mexer no limite', async () => {
+    const beats = hostCampaign.beats.map((b) => ({
+      ...b,
+      activate_when: [
+        {
+          kind: 'attribute_at_least' as const,
+          who: 'any_character' as const,
+          attribute: 'DES',
+          value: 2,
+        },
+      ],
+    }));
+    const { choose, last } = await openBeats({ ...hostCampaign, id: 'c', beats });
+    await choose('Limite', 'de no máximo');
+    expect(last().beats[0]?.activate_when).toEqual([
+      { kind: 'attribute_at_most', who: 'any_character', attribute: 'DES', value: 2 },
+    ]);
+  });
+
+  it('trocar um NPC por outro conserva o "não"', async () => {
+    const faith = {
+      kind: 'resource_at_least' as const,
+      who: 'npc' as const,
+      npc_id: 'ferreiro',
+      resource: 'FE',
+      value: 2,
+    };
+    const { choose, last } = await openBeats({
+      ...hostCampaign,
+      id: 'c',
+      resources: [resource('FE', 'Fé', 'all')],
+      beats: hostCampaign.beats.map((b) => ({
+        ...b,
+        activate_when: [{ kind: 'not' as const, condition: faith }],
+      })),
+    });
+    await choose('Quem', 'Vael');
+    expect(last().beats[0]?.activate_when).toEqual([
+      { kind: 'not', condition: { ...faith, npc_id: 'monge' } },
+    ]);
+  });
+
+  it('o humor e o fato trocam o verbo com o "não"', async () => {
+    const { add, choose, last } = await openBeats();
+    await add('Um NPC estiver hostil');
+    await add('Um fato já tiver sido revelado');
+    await choose('Valer ou não', 'não estiver hostil');
+    await choose('Valer ou não', 'ainda não tiver sido revelado', 1);
+    expect(last().beats[0]?.activate_when).toEqual([
+      { kind: 'not', condition: { kind: 'npc_hostile', npc_id: 'ferreiro' } },
+      {
+        kind: 'not',
+        condition: { kind: 'fact_revealed', fact_id: hostCampaign.facts[0]?.id },
+      },
+    ]);
+  });
+
   it('o marco não se oferece como condição de si mesmo', async () => {
     const { add, sheetChoices } = await openBeats();
     await add('Um marco estiver concluído');
@@ -267,6 +385,23 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     expect(validations.at(-1)?.facts[0]?.reveal_when).toEqual([
       { kind: 'npc_down', npc_id: 'ferreiro' },
     ]);
+  });
+
+  it('o fato não se oferece como condição de si mesmo', async () => {
+    const [only] = hostCampaign.facts;
+    const { root, click, settle } = await open('/c/c/roteiro', {
+      campaign: { ...hostCampaign, id: 'c', facts: only ? [only] : [] },
+    });
+    await click('a[href="/c/c/roteiro/fatos"]');
+    await click('a[href="/c/c/roteiro/fatos/0"]');
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    const tree = root().querySelector('dv-item-page dv-script') as HTMLElement;
+    byRole(tree, 'button', '+ condição')?.click();
+    await settle();
+    const fact = allByRole(tree, 'option').find((o) => o.textContent?.includes('Um fato já tiver'));
+    expect(fact?.getAttribute('aria-disabled')).toBe('true');
+    expect(fact?.textContent).toContain('Ainda não há outro fato');
   });
 
   it('"marco concluído" nasce no outro marco, nunca no próprio', async () => {
@@ -452,7 +587,7 @@ describe('Editor de campanhas: condições de marcos e fatos', () => {
     byRole(tree, 'button', '+ condição')?.click();
     await settle();
     allByRole(tree, 'option')
-      .find((o) => o.textContent?.trim() === 'Alguém tiver um tanto de um recurso')
+      .find((o) => o.textContent?.trim() === 'Alguém tiver um tanto de um recurso ou atributo')
       ?.click();
     await settle();
     await answer();

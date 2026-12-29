@@ -397,6 +397,69 @@ test('monta e testa uma regra com "se falhar" e "senão", e ela acontece igual n
   await expect(story).toContainText('Mira sofre 1 de dano', { timeout: 20_000 });
 });
 
+test('escreve condições de item, humor, fato, marco e atributo, testa, e a regra dispara na mesa', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  const id = `condicoes-${Date.now()}`;
+  const response = await page.evaluate(async (copy) => {
+    const original = await (await fetch('/editor/campaigns/sombra-do-vale')).json();
+    const rule = {
+      id: 'corda',
+      name: 'A corda',
+      on: { event: 'move' },
+      do: [{ effect: 'damage', target: 'each_character', amount: '2' }],
+    };
+    const campaign = { ...original, id: copy, title: copy, rules: [rule], starting_kit: ['Corda'] };
+    const saved = await fetch('/editor/campaigns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaign }),
+    });
+    return saved.status;
+  }, id);
+  expect(response).toBeLessThan(300);
+  await page.goto(`/#/c/${id}/roteiro/regras/0`);
+  const lines = page.getByRole('list', { name: 'Roteiro da regra' });
+  const write = async (text: string, line: string) => {
+    await lines.getByRole('button', { name: '+ condição', exact: true }).press('Enter');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+    await expect(lines).toContainText(line);
+  };
+  await write('algum corda', 'carregar');
+  await write('bram nao hostil', 'não estiver hostil');
+  await write('lider ainda nao', 'ainda não tiver sido revelado');
+  await write('confronto nao andamento', 'não estiver em andamento');
+  await write('algum forca pelo menos 0', 'Força');
+
+  await page.getByText('Testar esta regra').click();
+  const trial = page.locator('dv-rule-trial');
+  await expect(trial).toContainText('alguém carrega');
+  await expect(trial).toContainText('Dispara');
+  await trial.getByLabel('Humor de Bram').selectOption({ label: 'Hostil' });
+  await expect(trial).toContainText('Não dispara');
+
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(lines).toContainText('ainda não tiver sido revelado');
+
+  await page.goto(`/#/c/${id}/nova-mesa`);
+  await page.getByLabel('Seu nome').fill('Ana');
+  await page.getByRole('button', { name: 'Criar mesa' }).click();
+  await page.getByLabel('Nome do personagem').fill('Mira');
+  await page.getByRole('button', { name: 'Salvar e ir para a sala' }).click();
+  await page.getByRole('button', { name: 'Iniciar campanha' }).click();
+  const story = page.getByRole('region', { name: 'A história' });
+  await expect(story).toContainText('A partida começou.');
+  await expect(story).toContainText('Marco ativado: Chegada à vila'); // a abertura acabou de ser contada
+  await page.getByRole('button', { name: 'Ir', exact: true }).click();
+  await page.getByRole('button', { name: 'Ir para Floresta Cinzenta' }).click();
+  await expect(story).toContainText('Mira sofre 2 de dano', { timeout: 20_000 });
+});
+
 test('para no meio com um erro, continua pela tela Rascunhos, finaliza e apaga outro', async ({
   page,
 }) => {

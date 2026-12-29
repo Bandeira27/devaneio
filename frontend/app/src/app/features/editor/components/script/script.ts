@@ -11,6 +11,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
+import type { Own } from '@shared/game/campaign-edit';
 import type { ValidationIssue } from '@contract/api_responses';
 import { scopeOf } from '@shared/game/action-edit';
 import { effectCount, hasActor } from '@shared/game/rule-edit';
@@ -81,8 +82,8 @@ export class Script {
   readonly path = input('');
   readonly head = input('se');
   readonly empty = input('sempre');
-  /** O marco dono das condições: ele não pode citar a si mesmo. */
-  readonly ownBeatId = input('');
+  /** O marco ou o fato dono das condições: ele não pode citar a si mesmo. */
+  readonly own = input<Own>({});
   /** De quem é o roteiro, quando o componente é reaproveitado entre itens (o assunto de um NPC, numa lista). */
   readonly owner = input('');
   readonly docChange = output<ScriptDoc>();
@@ -126,9 +127,19 @@ export class Script {
   /** De quem é e o que ele pode citar: se um id muda (o nome novo de um NPC), o que a história guarda já não vale. */
   private readonly scopeKey = computed(() => {
     const c = this.store.campaign();
-    const lists = c ? [c.locations, c.npcs, c.beats, c.facts, c.resources] : [];
-    const ids = lists.map((list) => list.map((x) => x.id).filter((id) => id !== this.ownBeatId()));
-    return JSON.stringify([this.owner(), ids]);
+    const { beat, fact } = this.own();
+    const ids = (list: readonly { id: string }[] = [], own?: string): string[] =>
+      list.map((x) => x.id).filter((id) => id !== own);
+    return JSON.stringify([
+      this.owner(),
+      [
+        ids(c?.locations),
+        ids(c?.npcs),
+        ids(c?.beats, beat),
+        ids(c?.facts, fact),
+        ids(c?.resources),
+      ],
+    ]);
   });
   private readonly state = computed(() => ({ content: this.content(), scope: this.scopeKey() }), {
     equal: (a, b) => a.content === b.content && a.scope === b.scope,
@@ -238,7 +249,7 @@ export class Script {
         trigger: this.trigger(),
         action: this.action(),
         tester: slot.tester,
-        ownBeatId: this.ownBeatId(),
+        own: this.own(),
         effects: this.effects(),
       }
     );

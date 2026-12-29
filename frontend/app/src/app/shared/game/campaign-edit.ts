@@ -465,17 +465,33 @@ export type EditableCondition = Exclude<Condition, CombinedCondition>;
 /** O tipo de uma condição simples. */
 export type ConditionKind = EditableCondition['kind'];
 
+/** O que uma condição nova pode citar além da campanha: ids do sistema, e o dono da lista, que não se cita a si mesmo. */
+export interface Citable {
+  skills?: readonly string[];
+  /** Os recursos que todos veem, do sistema e da campanha. */
+  resources?: readonly string[];
+  attributes?: readonly string[];
+  /** Os itens que um personagem pode carregar. */
+  items?: readonly string[];
+  own?: Own;
+}
+
+/** O marco ou o fato dono de uma lista de condições. */
+export interface Own {
+  beat?: string;
+  fact?: string;
+}
+
 /**
- * A condição padrão de um tipo: aponta para o primeiro item que existe (para o marco, o primeiro que não é o dono da
- * lista; para o recurso, o primeiro que todos veem) ou fica vazia, e o validador avisa.
+ * A condição padrão de um tipo: aponta para o primeiro item que existe (para marco e fato, o primeiro que não é o dono da
+ * lista) ou fica vazia, e o validador avisa.
  */
 export function defaultCondition(
   kind: ConditionKind,
   campaign: Campaign,
-  skillIds: readonly string[],
-  ownBeatId = '',
-  resourceIds: readonly string[] = [],
+  { skills = [], resources = [], attributes = [], items = [], own = {} }: Citable = {},
 ): EditableCondition {
+  const beat = (): string => campaign.beats.find((b) => b.id !== own.beat)?.id ?? '';
   switch (kind) {
     case 'at_location':
       return { kind, location_id: campaign.locations[0]?.id ?? '' };
@@ -485,20 +501,20 @@ export function defaultCondition(
     case 'beat_active':
     case 'beat_done':
     case 'beat_failed':
-      return { kind, beat_id: campaign.beats.find((b) => b.id !== ownBeatId)?.id ?? '' }; // nunca o próprio marco
+      return { kind, beat_id: beat() };
     case 'fact_revealed':
-      return { kind, fact_id: campaign.facts[0]?.id ?? '' };
+      return { kind, fact_id: campaign.facts.find((f) => f.id !== own.fact)?.id ?? '' };
     case 'carries_item':
-      return { kind, who: 'any_character', item: campaign.starting_kit[0] ?? '' };
+      return { kind, who: 'any_character', item: items[0] ?? '' };
     case 'attribute_at_least':
     case 'attribute_at_most':
-      return { kind, who: 'any_character', attribute: '', value: 1 };
+      return { kind, who: 'any_character', attribute: attributes[0] ?? '', value: 1 };
     case 'turn_at_least':
       return { kind, turn: 1 };
     case 'check_passed':
-      return { kind, skill_id: skillIds[0] ?? '', location_id: null };
+      return { kind, skill_id: skills[0] ?? '', location_id: null };
     case 'resource_at_least':
     case 'resource_at_most':
-      return { kind, who: 'any_character', npc_id: null, resource: resourceIds[0] ?? '', value: 1 };
+      return { kind, who: 'any_character', npc_id: null, resource: resources[0] ?? '', value: 1 };
   }
 }

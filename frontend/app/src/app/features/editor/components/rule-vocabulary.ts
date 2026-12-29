@@ -1,5 +1,6 @@
 import type { FormulaName } from '@shared/game/formula-names';
 import type { Campaign, RulesView } from '@contract/api_responses';
+import { carriable } from '@shared/game/rule-edit';
 import type { Condition, RuleCondition } from '@shared/game/references';
 import type { ScriptDoc } from '@shared/game/script';
 import type { BlankOption } from '@shared/ui/blank/blank';
@@ -20,6 +21,9 @@ export interface RuleVocabulary {
   facts: BlankOption[];
   skills: BlankOption[];
   items: BlankOption[];
+  /** O que um personagem pode carregar: os itens do sistema e os do kit inicial, cada um com a origem. */
+  carried: BlankOption[];
+  attributes: BlankOption[];
   resources: BlankOption[];
   publicResources: BlankOption[];
   /** Quantias prontas: dados para rolar, e os nomes que entram em contas. */
@@ -47,6 +51,7 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
     ...(rules?.attributes ?? []),
     ...resources.filter((r) => r.visible_to === 'all'),
   ].map(({ id, name, min, max }) => ({ id, name: name || id, min, max }));
+  const weapons = (rules?.weapons ?? []).map((w) => ({ value: w.id, label: w.name }));
   const shortFact = (text: string): string =>
     text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text;
   return {
@@ -69,7 +74,17 @@ export function vocabulary(campaign: Campaign, rules: RulesView | null): RuleVoc
       label: `«${shortFact(f.text || 'sem texto')}»`,
     })),
     skills: (rules?.skills ?? []).map((s) => ({ value: s.id, label: s.name })),
-    items: (rules?.weapons ?? []).map((w) => ({ value: w.id, label: w.name })),
+    items: weapons,
+    carried: carriable(
+      campaign,
+      weapons.map((w) => w.value),
+    ).map((item) => {
+      const weapon = weapons.find((w) => w.value === item);
+      return weapon
+        ? { ...weapon, hint: 'do sistema' }
+        : { value: item, label: item, hint: 'do kit inicial' };
+    }),
+    attributes: (rules?.attributes ?? []).map((a) => ({ value: a.id, label: a.name })),
     resources: resources.map((r) => ({ value: r.id, label: r.name || '(sem nome)' })),
     publicResources: resources.map((r) =>
       r.visible_to === 'all'
@@ -98,6 +113,9 @@ function withoutActor(condition: RuleCondition): condition is Condition {
   switch (condition.kind) {
     case 'resource_at_least':
     case 'resource_at_most':
+    case 'attribute_at_least':
+    case 'attribute_at_most':
+    case 'carries_item':
       return condition.who !== 'actor';
     case 'any':
     case 'all':

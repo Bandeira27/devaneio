@@ -549,13 +549,14 @@ export class EditorStore {
     computation: (report, previous) => report?.cycles ?? previous?.value ?? null,
   });
 
-  /** O que uma regra pode citar: as habilidades do sistema e os recursos que todos veem, do sistema e da campanha. */
-  ruleChoices(): { skills: string[]; publicResources: string[]; items: string[] } {
+  /** O que uma regra pode citar: as habilidades, os atributos e os itens do sistema e os recursos que todos veem, do sistema e da campanha. */
+  ruleChoices(): Omit<Choices, 'campaign'> {
     const rules = this.rules();
     const all = [...(rules?.resources ?? []), ...(this.campaign()?.resources ?? [])];
     return {
       skills: (rules?.skills ?? []).map((s) => s.id),
       publicResources: all.filter((r) => r.visible_to === 'all').map((r) => r.id),
+      attributes: (rules?.attributes ?? []).map((a) => a.id),
       items: (rules?.weapons ?? []).map((w) => w.id),
     };
   }

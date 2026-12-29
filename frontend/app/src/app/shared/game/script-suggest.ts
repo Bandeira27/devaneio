@@ -2,6 +2,7 @@ import { plain } from './plain';
 import type { Action } from '@contract/api_responses';
 import { MAX_STEPS, STEP_KINDS, newStep, scopeOf, stepCount, type Step } from './action-edit';
 import { GROUP_MODES, groupOf, type GroupMode } from './condition-tree';
+import type { Own } from './campaign-edit';
 import type { RuleCondition } from './references';
 import {
   CONDITIONS,
@@ -10,6 +11,7 @@ import {
   conditionChoices,
   effectChoices,
   fromLine,
+  fromMeasure,
   newCheck,
   newCondition,
   newEffect,
@@ -54,6 +56,9 @@ export interface SuggestContext {
   words: {
     skills: readonly Named[];
     items: readonly Named[];
+    /** O que um personagem pode carregar: os itens do sistema e os do kit inicial. */
+    carried: readonly Named[];
+    attributes: readonly Named[];
     /** Todos os recursos, do sistema e da campanha, inclusive os escondidos. */
     resources: readonly Named[];
   };
@@ -67,8 +72,8 @@ export interface SuggestContext {
   tester?: Tester | null;
   /** Quantos efeitos a regra já tem (o servidor aceita até `MAX_EFFECTS`). */
   effects?: number;
-  /** O marco dono das condições: ele não pode citar a si mesmo. */
-  ownBeatId?: string;
+  /** O marco ou o fato dono das condições: ele não pode citar a si mesmo. */
+  own?: Own;
 }
 
 /** O teto de efeitos de uma regra, o mesmo do servidor. */
@@ -101,7 +106,21 @@ function conditions(ctx: SuggestContext, amount: string): Suggestion[] {
   const { choices, actor } = ctx;
   const c = choices.campaign;
   const number = /^\d+$/.test(amount) ? Number(amount) : null;
-  const rows: { yes: string; no: string; kind: ConditionKind; patch: object }[] = [
+  /** A frase de algo que se pergunta de alguém: "essa pessoa" se o gatilho afeta alguém, senão algum personagem. */
+  const ofSomeone = (rest: string) => ({
+    yes: `${actor ? 'essa pessoa' : 'algum personagem'} ${rest}`,
+    no: actor ? `essa pessoa não ${rest}` : `nenhum personagem ${rest}`,
+  });
+  const beats = c.beats.filter((b) => b.id !== ctx.own?.beat);
+  const rows: {
+    yes: string;
+    no: string;
+    kind: ConditionKind;
+    /** O que muda na condição padrão do tipo... */
+    patch?: object;
+    /** ...ou a condição inteira, já pronta. */
+    condition?: SimpleCondition;
+  }[] = [
     ...c.locations.map((l) => ({
       yes: `o grupo estiver em ${nameOf(l.name)}`,
       no: `o grupo não estiver em ${nameOf(l.name)}`,
@@ -114,27 +133,56 @@ function conditions(ctx: SuggestContext, amount: string): Suggestion[] {
       kind: 'npc_down' as const,
       patch: { npc_id: n.id },
     })),
-    ...c.beats
-      .filter((b) => b.id !== ctx.ownBeatId)
-      .map((b) => ({
-        yes: `o marco «${nameOf(b.title)}» estiver concluído`,
-        no: `o marco «${nameOf(b.title)}» não estiver concluído`,
-        kind: 'beat_done' as const,
+    ...c.npcs.map((n) => ({
+      yes: `${nameOf(n.name)} estiver hostil`,
+      no: `${nameOf(n.name)} não estiver hostil`,
+      kind: 'npc_hostile' as const,
+      patch: { npc_id: n.id },
+    })),
+    ...(
+      [
+        ['beat_done', 'estiver concluído'],
+        ['beat_active', 'estiver em andamento'],
+        ['beat_failed', 'tiver falhado'],
+      ] as const
+    ).flatMap(([kind, point]) =>
+      beats.map((b) => ({
+        yes: `o marco «${nameOf(b.title)}» ${point}`,
+        no: `o marco «${nameOf(b.title)}» não ${point}`,
+        kind,
         patch: { beat_id: b.id },
       })),
-    ...ctx.words.resources
-      .filter((r) => choices.publicResources.includes(r.value))
-      .flatMap((r) =>
-        (['resource_at_least', 'resource_at_most'] as const).map((kind) => {
-          const rest = `tiver ${r.label} de ${kind === 'resource_at_least' ? 'pelo menos' : 'no máximo'} ${number ?? 1}`;
-          return {
-            yes: `${actor ? 'essa pessoa' : 'algum personagem'} ${rest}`,
-            no: actor ? `essa pessoa não ${rest}` : `nenhum personagem ${rest}`,
-            kind: 'resource' as const,
-            patch: { kind, resource: r.value, value: number ?? 1 },
-          };
+    ),
+    ...c.facts
+      .filter((f) => f.id !== ctx.own?.fact)
+      .map((f) => ({
+        yes: `o fato «${nameOf(f.text)}» já tiver sido revelado`,
+        no: `o fato «${nameOf(f.text)}» ainda não tiver sido revelado`,
+        kind: 'fact_revealed' as const,
+        patch: { fact_id: f.id },
+      })),
+    ...ctx.words.carried.map((item) => ({
+      ...ofSomeone(`carregar ${item.label}`),
+      kind: 'carries_item' as const,
+      patch: { item: item.value },
+    })),
+    ...[
+      ...ctx.words.resources.filter((r) => choices.publicResources.includes(r.value)),
+      ...ctx.words.attributes,
+    ].flatMap((stat) =>
+      [false, true].map((most) => ({
+        ...ofSomeone(`tiver ${stat.label} de ${most ? 'no máximo' : 'pelo menos'} ${number ?? 1}`),
+        kind: 'resource' as const,
+        condition: fromMeasure({
+          who: actor ? 'actor' : 'any_character',
+          npc_id: null,
+          stat: stat.value,
+          attribute: choices.attributes.includes(stat.value),
+          most,
+          value: number ?? 1,
         }),
-      ),
+      })),
+    ),
     ...ctx.words.skills.map((s) => ({
       yes: `algum personagem tiver passado num teste de ${s.label}`,
       no: `nenhum personagem tiver passado num teste de ${s.label}`,
@@ -149,8 +197,8 @@ function conditions(ctx: SuggestContext, amount: string): Suggestion[] {
     },
   ];
   const piece = (row: (typeof rows)[number], negated: boolean): RuleCondition => {
-    const { condition } = newCondition(row.kind, choices, actor, ctx.ownBeatId);
-    return fromLine({ condition: { ...condition, ...row.patch } as SimpleCondition, negated });
+    const base = row.condition ?? newCondition(row.kind, choices, actor, ctx.own).condition;
+    return fromLine({ condition: { ...base, ...row.patch } as SimpleCondition, negated });
   };
   return [
     ...rows.map((row) => fits(row.yes, piece(row, false))),
@@ -290,9 +338,8 @@ function steps(ctx: SuggestContext, action: Action): Suggestion[] {
 /** Um grupo novo nasce com uma condição (o servidor recusa grupo vazio): a primeira que dá para montar. */
 function newGroup(ctx: SuggestContext, mode: GroupMode): RuleCondition {
   const kind =
-    conditionChoices(ctx.choices, ctx.ownBeatId).find((c) => c.reason === '')?.kind ??
-    'turn_at_least';
-  return groupOf(mode, [fromLine(newCondition(kind, ctx.choices, ctx.actor, ctx.ownBeatId))]);
+    conditionChoices(ctx.choices, ctx.own).find((c) => c.reason === '')?.kind ?? 'turn_at_least';
+  return groupOf(mode, [fromLine(newCondition(kind, ctx.choices, ctx.actor, ctx.own))]);
 }
 
 /** Os tipos de linha, para quem ainda não digitou nada: o vocabulário inteiro do lugar. */
@@ -300,10 +347,10 @@ function kinds(ctx: SuggestContext): Suggestion[] {
   const { choices, actor, trigger, action } = ctx;
   if (ctx.accepts === 'condition') {
     return [
-      ...conditionChoices(choices, ctx.ownBeatId).map((c) => ({
+      ...conditionChoices(choices, ctx.own).map((c) => ({
         label: c.label,
         reason: c.reason,
-        piece: c.reason ? null : fromLine(newCondition(c.kind, choices, actor, ctx.ownBeatId)),
+        piece: c.reason ? null : fromLine(newCondition(c.kind, choices, actor, ctx.own)),
       })),
       ...GROUP_MODES.map((m) => ({
         label: `Um grupo: ${m.label}`,

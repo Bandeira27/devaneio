@@ -164,10 +164,10 @@ function peopleOf(campaign: Campaign, id: string): string {
 
 type Condition = Campaign['facts'][number]['reveal_when'][number];
 
-/** Os marcos cuja conclusão ajuda a revelar: em qualquer grupo, mas não dentro de um "não". */
+/** Os marcos que, em algum ponto deles, ajudam a revelar: em qualquer grupo, mas não dentro de um "não". */
 function revealers(conditions: readonly Condition[]): string[] {
   return conditions.flatMap((c) =>
-    c.kind === 'beat_done'
+    c.kind === 'beat_done' || c.kind === 'beat_active' || c.kind === 'beat_failed'
       ? [c.beat_id]
       : c.kind === 'any' || c.kind === 'all'
         ? revealers(c.of)
