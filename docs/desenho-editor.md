@@ -222,7 +222,8 @@ O mestre salva o que está escrevendo, mesmo com erros, e finaliza quando estive
   página (`editor-autosave.ts`): só se pergunta algo se não deu para salvar. Os salvamentos nunca se cruzam. Se outra aba salvou
   no meio, a pessoa escolhe qual versão fica.
 - **A lista** (`features/home/components/draft-list/`) mora na tela inicial, antes das campanhas, com Continuar e Apagar; mostra três
-  e os outros sob demanda. Só apagar pede confirmação.
+  e os outros sob demanda. Só apagar pede confirmação. A barra lateral tem "Rascunhos (N)", quando há algum, que leva a ela de
+  qualquer tela (`core/catalog/draft-catalog.ts` é o que os três compartilham).
 - **"Finalizar", não "gravar".** A tela usa uma palavra para cada coisa: salvar é o rascunho, finalizar é a campanha que as
   mesas jogam. A API manteve os nomes dela.
 - **Recarregar volta ao mesmo rascunho.** Uma campanha nova não tem endereço próprio, então o dela passa a dizer o rascunho aberto

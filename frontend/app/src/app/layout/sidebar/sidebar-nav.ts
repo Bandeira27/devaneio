@@ -11,6 +11,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   link: string[];
+  /** O trecho da página a que ele leva. */
+  fragment?: string;
   /** Só fica "atual" na rota exata (a visão geral é prefixo das outras). */
   exact: boolean;
 }
@@ -50,6 +52,8 @@ export interface SidebarInput {
   campaigns: readonly { id: string; title: string }[];
   /** O editor atende este navegador? Sem ele, a barra não oferece o roteiro, a campanha nova nem a configuração. */
   editorAvailable: boolean;
+  /** Quantos rascunhos de campanha há; o item deles só existe se houver algum. */
+  drafts?: number;
   /** A mesa guardada neste navegador mais recentemente, para "Continuar". */
   latestTable: { tableId: string; title: string } | null;
   /** O papel de quem olha na mesa, ou `null` se este navegador não guarda a mesa. */
@@ -150,6 +154,16 @@ function startGroup(input: SidebarInput, openTableId: string | null): SidebarGro
   const items: SidebarItem[] = [
     { id: 'start:campaigns', label: 'Campanhas', icon: 'book', link: ['/'], exact: true },
   ];
+  if (input.editorAvailable && (input.drafts ?? 0) > 0) {
+    items.push({
+      id: 'start:drafts',
+      label: `Rascunhos (${input.drafts})`,
+      icon: 'scroll',
+      link: ['/'],
+      fragment: 'rascunhos',
+      exact: true,
+    });
+  }
   if (input.latestTable !== null && input.latestTable.tableId !== openTableId) {
     items.push({
       id: 'start:continue',

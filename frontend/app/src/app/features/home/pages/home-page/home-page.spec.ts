@@ -22,12 +22,13 @@ describe('Home', () => {
   /** Abre a tela inicial e responde ao que ela pergunta: as campanhas e se o editor está ligado. */
   async function open(
     options: {
+      url?: string;
       editor?: boolean;
       drafts?: DraftSummary[];
       seed?: (app: Awaited<ReturnType<typeof setup>>) => void;
     } = {},
   ) {
-    const app = await setup('/');
+    const app = await setup(options.url ?? '/', options.drafts);
     options.seed?.(app);
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     const probe = app.http.expectOne('/editor/campaigns');
@@ -37,10 +38,7 @@ describe('Home', () => {
       probe.flush(NOT_FOUND, { status: 404, statusText: 'x' });
     }
     await app.settle();
-    for (const request of app.http.match('/editor/drafts')) {
-      request.flush(options.drafts ?? []);
-    }
-    await app.settle();
+    await app.settle(); // os rascunhos só se leem depois de saber que o editor atende
     return app;
   }
 
@@ -171,6 +169,19 @@ describe('Home', () => {
       expect(document.activeElement?.textContent).toBe('Rascunhos');
     });
 
+    it('a barra lateral os conta e leva ao título da lista', async () => {
+      const { root } = await open({
+        url: '/#rascunhos',
+        editor: true,
+        drafts: [draft('a'), draft('b')],
+      });
+      const item = byRole(root(), 'link', 'Rascunhos (2)');
+      expect(item?.getAttribute('href')).toBe('/#rascunhos');
+      expect(item?.getAttribute('aria-current')).toBe('page');
+      expect(byRole(root(), 'link', 'Campanhas')?.getAttribute('aria-current')).toBeNull();
+      expect(document.activeElement?.textContent).toBe('Rascunhos');
+    });
+
     it('apagar pede confirmação; voltar não apaga nada', async () => {
       const { root, http, settle } = await open({ editor: true, drafts: [draft('a'), draft('b')] });
       byRole(root(), 'button', 'Apagar o rascunho de Rascunho a')?.click();
@@ -188,6 +199,7 @@ describe('Home', () => {
       request.flush({ id: 'a' });
       await settle();
       expect(links(root())).toEqual(['/c/nova/roteiro?rascunho=b']);
+      expect(byRole(root(), 'link', 'Rascunhos (1)')).not.toBeNull();
       expect(document.activeElement?.textContent).toBe('Rascunhos');
     });
 

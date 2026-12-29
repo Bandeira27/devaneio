@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  effect,
+  inject,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { whenOf } from '@shared/game/when';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
@@ -8,6 +18,7 @@ import { DvEmblem } from '@shared/ui/emblem/emblem';
 import { DvField } from '@shared/ui/field/field';
 import { fieldValue } from '@shared/ui/field/field-value';
 import { DvInput } from '@shared/ui/field/input';
+import { focusElement } from '@shared/ui/focus';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvOrnament } from '@shared/ui/ornament/ornament';
 import { DvState } from '@shared/ui/state/state';
@@ -44,7 +55,27 @@ import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 export class HomePage implements OnInit {
   protected readonly fieldValue = fieldValue;
   protected readonly store = inject(HomeStore);
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly when = (time: number): string => whenOf(time, Date.now());
+
+  constructor() {
+    // "Rascunhos", na barra lateral, leva a esta página já no título da lista, quando ela existir.
+    effect(() => {
+      if (this.fragment() === 'rascunhos' && this.store.state() === 'ready') {
+        afterNextRender(() => this.showDrafts(), { injector: this.injector });
+      }
+    });
+  }
+
+  private showDrafts(): void {
+    const title = this.host.nativeElement.querySelector<HTMLElement>('#rascunhos-titulo');
+    if (title) {
+      focusElement(title);
+      title.scrollIntoView({ block: 'center' });
+    }
+  }
 
   ngOnInit(): void {
     void this.store.load();

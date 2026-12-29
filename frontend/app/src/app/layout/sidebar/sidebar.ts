@@ -11,12 +11,22 @@ import {
   input,
   output,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive, type IsActiveMatchOptions } from '@angular/router';
 import { DvBrand } from '@shared/ui/brand/brand';
 import { DvEmblem } from '@shared/ui/emblem/emblem';
 import { DvIcon } from '@shared/ui/icon/icon';
 import { DvTooltip } from '@shared/ui/tooltip/tooltip';
 import type { SidebarModel } from './sidebar-nav';
+
+/** O item é a própria página, com o trecho dela: "Rascunhos" e "Campanhas" são a mesma, e só um pode ser o atual. */
+const HERE: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'exact',
+  fragment: 'exact',
+  matrixParams: 'ignored',
+};
+/** O item vale para as páginas embaixo dele. */
+const UNDER = { exact: false };
 
 /**
  * A barra de navegação do app: a marca, o início, as campanhas (a ativa abre as partes dela), a mesa atual e a
@@ -47,6 +57,8 @@ import type { SidebarModel } from './sidebar-nav';
   host: { '[class.sidebar--collapsed]': 'collapsed()' },
 })
 export class DvSidebar {
+  protected readonly HERE = HERE;
+  protected readonly UNDER = UNDER;
   readonly model = input.required<SidebarModel>();
   /** Só os ícones, sem os rótulos à vista. */
   readonly collapsed = input(false, { transform: booleanAttribute });

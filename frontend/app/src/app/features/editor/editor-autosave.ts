@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Campaign, DraftSummary } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
 import { ApiFailure, messageOf } from '@core/api/api-failure';
+import { DraftCatalog } from '@core/catalog/draft-catalog';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
 import { Sheet } from '@shared/ui/sheet/sheet';
 import { Toasts } from '@shared/ui/toast/toasts';
@@ -56,6 +57,7 @@ export class EditorAutosave {
   private readonly store = inject(EditorStore);
   private readonly sheet = inject(Sheet);
   private readonly toasts = inject(Toasts);
+  private readonly catalog = inject(DraftCatalog);
   private readonly delay = inject(DRAFT_DELAY);
 
   /** O rascunho no servidor, ou `null` se ainda não há. */
@@ -271,12 +273,17 @@ export class EditorAutosave {
 
   private keep(draft: DraftSummary, campaign: Campaign): void {
     this.draft.set(draft);
+    this.catalog.put(draft);
     this.savedAs.set(campaign);
     this.attempt = null;
     this.problem.set(null);
   }
 
   private forget(): void {
+    const draft = this.draft();
+    if (draft !== null) {
+      this.catalog.drop(draft.id);
+    }
     this.draft.set(null);
     this.savedAs.set(null);
     this.attempt = null;

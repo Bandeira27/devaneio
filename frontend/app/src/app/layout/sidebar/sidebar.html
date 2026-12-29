@@ -84,9 +84,10 @@
     class="item"
     (click)="navigated.emit()"
     [routerLink]="item.link"
+    [fragment]="item.fragment"
     routerLinkActive="item--active"
     ariaCurrentWhenActive="page"
-    [routerLinkActiveOptions]="{ exact: item.exact }"
+    [routerLinkActiveOptions]="item.exact ? HERE : UNDER"
     [dvTooltip]="item.label"
     [dvTooltipIfClipped]="!collapsed()"
   >

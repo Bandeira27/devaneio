@@ -33,6 +33,7 @@ class DemoSidebar {
       url: '/c/vale/mesas',
       campaigns: CATALOG,
       editorAvailable: true,
+      drafts: 2,
       latestTable: { tableId: TABLE, title: 'Noite no Vale' },
       tableRole: () => 'host',
     };

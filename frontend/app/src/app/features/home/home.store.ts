@@ -1,10 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import type { CampaignSummary, DraftSummary } from '@contract/api_responses';
-import { ApiClient } from '@core/api/api-client';
-import { messageOf } from '@core/api/api-failure';
+import type { CampaignSummary } from '@contract/api_responses';
 import { CampaignCatalog, type CatalogState } from '@core/catalog/campaign-catalog';
+import { DraftCatalog } from '@core/catalog/draft-catalog';
 import { SessionStore } from '@core/session/session-store';
 import { parseInvite } from '@shared/game/invite';
 
@@ -18,7 +16,7 @@ export interface CampaignCard extends CampaignSummary {
 @Injectable()
 export class HomeStore {
   private readonly catalog = inject(CampaignCatalog);
-  private readonly api = inject(ApiClient);
+  private readonly saved = inject(DraftCatalog);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
 
@@ -27,8 +25,8 @@ export class HomeStore {
     this.catalog.state() === 'ready' && !this.draftsSettled() ? 'loading' : this.catalog.state(),
   );
   /** Os rascunhos de campanha, o mais recente primeiro; só onde o editor atende. */
-  readonly drafts = signal<readonly DraftSummary[]>([]);
-  readonly draftsError = signal('');
+  readonly drafts = this.saved.drafts;
+  readonly draftsError = this.saved.error;
   private readonly draftsSettled = signal(false);
   readonly loadError = this.catalog.loadError;
   /** O editor de campanhas atende este navegador (o da máquina do servidor)? Sem ele, a lista não oferece "Nova campanha". */
@@ -67,18 +65,13 @@ export class HomeStore {
     this.draftsSettled.set(true);
   }
 
-  async loadDrafts(): Promise<void> {
-    this.draftsError.set('');
-    try {
-      this.drafts.set(await firstValueFrom(this.api.editorDrafts()));
-    } catch (error) {
-      this.draftsError.set(messageOf(error));
-    }
+  loadDrafts(): Promise<void> {
+    return this.saved.load();
   }
 
   /** Tira da lista um rascunho que foi apagado. */
   dropDraft(id: string): void {
-    this.drafts.update((drafts) => drafts.filter((draft) => draft.id !== id));
+    this.saved.drop(id);
   }
 
   async openInvite(): Promise<void> {

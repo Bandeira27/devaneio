@@ -8,6 +8,7 @@ import {
   withRouterConfig,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import type { DraftSummary } from '@contract/api_responses';
 import { ROUTER_CONFIG, routes } from '../app.routes';
 import { apiInterceptor } from '../core/api/api.interceptor';
 import { SESSION_STORAGE, SessionStore } from '../core/session/session-store';
@@ -69,8 +70,11 @@ export class ManualRevealClock implements RevealClock {
   }
 }
 
-/** A app de verdade (rotas reais, interceptor) com HTTP simulado e armazenamento em memória. */
-export async function setup(url: string) {
+/**
+ * A app de verdade (rotas reais, interceptor) com HTTP simulado e armazenamento em memória. A lista de rascunhos, que a barra
+ * lateral lê em qualquer tela quando o editor atende, `settle` responde sozinho com `drafts`.
+ */
+export async function setup(url: string, drafts: readonly DraftSummary[] = []) {
   const clock = new ManualRevealClock();
   TestBed.configureTestingModule({
     providers: [
@@ -91,6 +95,9 @@ export async function setup(url: string) {
   const settle = async (): Promise<void> => {
     for (let round = 0; round < 3; round++) {
       await Promise.resolve();
+      http
+        .match((request) => request.method === 'GET' && request.url === '/editor/drafts')
+        .forEach((request) => request.flush(drafts));
       await harness.fixture.whenStable();
       harness.detectChanges();
     }

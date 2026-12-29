@@ -415,6 +415,12 @@ test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza 
   await page.reload();
   await expect(page.getByLabel('Título')).toHaveValue(title);
 
+  // De dentro do editor, a barra lateral leva à lista.
+  await page.getByRole('link', { name: /^Rascunhos \(\d+\)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Rascunhos' })).toBeFocused();
+  await row.getByRole('link', { name: /^Continuar o rascunho/ }).click();
+  await expect(page.getByLabel('Título')).toHaveValue(title);
+
   // Sair logo depois de escrever salva antes, sem perguntar.
   await page.getByLabel('Título').fill(`${title} de novo`);
   await page.getByRole('link', { name: 'Campanhas' }).first().click();

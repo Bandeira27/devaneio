@@ -90,7 +90,10 @@ export async function open(
   } = {},
 ) {
   TestBed.overrideProvider(VALIDATE_DELAY, { useValue: 0 });
-  const app = await setup(url);
+  const app = await setup(
+    url,
+    options.drafts?.map((one) => one.draft),
+  );
   const { http, settle } = app;
   // O quadro da campanha pergunta primeiro quais são as campanhas e se o editor está ligado...
   http.expectOne('/campaigns').flush(CAMPAIGNS);
@@ -101,10 +104,6 @@ export async function open(
   http.expectOne('/editor/campaigns').flush(options.list ?? LIST);
   await settle();
   // Uma campanha que se pode finalizar abre no rascunho dela, se há um.
-  for (const request of http.match('/editor/drafts')) {
-    request.flush(options.drafts?.map((one) => one.draft) ?? []);
-  }
-  await settle();
   for (const request of http.match((r) => r.url.startsWith('/editor/drafts/'))) {
     request.flush(options.drafts?.find((one) => request.request.url.endsWith(one.draft.id)) ?? {});
   }

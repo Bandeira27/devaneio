@@ -39,6 +39,18 @@ describe('a barra lateral: o início', () => {
   });
 });
 
+describe('a barra lateral: os rascunhos', () => {
+  it('aparecem com a quantidade, só se há algum e o editor atende', () => {
+    expect(build({ drafts: 2 }).start.items[1]).toMatchObject({
+      label: 'Rascunhos (2)',
+      link: ['/'],
+      fragment: 'rascunhos',
+    });
+    expect(labels(build({ drafts: 0 }).start.items)).toEqual(['Campanhas']);
+    expect(labels(build({ drafts: 2, editorAvailable: false }).start.items)).toEqual(['Campanhas']);
+  });
+});
+
 describe('a barra lateral: a conta', () => {
   it('com a conta aberta, dentro de /conta o início vira o grupo Conta, com as seções', () => {
     const model = build({ url: '/conta/amigos', accountSignedIn: true });
