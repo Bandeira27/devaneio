@@ -75,8 +75,8 @@ const FRIENDLY: Readonly<Record<string, string>> = {
   draft_busy: 'Já tem uma campanha sendo gerada. Espere terminar e tente de novo.',
   draft_not_found: 'Esse rascunho não existe mais: ele foi finalizado ou apagado.',
   draft_unreadable:
-    'Não consegui ler esse rascunho. Apague-o na tela inicial para abrir a campanha sem ele.',
-  draft_limit: 'Você já tem o máximo de rascunhos (50). Apague algum na tela inicial.',
+    'Não consegui ler esse rascunho. Apague-o em Rascunhos para abrir a campanha sem ele.',
+  draft_limit: 'Você já tem o máximo de rascunhos (50). Apague algum em Rascunhos, no menu.',
   llm_disabled: 'Esta mesa não tem mestre de IA ligado.',
   forbidden: 'Isso é só do anfitrião da mesa.',
   name_taken: 'Já existe alguém com esse nome na mesa. Escolha outro.',

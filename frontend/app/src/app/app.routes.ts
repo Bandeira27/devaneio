@@ -5,6 +5,7 @@ import {
   loadAccountRoutes,
   loadCampaignRoutes,
   loadCharacterRoutes,
+  loadDraftsRoutes,
   loadEditorRoutes,
   loadHomeRoutes,
   loadInviteRoutes,
@@ -48,6 +49,11 @@ export const routes: Routes = [
             loadChildren: loadCampaignRoutes,
           },
         ],
+      },
+      {
+        path: 'rascunhos',
+        title: 'Rascunhos',
+        loadChildren: loadDraftsRoutes,
       },
       {
         path: 'conta',

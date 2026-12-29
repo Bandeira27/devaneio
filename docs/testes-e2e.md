@@ -45,7 +45,7 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 |                        | Monta e testa uma regra com "se falhar" e "senão", finaliza, reabre e a vê acontecer na mesa                  |
 |                        | Abrir uma campanha finalizada não a muda                                                                      |
 |                        | No celular, uma coluna por vez e Salvar ao alcance                                                            |
-|                        | Para no meio com um erro, recarrega, continua o rascunho pela tela inicial, finaliza e apaga outro            |
+|                        | Para no meio com um erro, recarrega, continua pela tela Rascunhos, finaliza e apaga outro                     |
 |                        | Trocar de aba ou de item não mostra a chave nem vira a página                                                 |
 
 ## Escrevendo um teste novo

@@ -5,7 +5,7 @@ import { ApiClient } from '@core/api/api-client';
 import { messageOf } from '@core/api/api-failure';
 
 /**
- * Os rascunhos de campanha guardados no servidor, o mais recente primeiro: a tela inicial os lista, a barra lateral os conta e o
+ * Os rascunhos de campanha guardados no servidor, o mais recente primeiro: a tela Rascunhos os lista, a barra lateral os conta e o
  * editor avisa quando salva ou tira um, para os dois acompanharem sem perguntar de novo. Só faz sentido onde o editor atende:
  * quem pergunta confere isso antes.
  */

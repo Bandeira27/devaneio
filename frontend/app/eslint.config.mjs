@@ -17,6 +17,7 @@ export const FEATURES = [
   'character',
   'table',
   'editor',
+  'drafts',
   'settings',
   'account',
 ];

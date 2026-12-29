@@ -1,7 +1,6 @@
-import type { DraftSummary } from '@contract/api_responses';
 import { INVITE, TABLE_ID } from '../../../../testing/fixtures';
 import { setup } from '../../../../testing/setup';
-import { allByRole, byRole, openSheet, sheetButton } from '../../../../testing/query';
+import { allByRole, byRole } from '../../../../testing/query';
 import { semanticProblems } from '../../../../testing/semantics';
 
 const main = (root: HTMLElement): HTMLElement => byRole(root, 'main') as HTMLElement;
@@ -21,14 +20,9 @@ const NOT_FOUND = { error: { code: 'not_found', message: 'x' } };
 describe('Home', () => {
   /** Abre a tela inicial e responde ao que ela pergunta: as campanhas e se o editor está ligado. */
   async function open(
-    options: {
-      url?: string;
-      editor?: boolean;
-      drafts?: DraftSummary[];
-      seed?: (app: Awaited<ReturnType<typeof setup>>) => void;
-    } = {},
+    options: { editor?: boolean; seed?: (app: Awaited<ReturnType<typeof setup>>) => void } = {},
   ) {
-    const app = await setup(options.url ?? '/', options.drafts);
+    const app = await setup('/');
     options.seed?.(app);
     app.http.expectOne('/campaigns').flush(CAMPAIGNS);
     const probe = app.http.expectOne('/editor/campaigns');
@@ -38,7 +32,6 @@ describe('Home', () => {
       probe.flush(NOT_FOUND, { status: 404, statusText: 'x' });
     }
     await app.settle();
-    await app.settle(); // os rascunhos só se leem depois de saber que o editor atende
     return app;
   }
 
@@ -106,116 +99,6 @@ describe('Home', () => {
     expect(link.getAttribute('href')).toBe(`/mesa/${TABLE_ID}`);
     expect(resume.textContent).toContain('Nova');
     expect(resume.textContent).toContain('anfitrião');
-  });
-
-  describe('rascunhos', () => {
-    const NOW = Date.now() / 1000;
-    const draft = (id: string, over: Partial<DraftSummary> = {}): DraftSummary => ({
-      id,
-      campaign_id: null,
-      base_version: null,
-      title: `Rascunho ${id}`,
-      errors: 0,
-      state: 'ready',
-      revision: 1,
-      updated_at: NOW,
-      ...over,
-    });
-    const region = (root: HTMLElement) => byRole(root, 'region', 'Rascunhos') as HTMLElement;
-    const links = (root: HTMLElement) =>
-      allByRole(region(root), 'link').map((a) => a.getAttribute('href'));
-
-    it('sem rascunhos não há seção nem título a mais', async () => {
-      const { root } = await open({ editor: true });
-      expect(region(root())).toBeNull();
-      expect(byRole(root(), 'heading', 'Campanhas')).toBeNull();
-    });
-
-    it('sem o editor não há rascunhos a mostrar', async () => {
-      const { root } = await open({ drafts: [draft('a')] });
-      expect(region(root())).toBeNull();
-    });
-
-    it('cada rascunho abre no lugar certo: na campanha dele, ou como nova pelo id', async () => {
-      const { root } = await open({
-        editor: true,
-        drafts: [
-          draft('a', { campaign_id: 'outra', errors: 2 }),
-          draft('b', { campaign_id: 'outra', state: 'locked' }),
-          draft('c', { title: '' }),
-        ],
-      });
-      expect(links(root())).toEqual([
-        '/c/outra/roteiro',
-        '/c/nova/roteiro?rascunho=b',
-        '/c/nova/roteiro?rascunho=c',
-      ]);
-      expect(region(root()).textContent).toContain('2 erros');
-      expect(region(root()).textContent).toContain('o rascunho continua numa cópia');
-      expect(byRole(root(), 'link', 'Continuar o rascunho de Campanha sem título')).not.toBeNull();
-      expect(byRole(root(), 'heading', 'Campanhas')).not.toBeNull();
-      expect(semanticProblems(root())).toEqual([]);
-    });
-
-    it('mostra os três mais recentes, e os outros sob demanda, com o foco no título', async () => {
-      const { root, settle } = await open({
-        editor: true,
-        drafts: ['a', 'b', 'c', 'd', 'e'].map((id) => draft(id)),
-      });
-      expect(links(root())).toHaveLength(3);
-      byRole(root(), 'button', 'Mostrar os outros 2')?.click();
-      await settle();
-      expect(links(root())).toHaveLength(5);
-      expect(document.activeElement?.textContent).toBe('Rascunhos');
-    });
-
-    it('a barra lateral os conta e leva ao título da lista', async () => {
-      const { root } = await open({
-        url: '/#rascunhos',
-        editor: true,
-        drafts: [draft('a'), draft('b')],
-      });
-      const item = byRole(root(), 'link', 'Rascunhos (2)');
-      expect(item?.getAttribute('href')).toBe('/#rascunhos');
-      expect(item?.getAttribute('aria-current')).toBe('page');
-      expect(byRole(root(), 'link', 'Campanhas')?.getAttribute('aria-current')).toBeNull();
-      expect(document.activeElement?.textContent).toBe('Rascunhos');
-    });
-
-    it('apagar pede confirmação; voltar não apaga nada', async () => {
-      const { root, http, settle } = await open({ editor: true, drafts: [draft('a'), draft('b')] });
-      byRole(root(), 'button', 'Apagar o rascunho de Rascunho a')?.click();
-      await settle();
-      expect(openSheet()?.textContent).toContain('apaga a campanha inteira');
-      sheetButton('Voltar')?.click();
-      await settle();
-      http.expectNone('/editor/drafts/a');
-      byRole(root(), 'button', 'Apagar o rascunho de Rascunho a')?.click();
-      await settle();
-      sheetButton('Apagar')?.click();
-      await settle();
-      const request = http.expectOne('/editor/drafts/a');
-      expect(request.request.method).toBe('DELETE');
-      request.flush({ id: 'a' });
-      await settle();
-      expect(links(root())).toEqual(['/c/nova/roteiro?rascunho=b']);
-      expect(byRole(root(), 'link', 'Rascunhos (1)')).not.toBeNull();
-      expect(document.activeElement?.textContent).toBe('Rascunhos');
-    });
-
-    it('se apagar falha, o rascunho continua na lista e a tela diz por quê', async () => {
-      const { root, http, settle } = await open({ editor: true, drafts: [draft('a')] });
-      byRole(root(), 'button', 'Apagar o rascunho de Rascunho a')?.click();
-      await settle();
-      sheetButton('Apagar')?.click();
-      await settle();
-      http
-        .expectOne('/editor/drafts/a')
-        .flush({ error: { code: 'internal', message: 'x' } }, { status: 500, statusText: 'x' });
-      await settle();
-      expect(links(root())).toHaveLength(1);
-      expect(region(root()).textContent).toContain('Não consegui apagar o rascunho');
-    });
   });
 
   describe('editor de campanhas', () => {

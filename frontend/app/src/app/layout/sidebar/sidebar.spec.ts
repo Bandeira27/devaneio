@@ -70,11 +70,13 @@ describe('DvSidebar', () => {
     const { root } = await render();
     expect(labels(root)).toEqual([
       'Campanhas',
+      'Rascunhos',
       'A Sombra do Vale',
       'Mar de Cinzas',
       'Nova campanha',
       'Configuração',
     ]);
+    expect(link(root, 'Rascunhos')?.getAttribute('href')).toBe('/rascunhos');
     expect(link(root, 'A Sombra do Vale')?.getAttribute('href')).toBe('/c/vale');
     expect(link(root, 'Nova campanha')?.getAttribute('href')).toBe('/c/nova/roteiro');
     expect(link(root, 'Configuração')?.getAttribute('href')).toBe('/configuracao');

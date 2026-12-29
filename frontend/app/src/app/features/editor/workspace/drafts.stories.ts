@@ -7,7 +7,7 @@ import { VALE } from '../../../testing/workspace/campaign';
 
 /**
  * O rascunho da campanha (#199). No editor, "Salvar rascunho" e "Finalizar campanha"; no celular, um botão "Salvar" com os dois
- * numa folha. Os rascunhos ficam na tela inicial, para continuar ou apagar, e reabrem direto. O que se escreve também se salva
+ * numa folha. Os rascunhos têm a tela deles, no menu, para continuar ou apagar, e reabrem direto. O que se escreve também se salva
  * sozinho, 2 segundos depois da última mudança. São as telas de verdade, ligadas a um servidor de mentira: nada é gravado.
  */
 const meta: Meta = { title: 'Telas/Editor novo/Rascunho' };
@@ -63,24 +63,12 @@ const DRAFTS: SavedDraft[] = [
     updated_at: NOW - 200 * HOUR,
   }),
 ];
-const MANY: SavedDraft[] = [
-  ...DRAFTS,
-  draft({ id: 'porto', campaign_id: null, title: '', updated_at: NOW - 400 * HOUR }),
-  draft({
-    id: 'inverno',
-    campaign_id: 'torre-de-sal',
-    title: 'A Torre de Sal',
-    state: 'overtaken',
-    updated_at: NOW - 500 * HOUR,
-  }),
-];
-
 const server = (over: Partial<FakeServer>): FakeServer =>
   editorServer({ fullCampaigns: { 'sombra-do-vale': VALE }, report: REPORT_RULES, ...over });
 
 function list(drafts: FakeServer['drafts'], size: Size, play?: Play): StoryObj {
   const over = drafts === undefined ? {} : { drafts };
-  return screen(server(over), { url: '/' }, 'dv-emblem', size, play);
+  return screen(server(over), { url: '/rascunhos' }, 'dv-drafts-page', size, play);
 }
 
 function editor(over: Partial<FakeServer>, size: Size, play?: Play): StoryObj {
@@ -88,15 +76,15 @@ function editor(over: Partial<FakeServer>, size: Size, play?: Play): StoryObj {
   return screen(server(over), { url }, 'dv-location-form', size, play);
 }
 
-/** Os rascunhos na tela inicial, antes das campanhas: continuar ou apagar. */
+/** A tela dos rascunhos: continuar ou apagar cada um. */
 export const Lista: StoryObj = list(DRAFTS, DESKTOP);
 export const ListaCelular: StoryObj = list(DRAFTS, CELULAR);
 
-/** Muitos rascunhos: os três mais recentes, e os outros sob demanda, para as campanhas continuarem à mão. */
-export const ListaLonga: StoryObj = list(MANY, DESKTOP);
-export const ListaLongaCelular: StoryObj = list(MANY, CELULAR);
+/** Sem nenhum rascunho: de onde eles vêm e como começar um. */
+export const ListaVazia: StoryObj = list([], DESKTOP);
+export const ListaVaziaCelular: StoryObj = list([], CELULAR);
 
-/** O servidor não listou os rascunhos: a mensagem e "Tentar de novo", sem esconder as campanhas. */
+/** O servidor não listou os rascunhos: a mensagem e "Tentar de novo". */
 export const ListaFalhou: StoryObj = list('error', DESKTOP);
 export const ListaFalhouCelular: StoryObj = list('error', CELULAR);
 

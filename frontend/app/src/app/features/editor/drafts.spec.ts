@@ -433,7 +433,7 @@ describe('Editor de campanhas: rascunho', () => {
       request.flush({ id: 'c', title: 'Vale', writable: true, version: 'v2' });
       await until(() => text().includes('Finalizada'));
       expect(text()).not.toContain('Rascunho salvo');
-      expect(byRole(root(), 'link', /^Rascunhos/)).toBeNull(); // a barra lateral acompanha
+      expect(byRole(root(), 'link', 'Rascunhos')).not.toBeNull(); // a barra lateral acompanha
       http.expectNone('/editor/drafts/d1'); // o servidor já o apagou
     });
 

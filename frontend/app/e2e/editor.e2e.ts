@@ -397,12 +397,15 @@ test('monta e testa uma regra com "se falhar" e "senão", e ela acontece igual n
   await expect(story).toContainText('Mira sofre 1 de dano', { timeout: 20_000 });
 });
 
-test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza e apaga outro', async ({
+test('para no meio com um erro, continua pela tela Rascunhos, finaliza e apaga outro', async ({
   page,
 }) => {
   const title = `Rascunho ${Date.now()}`;
-  const drafts = page.getByRole('region', { name: 'Rascunhos' });
-  const row = drafts.getByRole('listitem').filter({ hasText: title });
+  const row = page
+    .getByRole('list', { name: 'Rascunhos' })
+    .getByRole('listitem')
+    .filter({ hasText: title });
+  const toDrafts = () => page.getByRole('link', { name: /^Rascunhos/ }).click();
 
   await page.goto('/#/c/nova/roteiro');
   await page.getByLabel('Título').fill(title);
@@ -416,14 +419,14 @@ test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza 
   await expect(page.getByLabel('Título')).toHaveValue(title);
 
   // De dentro do editor, a barra lateral leva à lista.
-  await page.getByRole('link', { name: /^Rascunhos \(\d+\)$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Rascunhos' })).toBeFocused();
+  await toDrafts();
+  await expect(page.getByRole('heading', { name: 'Rascunhos', level: 1 })).toBeVisible();
   await row.getByRole('link', { name: /^Continuar o rascunho/ }).click();
   await expect(page.getByLabel('Título')).toHaveValue(title);
 
   // Sair logo depois de escrever salva antes, sem perguntar.
   await page.getByLabel('Título').fill(`${title} de novo`);
-  await page.getByRole('link', { name: 'Campanhas' }).first().click();
+  await toDrafts();
   await expect(row).toContainText('de novo');
   await expect(row).toContainText('Campanha nova');
   await expect(row).toContainText('1 erro');
@@ -435,9 +438,10 @@ test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza 
   await page.getByRole('button', { name: 'Finalizar campanha' }).click();
   await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/c\/rascunho-\d+\/roteiro$/);
-  await page.getByRole('link', { name: 'Campanhas' }).first().click();
-  await expect(page.getByRole('main').getByRole('link', { name: new RegExp(title) })).toBeVisible();
+  await toDrafts();
+  await expect(page.getByRole('heading', { name: 'Rascunhos', level: 1 })).toBeVisible();
   await expect(row).toHaveCount(0); // finalizar apagou o rascunho
+  await page.getByRole('link', { name: 'Campanhas', exact: true }).first().click();
 
   // Mudar a campanha finalizada cria outro rascunho, que ela abre direto; apagá-lo a deixa como estava.
   await page
@@ -450,10 +454,11 @@ test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza 
   await expect(page.getByText('Rascunho salvo.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Premissa')).toHaveValue('Mudei de ideia.');
-  await page.getByRole('link', { name: 'Campanhas' }).first().click();
+  await toDrafts();
   await row.getByRole('button', { name: /^Apagar o rascunho/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
   await expect(row).toHaveCount(0);
+  await page.getByRole('link', { name: 'Campanhas', exact: true }).first().click();
   await page
     .getByRole('main')
     .getByRole('link', { name: new RegExp(title) })

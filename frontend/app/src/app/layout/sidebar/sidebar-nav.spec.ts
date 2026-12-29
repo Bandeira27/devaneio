@@ -30,9 +30,9 @@ describe('a barra lateral: o início', () => {
   });
 
   it('oferece continuar a mesa mais recente, só se houver', () => {
-    expect(labels(build().start.items)).toEqual(['Campanhas']);
+    expect(labels(build().start.items)).toEqual(['Campanhas', 'Rascunhos']);
     const model = build({ latestTable: { tableId: TABLE, title: 'Noite no Vale' } });
-    expect(model.start.items[1]).toMatchObject({
+    expect(model.start.items[2]).toMatchObject({
       label: 'Continuar: Noite no Vale',
       link: ['/mesa', TABLE],
     });
@@ -40,13 +40,10 @@ describe('a barra lateral: o início', () => {
 });
 
 describe('a barra lateral: os rascunhos', () => {
-  it('aparecem com a quantidade, só se há algum e o editor atende', () => {
-    expect(build({ drafts: 2 }).start.items[1]).toMatchObject({
-      label: 'Rascunhos (2)',
-      link: ['/'],
-      fragment: 'rascunhos',
-    });
-    expect(labels(build({ drafts: 0 }).start.items)).toEqual(['Campanhas']);
+  it('têm um item próprio para quem edita, com a quantidade se há algum', () => {
+    const item = (over: Partial<SidebarInput>) => build(over).start.items[1];
+    expect(item({ drafts: 2 })).toMatchObject({ label: 'Rascunhos (2)', link: ['/rascunhos'] });
+    expect(item({ drafts: 0 })).toMatchObject({ label: 'Rascunhos', link: ['/rascunhos'] });
     expect(labels(build({ drafts: 2, editorAvailable: false }).start.items)).toEqual(['Campanhas']);
   });
 });
@@ -74,7 +71,7 @@ describe('a barra lateral: a conta', () => {
   it('fora de /conta o início não muda, mesmo com a conta aberta', () => {
     const model = build({ url: '/', accountSignedIn: true });
     expect(model.start.title).toBe('Início');
-    expect(labels(model.start.items)).toEqual(['Campanhas']);
+    expect(labels(model.start.items)).toEqual(['Campanhas', 'Rascunhos']);
   });
 });
 
@@ -83,9 +80,11 @@ describe('a barra lateral: continuar dentro da mesa', () => {
     const latestTable = { tableId: TABLE, title: 'Noite no Vale' };
     expect(labels(build({ url: `/mesa/${TABLE}`, latestTable }).start.items)).toEqual([
       'Campanhas',
+      'Rascunhos',
     ]);
     expect(labels(build({ url: `/mesa/${OTHER}`, latestTable }).start.items)).toEqual([
       'Campanhas',
+      'Rascunhos',
       'Continuar: Noite no Vale',
     ]);
   });

@@ -29,7 +29,7 @@ export class SidebarContent {
   );
 
   constructor() {
-    // Sem bloquear nada: até a resposta chegar, a barra só não mostra o item.
+    // Sem bloquear nada: até a resposta chegar, o item só fica sem a quantidade.
     effect(() => {
       if (this.catalog.editorAvailable()) {
         untracked(() => void this.drafts.ensure());

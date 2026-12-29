@@ -419,7 +419,7 @@ describe('Mundo: o mapa', () => {
     await settle();
     await answer();
     expect(validations.length).toBe(count);
-    expect(text()).not.toContain('Rascunho');
+    expect(text()).toContain('Finalizada'); // e não "Rascunho"
   });
 
   it('só para ler, o mapa se vê e não cria nem liga', async () => {

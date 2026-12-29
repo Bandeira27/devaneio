@@ -12,6 +12,9 @@ type RouteLoader = () => Promise<Routes>;
 export const loadHomeRoutes: RouteLoader = () =>
   import('@features/home/home.routes').then((m) => m.HOME_ROUTES);
 
+export const loadDraftsRoutes: RouteLoader = () =>
+  import('@features/drafts/drafts.routes').then((m) => m.DRAFTS_ROUTES);
+
 export const loadNewTableRoutes: RouteLoader = () =>
   import('@features/campaign/new-table.routes').then((m) => m.NEW_TABLE_ROUTES);
 

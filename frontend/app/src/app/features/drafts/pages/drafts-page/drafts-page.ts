@@ -3,8 +3,8 @@ import {
   Component,
   ElementRef,
   Injector,
+  OnInit,
   afterNextRender,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -13,9 +13,10 @@ import { firstValueFrom } from 'rxjs';
 import type { DraftSummary } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
 import { ApiFailure, messageOf } from '@core/api/api-failure';
+import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { NEW_CAMPAIGN } from '@core/catalog/created-campaign';
+import { DraftCatalog } from '@core/catalog/draft-catalog';
 import { clockOf } from '@shared/game/when';
-import { HomeStore } from '../../home.store';
 import { DvBadge } from '@shared/ui/badge/badge';
 import { DvButton } from '@shared/ui/button/button';
 import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
@@ -27,9 +28,6 @@ import { Sheet } from '@shared/ui/sheet/sheet';
 import { DvState } from '@shared/ui/state/state';
 import { Toasts } from '@shared/ui/toast/toasts';
 
-/** Quantos rascunhos aparecem antes de "Mostrar os outros": as campanhas não podem descer para longe. */
-const MAX_SHOWN = 3;
-
 /** O que houve com a campanha do rascunho e muda o que acontece ao continuar. */
 const NOTES: Record<DraftSummary['state'], string> = {
   ready: '',
@@ -39,39 +37,46 @@ const NOTES: Record<DraftSummary['state'], string> = {
 };
 
 /**
- * Os rascunhos de campanha na tela inicial, o mais recente primeiro: continuar, que abre direto no editor, ou apagar, que pede
- * confirmação (um diálogo em tela larga, uma folha que sobe do pé no celular). Aparecem três, e os outros sob demanda.
+ * Os rascunhos de campanha guardados no servidor, o mais recente primeiro: continuar, que abre direto no editor, ou apagar, que
+ * pede confirmação (um diálogo em tela larga, uma folha que sobe do pé no celular). Chega-se por "Rascunhos", na barra lateral.
  *
- * Sem rascunhos não ocupa lugar nenhum; quem os lê é o `HomeStore`, antes de a tela aparecer. Falha ao ler: a mensagem e "Tentar de novo". Só faz sentido onde o
- * editor atende. O foco, depois de apagar ou de mostrar todos, vai ao título da lista (ou ao da página, se ela acabou).
+ * Estados: carregando; sem o editor (fora da máquina do servidor), com a saída; falha ao ler, com "Tentar de novo"; vazio, que
+ * diz de onde os rascunhos vêm. O foco, depois de apagar ou de tentar de novo, vai ao título da página.
  */
 @Component({
-  selector: 'dv-draft-list',
+  selector: 'dv-drafts-page',
   imports: [DvBadge, DvButton, DvIcon, DvNotice, DvRecord, DvState, RouterLink],
-  templateUrl: './draft-list.html',
-  styleUrl: './draft-list.css',
+  templateUrl: './drafts-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DraftList {
+export class DraftsPage implements OnInit {
   private readonly api = inject(ApiClient);
+  private readonly campaigns = inject(CampaignCatalog);
+  private readonly catalog = inject(DraftCatalog);
   private readonly sheet = inject(Sheet);
   private readonly toasts = inject(Toasts);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly store = inject(HomeStore);
-  protected readonly drafts = this.store.drafts;
+  protected readonly editorAvailable = this.campaigns.editorAvailable;
+  protected readonly drafts = this.catalog.drafts;
+  protected readonly error = this.catalog.error;
   protected readonly eraseError = signal('');
-  private readonly all = signal(false);
-  protected readonly shown = computed(() =>
-    this.all() ? this.drafts() : this.drafts().slice(0, MAX_SHOWN),
-  );
-  protected readonly hidden = computed(() => this.drafts().length - this.shown().length);
+  /** Já se sabe o que mostrar: se o editor atende e, atendendo, os rascunhos (ou por que não vieram). */
+  protected readonly settled = signal(false);
   protected readonly NOTES = NOTES;
 
-  /** O botão some ao tocar, dando certo ou não: o foco vai ao título que ficou. */
+  async ngOnInit(): Promise<void> {
+    await this.campaigns.ensure();
+    if (this.editorAvailable()) {
+      await this.catalog.load();
+    }
+    this.settled.set(true);
+  }
+
+  /** O botão some ao tocar, dando certo ou não: o foco vai ao título. */
   protected async retry(): Promise<void> {
-    await this.store.loadDrafts();
+    await this.catalog.load();
     this.focusTitle();
   }
 
@@ -87,11 +92,6 @@ export class DraftList {
   protected linkOf(draft: DraftSummary): string[] {
     const id = this.opensAsNew(draft) ? NEW_CAMPAIGN : (draft.campaign_id ?? NEW_CAMPAIGN);
     return ['/c', id, 'roteiro'];
-  }
-
-  protected showAll(): void {
-    this.all.set(true);
-    this.focusTitle();
   }
 
   protected async erase(draft: DraftSummary): Promise<void> {
@@ -120,7 +120,7 @@ export class DraftList {
       }
       // Já não existia (outra aba o apagou): o resultado é o que se pediu.
     }
-    this.store.dropDraft(draft.id);
+    this.catalog.drop(draft.id);
     this.toasts.show({ message: 'Rascunho apagado.' });
     this.focusTitle();
   }
@@ -128,9 +128,7 @@ export class DraftList {
   private focusTitle(): void {
     afterNextRender(
       () => {
-        const title =
-          this.host.nativeElement.querySelector<HTMLElement>('#rascunhos-titulo') ??
-          this.host.nativeElement.ownerDocument.querySelector<HTMLElement>('h1');
+        const title = this.host.nativeElement.querySelector<HTMLElement>('h1');
         if (title) {
           focusElement(title);
         }
