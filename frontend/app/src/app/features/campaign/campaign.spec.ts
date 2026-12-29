@@ -8,7 +8,9 @@ const CAMPAIGNS = [
   { id: 'sombra-do-vale', title: 'A Sombra do Vale', premise: 'Um culto desperta.' },
   { id: 'outra', title: 'Outra Campanha', premise: 'x' },
 ];
-const EDITOR_LIST = [{ id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: true }];
+const EDITOR_LIST = [
+  { id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: true, version: 'v1' },
+];
 
 type App = Awaited<ReturnType<typeof setup>>;
 

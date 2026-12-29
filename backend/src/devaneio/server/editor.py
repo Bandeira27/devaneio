@@ -12,12 +12,15 @@ import ipaddress
 import json
 import os
 import shutil
+import sys
 import tempfile
 import threading
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from devaneio.engine import EngineError, preview_max_hp
 from devaneio.game import (
@@ -37,6 +40,8 @@ from devaneio.rules import ItemRef, Phrases, RuleSystem, campaign_cycles
 from devaneio.schema import ID_REGEX, Campaign, CampaignIntegrityError, load_campaign
 
 from .catalog import Catalog, CatalogError
+from .database import StorageBusy
+from .drafts import CampaignDrafts, version_of
 from .editor_tables import EditorTables
 from .errors import ApiFailure
 from .models import (
@@ -46,6 +51,7 @@ from .models import (
     CampaignDraft,
     CampaignView,
     CharacterPreview,
+    DraftRef,
     EditorCampaign,
     GenerateRequest,
     NpcLifeRequest,
@@ -153,6 +159,9 @@ class EditorService:
         self.tables = EditorTables(
             catalog, storage
         )  # as mesas de uma campanha: listar, arquivar, reemitir o anfitrião
+        self.drafts = CampaignDrafts(  # o que se escreve antes de finalizar
+            catalog, storage, lambda data: len(self.validate(data).errors)
+        )
         self._write_lock = (
             threading.Lock()
         )  # create e update: checar, gravar e registrar sem outro editor no meio
@@ -171,6 +180,7 @@ class EditorService:
                         id=summary.id,
                         title=summary.title,
                         writable=self.catalog.relative(path) not in used,
+                        version=version_of(self.catalog, summary.id),
                     )
                 )
         return out
@@ -295,15 +305,30 @@ class EditorService:
 
     # --- escrita -----------------------------------------------------------------
 
-    def create(self, data: dict[str, Any]) -> EditorCampaign:
-        """Grava uma campanha nova; o id não pode existir (nem por um pedido simultâneo)."""
+    def create(self, data: dict[str, Any], *, draft: DraftRef | None = None) -> EditorCampaign:
+        """Grava uma campanha nova; o id não pode existir (nem por um pedido simultâneo). ``draft`` deixa de existir."""
         campaign, _ = self._valid(data)
         path = self._path_for(campaign.id)
         with self._write_lock:
-            return self._write(campaign, path, replace=False)
+            if draft is not None:
+                self.drafts.check(draft, campaign_id=None)
+            saved = self._write(campaign, path, replace=False)
+        self._finish_draft(draft)
+        return saved
 
-    def update(self, campaign_id: str, data: dict[str, Any]) -> EditorCampaign:
-        """Regrava uma campanha que nenhuma mesa usa; o id não muda."""
+    def update(
+        self,
+        campaign_id: str,
+        data: dict[str, Any],
+        *,
+        base_version: str | None = None,
+        draft: DraftRef | None = None,
+        replace_newer: bool = False,
+    ) -> EditorCampaign:
+        """Regrava uma campanha que nenhuma mesa usa; o id não muda. ``draft``, o rascunho dela, deixa de existir.
+
+        Se ela foi finalizada de novo depois de ``base_version``, ``409 campaign_overtaken``, a não ser com ``replace_newer``.
+        """
         path = self._known_path(campaign_id)
         campaign, _ = self._valid(data)
         if campaign.id != campaign_id:
@@ -317,7 +342,33 @@ class EditorService:
                     "campaign_in_use",
                     "esta campanha já tem mesa e é relida por ela: salve uma cópia com outro id",
                 )
-            return self._write(campaign, path, replace=True)
+            if (
+                base_version is not None
+                and not replace_newer
+                and base_version != version_of(self.catalog, campaign_id)
+            ):
+                raise ApiFailure(
+                    409,
+                    "campaign_overtaken",
+                    "a campanha foi finalizada de novo depois da versão que você abriu",
+                )
+            if draft is not None:
+                self.drafts.check(draft, campaign_id=campaign_id)
+            saved = self._write(campaign, path, replace=True)
+        self._finish_draft(draft)
+        return saved
+
+    def _finish_draft(self, draft: DraftRef | None) -> None:
+        """Apaga o rascunho finalizado. A campanha já está gravada: se o banco falhar agora, só sobra um rascunho na lista."""
+        if draft is None:
+            return
+        try:
+            self.drafts.finish(draft)
+        except (StorageBusy, SQLAlchemyError) as exc:
+            print(
+                f"aviso: a campanha foi gravada, mas o rascunho {draft.id} ficou na lista ({type(exc).__name__}).",
+                file=sys.stderr,
+            )
 
     def _valid(self, data: dict[str, Any]) -> tuple[Campaign, Any]:
         report, campaign, rules = self._check(data)
@@ -331,6 +382,8 @@ class EditorService:
 
     def _write(self, campaign: Campaign, path: Path, *, replace: bool) -> EditorCampaign:
         """Grava num temporário da mesma pasta e troca de uma vez; sem ``replace``, falha se o arquivo já existe."""
+        # Lido antes de gravar: ocupado aqui, a pessoa tenta de novo sem nada ter mudado.
+        writable = self.catalog.relative(path) not in self.storage.campaigns_in_use()
         try:
             text = json.dumps(campaign.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n"
             payload = text.encode("utf-8")
@@ -373,8 +426,12 @@ class EditorService:
                 "internal",
                 "a campanha foi gravada, mas o catálogo não a leu; reinicie o servidor",
             ) from exc
-        writable = self.catalog.relative(path) not in self.storage.campaigns_in_use()
-        return EditorCampaign(id=campaign.id, title=campaign.title, writable=writable)
+        return EditorCampaign(
+            id=campaign.id,
+            title=campaign.title,
+            writable=writable,
+            version=version_of(self.catalog, campaign.id),
+        )
 
     # --- prévia ------------------------------------------------------------------
 

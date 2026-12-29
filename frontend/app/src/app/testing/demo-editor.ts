@@ -86,7 +86,12 @@ export function editorServer(
     ...catalogServer(CATALOG, true),
     editor: true,
     llm,
-    editorCampaigns: CATALOG.map((one) => ({ id: one.id, title: one.title, writable: true })),
+    editorCampaigns: CATALOG.map((one) => ({
+      id: one.id,
+      title: one.title,
+      writable: true,
+      version: 'v1',
+    })),
     fullCampaigns: { [AUTHOR_CAMPAIGN.id]: AUTHOR_CAMPAIGN },
     ...over,
   };

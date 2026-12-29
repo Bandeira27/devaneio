@@ -105,7 +105,9 @@ export const ComErroCelular: StoryObj = screen(broken, at('npcs/3'), READY, CELU
 
 const locked = editorServer({
   fullCampaigns: { 'sombra-do-vale': VALE },
-  editorCampaigns: [{ id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false }],
+  editorCampaigns: [
+    { id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false, version: 'v1' },
+  ],
 });
 /** Campanha com mesas: os campos não se editam, e a saída é "Editar uma cópia". */
 export const SoLeitura: StoryObj = screen(locked, at('locais/2'), READY, DESKTOP);

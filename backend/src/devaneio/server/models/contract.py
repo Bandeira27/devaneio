@@ -35,6 +35,10 @@ from .editor import (
     ArchivedLog,
     ArchivedTable,
     CampaignDraft,
+    DraftCreate,
+    DraftDeleted,
+    DraftSave,
+    DraftSummary,
     EditorCampaign,
     EditorTable,
     EditorTableClosed,
@@ -44,6 +48,7 @@ from .editor import (
     PreviewView,
     RuleTrialRequest,
     RuleTrialView,
+    SavedDraft,
     SaveRequest,
     SystemInfo,
     ValidateRequest,
@@ -116,6 +121,8 @@ class ApiRequests(StrictModel):
     editor_rule_trial: RuleTrialRequest
     editor_generate: GenerateRequest
     editor_save: SaveRequest
+    editor_draft_create: DraftCreate
+    editor_draft_save: DraftSave
     editor_llm_settings: LlmSettingsUpdate
     signup: SignupRequest
     login: LoginRequest
@@ -164,6 +171,9 @@ class ApiResponses(StrictModel):
     editor_draft: CampaignDraft
     editor_systems: list[SystemInfo]
     editor_preview: PreviewView
+    editor_drafts: list[DraftSummary]
+    editor_saved_draft: SavedDraft
+    editor_draft_deleted: DraftDeleted
     editor_rule_trial: RuleTrialView
     editor_llm_settings: LlmSettingsView
     editor_llm_test: LlmTestResult

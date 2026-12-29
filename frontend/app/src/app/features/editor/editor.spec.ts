@@ -22,7 +22,7 @@ describe('Editor de campanhas: edição', () => {
     const request = http.expectOne('/editor/campaigns');
     expect(request.request.method).toBe('POST');
     expect((request.request.body as { campaign: Campaign }).campaign.id).toBe('nova-campanha');
-    request.flush({ id: 'nova-campanha', title: 'Nova campanha', writable: true });
+    request.flush({ id: 'nova-campanha', title: 'Nova campanha', writable: true, version: 'v1' });
     await settle();
     await answer();
     expect(router.url).toBe('/c/nova-campanha/roteiro');
@@ -183,7 +183,9 @@ describe('Editor de campanhas: edição', () => {
     await click('a[href="/c/nova/roteiro/locais"]');
     (button('Criar campanha') as HTMLButtonElement).click();
     await settle();
-    http.expectOne('/editor/campaigns').flush({ id: 'nova-campanha', title: 'N', writable: true });
+    http
+      .expectOne('/editor/campaigns')
+      .flush({ id: 'nova-campanha', title: 'N', writable: true, version: 'v1' });
     await settle();
     await answer();
     expect(router.url).toBe('/c/nova-campanha/roteiro/locais');
@@ -199,7 +201,7 @@ describe('Editor de campanhas: edição', () => {
     title.value = 'Mudei durante';
     title.dispatchEvent(new Event('input'));
     harness.detectChanges();
-    post.flush({ id: 'nova-campanha', title: 'N', writable: true });
+    post.flush({ id: 'nova-campanha', title: 'N', writable: true, version: 'v1' });
     await settle();
     await answer();
     expect(root().textContent).toContain('Não gravado');

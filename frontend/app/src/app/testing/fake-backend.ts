@@ -101,7 +101,12 @@ export interface FakeServer {
 /** A resposta de gravar uma campanha: ela como a lista do editor a mostra. */
 function saved(body: unknown): Observable<HttpEvent<unknown>> {
   const campaign = (body as { campaign: Campaign }).campaign;
-  return reply<EditorCampaign>({ id: campaign.id, title: campaign.title, writable: true });
+  return reply<EditorCampaign>({
+    id: campaign.id,
+    title: campaign.title,
+    writable: true,
+    version: 'v1',
+  });
 }
 
 /** As rotas do editor que as telas da campanha leem: só existem quando o servidor atende o editor (a máquina dele). */

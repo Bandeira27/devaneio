@@ -175,3 +175,23 @@ class LibraryCharacter(Base):
     origin_title: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[float] = mapped_column(REAL, nullable=False)
     updated_at: Mapped[float] = mapped_column(REAL, nullable=False)
+
+
+class CampaignDraftRow(Base):
+    """Um rascunho de campanha: ``content`` é o JSON que a tela mandou, sem conferir; nunca vai ao catálogo nem às mesas.
+
+    ``campaign_id`` nulo é uma campanha nova; preenchido, a campanha finalizada que ele muda, e ``base_version`` a versão dela
+    de que partiu. ``title`` e ``errors`` são cópias para a lista. ``revision`` sobe a cada vez que se salva.
+    """
+
+    __tablename__ = "campaign_drafts"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    campaign_id: Mapped[str | None] = mapped_column(Text, nullable=True, unique=True)
+    base_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    errors: Mapped[int] = mapped_column(Integer, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[float] = mapped_column(REAL, nullable=False)
+    updated_at: Mapped[float] = mapped_column(REAL, nullable=False)

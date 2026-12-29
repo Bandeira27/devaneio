@@ -240,7 +240,12 @@ contêiner e máquina virtual falham fechado (o editor some). O id da campanha �
 `os.replace`) e só acontece sem erro de validação. **Campanha com mesa não é sobrescrita** (as mesas releem o arquivo):
 o editor cria ou copia. O corpo do editor tem teto próprio (512 KiB). `create` e `update` rodam sob um lock e `create` usa `os.link`, então
 dois pedidos com o mesmo id não se sobrescrevem; **risco aceito:** uma mesa criada no instante entre a checagem de uso e
-a troca do arquivo de uma campanha passa a reler o arquivo novo. A prévia (`POST /editor/preview`) mostra ao autor o contexto do LLM **com** os segredos (`private_notes`, fatos
+a troca do arquivo de uma campanha passa a reler o arquivo novo. Os
+**rascunhos** (`/editor/drafts`) guardam no banco JSON **não validado**, com os segredos do autor: só saem pelas mesmas guardas,
+nunca viram arquivo, catálogo, mesa nem contexto do LLM, e passam pela validação inteira ao finalizar. O id é gerado aqui
+(`uuid4`), o corpo tem o teto do editor, o guardado para em 1 MiB e há no máximo 50. O backup do banco os leva. Os valores de um
+comando do banco nunca saem no erro (`hide_parameters`). **Risco aceito:** salvar confere a campanha inteira para contar os erros, e
+um corpo feito para isso custa segundos, como já custava em `/editor/validate`; só a própria máquina o alcança. A prévia (`POST /editor/preview`) mostra ao autor o contexto do LLM **com** os segredos (`private_notes`, fatos
 ocultos) por desenho, para ele conferir o que vazaria com `--segredos-no-llm`: por isso ela só existe sob as mesmas
 guardas, não grava nada e o app a guarda só em memória. Os testes estão em `test_server_editor.py`.
 A **referência da API** (`/docs`, com o `openapi.json` em `/docs/openapi.json`) segue a mesma regra de lugar: só a

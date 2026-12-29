@@ -334,7 +334,7 @@ describe('Mundo: só leitura', () => {
   it('a Lógica também não se edita', async () => {
     const { inside } = await openAt('regras/0', {
       campaign: addRule(campaign, { skills: [], publicResources: [], items: [] }),
-      list: [{ id: 'c', title: 'C', writable: false }],
+      list: [{ id: 'c', title: 'C', writable: false, version: 'v1' }],
     });
     expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
     expect(byRole(inside('dv-item-page'), 'button', /^\+/)).toBeNull();
@@ -342,7 +342,7 @@ describe('Mundo: só leitura', () => {
 
   it('com mesa usando a campanha os campos não se editam, e as ligações só levam', async () => {
     const { inside } = await openAt('locais/0', {
-      list: [{ id: 'c', title: 'C', writable: false }],
+      list: [{ id: 'c', title: 'C', writable: false, version: 'v1' }],
     });
     expect(inside('dv-item-page fieldset').matches(':disabled')).toBe(true);
     expect(byRole(inside('dv-item-links'), 'button', /^(Ligar|Desligar)/)).toBeNull();
@@ -424,7 +424,7 @@ describe('Mundo: o mapa', () => {
 
   it('só para ler, o mapa se vê e não cria nem liga', async () => {
     const { press, inside } = await openAt('locais/0', {
-      list: [{ id: 'c', title: 'C', writable: false }],
+      list: [{ id: 'c', title: 'C', writable: false, version: 'v1' }],
     });
     await press('Mapa');
     expect(byRole(inside('dv-world-map'), 'button', 'Local')).toBeNull();

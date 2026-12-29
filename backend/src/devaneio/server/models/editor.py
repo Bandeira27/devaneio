@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from devaneio.game import Ending, Phase
 from devaneio.llm.campaign_draft import MAX_IDEA_CHARS
@@ -20,11 +20,14 @@ class EditorCampaign(StrictModel):
     """Uma campanha da pasta, como o editor a lista.
 
     ``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.
+    ``version`` identifica a versão finalizada: muda a cada vez que ela é finalizada de novo. Leia a lista **antes** da campanha:
+    se ela mudar no meio, a versão fica velha e a tela só avisa a mais, em vez de substituir sem avisar.
     """
 
     id: Id
     title: str
     writable: bool
+    version: str
 
 
 class ValidateRequest(StrictModel):
@@ -52,10 +55,81 @@ class GenerateRequest(StrictModel):
     ]
 
 
+class DraftRef(StrictModel):
+    """Um rascunho e a última ``revision`` que a tela conhece."""
+
+    id: Id
+    revision: int = Field(ge=1)
+
+
 class SaveRequest(StrictModel):
-    """A campanha a gravar: o servidor a valida de novo e só grava sem erro."""
+    """A campanha a finalizar: o servidor a valida de novo e só grava sem erro.
+
+    ``base_version`` é a ``version`` de que a tela partiu: se a campanha foi finalizada de novo depois dela, é preciso confirmar
+    com ``replace_newer``. ``draft`` é o rascunho de que ela veio, que deixa de existir.
+    """
 
     campaign: dict[str, Any]
+    base_version: Annotated[str, StringConstraints(max_length=64)] | None = None
+    draft: DraftRef | None = None
+    replace_newer: bool = False
+
+
+class DraftCreate(StrictModel):
+    """Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).
+
+    Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.
+    """
+
+    campaign: dict[str, Any]
+    campaign_id: Id | None = None
+    base_version: Annotated[str, StringConstraints(max_length=64)] | None = None
+
+    @model_validator(mode="after")
+    def _version_goes_with_the_campaign(self) -> DraftCreate:
+        if (self.campaign_id is None) != (self.base_version is None):
+            raise ValueError("base_version vai junto com campaign_id, e só com ele")
+        return self
+
+
+class DraftSave(StrictModel):
+    """O rascunho de novo; ``revision`` é a última que a tela conhece, para uma aba não apagar o que outra salvou."""
+
+    campaign: dict[str, Any]
+    revision: int = Field(ge=1)
+
+
+DraftState = Literal["ready", "overtaken", "locked", "missing"]
+
+
+class DraftSummary(StrictModel):
+    """Um rascunho na lista. ``errors`` conta o que impede de finalizar; ``updated_at`` vem em segundos de época.
+
+    ``state`` diz o que houve com a campanha dele: ``ready`` (nada), ``overtaken`` (foi finalizada de novo depois), ``locked``
+    (ganhou uma mesa: só dá para finalizar uma cópia) ou ``missing`` (saiu da pasta).
+    """
+
+    id: Id
+    campaign_id: Id | None
+    base_version: str | None
+    title: str
+    errors: int
+    state: DraftState
+    revision: int
+    updated_at: float
+
+
+class SavedDraft(StrictModel):
+    """Um rascunho para continuar: a campanha volta como foi salva, sem passar pela validação."""
+
+    draft: DraftSummary
+    campaign: dict[str, Any]
+
+
+class DraftDeleted(StrictModel):
+    """A confirmação de que o rascunho foi apagado."""
+
+    id: Id
 
 
 class AboutItem(StrictModel):

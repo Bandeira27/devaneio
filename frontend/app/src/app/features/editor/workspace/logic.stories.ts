@@ -163,7 +163,9 @@ export const RegraComErroCelular: StoryObj = screen(broken, at('regras/2'), LINE
 const locked = editorServer({
   fullCampaigns: { 'sombra-do-vale': VALE },
   report: REPORT,
-  editorCampaigns: [{ id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false }],
+  editorCampaigns: [
+    { id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false, version: 'v1' },
+  ],
 });
 /** Campanha com mesas: o roteiro só se lê. */
 export const SoLeitura: StoryObj = screen(locked, at('regras/2'), LINES, DESKTOP);

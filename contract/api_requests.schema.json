@@ -141,6 +141,85 @@
       "title": "CreateTableRequest",
       "type": "object"
     },
+    "DraftCreate": {
+      "additionalProperties": false,
+      "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.",
+      "properties": {
+        "campaign": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "base_version": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "campaign"
+      ],
+      "title": "DraftCreate",
+      "type": "object"
+    },
+    "DraftRef": {
+      "additionalProperties": false,
+      "description": "Um rascunho e a última ``revision`` que a tela conhece.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "title": "DraftRef",
+      "type": "object"
+    },
+    "DraftSave": {
+      "additionalProperties": false,
+      "description": "O rascunho de novo; ``revision`` é a última que a tela conhece, para uma aba não apagar o que outra salvou.",
+      "properties": {
+        "campaign": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "revision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "campaign",
+        "revision"
+      ],
+      "title": "DraftSave",
+      "type": "object"
+    },
     "FitRequest": {
       "additionalProperties": false,
       "description": "Em que mesa a pessoa quer usar o personagem da biblioteca.",
@@ -541,11 +620,38 @@
     },
     "SaveRequest": {
       "additionalProperties": false,
-      "description": "A campanha a gravar: o servidor a valida de novo e só grava sem erro.",
+      "description": "A campanha a finalizar: o servidor a valida de novo e só grava sem erro.\n\n``base_version`` é a ``version`` de que a tela partiu: se a campanha foi finalizada de novo depois dela, é preciso confirmar\ncom ``replace_newer``. ``draft`` é o rascunho de que ela veio, que deixa de existir.",
       "properties": {
         "campaign": {
           "additionalProperties": true,
           "type": "object"
+        },
+        "base_version": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DraftRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "replace_newer": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -743,6 +849,12 @@
     "editor_save": {
       "$ref": "#/$defs/SaveRequest"
     },
+    "editor_draft_create": {
+      "$ref": "#/$defs/DraftCreate"
+    },
+    "editor_draft_save": {
+      "$ref": "#/$defs/DraftSave"
+    },
     "editor_llm_settings": {
       "$ref": "#/$defs/LlmSettingsUpdate"
     },
@@ -801,6 +913,8 @@
     "editor_rule_trial",
     "editor_generate",
     "editor_save",
+    "editor_draft_create",
+    "editor_draft_save",
     "editor_llm_settings",
     "signup",
     "login",

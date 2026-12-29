@@ -3286,7 +3286,7 @@
           "Editor: campanhas"
         ],
         "summary": "Cria uma campanha",
-        "description": "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "description": "Com `draft`, o rascunho de que ela veio deixa de existir. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
         "operationId": "editor_create",
         "requestBody": {
           "content": {
@@ -3350,7 +3350,7 @@
             }
           },
           "409": {
-            "description": "`campaign_exists`: já há uma campanha com esse id",
+            "description": "`campaign_exists` (já há uma campanha com esse id) ou `draft_changed` (outra aba salvou o rascunho)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3511,7 +3511,7 @@
           "Editor: campanhas"
         ],
         "summary": "Grava uma campanha existente",
-        "description": "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "description": "Com `base_version`, só substitui a versão de que a tela partiu. Com `draft`, o rascunho de que ela veio deixa de existir. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
         "operationId": "editor_update",
         "parameters": [
           {
@@ -3568,7 +3568,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found`: campanha desconhecida",
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found` (campanha desconhecida) ou `draft_not_found` (o rascunho é de outra campanha)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3588,7 +3588,7 @@
             }
           },
           "409": {
-            "description": "`campaign_id_changed`, `campaign_in_use` ou `campaign_unreadable`",
+            "description": "`campaign_id_changed`, `campaign_in_use`, `campaign_unreadable`, `campaign_overtaken` (finalizada de novo depois de `base_version`: confirme com `replace_newer`) ou `draft_changed` (outra aba salvou o rascunho)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3629,6 +3629,523 @@
           },
           "422": {
             "description": "`campaign_invalid`: a campanha tem erros; corrija antes de salvar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/editor/drafts": {
+      "get": {
+        "tags": [
+          "Editor: rascunhos"
+        ],
+        "summary": "Rascunhos de campanha, o mais recente primeiro",
+        "description": "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_drafts",
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Editor Drafts Editor Drafts Get"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Editor: rascunhos"
+        ],
+        "summary": "Começa um rascunho",
+        "description": "A campanha pode ter erros. O rascunho não aparece no catálogo nem chega às mesas. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_draft_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `not_found`: campanha desconhecida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`draft_exists` (a campanha já tem um) ou `draft_limit` (rascunhos demais)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`campaign_invalid`: há um número que o JSON não tem (como 1e999)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/editor/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "Editor: rascunhos"
+        ],
+        "summary": "O rascunho inteiro, para continuar",
+        "description": "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_draft_get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id do rascunho.",
+              "title": "Draft Id"
+            },
+            "description": "Id do rascunho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `draft_not_found`: rascunho inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`draft_unreadable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Editor: rascunhos"
+        ],
+        "summary": "Salva o rascunho por cima",
+        "description": "Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_draft_save",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id do rascunho.",
+              "title": "Draft Id"
+            },
+            "description": "Id do rascunho."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `draft_not_found`: rascunho inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`draft_changed`: outra aba o salvou depois; leia de novo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`campaign_invalid`: há um número que o JSON não tem (como 1e999)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Editor: rascunhos"
+        ],
+        "summary": "Apaga um rascunho",
+        "description": "Definitivo: não há como desfazer. A campanha finalizada, se há uma, continua como está. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_draft_delete",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id do rascunho.",
+              "title": "Draft Id"
+            },
+            "description": "Id do rascunho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDeleted"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `draft_not_found`: rascunho inexistente",
             "content": {
               "application/json": {
                 "schema": {
@@ -10274,6 +10791,178 @@
         "title": "Done",
         "description": "Resposta de quem só faz algo e não devolve dado."
       },
+      "DraftCreate": {
+        "properties": {
+          "campaign": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Campaign"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "campaign"
+        ],
+        "title": "DraftCreate",
+        "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la."
+      },
+      "DraftDeleted": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DraftDeleted",
+        "description": "A confirmação de que o rascunho foi apagado."
+      },
+      "DraftRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "title": "DraftRef",
+        "description": "Um rascunho e a última ``revision`` que a tela conhece."
+      },
+      "DraftSave": {
+        "properties": {
+          "campaign": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Campaign"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "campaign",
+          "revision"
+        ],
+        "title": "DraftSave",
+        "description": "O rascunho de novo; ``revision`` é a última que a tela conhece, para uma aba não apagar o que outra salvou."
+      },
+      "DraftSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "overtaken",
+              "locked",
+              "missing"
+            ],
+            "title": "State"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "number",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "campaign_id",
+          "base_version",
+          "title",
+          "errors",
+          "state",
+          "revision",
+          "updated_at"
+        ],
+        "title": "DraftSummary",
+        "description": "Um rascunho na lista. ``errors`` conta o que impede de finalizar; ``updated_at`` vem em segundos de época.\n\n``state`` diz o que houve com a campanha dele: ``ready`` (nada), ``overtaken`` (foi finalizada de novo depois), ``locked``\n(ganhou uma mesa: só dá para finalizar uma cópia) ou ``missing`` (saiu da pasta)."
+      },
       "DraftView": {
         "properties": {
           "pieces": {
@@ -10318,6 +11007,10 @@
           "writable": {
             "type": "boolean",
             "title": "Writable"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
           }
         },
         "additionalProperties": false,
@@ -10325,10 +11018,11 @@
         "required": [
           "id",
           "title",
-          "writable"
+          "writable",
+          "version"
         ],
         "title": "EditorCampaign",
-        "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia."
+        "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.\n``version`` identifica a versão finalizada: muda a cada vez que ela é finalizada de novo. Leia a lista **antes** da campanha:\nse ela mudar no meio, a versão fica velha e a tela só avisa a mais, em vez de substituir sem avisar."
       },
       "EditorTable": {
         "properties": {
@@ -14269,6 +14963,33 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Campaign"
+          },
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replace_newer": {
+            "type": "boolean",
+            "title": "Replace Newer",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -14277,7 +14998,27 @@
           "campaign"
         ],
         "title": "SaveRequest",
-        "description": "A campanha a gravar: o servidor a valida de novo e só grava sem erro."
+        "description": "A campanha a finalizar: o servidor a valida de novo e só grava sem erro.\n\n``base_version`` é a ``version`` de que a tela partiu: se a campanha foi finalizada de novo depois dela, é preciso confirmar\ncom ``replace_newer``. ``draft`` é o rascunho de que ela veio, que deixa de existir."
+      },
+      "SavedDraft": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/DraftSummary"
+          },
+          "campaign": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Campaign"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft",
+          "campaign"
+        ],
+        "title": "SavedDraft",
+        "description": "Um rascunho para continuar: a campanha volta como foi salva, sem passar pela validação."
       },
       "SayRequest": {
         "properties": {
@@ -15621,6 +16362,10 @@
     {
       "name": "Editor: campanhas",
       "description": "Escrever e validar campanhas. Só atende a própria máquina."
+    },
+    {
+      "name": "Editor: rascunhos",
+      "description": "Guardar o que se escreve de uma campanha antes de finalizá-la. Só atende a própria máquina."
     },
     {
       "name": "Editor: mesas",

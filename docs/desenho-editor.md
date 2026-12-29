@@ -49,25 +49,30 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 
 ## API (`server/editor.py`)
 
-| Rota                                                          | Faz                                                                                                                             |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /editor/campaigns`                                       | `[{id, title, writable}]`; `writable` = nenhuma mesa usa o arquivo                                                              |
-| `GET /editor/campaigns/{id}`                                  | a `Campaign` inteira                                                                                                            |
-| `POST /editor/validate` `{campaign}`                          | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                                                    |
-| `POST /editor/campaigns` `{campaign}`                         | cria (`409` se o id existe); `201 {id, title, writable}`                                                                        |
-| `PUT /editor/campaigns/{id}` `{campaign}`                     | regrava (`409` com mesa; o id não muda)                                                                                         |
-| `GET /editor/systems` e `/editor/systems/{id}`                | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                                                  |
-| `POST /editor/preview` `{campaign}`                           | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                                      |
-| `POST /editor/npc-life` `{campaign, attributes, resources}`   | `{max_hp}`: a vida que a fórmula do sistema dá a um NPC com esses atributos e recursos (`null` se a fórmula sorteia); não grava |
-| `POST /editor/rule-trial` `{campaign, rule_id, adjust, seed}` | `{trigger, knobs, event, problem, outcome}`: testa uma regra numa situação de exemplo (ver "Testar uma regra"); não grava       |
-| `POST /editor/generate` `{idea}`                              | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                             |
-| `GET /editor/campaigns/{id}/tables`                           | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                |
-| `DELETE /editor/tables/{id}`                                  | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                           |
-| `GET /editor/campaigns/{id}/archived-tables`                  | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro                      |
-| `POST /editor/archived-tables/{id}/restore`                   | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio                              |
-| `GET /editor/archived-tables/{id}/log`                        | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                                                |
-| `DELETE /editor/archived-tables/{id}`                         | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                                        |
-| `POST /editor/tables/{id}/host-access`                        | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                      |
+| Rota                                                                          | Faz                                                                                                                                      |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /editor/campaigns`                                                       | `[{id, title, writable, version}]`; `writable` = nenhuma mesa usa o arquivo; `version` muda a cada vez que ela é finalizada              |
+| `GET /editor/campaigns/{id}`                                                  | a `Campaign` inteira                                                                                                                     |
+| `POST /editor/validate` `{campaign}`                                          | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                                                             |
+| `POST /editor/campaigns` `{campaign, draft}`                                  | cria (`409` se o id existe) e apaga o rascunho `draft`; `201 {id, title, writable, version}`                                             |
+| `PUT /editor/campaigns/{id}` `{campaign, base_version, draft, replace_newer}` | regrava e apaga o rascunho `draft` (`409` com mesa, `campaign_overtaken` se ela mudou depois de `base_version`; o id não muda)           |
+| `GET /editor/systems` e `/editor/systems/{id}`                                | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                                                           |
+| `POST /editor/preview` `{campaign}`                                           | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                                               |
+| `POST /editor/npc-life` `{campaign, attributes, resources}`                   | `{max_hp}`: a vida que a fórmula do sistema dá a um NPC com esses atributos e recursos (`null` se a fórmula sorteia); não grava          |
+| `POST /editor/rule-trial` `{campaign, rule_id, adjust, seed}`                 | `{trigger, knobs, event, problem, outcome}`: testa uma regra numa situação de exemplo (ver "Testar uma regra"); não grava                |
+| `GET /editor/drafts`                                                          | os rascunhos, o mais recente primeiro: `[{id, campaign_id, base_version, title, errors, state, revision, updated_at}]` (ver "Rascunhos") |
+| `POST /editor/drafts` `{campaign, campaign_id, base_version}`                 | começa um rascunho; aceita campanha com erros. `409 draft_exists` ou `draft_limit`                                                       |
+| `GET /editor/drafts/{id}`                                                     | `{draft, campaign}`: o rascunho inteiro, como foi salvo                                                                                  |
+| `PUT /editor/drafts/{id}` `{campaign, revision}`                              | salva por cima; `409 draft_changed` se outra aba salvou no meio                                                                          |
+| `DELETE /editor/drafts/{id}`                                                  | apaga de vez                                                                                                                             |
+| `POST /editor/generate` `{idea}`                                              | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                                      |
+| `GET /editor/campaigns/{id}/tables`                                           | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                         |
+| `DELETE /editor/tables/{id}`                                                  | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                                    |
+| `GET /editor/campaigns/{id}/archived-tables`                                  | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro                               |
+| `POST /editor/archived-tables/{id}/restore`                                   | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio                                       |
+| `GET /editor/archived-tables/{id}/log`                                        | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                                                         |
+| `DELETE /editor/archived-tables/{id}`                                         | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                                                 |
+| `POST /editor/tables/{id}/host-access`                                        | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                               |
 
 O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
 (`rules.N`) ou o de um efeito dela (`rules.N.do.M` ou `rules.N.otherwise.M`; no ramo de um teste, `rules.N.do.M.on_fail.K`), posições de 0; nos outros erros de integridade ele vem vazio ("a
@@ -191,6 +196,26 @@ devolve o resultado, sem gravar.
 - **Fica de fora:** vários personagens, os ataques dos NPCs hostis ao fim do turno e uma sequência de eventos.
 - **Custo:** centenas de regras e NPCs levam uma fração de segundo. Só marcos em cadeia que se concluem sozinhos pesam (300
   levam perto de 2 s), porque cada avanço copia o estado, como na mesa.
+
+## Rascunhos (`/editor/drafts`, #199, 2026-12-29)
+
+O mestre salva o que está escrevendo, mesmo com erros, e finaliza quando estiver pronto. O código está em `server/drafts.py`.
+
+- **No banco, não na pasta de campanhas.** Um rascunho nunca chega ao catálogo nem às mesas. O servidor guarda o JSON como a
+  tela o mandou e só o confere ao finalizar.
+- **Um rascunho por campanha; de campanhas novas, vários**, até 50 no total. Continuar abre direto, sem pergunta.
+- **Finalizar apaga o rascunho.** `POST` e `PUT /editor/campaigns` recebem `draft` (`id` e `revision`). A campanha é gravada
+  primeiro: se o banco falhar na hora de apagar, sobra um rascunho na lista, nunca uma campanha perdida. Um salvamento mais
+  novo, de outra aba, também não é apagado.
+- **Substituir uma versão mais nova pede confirmação.** A tela manda a `base_version` de que partiu, a impressão digital do
+  arquivo; se a campanha foi finalizada de novo depois, `409 campaign_overtaken` até vir `replace_newer`. A conferência não depende
+  de o rascunho ainda existir: a segunda aba a finalizar também é avisada. Na lista, o estado é `overtaken`. Não há junção de
+  versões.
+- **Campanha que ganhou mesa** (`locked`): o rascunho continua, mas só vira uma cópia.
+- **Duas abas:** cada salvamento leva a `revision` que a aba conhece. A aba atrasada recebe `409` em vez de apagar o que a outra
+  salvou. Repetir um salvamento cuja resposta se perdeu não conta como outra aba.
+- **Descartado:** guardar no navegador (some ao limpar os dados ou trocar de navegador) e gravar arquivos `.rascunho` na pasta
+  de campanhas (o catálogo e as cópias da pasta teriam de aprender a ignorá-los).
 
 ## Partes
 

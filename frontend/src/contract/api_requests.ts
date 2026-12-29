@@ -28,6 +28,8 @@ export interface ApiRequests {
   editor_rule_trial: RuleTrialRequest;
   editor_generate: GenerateRequest;
   editor_save: SaveRequest;
+  editor_draft_create: DraftCreate;
+  editor_draft_save: DraftSave;
   editor_llm_settings: LlmSettingsUpdate;
   signup: SignupRequest;
   login: LoginRequest;
@@ -192,12 +194,46 @@ export interface GenerateRequest {
   idea: string;
 }
 /**
- * A campanha a gravar: o servidor a valida de novo e só grava sem erro.
+ * A campanha a finalizar: o servidor a valida de novo e só grava sem erro.
+ *
+ * ``base_version`` é a ``version`` de que a tela partiu: se a campanha foi finalizada de novo depois dela, é preciso confirmar
+ * com ``replace_newer``. ``draft`` é o rascunho de que ela veio, que deixa de existir.
  */
 export interface SaveRequest {
   campaign: {
     [k: string]: unknown;
   };
+  base_version?: string | null;
+  draft?: DraftRef | null;
+  replace_newer?: boolean;
+}
+/**
+ * Um rascunho e a última ``revision`` que a tela conhece.
+ */
+export interface DraftRef {
+  id: string;
+  revision: number;
+}
+/**
+ * Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).
+ *
+ * Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.
+ */
+export interface DraftCreate {
+  campaign: {
+    [k: string]: unknown;
+  };
+  campaign_id?: string | null;
+  base_version?: string | null;
+}
+/**
+ * O rascunho de novo; ``revision`` é a última que a tela conhece, para uma aba não apagar o que outra salvou.
+ */
+export interface DraftSave {
+  campaign: {
+    [k: string]: unknown;
+  };
+  revision: number;
 }
 /**
  * A configuração a guardar. `api_key` ausente mantém a chave atual; não existe "enviar vazio".

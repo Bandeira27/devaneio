@@ -54,6 +54,9 @@ export interface ApiResponses {
   editor_draft: CampaignDraft;
   editor_systems: SystemInfo[];
   editor_preview: PreviewView;
+  editor_drafts: DraftSummary[];
+  editor_saved_draft: SavedDraft;
+  editor_draft_deleted: DraftDeleted;
   editor_rule_trial: RuleTrialView;
   editor_llm_settings: LlmSettingsView;
   editor_llm_test: LlmTestResult;
@@ -1512,11 +1515,14 @@ export interface CombatInfo {
  * Uma campanha da pasta, como o editor a lista.
  *
  * ``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.
+ * ``version`` identifica a versão finalizada: muda a cada vez que ela é finalizada de novo. Leia a lista **antes** da campanha:
+ * se ela mudar no meio, a versão fica velha e a tela só avisa a mais, em vez de substituir sem avisar.
  */
 export interface EditorCampaign {
   id: string;
   title: string;
   writable: boolean;
+  version: string;
 }
 /**
  * Uma mesa que usa uma campanha, como o editor a lista (sem nenhum segredo: nem token, nem convite).
@@ -1685,6 +1691,37 @@ export interface PreviewView {
   copilot_chars: number;
   copilot_limit: number;
   rules: RulePhrase[];
+}
+/**
+ * Um rascunho na lista. ``errors`` conta o que impede de finalizar; ``updated_at`` vem em segundos de época.
+ *
+ * ``state`` diz o que houve com a campanha dele: ``ready`` (nada), ``overtaken`` (foi finalizada de novo depois), ``locked``
+ * (ganhou uma mesa: só dá para finalizar uma cópia) ou ``missing`` (saiu da pasta).
+ */
+export interface DraftSummary {
+  id: string;
+  campaign_id: string | null;
+  base_version: string | null;
+  title: string;
+  errors: number;
+  state: "ready" | "overtaken" | "locked" | "missing";
+  revision: number;
+  updated_at: number;
+}
+/**
+ * Um rascunho para continuar: a campanha volta como foi salva, sem passar pela validação.
+ */
+export interface SavedDraft {
+  draft: DraftSummary;
+  campaign: {
+    [k: string]: unknown;
+  };
+}
+/**
+ * A confirmação de que o rascunho foi apagado.
+ */
+export interface DraftDeleted {
+  id: string;
 }
 /**
  * O teste de uma regra: o gatilho em frase, os ajustes, o evento que aconteceu e o resultado.

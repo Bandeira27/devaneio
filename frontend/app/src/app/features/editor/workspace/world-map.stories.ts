@@ -17,7 +17,11 @@ const serve = (campaign: typeof VALE, writable = true) =>
     report: REPORT_RULES,
     ...(writable
       ? {}
-      : { editorCampaigns: [{ id: 'sombra-do-vale', title: campaign.title, writable }] }),
+      : {
+          editorCampaigns: [
+            { id: 'sombra-do-vale', title: campaign.title, writable, version: 'v1' },
+          ],
+        }),
   });
 const MAP = pressing('.views button:last-child');
 const onMap = (campaign: typeof VALE, path: string, size = DESKTOP, writable = true): StoryObj =>

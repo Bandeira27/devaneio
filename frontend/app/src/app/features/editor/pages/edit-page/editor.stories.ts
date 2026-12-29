@@ -35,7 +35,9 @@ export const NovaSemIA: StoryObj = screen(open, NEW, READY, DESKTOP);
 export const NovaSemIACelular: StoryObj = screen(open, NEW, READY, CELULAR);
 
 const locked = editorServer({
-  editorCampaigns: [{ id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false }],
+  editorCampaigns: [
+    { id: 'sombra-do-vale', title: 'A Sombra do Vale', writable: false, version: 'v1' },
+  ],
 });
 /** A campanha já tem mesa: só leitura, com "Editar uma cópia" e o caminho para as mesas. */
 export const SoLeitura: StoryObj = screen(locked, OPEN, READY, DESKTOP);

@@ -65,8 +65,8 @@ export const OK: ValidationReport = {
 };
 export const SYSTEMS = [{ id: 'default', name: 'Devaneio Básico' }];
 export const LIST = [
-  { id: 'c', title: 'C', writable: true },
-  { id: 'com-mesa', title: 'Com mesa', writable: false },
+  { id: 'c', title: 'C', writable: true, version: 'v1' },
+  { id: 'com-mesa', title: 'Com mesa', writable: false, version: 'v1' },
 ];
 /** As campanhas do servidor, como o quadro da campanha as lê (o editor tem as suas, em `LIST`). */
 export const CAMPAIGNS = LIST.map(({ id, title }) => ({ id, title, premise: 'Uma premissa.' }));

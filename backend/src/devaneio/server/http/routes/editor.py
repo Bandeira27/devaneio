@@ -10,6 +10,10 @@ from ...models import (
     ArchivedTable,
     CampaignDraft,
     CharacterPreview,
+    DraftCreate,
+    DraftDeleted,
+    DraftSave,
+    DraftSummary,
     EditorCampaign,
     EditorTable,
     EditorTableClosed,
@@ -23,25 +27,30 @@ from ...models import (
     RulesView,
     RuleTrialRequest,
     RuleTrialView,
+    SavedDraft,
     SaveRequest,
     SystemInfo,
     ValidateRequest,
     ValidationReport,
 )
-from .common import CampaignId, Editor, Settings, SystemId, TableId, fails, router
+from .common import CampaignId, DraftId, Editor, Settings, SystemId, TableId, fails, router
 from .failures import (
     BAD_BODY,
     EDITOR_CAMPAIGNS,
+    EDITOR_DRAFTS,
     EDITOR_LLM,
     EDITOR_SYSTEMS,
     EDITOR_TABLES,
     INVALID,
     NO_ARCHIVED,
     NO_CAMPAIGN,
+    NO_CAMPAIGN_OR_DRAFT,
     NO_CAMPAIGN_TABLES,
+    NO_DRAFT,
     NO_TABLE,
     NOT_LOCAL,
     UNREADABLE,
+    UNSTORABLE,
     Failure,
 )
 
@@ -66,13 +75,19 @@ def editor_campaigns(editor: Editor) -> list[EditorCampaign]:
     responses=fails(
         BAD_BODY,
         NOT_LOCAL,
-        Failure(409, "`campaign_exists`: já há uma campanha com esse id"),
+        Failure(
+            409,
+            "`campaign_exists` (já há uma campanha com esse id) ou `draft_changed` (outra aba salvou o rascunho)",
+        ),
         INVALID,
     ),
 )
 def editor_create(body: SaveRequest, editor: Editor) -> EditorCampaign:
-    """Cria uma campanha."""
-    return editor.create(body.campaign)
+    """Cria uma campanha.
+
+    Com `draft`, o rascunho de que ela veio deixa de existir.
+    """
+    return editor.create(body.campaign, draft=body.draft)
 
 
 @editors.get(
@@ -91,14 +106,93 @@ def editor_get(campaign_id: CampaignId, editor: Editor) -> Campaign:
     responses=fails(
         BAD_BODY,
         NOT_LOCAL,
-        NO_CAMPAIGN,
-        Failure(409, "`campaign_id_changed`, `campaign_in_use` ou `campaign_unreadable`"),
+        NO_CAMPAIGN_OR_DRAFT,
+        Failure(
+            409,
+            "`campaign_id_changed`, `campaign_in_use`, `campaign_unreadable`, `campaign_overtaken` (finalizada de "
+            "novo depois de `base_version`: confirme com `replace_newer`) ou `draft_changed` (outra aba salvou "
+            "o rascunho)",
+        ),
         INVALID,
     ),
 )
 def editor_update(campaign_id: CampaignId, body: SaveRequest, editor: Editor) -> EditorCampaign:
-    """Grava uma campanha existente."""
-    return editor.update(campaign_id, body.campaign)
+    """Grava uma campanha existente.
+
+    Com `base_version`, só substitui a versão de que a tela partiu. Com `draft`, o rascunho de que ela veio deixa de existir.
+    """
+    return editor.update(
+        campaign_id,
+        body.campaign,
+        base_version=body.base_version,
+        draft=body.draft,
+        replace_newer=body.replace_newer,
+    )
+
+
+@editors.get("/editor/drafts", tags=[EDITOR_DRAFTS], responses=fails(NOT_LOCAL))
+def editor_drafts(editor: Editor) -> list[DraftSummary]:
+    """Rascunhos de campanha, o mais recente primeiro."""
+    return editor.drafts.list()
+
+
+@editors.post(
+    "/editor/drafts",
+    tags=[EDITOR_DRAFTS],
+    status_code=201,
+    responses=fails(
+        BAD_BODY,
+        NOT_LOCAL,
+        NO_CAMPAIGN,
+        Failure(409, "`draft_exists` (a campanha já tem um) ou `draft_limit` (rascunhos demais)"),
+        UNSTORABLE,
+    ),
+)
+def editor_draft_create(body: DraftCreate, editor: Editor) -> DraftSummary:
+    """Começa um rascunho.
+
+    A campanha pode ter erros. O rascunho não aparece no catálogo nem chega às mesas.
+    """
+    return editor.drafts.create(
+        body.campaign, campaign_id=body.campaign_id, base_version=body.base_version
+    )
+
+
+@editors.get(
+    "/editor/drafts/{draft_id}",
+    tags=[EDITOR_DRAFTS],
+    responses=fails(NOT_LOCAL, NO_DRAFT, Failure(409, "`draft_unreadable`")),
+)
+def editor_draft_get(draft_id: DraftId, editor: Editor) -> SavedDraft:
+    """O rascunho inteiro, para continuar."""
+    return editor.drafts.read(draft_id)
+
+
+@editors.put(
+    "/editor/drafts/{draft_id}",
+    tags=[EDITOR_DRAFTS],
+    responses=fails(
+        BAD_BODY,
+        NOT_LOCAL,
+        NO_DRAFT,
+        Failure(409, "`draft_changed`: outra aba o salvou depois; leia de novo"),
+        UNSTORABLE,
+    ),
+)
+def editor_draft_save(draft_id: DraftId, body: DraftSave, editor: Editor) -> DraftSummary:
+    """Salva o rascunho por cima."""
+    return editor.drafts.save(draft_id, body.campaign, revision=body.revision)
+
+
+@editors.delete(
+    "/editor/drafts/{draft_id}", tags=[EDITOR_DRAFTS], responses=fails(NOT_LOCAL, NO_DRAFT)
+)
+def editor_draft_delete(draft_id: DraftId, editor: Editor) -> DraftDeleted:
+    """Apaga um rascunho.
+
+    Definitivo: não há como desfazer. A campanha finalizada, se há uma, continua como está.
+    """
+    return editor.drafts.delete(draft_id)
 
 
 @editors.post("/editor/validate", tags=[EDITOR_CAMPAIGNS], responses=fails(BAD_BODY, NOT_LOCAL))

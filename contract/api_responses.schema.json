@@ -1920,6 +1920,85 @@
       "title": "Done",
       "type": "object"
     },
+    "DraftDeleted": {
+      "additionalProperties": false,
+      "description": "A confirmação de que o rascunho foi apagado.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DraftDeleted",
+      "type": "object"
+    },
+    "DraftSummary": {
+      "additionalProperties": false,
+      "description": "Um rascunho na lista. ``errors`` conta o que impede de finalizar; ``updated_at`` vem em segundos de época.\n\n``state`` diz o que houve com a campanha dele: ``ready`` (nada), ``overtaken`` (foi finalizada de novo depois), ``locked``\n(ganhou uma mesa: só dá para finalizar uma cópia) ou ``missing`` (saiu da pasta).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "overtaken",
+            "locked",
+            "missing"
+          ],
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "campaign_id",
+        "base_version",
+        "title",
+        "errors",
+        "state",
+        "revision",
+        "updated_at"
+      ],
+      "title": "DraftSummary",
+      "type": "object"
+    },
     "DraftView": {
       "additionalProperties": false,
       "description": "A narração que o mestre ainda está escrevendo, antes de virar ``narration`` de um evento.\n\n``pieces`` são as frases prontas, na ordem. ``interrupted``: o que chegou não vale (o mestre falhou ou\na mesa mudou no meio) e ``after`` é a revisão em que ficou o resumo que vale no lugar.",
@@ -1949,7 +2028,7 @@
     },
     "EditorCampaign": {
       "additionalProperties": false,
-      "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.",
+      "description": "Uma campanha da pasta, como o editor a lista.\n\n``writable`` é falso quando alguma mesa já usa o arquivo: o editor não o sobrescreve, só copia.\n``version`` identifica a versão finalizada: muda a cada vez que ela é finalizada de novo. Leia a lista **antes** da campanha:\nse ela mudar no meio, a versão fica velha e a tela só avisa a mais, em vez de substituir sem avisar.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9][a-z0-9_-]*$",
@@ -1960,12 +2039,16 @@
         },
         "writable": {
           "type": "boolean"
+        },
+        "version": {
+          "type": "string"
         }
       },
       "required": [
         "id",
         "title",
-        "writable"
+        "writable",
+        "version"
       ],
       "title": "EditorCampaign",
       "type": "object"
@@ -5226,6 +5309,25 @@
       "title": "RulesView",
       "type": "object"
     },
+    "SavedDraft": {
+      "additionalProperties": false,
+      "description": "Um rascunho para continuar: a campanha volta como foi salva, sem passar pela validação.",
+      "properties": {
+        "draft": {
+          "$ref": "#/$defs/DraftSummary"
+        },
+        "campaign": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "draft",
+        "campaign"
+      ],
+      "title": "SavedDraft",
+      "type": "object"
+    },
     "SayResult": {
       "additionalProperties": false,
       "description": "O resultado de um texto livre: o de um comando, mais a fala do mestre.",
@@ -6386,6 +6488,18 @@
     "editor_preview": {
       "$ref": "#/$defs/PreviewView"
     },
+    "editor_drafts": {
+      "items": {
+        "$ref": "#/$defs/DraftSummary"
+      },
+      "type": "array"
+    },
+    "editor_saved_draft": {
+      "$ref": "#/$defs/SavedDraft"
+    },
+    "editor_draft_deleted": {
+      "$ref": "#/$defs/DraftDeleted"
+    },
     "editor_rule_trial": {
       "$ref": "#/$defs/RuleTrialView"
     },
@@ -6481,6 +6595,9 @@
     "editor_draft",
     "editor_systems",
     "editor_preview",
+    "editor_drafts",
+    "editor_saved_draft",
+    "editor_draft_deleted",
     "editor_rule_trial",
     "editor_llm_settings",
     "editor_llm_test",

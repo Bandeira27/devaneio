@@ -188,6 +188,11 @@ SAMPLES = (
         "INSERT INTO signup_invites (id, code_hash, created_at, expires_at, used_at) "
         "VALUES ('convite', 'codigo', 12.5, 13.5, NULL)",
     ),
+    (
+        12,
+        "INSERT INTO campaign_drafts (id, campaign_id, base_version, title, content, errors, revision, "
+        "created_at, updated_at) VALUES ('rascunho', 'vale', 'v1', 'Vale', '{}', 2, 3, 14.5, 15.5)",
+    ),
 )
 
 

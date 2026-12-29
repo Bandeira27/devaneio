@@ -35,6 +35,7 @@ _TAGS = {
     "Jogo": "Jogar: comandos, texto livre, eventos e chat.",
     "Anfitrião": "O que só o anfitrião da mesa faz.",
     "Editor: campanhas": "Escrever e validar campanhas. Só atende a própria máquina.",
+    "Editor: rascunhos": "Guardar o que se escreve de uma campanha antes de finalizá-la. Só atende a própria máquina.",
     "Editor: mesas": "Arquivar, restaurar e acompanhar as mesas de uma campanha. Só atende a própria máquina.",
     "Editor: sistemas de regras": "Os sistemas de regras disponíveis. Só atende a própria máquina.",
     "Editor: mestre de IA": "Configurar o LLM do servidor. Só atende a própria máquina.",

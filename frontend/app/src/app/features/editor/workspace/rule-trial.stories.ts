@@ -40,7 +40,11 @@ function at(
     report,
     ...(trial === undefined ? {} : { ruleTrial: trial }),
     ...(locked
-      ? { editorCampaigns: [{ id: 'sombra-do-vale', title: campaign.title, writable: false }] }
+      ? {
+          editorCampaigns: [
+            { id: 'sombra-do-vale', title: campaign.title, writable: false, version: 'v1' },
+          ],
+        }
       : {}),
   });
   const url = `/c/sombra-do-vale/roteiro/regras/${position}`;

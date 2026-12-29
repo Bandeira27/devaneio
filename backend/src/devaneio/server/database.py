@@ -100,6 +100,7 @@ class Database:
         tighten(self.path, "o banco")
         self.engine = create_engine(
             f"sqlite:///{self.path}",
+            hide_parameters=True,  # um erro do banco vai para o stderr, e os valores são segredos do autor e das mesas
             poolclass=QueuePool,
             pool_size=pool_size,
             max_overflow=max_overflow,

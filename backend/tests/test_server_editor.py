@@ -330,6 +330,8 @@ def test_a_foreign_origin_cannot_write(api, folder):
 def test_list_get_and_systems(api, folder):
     status, listed = api.call("GET", "/editor/campaigns")
     assert status == 200
+    version = listed[0].pop("version")
+    assert len(version) == 64
     assert listed == [{"id": "sombra-do-vale", "title": "A Sombra do Vale", "writable": True}]
     status, campaign = api.call("GET", "/editor/campaigns/sombra-do-vale")
     assert status == 200
@@ -427,6 +429,7 @@ def test_create_writes_a_slug_named_file_and_the_catalog_sees_it_at_once(api, fo
     data = campaign_json(folder, id="aventura-nova", title="Aventura Nova")
     status, created = api.call("POST", "/editor/campaigns", {"campaign": data})
     assert status == 201
+    del created["version"]
     assert created == {"id": "aventura-nova", "title": "Aventura Nova", "writable": True}
     written = json.loads((folder / "aventura-nova.json").read_text(encoding="utf-8"))
     assert written["title"] == "Aventura Nova"
@@ -1147,3 +1150,71 @@ def test_trying_a_rule_is_only_for_this_machine(api, folder):
         "POST", "/editor/rule-trial", body, headers={"X-Forwarded-For": "203.0.113.9"}
     )
     assert status == 404
+
+
+# --- rascunhos (as regras deles estão em test_server_drafts.py) -----------------------------
+
+
+def test_a_draft_goes_from_the_first_save_to_the_finished_campaign(api, folder):
+    (listed,) = api.call("GET", "/editor/campaigns")[1]
+    body = {
+        "campaign": campaign_json(folder, title=""),
+        "campaign_id": "sombra-do-vale",
+        "base_version": listed["version"],
+    }
+    status, draft = api.call("POST", "/editor/drafts", body)
+    assert status == 201
+    path = f"/editor/drafts/{draft['id']}"
+    ready = campaign_json(folder, title="Pronta")
+    status, draft = api.call("PUT", path, {"campaign": ready, "revision": draft["revision"]})
+    assert status == 200
+    assert api.call("GET", "/editor/drafts")[1] == [draft]
+    assert api.call("GET", path)[1]["campaign"] == ready
+    status, _ = api.call(
+        "PUT",
+        "/editor/campaigns/sombra-do-vale",
+        {
+            "campaign": ready,
+            "base_version": draft["base_version"],
+            "draft": {"id": draft["id"], "revision": draft["revision"]},
+        },
+    )
+    assert status == 200
+    assert api.call("GET", "/editor/drafts") == (200, [])
+
+
+def test_a_draft_is_deleted_by_the_route(api):
+    _, draft = api.call("POST", "/editor/drafts", {"campaign": {}})
+    assert api.call("DELETE", f"/editor/drafts/{draft['id']}")[0] == 200
+    assert api.call("GET", "/editor/drafts") == (200, [])
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/editor/drafts"),
+        ("POST", "/editor/drafts"),
+        ("GET", f"/editor/drafts/{'0' * 32}"),
+        ("PUT", f"/editor/drafts/{'0' * 32}"),
+        ("DELETE", f"/editor/drafts/{'0' * 32}"),
+    ],
+)
+def test_drafts_are_only_for_this_machine(api, method, path):
+    body = None if method in ("GET", "DELETE") else {"campaign": {}, "revision": 1}
+    assert api.call(method, path, body, headers={"X-Forwarded-For": "203.0.113.9"})[0] == 404
+
+
+def test_another_site_cannot_save_nor_delete_a_draft(api):
+    _, draft = api.call("POST", "/editor/drafts", {"campaign": {}})
+    away = {"Origin": "http://mau.example"}
+    path = f"/editor/drafts/{draft['id']}"
+    assert api.call("DELETE", path, headers=away)[0] == 403
+    assert api.call("PUT", path, {"campaign": {}, "revision": 1}, headers=away)[0] == 403
+    assert len(api.call("GET", "/editor/drafts")[1]) == 1
+
+
+@pytest.mark.parametrize("half", [{"campaign_id": "sombra-do-vale"}, {"base_version": "x"}])
+def test_a_draft_of_a_campaign_says_the_version_it_started_from(api, half):
+    status, refused = api.call("POST", "/editor/drafts", {"campaign": {}, **half})
+    assert status == 400
+    assert refused["error"]["code"] == "bad_request"

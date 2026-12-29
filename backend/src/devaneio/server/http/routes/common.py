@@ -158,6 +158,7 @@ CharacterId = Annotated[str, Path(description="Id do personagem.")]
 LibraryId = Annotated[str, Path(description="Id do personagem na biblioteca da conta.")]
 NpcId = Annotated[str, Path(description="Id do NPC.")]
 CampaignId = Annotated[str, Path(description="Id da campanha.")]
+DraftId = Annotated[str, Path(description="Id do rascunho.")]
 SystemId = Annotated[str, Path(description="Id do sistema de regras.")]
 SessionId = Annotated[str, Path(description="Id da sessão (um aparelho conectado).")]
 AccountId = Annotated[

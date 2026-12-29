@@ -449,6 +449,10 @@ class Storage:
         """Narração e mural da mesa (em memória). Só para mesa existente: o id já foi validado."""
         return self._table(table_id).presentation
 
+    def wall_time(self) -> float:
+        """A hora do relógio de parede, em segundos de época: o carimbo do que se guarda."""
+        return self._wall_clock()
+
     def now(self) -> float:
         """O relógio monotônico da mesa: prazos de espera e intervalos usam este."""
         return self._clock()
