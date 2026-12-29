@@ -47,6 +47,7 @@ import * as mapPartsS from '../features/editor/components/world-map/world-map.st
 import * as worldMapS from '../features/editor/workspace/world-map.stories';
 import * as logicS from '../features/editor/workspace/logic.stories';
 import * as ruleTrialS from '../features/editor/workspace/rule-trial.stories';
+import * as draftSavedS from '../features/editor/workspace/saved-draft.stories';
 import * as tableActionsS from '../features/table/components/sheets/actions.stories';
 import * as campaignS from '../features/campaign/campaign.stories';
 import * as tablesS from '../features/campaign/tables.stories';
@@ -120,6 +121,7 @@ export const FILES: Record<string, Record<string, unknown>> = {
   'features/editor/components/world-map/world-map.stories.ts': mapPartsS,
   'features/editor/workspace/logic.stories.ts': logicS,
   'features/editor/workspace/rule-trial.stories.ts': ruleTrialS,
+  'features/editor/workspace/saved-draft.stories.ts': draftSavedS,
   'features/table/components/sheets/actions.stories.ts': tableActionsS,
   'features/campaign/campaign.stories.ts': campaignS,
   'features/campaign/tables.stories.ts': tablesS,

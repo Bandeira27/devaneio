@@ -1,0 +1,34 @@
+<dv-sheet-head title="Salvar" />
+<ul>
+  <li>
+    <button
+      dvButton
+      type="button"
+      cdkFocusInitial
+      [dvBlocked]="blocks().draft !== ''"
+      aria-describedby="folha-rascunho"
+      (click)="ref.close('draft')"
+    >
+      <dv-icon name="save" size="sm" />Salvar rascunho
+    </button>
+    <p id="folha-rascunho" class="dv-note">
+      {{
+        blocks().draft || 'Guarda para continuar depois, mesmo com erros. Os jogadores não veem.'
+      }}
+    </p>
+  </li>
+  <li>
+    <button
+      dvButton="primary"
+      type="button"
+      [dvBlocked]="blocks().finish !== ''"
+      aria-describedby="folha-finalizar"
+      (click)="ref.close('finish')"
+    >
+      <dv-icon name="ok" size="sm" />Finalizar campanha
+    </button>
+    <p id="folha-finalizar" class="dv-note">
+      {{ blocks().finish || 'Fica pronta para jogar, e o rascunho deixa de existir.' }}
+    </p>
+  </li>
+</ul>

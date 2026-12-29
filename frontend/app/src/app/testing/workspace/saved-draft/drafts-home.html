@@ -1,0 +1,53 @@
+<dv-home-page />
+@if (rows().length > 0) {
+  <div #section class="drafts">
+    <section class="drafts" aria-labelledby="rascunhos-titulo">
+      <h2 id="rascunhos-titulo" class="dv-section">Rascunhos</h2>
+      <ul class="dv-records" role="list">
+        @for (row of shown(); track row.id) {
+          <dv-record [name]="row.title">
+            @if (row.isNew) {
+              <dv-badge dvRecordMeta tone="info" icon="add">Campanha nova</dv-badge>
+            }
+            @if (row.errors) {
+              <dv-badge dvRecordMeta tone="danger" icon="danger">
+                {{ row.errors === 1 ? '1 erro' : row.errors + ' erros' }}
+              </dv-badge>
+            }
+            <span dvRecordMeta class="dv-note">Salvo {{ row.when }}</span>
+            @if (row.locked) {
+              <span dvRecordMeta class="dv-note">
+                A campanha ganhou uma mesa: o rascunho continua numa cópia.
+              </span>
+            }
+            <a
+              dvRecordActions
+              dvButton
+              [routerLink]="['/c', 'sombra-do-vale', 'roteiro', 'locais', 0]"
+              [queryParams]="{ rascunho: row.locked ? row.title + ' (cópia)' : row.title }"
+              [attr.aria-label]="'Continuar o rascunho de ' + row.title"
+              ><dv-icon [name]="row.locked ? 'copy' : 'go'" size="sm" />Continuar</a
+            >
+            <button
+              dvRecordActions
+              dvButton="danger"
+              type="button"
+              [attr.aria-label]="'Apagar o rascunho de ' + row.title"
+              (click)="erase(row)"
+            >
+              <dv-icon name="trash" size="sm" />Apagar
+            </button>
+          </dv-record>
+        }
+      </ul>
+      @if (hidden() > 0) {
+        <button dvButton type="button" class="more" (click)="showAll()">
+          <dv-icon name="down" size="sm" />{{
+            hidden() === 1 ? 'Mostrar o outro rascunho' : 'Mostrar os outros ' + hidden()
+          }}
+        </button>
+      }
+    </section>
+    <h2 class="dv-section">Campanhas</h2>
+  </div>
+}

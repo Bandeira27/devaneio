@@ -1,0 +1,23 @@
+/* Os botões entram na mesma fila dos outros do topo. */
+:host {
+  display: contents;
+}
+
+.narrow {
+  display: none;
+}
+
+/* A situação vem antes dos botões, também do "Prévia", que é do editor. */
+dv-badge {
+  order: -1;
+}
+
+@media (max-width: 55.99rem) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: inline-flex;
+  }
+}

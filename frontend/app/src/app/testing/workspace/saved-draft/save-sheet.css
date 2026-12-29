@@ -1,0 +1,16 @@
+ul {
+  display: grid;
+  gap: var(--dv-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  gap: var(--dv-space-2);
+}
+
+p {
+  margin: 0;
+}

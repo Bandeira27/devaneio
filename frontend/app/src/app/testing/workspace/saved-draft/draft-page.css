@@ -1,0 +1,5 @@
+/* A linha guarda o lugar dela: aparecer e sumir não empurra a página. */
+.line {
+  min-height: 1lh;
+  margin: 0;
+}

@@ -1,0 +1,17 @@
+.drafts {
+  display: grid;
+  gap: var(--dv-space-3);
+}
+
+h2 {
+  margin: 0;
+}
+
+/* Entre os rascunhos e o título das campanhas, o dobro do espaço de dentro da lista. */
+div.drafts {
+  gap: var(--dv-space-6);
+}
+
+.more {
+  justify-self: start;
+}
