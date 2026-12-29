@@ -32,6 +32,7 @@ import { LoreForm } from '../../items/lore-form';
 import { NpcForm } from '../../items/npc-form';
 import { ResourceForm } from '../../items/resource-form';
 import { SheetForm } from '../../items/sheet-form';
+import { RuleTrial } from '../../components/rule-trial/rule-trial';
 import { ResourceUse } from '../../components/resource-use/resource-use';
 import { DvSheetFields } from '@shared/ui/sheet-fields/sheet-fields';
 import { RuleForm } from '../../items/rule-form';
@@ -47,7 +48,7 @@ const FOCUS: Record<FocusTarget, string> = {
 
 /**
  * O item aberto no editor (`roteiro/npcs/2`, ou `roteiro` para a própria campanha): a ficha, subir, descer e remover, e,
- * ao lado, o que se liga a ele no Mundo, o que um recurso faz ou como o jogador vê um campo da ficha. Uma posição que não existe diz isso e leva ao grupo. Numa campanha só para ler, os campos
+ * ao lado, o que se liga a ele no Mundo (numa regra, embaixo, o teste dela), o que um recurso faz ou como o jogador vê um campo da ficha. Uma posição que não existe diz isso e leva ao grupo. Numa campanha só para ler, os campos
  * ficam desabilitados e as ligações continuam navegáveis.
  *
  * Foco: atende o pedido do `EditorDesk` (o nome do item recém-criado, já selecionado; o botão que moveu; o título depois
@@ -71,6 +72,7 @@ const FOCUS: Record<FocusTarget, string> = {
     ResourceForm,
     ResourceUse,
     RuleForm,
+    RuleTrial,
     SheetForm,
     DvSheetFields,
   ],
@@ -105,6 +107,9 @@ export class ItemPage {
     this.kind() === 'resource'
       ? this.store.campaign()?.resources[Number(this.posicao())]
       : undefined,
+  );
+  protected readonly rule = computed(() =>
+    this.kind() === 'rule' ? this.store.campaign()?.rules[Number(this.posicao())] : undefined,
   );
   protected readonly field = computed(() =>
     this.kind() === 'sheet' ? this.store.campaign()?.sheet[Number(this.posicao())] : undefined,

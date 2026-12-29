@@ -315,7 +315,7 @@ test('escolher um cartão do mapa não faz a página pular; no celular, ela vai 
   await expect(page.locator('dv-item-page h2').first()).toBeInViewport();
 });
 
-test('monta uma regra que testa, com "se falhar" e "senão", e ela acontece na mesa', async ({
+test('monta e testa uma regra com "se falhar" e "senão", e ela acontece igual na mesa', async ({
   page,
 }) => {
   test.setTimeout(60_000); // monta, grava e joga dois turnos, e a mesa conta a história no ritmo de quem lê
@@ -355,6 +355,17 @@ test('monta uma regra que testa, com "se falhar" e "senão", e ela acontece na m
   await invite('+ senão', 'cada personagem dano 2');
   await expect(lines).toContainText('senão');
   await expect(lines.getByRole('button', { name: '+ senão', exact: true })).toHaveCount(0);
+
+  // O teste da regra, ali mesmo, já diz o que a mesa vai mostrar mais adiante.
+  await page.getByText('Testar esta regra').click();
+  const trial = page.locator('dv-rule-trial');
+  await expect(trial).toContainText('Roda o senão');
+  await expect(trial).toContainText('está no turno 0');
+  await expect(trial).toContainText('sofre 2 de dano');
+  await trial.getByRole('button', { name: 'Aumentar Turno' }).click();
+  await expect(trial).toContainText('Dispara');
+  await expect(trial).toContainText('testa Lutar');
+  await expect(trial).toContainText('sofre 1 de dano');
 
   await page.getByRole('button', { name: 'Gravar' }).click();
   await expect(page.getByText('Gravado', { exact: true })).toBeVisible();

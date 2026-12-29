@@ -13,6 +13,7 @@ import type {
   ConversationView,
   EditorCampaign,
   PreviewView,
+  RuleTrialView,
   EditorTable,
   SystemInfo,
   ValidationReport,
@@ -77,6 +78,8 @@ export interface FakeServer {
   generate?: CampaignDraft | 'slow' | { message: string; code?: string };
   /** A vida de um NPC no editor: a fórmula do sistema padrão (o padrão), `{ max_hp: null }` (sorteada) ou `error`. */
   npcLife?: 'formula' | 'error' | { max_hp: number | null };
+  /** O que testar uma regra responde: o resultado, `slow` (nunca termina) ou `error`. */
+  ruleTrial?: RuleTrialView | 'slow' | 'error';
   /** O que a conferência do editor responde (sem erros e sem avisos, se faltar). */
   report?: ValidationReport;
   /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
@@ -127,6 +130,14 @@ function editorRoute(
     return server.preview && server.preview !== 'error'
       ? reply(server.preview)
       : fail(500, 'Não consegui montar a prévia.');
+  }
+  if (url === '/editor/rule-trial') {
+    const trial = server.ruleTrial ?? 'error';
+    return trial === 'slow'
+      ? NEVER
+      : trial === 'error'
+        ? fail(500, 'O servidor não respondeu direito.')
+        : reply(trial);
   }
   if (url === '/editor/generate') {
     const generated = server.generate;

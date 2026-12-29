@@ -33,6 +33,7 @@ import type {
   RecoveryCode,
   RulesView,
   PreviewView,
+  RuleTrialView,
   SessionView,
   SignupPolicy,
   SayResult,
@@ -67,6 +68,7 @@ import type {
   JoinRequest,
   LifecycleRequest,
   GenerateRequest,
+  RuleTrialRequest,
   LlmSettingsUpdate,
   SayRequest,
   SheetEdit,
@@ -449,6 +451,14 @@ export class ApiClient {
   /** O que o jogador e o LLM veem da campanha. */
   editorPreview(campaign: Campaign): Observable<PreviewView> {
     return this.http.post<PreviewView>('/editor/preview', { campaign });
+  }
+
+  /** Testa uma regra numa situação de exemplo, com o motor de verdade; não grava nada. */
+  editorRuleTrial(
+    campaign: Campaign,
+    trial: Omit<RuleTrialRequest, 'campaign'>,
+  ): Observable<RuleTrialView> {
+    return this.http.post<RuleTrialView>('/editor/rule-trial', { campaign, ...trial });
   }
 
   /** A vida que o sistema da campanha daria a um NPC com estes atributos e recursos de partida (não grava nada). */

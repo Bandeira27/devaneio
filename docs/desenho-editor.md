@@ -185,6 +185,9 @@ devolve o resultado, sem gravar.
   ser um engano na campanha que a pessoa quer descobrir.
 - **O resultado separa a autoria:** o que a regra mudou, o que as outras mudaram (`others`, que traz também a própria regra
   quando ela roda de novo com outra pessoa) e o que a história fez depois (`story`).
+- **Na tela** (`components/rule-trial/`): uma parte que abre embaixo do roteiro. Uma folha cobriria a regra que se está
+  acertando, e a Prévia tiraria a pessoa dela. O resultado se refaz a cada ajuste, sem botão "Testar", e só depois de a
+  campanha ser conferida. Funciona também em "Só leitura": a trava de cada página de item é a da própria ficha.
 - **Fica de fora:** vários personagens, os ataques dos NPCs hostis ao fim do turno e uma sequência de eventos.
 - **Custo:** centenas de regras e NPCs levam uma fração de segundo. Só marcos em cadeia que se concluem sozinhos pesam (300
   levam perto de 2 s), porque cada avanço copia o estado, como na mesa.

@@ -24,6 +24,7 @@
 
 .part > dv-stepper,
 .part > dv-select,
+.part > dv-field,
 .part > dv-state,
 .group,
 ul {
@@ -42,10 +43,6 @@ ul {
   gap: var(--dv-space-2);
   padding: 0;
   list-style: none;
-}
-
-.when {
-  color: var(--dv-amber);
 }
 
 .verdict {

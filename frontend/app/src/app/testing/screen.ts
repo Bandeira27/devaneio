@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component, InjectionToken, inject } from '@ang
 import {
   Router,
   RouterOutlet,
-  type Routes,
   provideRouter,
   withComponentInputBinding,
   withRouterConfig,
@@ -23,8 +22,6 @@ export interface ScreenConfig {
   url: string;
   /** As mesas guardadas neste navegador: quem é você em cada uma. */
   seats?: Record<string, StoredTable>;
-  /** As rotas, quando a story troca uma tela por um protótipo; sem elas, as do app. */
-  routes?: Routes;
 }
 
 const SCREEN = new InjectionToken<ScreenConfig>('SCREEN');
@@ -79,11 +76,7 @@ export function screen(
   const base = story([DemoApp], `<dv-demo-app />`, {
     ready,
     providers: [
-      provideRouter(
-        config.routes ?? routes,
-        withComponentInputBinding(),
-        withRouterConfig(ROUTER_CONFIG),
-      ),
+      provideRouter(routes, withComponentInputBinding(), withRouterConfig(ROUTER_CONFIG)),
       provideLocationMocks(),
       provideHttpClient(withInterceptors([apiInterceptor, fakeBackend(server)])),
       { provide: SESSION_STORAGE, useValue: new MemoryStorage() },

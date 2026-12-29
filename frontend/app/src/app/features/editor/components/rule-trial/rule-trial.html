@@ -1,0 +1,215 @@
+<dv-disclosure
+  label="Testar esta regra"
+  detail="veja se ela dispara, sem abrir uma mesa"
+  [(open)]="open"
+>
+  @if (store.errors().length > 0) {
+    <p>A campanha tem erros. Corrija-os para testar a regra.</p>
+  } @else if (store.checkError()) {
+    <dv-state kind="error">
+      Não consegui conferir a campanha agora: {{ store.checkError() }}
+      <button dvStateAction dvButton type="button" (click)="recheck()">
+        <dv-icon name="retry" size="sm" />Conferir de novo
+      </button>
+    </dv-state>
+  } @else {
+    <div class="test" [attr.aria-busy]="stale() ? 'true' : null">
+      @if (trial(); as trial) {
+        <section class="part" aria-labelledby="teste-situacao">
+          <h3 id="teste-situacao" class="dv-section">Situação</h3>
+          <p>{{ trial.trigger }}.</p>
+          @if (trial.event) {
+            <p class="dv-note">No teste: {{ trial.event }}</p>
+          }
+          <p class="dv-note">
+            Do começo da campanha, com um personagem de exemplo. Nada é gravado e nenhuma mesa muda.
+          </p>
+          @for (knob of trial.knobs; track knob.id) {
+            @if (knob.options.length > 0) {
+              <dv-select
+                [label]="knob.label"
+                [options]="knob.options"
+                [value]="'' + valueOf(knob)"
+                (valueChange)="set(knob, $event)"
+              />
+            } @else if (byStep(knob)) {
+              <dv-stepper
+                [label]="knob.label"
+                [min]="knob.min ?? 0"
+                [max]="knob.max ?? 0"
+                [value]="+valueOf(knob)"
+                (valueChange)="set(knob, $event)"
+              />
+            } @else {
+              <dv-field
+                [label]="knob.label"
+                [hint]="'De ' + knob.min + ' a ' + knob.max"
+                [error]="
+                  wrong().has(knob.id)
+                    ? 'Use um número inteiro de ' + knob.min + ' a ' + knob.max + '.'
+                    : ''
+                "
+              >
+                <input
+                  dvInput
+                  type="number"
+                  step="1"
+                  [min]="knob.min"
+                  [max]="knob.max"
+                  [value]="valueOf(knob)"
+                  (input)="type(knob, $event)"
+                  (blur)="restore(knob, $event)"
+                />
+              </dv-field>
+            }
+          } @empty {
+            @if (!trial.problem) {
+              <p>Não há o que ajustar: a regra não consulta nada da mesa.</p>
+            }
+          }
+          @if (trial.knobs.length > 0) {
+            <button
+              dvButton
+              dvSize="sm"
+              type="button"
+              [dvBlocked]="untouched()"
+              [attr.aria-describedby]="untouched() ? 'teste-no-comeco' : null"
+              (click)="reset()"
+            >
+              <dv-icon name="undo" size="sm" />Voltar ao começo
+            </button>
+            @if (untouched()) {
+              <p id="teste-no-comeco" class="dv-visually-hidden">
+                A situação já é a do começo da campanha.
+              </p>
+            }
+          }
+        </section>
+      }
+
+      <section class="part" aria-labelledby="teste-resultado">
+        <h3 #resultTitle id="teste-resultado" class="dv-section">Resultado</h3>
+        <p class="dv-visually-hidden" role="status">{{ spoken() }}</p>
+        @if (slowlyStale() && !failure()) {
+          <dv-badge tone="info" [pending]="true">Testando de novo…</dv-badge>
+        }
+        @if (failure()) {
+          <dv-state kind="error">
+            Não consegui testar a regra agora: {{ failure() }}
+            <button dvStateAction dvButton type="button" (click)="retry()">
+              <dv-icon name="retry" size="sm" />Tentar de novo
+            </button>
+          </dv-state>
+        } @else if (trial(); as trial) {
+          @if (trial.problem) {
+            <div class="verdict">
+              <dv-badge tone="warn" icon="warn">Não acontece</dv-badge>
+              <p>{{ trial.problem }}</p>
+            </div>
+          }
+          @if (trial.outcome; as outcome) {
+            @if (verdict(); as verdict) {
+              <div class="verdict">
+                <dv-badge [tone]="verdict.tone" [icon]="verdict.icon">{{ verdict.label }}</dv-badge>
+                <p>{{ verdict.why }}</p>
+              </div>
+            }
+            @if (outcome.conditions.length > 0) {
+              <div class="group">
+                <h4 class="dv-note">Condições</h4>
+                <ul>
+                  @for (condition of outcome.conditions; track $index) {
+                    <ng-container
+                      [ngTemplateOutlet]="line"
+                      [ngTemplateOutletContext]="{ $implicit: condition }"
+                    />
+                  }
+                </ul>
+              </div>
+            }
+            <div class="group">
+              <h4 class="dv-note">O que muda</h4>
+              @if (outcome.changes.length > 0) {
+                <ng-container
+                  [ngTemplateOutlet]="changes"
+                  [ngTemplateOutletContext]="{ $implicit: outcome.changes }"
+                />
+              } @else {
+                <p>Nada.</p>
+              }
+              @if (outcome.rolled) {
+                <button dvButton dvSize="sm" type="button" (click)="rollAgain()">
+                  <dv-icon name="check" size="sm" />Rolar de novo
+                </button>
+              }
+            </div>
+            @if (others().length > 0) {
+              <div class="group">
+                <h4 class="dv-note">Outras regras que dispararam junto</h4>
+                @for (other of others(); track $index) {
+                  @if (other.again) {
+                    <p>Esta mesma regra, de novo</p>
+                  } @else if (other.position >= 0) {
+                    <a [routerLink]="desk.itemLink('rule', other.position)">
+                      <dv-icon name="scroll" size="sm" />{{ other.name }}
+                    </a>
+                  } @else {
+                    <p>{{ other.name }} (do sistema de regras)</p>
+                  }
+                  <ng-container
+                    [ngTemplateOutlet]="changes"
+                    [ngTemplateOutletContext]="{ $implicit: other.changes }"
+                  />
+                }
+              </div>
+            }
+            @if (outcome.story.length > 0) {
+              <div class="group">
+                <h4 class="dv-note">Depois disso, na história</h4>
+                <ng-container
+                  [ngTemplateOutlet]="changes"
+                  [ngTemplateOutletContext]="{ $implicit: outcome.story }"
+                />
+              </div>
+            }
+          }
+        } @else {
+          <dv-state kind="loading">Testando a regra…</dv-state>
+        }
+      </section>
+    </div>
+  }
+</dv-disclosure>
+
+<ng-template #changes let-lines>
+  <ul class="changes">
+    @for (change of lines; track $index) {
+      <li>{{ change }}</li>
+    } @empty {
+      <li>Nada muda.</li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #line let-condition>
+  <li class="condition" [class.condition--failed]="!condition.holds">
+    <dv-icon [name]="condition.holds ? 'ok' : 'close'" size="sm" />
+    <div>
+      {{ condition.text }}
+      <span class="found">
+        {{ condition.holds ? 'vale' : 'não vale'
+        }}{{ condition.found ? ': ' + condition.found : '' }}
+      </span>
+      @if (condition.inner.length > 0) {
+        <ul class="inner">
+          @for (one of condition.inner; track $index) {
+            <ng-container
+              [ngTemplateOutlet]="line"
+              [ngTemplateOutletContext]="{ $implicit: one }"
+            />
+          }
+        </ul>
+      }
+    </div>
+  </li>
+</ng-template>

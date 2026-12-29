@@ -43,6 +43,12 @@
                 <dv-sheet-form [position]="item.position" />
               }
             }
+          </fieldset>
+          @if (rule(); as rule) {
+            <dv-rule-trial [rule]="rule" />
+          }
+          <fieldset [disabled]="store.locked()">
+            <legend class="dv-visually-hidden">Ordem e remoção</legend>
             <div class="tools">
               <button
                 dvButton
@@ -99,7 +105,12 @@
         } @else if (field(); as field) {
           <aside class="links" aria-label="Como o jogador vê">
             <h3 class="dv-note">Como o jogador vê</h3>
-            <dv-sheet-fields class="preview" [fields]="[field]" [values]="{}" />
+            <dv-sheet-fields
+              class="preview"
+              [fields]="[field]"
+              [values]="{}"
+              [disabled]="store.locked()"
+            />
           </aside>
         }
       }
