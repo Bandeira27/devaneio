@@ -25,6 +25,7 @@ export interface ApiRequests {
   inventory_edit: InventoryEdit;
   editor_validate: ValidateRequest;
   editor_npc_life: NpcLifeRequest;
+  editor_rule_trial: RuleTrialRequest;
   editor_generate: GenerateRequest;
   editor_save: SaveRequest;
   editor_llm_settings: LlmSettingsUpdate;
@@ -167,6 +168,22 @@ export interface NpcLifeRequest {
   resources: {
     [k: string]: number;
   };
+}
+/**
+ * A regra a testar, com a campanha como o editor a tem agora (JSON cru).
+ *
+ * ``adjust`` são os ajustes que a pessoa mudou, pelo ``id`` de cada ``TrialKnob``: o que a regra já não consulta é
+ * ignorado e o que passa do limite para nele. ``seed`` é a semente dos dados: a mesma dá o mesmo resultado.
+ */
+export interface RuleTrialRequest {
+  campaign: {
+    [k: string]: unknown;
+  };
+  rule_id: string;
+  adjust?: {
+    [k: string]: number | string;
+  };
+  seed?: number;
 }
 /**
  * A ideia do mestre para o rascunho de campanha: texto livre, que vai para o servidor do LLM.

@@ -25,6 +25,7 @@ regra pede e os ramos deles rodam em ``rule_steps.py``.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from devaneio.rules import (
     RuleSystem,
@@ -76,12 +77,32 @@ class RuleBudget:
 
 
 @dataclass(frozen=True)
+class RuleAttempt:
+    """Uma regra que ouviu um evento: se as condições valeram e o que ela rodou.
+
+    ``before`` é o estado em que as condições foram conferidas, com ``actor`` no papel de quem o evento afeta. O que a
+    regra gerou são os eventos de ``first_event`` até antes de ``end_event`` no log final.
+    """
+
+    rule_id: str
+    actor: Who | None
+    ran: Literal["then", "otherwise", "none"]
+    before: GameState
+    first_event: int
+    end_event: int
+
+
+@dataclass(frozen=True)
 class RuleRun:
-    """O estado depois das regras, os textos dos efeitos na ordem e o orçamento que sobrou."""
+    """O estado depois das regras, os textos dos efeitos na ordem e o orçamento que sobrou.
+
+    ``attempts`` é o rastro, na ordem em que as regras foram conferidas; vazio se não foi pedido.
+    """
 
     state: GameState
     texts: tuple[str, ...]
     budget: RuleBudget
+    attempts: tuple[RuleAttempt, ...] = ()
 
 
 def apply_rules(
@@ -91,12 +112,14 @@ def apply_rules(
     *,
     since: int,
     budget: RuleBudget,
+    trace: bool = False,
 ) -> RuleRun:
     """Aplica as regras aos eventos do log a partir de ``since`` (e aos que elas gerarem).
 
     ``budget`` é o que esta ação já gastou; o gasto novo volta em ``RuleRun.budget``. Ao passar de
     ``MAX_STEPS`` disparos ou de ``MAX_EVENTS`` eventos gerados, o estado ganha um ``rule_limit`` e o
-    orçamento fica ``limited``: a cascata para ali.
+    orçamento fica ``limited``: a cascata para ali. Com ``trace``, o resultado traz também o rastro de cada regra que
+    ouviu um evento, disparando ou não; ele guarda estados inteiros, por isso a mesa não o pede.
     """
     ordered = all_rules(rules, campaign)
     if not ordered or budget.limited:
@@ -106,6 +129,7 @@ def apply_rules(
     }
     steps, events, fired = budget.steps, budget.events, set(budget.fired)
     texts: list[str] = []
+    attempts: list[RuleAttempt] = []
     # Cada evento novo é a sua própria origem; o que a cascata gera herda a origem de quem a gerou.
     queue = [(index, index) for index in range(since, len(state.events))]
     position = 0
@@ -121,10 +145,13 @@ def apply_rules(
                 continue
             holds = all(rule_holds(c, state, actor) for c in rule.when)
             if not holds and not rule.otherwise:
+                if trace:
+                    end = len(state.events)
+                    attempts.append(RuleAttempt(rule.id, actor, "none", state, end, end))
                 continue
             fired.add((origin, rule.id, actor))
             steps += 1
-            before = len(state.events)
+            checked, before = state, len(state.events)
             if steps <= MAX_STEPS:
                 state, more = run_steps(
                     rule.do if holds else rule.otherwise,
@@ -137,14 +164,20 @@ def apply_rules(
                 )
                 texts += more
             events += len(state.events) - before
-            if steps > MAX_STEPS or events > MAX_EVENTS:
+            limited = steps > MAX_STEPS or events > MAX_EVENTS
+            if limited:
                 state = _limit(state, rule)
                 texts.append(state.events[-1].text)
-                return RuleRun(
-                    state, tuple(texts), RuleBudget(steps, events, frozenset(fired), True)
-                )
+            if trace:
+                ran: Literal["then", "otherwise"] = "then" if holds else "otherwise"
+                end = len(state.events)
+                attempts.append(RuleAttempt(rule.id, actor, ran, checked, before, end))
+            if limited:
+                spent = RuleBudget(steps, events, frozenset(fired), True)
+                return RuleRun(state, tuple(texts), spent, tuple(attempts))
             queue += [(new, origin) for new in range(before, len(state.events))]
-    return RuleRun(state, tuple(texts), RuleBudget(steps, events, frozenset(fired)))
+    spent = RuleBudget(steps, events, frozenset(fired))
+    return RuleRun(state, tuple(texts), spent, tuple(attempts))
 
 
 def _matches(trigger: Trigger, event: Event, public: set[str]) -> bool:

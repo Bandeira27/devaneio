@@ -21,6 +21,8 @@ from ...models import (
     NpcLifeRequest,
     PreviewView,
     RulesView,
+    RuleTrialRequest,
+    RuleTrialView,
     SaveRequest,
     SystemInfo,
     ValidateRequest,
@@ -135,6 +137,28 @@ def editor_generate(body: GenerateRequest, editor: Editor) -> CampaignDraft:
 def editor_preview(body: ValidateRequest, editor: Editor) -> PreviewView:
     """Prévia do que a campanha mostra."""
     return editor.preview(body.campaign)
+
+
+@editors.post(
+    "/editor/rule-trial",
+    tags=[EDITOR_CAMPAIGNS],
+    responses=fails(
+        BAD_BODY,
+        NOT_LOCAL,
+        Failure(
+            422,
+            "`campaign_invalid` (a campanha tem erros) ou `command_refused` (a regra não é desta campanha)",
+        ),
+    ),
+)
+def editor_rule_trial(body: RuleTrialRequest, editor: Editor) -> RuleTrialView:
+    """Testa uma regra sem abrir uma mesa.
+
+    Parte do começo da campanha, com um personagem de exemplo, faz acontecer o evento do gatilho e roda as regras, os
+    marcos e os fatos como a mesa. Não grava nada. `knobs` diz o que dá para ajustar; mande em `adjust` só o que a
+    pessoa mudou. Um evento que a campanha não deixa acontecer não é erro: vem explicado em `problem`.
+    """
+    return editor.try_rule(body)
 
 
 @editors.post(

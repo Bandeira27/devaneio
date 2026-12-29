@@ -1068,3 +1068,82 @@ def test_errors_and_findings_say_which_items_they_are_about(api, folder):
     assert [{"kind": "beat", "id": campaign["beats"][1]["id"]}] in [
         e["about"] for e in report["errors"]
     ]
+
+
+# --- testar uma regra ------------------------------------------------------------------------
+
+
+def trial_rule(**over) -> dict:
+    return {
+        "id": "medo",
+        "name": "Medo",
+        "on": {"event": "move", "to_location_id": "floresta"},
+        "when": [{"kind": "npc_down", "npc_id": "ferreiro"}],
+        "do": [{"effect": "damage", "target": "each_character", "amount": "1d4"}],
+        **over,
+    }
+
+
+def test_a_rule_is_tried_without_a_table_and_without_writing(api, folder, setup):
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    campaign = campaign_json(folder, rules=[trial_rule()])
+    body = {"campaign": campaign, "rule_id": "medo"}
+    status, trial = api.call("POST", "/editor/rule-trial", body)
+    assert status == 200
+    assert trial["trigger"] == "Quando o grupo for para Floresta Cinzenta"
+    assert trial["problem"] is None
+    assert trial["outcome"]["ran"] == "none"
+    assert trial["outcome"]["conditions"] == [
+        {"text": "Bram tiver caído", "found": "está de pé", "holds": False, "inner": []}
+    ]
+    assert trial["knobs"] == [
+        {
+            "id": "npc_down:ferreiro",
+            "label": "Bram",
+            "value": "no",
+            "min": None,
+            "max": None,
+            "options": [{"value": "no", "label": "De pé"}, {"value": "yes", "label": "Caído"}],
+        }
+    ]
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    assert setup[1].campaigns_in_use() == set()
+
+
+def test_a_trial_takes_the_adjustments_and_the_seed(api, folder):
+    body = {
+        "campaign": campaign_json(folder, rules=[trial_rule()]),
+        "rule_id": "medo",
+        "adjust": {"npc_down:ferreiro": "yes"},
+    }
+    results = [
+        api.call("POST", "/editor/rule-trial", {**body, "seed": seed})[1] for seed in range(8)
+    ]
+    assert {r["outcome"]["ran"] for r in results} == {"then"}
+    assert results[0]["outcome"]["rolled"] is True
+    assert len({r["outcome"]["changes"][0] for r in results}) > 1
+    assert api.call("POST", "/editor/rule-trial", {**body, "seed": 0})[1] == results[0]
+
+
+@pytest.mark.parametrize(
+    ("over", "status", "code"),
+    [
+        ({"rule_id": "fantasma"}, 422, "command_refused"),
+        ({"campaign": {}}, 422, "campaign_invalid"),
+        ({"seed": -1}, 400, "bad_request"),
+        ({"adjust": {str(i): 1 for i in range(257)}}, 400, "bad_request"),
+    ],
+)
+def test_a_trial_that_makes_no_sense_is_refused(api, folder, over, status, code):
+    body = {"campaign": campaign_json(folder, rules=[trial_rule()]), "rule_id": "medo", **over}
+    found, payload = api.call("POST", "/editor/rule-trial", body)
+    assert found == status
+    assert payload["error"]["code"] == code
+
+
+def test_trying_a_rule_is_only_for_this_machine(api, folder):
+    body = {"campaign": campaign_json(folder, rules=[trial_rule()]), "rule_id": "medo"}
+    status, _ = api.call(
+        "POST", "/editor/rule-trial", body, headers={"X-Forwarded-For": "203.0.113.9"}
+    )
+    assert status == 404

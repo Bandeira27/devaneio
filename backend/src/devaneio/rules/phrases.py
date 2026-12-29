@@ -241,13 +241,7 @@ class Phrases:
         if isinstance(condition, (Not, RuleNot)):
             return self.condition(condition.condition, negated=not negated, nested=nested)
         if isinstance(condition, (AnyOf, RuleAnyOf, AllOf, RuleAllOf)):
-            anyone = isinstance(condition, (AnyOf, RuleAnyOf))
-            head = {
-                (True, False): "ao menos uma destas valer",
-                (True, True): "nenhuma destas valer",
-                (False, False): "todas estas valerem",
-                (False, True): "nem todas estas valerem",
-            }[(anyone, negated)]
+            head = self._group_head(condition, negated)
             inner = "; ".join(self.condition(c, nested=True) for c in condition.of)
             text = f"{head}: {inner}"
             return f"({text})" if nested else text
@@ -260,6 +254,23 @@ class Phrases:
         elif negated:
             verb = f"não {verb}"
         return " ".join(part for part in (subject, verb, rest) if part)
+
+    def condition_head(self, condition: Condition | RuleCondition, *, negated: bool = False) -> str:
+        """Só o começo de uma combinação ("ao menos uma destas valer"); de uma condição simples, a frase inteira."""
+        if isinstance(condition, (Not, RuleNot)):
+            return self.condition_head(condition.condition, negated=not negated)
+        if isinstance(condition, (AnyOf, RuleAnyOf, AllOf, RuleAllOf)):
+            return self._group_head(condition, negated)
+        return self.condition(condition, negated=negated)
+
+    @staticmethod
+    def _group_head(condition: AnyOf | RuleAnyOf | AllOf | RuleAllOf, negated: bool) -> str:
+        return {
+            (True, False): "ao menos uma destas valer",
+            (True, True): "nenhuma destas valer",
+            (False, False): "todas estas valerem",
+            (False, True): "nem todas estas valerem",
+        }[(isinstance(condition, (AnyOf, RuleAnyOf)), negated)]
 
     def _clause(self, condition: Condition | RuleCondition) -> tuple[str, str, str]:
         """Sujeito, verbo e o resto de uma condição simples."""

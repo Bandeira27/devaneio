@@ -15,6 +15,7 @@ import shutil
 import tempfile
 import threading
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -22,12 +23,14 @@ from devaneio.engine import EngineError, preview_max_hp
 from devaneio.game import (
     DraftInvalidError,
     GameError,
+    UnknownRuleError,
     check_campaign_data,
     connect_llm,
     draft_campaign,
     load_rules_by_id,
     preview_contexts,
     rules_ids,
+    try_rule,
 )
 from devaneio.llm import ChatClient, LlmConfig, LlmError
 from devaneio.rules import ItemRef, Phrases, RuleSystem, campaign_cycles
@@ -50,6 +53,8 @@ from .models import (
     RuleCycle,
     RulePhrase,
     RulesView,
+    RuleTrialRequest,
+    RuleTrialView,
     SystemInfo,
     ValidationIssue,
     ValidationReport,
@@ -385,6 +390,17 @@ class EditorService:
             copilot_limit=contexts.copilot_limit,
             rules=rule_phrases(campaign, rules),
         )
+
+    def try_rule(self, request: RuleTrialRequest) -> RuleTrialView:
+        """Testa uma regra da campanha com o motor de verdade, numa situação de exemplo; não grava nada."""
+        campaign, rules = self._valid(request.campaign)
+        try:
+            trial = try_rule(
+                campaign, rules, request.rule_id, adjust=request.adjust, seed=request.seed
+            )
+        except UnknownRuleError as exc:
+            raise ApiFailure(422, "command_refused", str(exc)) from None
+        return RuleTrialView.model_validate(asdict(trial))
 
     def npc_life(self, request: NpcLifeRequest) -> CharacterPreview:
         """A vida máxima que o sistema de regras da campanha daria a um NPC com estes atributos e recursos.

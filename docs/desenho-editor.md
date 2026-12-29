@@ -49,24 +49,25 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 
 ## API (`server/editor.py`)
 
-| Rota                                                        | Faz                                                                                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /editor/campaigns`                                     | `[{id, title, writable}]`; `writable` = nenhuma mesa usa o arquivo                                                              |
-| `GET /editor/campaigns/{id}`                                | a `Campaign` inteira                                                                                                            |
-| `POST /editor/validate` `{campaign}`                        | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                                                    |
-| `POST /editor/campaigns` `{campaign}`                       | cria (`409` se o id existe); `201 {id, title, writable}`                                                                        |
-| `PUT /editor/campaigns/{id}` `{campaign}`                   | regrava (`409` com mesa; o id não muda)                                                                                         |
-| `GET /editor/systems` e `/editor/systems/{id}`              | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                                                  |
-| `POST /editor/preview` `{campaign}`                         | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                                      |
-| `POST /editor/npc-life` `{campaign, attributes, resources}` | `{max_hp}`: a vida que a fórmula do sistema dá a um NPC com esses atributos e recursos (`null` se a fórmula sorteia); não grava |
-| `POST /editor/generate` `{idea}`                            | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                             |
-| `GET /editor/campaigns/{id}/tables`                         | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                |
-| `DELETE /editor/tables/{id}`                                | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                           |
-| `GET /editor/campaigns/{id}/archived-tables`                | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro                      |
-| `POST /editor/archived-tables/{id}/restore`                 | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio                              |
-| `GET /editor/archived-tables/{id}/log`                      | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                                                |
-| `DELETE /editor/archived-tables/{id}`                       | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                                        |
-| `POST /editor/tables/{id}/host-access`                      | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                      |
+| Rota                                                          | Faz                                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /editor/campaigns`                                       | `[{id, title, writable}]`; `writable` = nenhuma mesa usa o arquivo                                                              |
+| `GET /editor/campaigns/{id}`                                  | a `Campaign` inteira                                                                                                            |
+| `POST /editor/validate` `{campaign}`                          | `{ok, errors: [{path, message}], findings: [{level, text}]}`                                                                    |
+| `POST /editor/campaigns` `{campaign}`                         | cria (`409` se o id existe); `201 {id, title, writable}`                                                                        |
+| `PUT /editor/campaigns/{id}` `{campaign}`                     | regrava (`409` com mesa; o id não muda)                                                                                         |
+| `GET /editor/systems` e `/editor/systems/{id}`                | os sistemas de regras disponíveis e o `RulesView` (habilidades e dificuldades)                                                  |
+| `POST /editor/preview` `{campaign}`                           | `{player, llm, llm_secrets, copilot_chars, copilot_limit}`                                                                      |
+| `POST /editor/npc-life` `{campaign, attributes, resources}`   | `{max_hp}`: a vida que a fórmula do sistema dá a um NPC com esses atributos e recursos (`null` se a fórmula sorteia); não grava |
+| `POST /editor/rule-trial` `{campaign, rule_id, adjust, seed}` | `{trigger, knobs, event, problem, outcome}`: testa uma regra numa situação de exemplo (ver "Testar uma regra"); não grava       |
+| `POST /editor/generate` `{idea}`                              | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                             |
+| `GET /editor/campaigns/{id}/tables`                           | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                |
+| `DELETE /editor/tables/{id}`                                  | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                           |
+| `GET /editor/campaigns/{id}/archived-tables`                  | `[{table_id, phase, host_name, players, updated_at, archived_at}]`: as arquivadas, a mais recente primeiro                      |
+| `POST /editor/archived-tables/{id}/restore`                   | traz a mesa de volta (mesmos tokens e convite); `409` se a campanha mudou ou o servidor está cheio                              |
+| `GET /editor/archived-tables/{id}/log`                        | o histórico: `{table_id, turn, events: [{index, turn, kind, text}]}`, sem `data`                                                |
+| `DELETE /editor/archived-tables/{id}`                         | apaga de vez uma mesa **arquivada** (`404` se está ativa); não tem volta                                                        |
+| `POST /editor/tables/{id}/host-access`                        | reemite o acesso do anfitrião: `{table_id, player_id, token, invite_code}`                                                      |
 
 O `path` de um erro é o do campo (`locations.2.name`) ou, para os erros de integridade de uma regra da campanha, o da regra
 (`rules.N`) ou o de um efeito dela (`rules.N.do.M` ou `rules.N.otherwise.M`; no ramo de um teste, `rules.N.do.M.on_fail.K`), posições de 0; nos outros erros de integridade ele vem vazio ("a
@@ -164,6 +165,29 @@ abaixo, que contam a versão por lacunas soltas que ele substituiu.
 
 Descartado pelo dono, depois de prototipar (#176): blocos de encaixar e a frase com lacunas de antes. Ainda não dá para criar de
 dentro do roteiro o NPC ou local que falta: a sugestão diz que não há.
+
+## Testar uma regra (`POST /editor/rule-trial`, #172, 2026-12-29)
+
+O mestre testa uma regra sem abrir uma mesa. O código está em `game/rule_trial/`; o servidor só valida a campanha e
+devolve o resultado, sem gravar.
+
+- **O motor de verdade.** O teste chama o mesmo `settle_state` da mesa: todas as regras rodam, com os marcos e fatos. O
+  motor só ganhou um rastro opcional (`trace`), que diz o que cada regra que ouviu o evento fez; a mesa não o pede.
+- **A situação parte do começo da campanha**, com um personagem de exemplo sozinho, de atributos padrão. O evento do
+  gatilho acontece por uma ação do motor. Teste e conversa entram prontos no log, sem rolar, porque o gatilho já diz se
+  passou.
+- **O servidor diz o que ajustar (`knobs`).** Cada condição da regra vira um ajuste com nome, limites e valor; a tela não
+  conhece as regras do jogo. O valor é o que a regra vê, **depois** do evento: em "quando o Estresse subir", é o Estresse
+  já subido. O pedido leva só o que a pessoa mudou, e um ajuste que já não serve é ignorado, não recusado.
+- **O evento traz o que ele pressupõe.** Um marco que exige outro o encontra concluído; numa conversa, o NPC não está hostil
+  e as condições do assunto também viram ajustes.
+- **Evento impossível não é erro.** Se nenhum caminho leva ao local, ou se o NPC da conversa caiu, `problem` explica. Costuma
+  ser um engano na campanha que a pessoa quer descobrir.
+- **O resultado separa a autoria:** o que a regra mudou, o que as outras mudaram (`others`, que traz também a própria regra
+  quando ela roda de novo com outra pessoa) e o que a história fez depois (`story`).
+- **Fica de fora:** vários personagens, os ataques dos NPCs hostis ao fim do turno e uma sequência de eventos.
+- **Custo:** centenas de regras e NPCs levam uma fração de segundo. Só marcos em cadeia que se concluem sozinhos pesam (300
+  levam perto de 2 s), porque cada avanço copia o estado, como na mesa.
 
 ## Partes
 

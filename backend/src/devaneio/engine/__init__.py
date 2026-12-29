@@ -4,7 +4,7 @@ from .beats import BeatResult, activate_beat, complete_beat, fail_beat
 from .character_edit import MAX_INVENTORY, EditResult, edit_inventory, edit_sheet
 from .characters import AddCharacterResult, add_character, preview_max_hp
 from .checks import OUTCOME_LABELS, CheckResult, classify_outcome, npc_check, resolve_check
-from .conditions import HIT, holds
+from .conditions import HIT, holds, rule_holds
 from .conversation import Exchange, conversation
 from .custom_action import ActionResult, use_action
 from .damage import INCAPACITATED_SUFFIX, DamageResult, TargetKind, apply_damage, deal_damage
@@ -27,7 +27,7 @@ from .movement import MoveResult, move, starting_location
 from .recap import recap
 from .resources import ResourceResult, change_resource, set_resource
 from .reveal import RevealResult, reveal_fact, reveal_facts
-from .rule_runner import MAX_EVENTS, MAX_STEPS, RuleBudget, RuleRun, apply_rules
+from .rule_runner import MAX_EVENTS, MAX_STEPS, RuleAttempt, RuleBudget, RuleRun, apply_rules
 from .setup import initial_state, sync_resources
 from .status import GameStatus, game_status
 from .talk import TalkResult, open_topics, talk, talk_free
@@ -59,6 +59,7 @@ __all__ = [
     "ResourceResult",
     "RestResult",
     "RevealResult",
+    "RuleAttempt",
     "RuleBudget",
     "RuleRun",
     "SavedCharacter",
@@ -103,6 +104,7 @@ __all__ = [
     "rest_block",
     "reveal_fact",
     "reveal_facts",
+    "rule_holds",
     "set_resource",
     "starting_location",
     "sync_resources",

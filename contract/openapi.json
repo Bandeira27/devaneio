@@ -4056,6 +4056,138 @@
         }
       }
     },
+    "/editor/rule-trial": {
+      "post": {
+        "tags": [
+          "Editor: campanhas"
+        ],
+        "summary": "Testa uma regra sem abrir uma mesa",
+        "description": "Parte do começo da campanha, com um personagem de exemplo, faz acontecer o evento do gatilho e roda as regras, os marcos e os fatos como a mesa. Não grava nada. `knobs` diz o que dá para ajustar; mande em `adjust` só o que a pessoa mudou. Um evento que a campanha não deixa acontecer não é erro: vem explicado em `problem`. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "operationId": "editor_rule_trial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleTrialView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`host_not_allowed` ou `origin_not_allowed`: a guarda do editor recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: fora da própria máquina, ou servidor sem editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: o corpo não chegou inteiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "`length_required`: falta o `Content-Length`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: corpo acima do limite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: o `Content-Type` precisa ser `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`campaign_invalid` (a campanha tem erros) ou `command_refused` (a regra não é desta campanha)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal`: erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: o banco seguiu ocupado; tente de novo (`Retry-After`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/editor/npc-life": {
       "post": {
         "tags": [
@@ -13876,6 +14008,108 @@
         "title": "RuleResourceAtMost",
         "description": "Como ``resource_at_most``, podendo olhar o ``actor`` do evento."
       },
+      "RuleTrialRequest": {
+        "properties": {
+          "campaign": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Campaign"
+          },
+          "rule_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Rule Id"
+          },
+          "adjust": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 256,
+            "title": "Adjust"
+          },
+          "seed": {
+            "type": "integer",
+            "exclusiveMaximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "campaign",
+          "rule_id"
+        ],
+        "title": "RuleTrialRequest",
+        "description": "A regra a testar, com a campanha como o editor a tem agora (JSON cru).\n\n``adjust`` são os ajustes que a pessoa mudou, pelo ``id`` de cada ``TrialKnob``: o que a regra já não consulta é\nignorado e o que passa do limite para nele. ``seed`` é a semente dos dados: a mesma dá o mesmo resultado."
+      },
+      "RuleTrialView": {
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "knobs": {
+            "items": {
+              "$ref": "#/components/schemas/TrialKnob"
+            },
+            "type": "array",
+            "title": "Knobs"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trigger",
+          "knobs",
+          "event",
+          "problem",
+          "outcome"
+        ],
+        "title": "RuleTrialView",
+        "description": "O teste de uma regra: o gatilho em frase, os ajustes, o evento que aconteceu e o resultado.\n\nQuando o evento não pode acontecer, ``problem`` diz por quê e ``event`` e ``outcome`` são ``null``."
+      },
       "RulesView": {
         "properties": {
           "id": {
@@ -14943,6 +15177,209 @@
         ],
         "title": "TopicCheck",
         "description": "O teste que o próprio ``falar`` rola para o tópico: a habilidade e a dificuldade do sistema de regras."
+      },
+      "TrialCondition": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "found": {
+            "type": "string",
+            "title": "Found"
+          },
+          "holds": {
+            "type": "boolean",
+            "title": "Holds"
+          },
+          "inner": {
+            "items": {
+              "$ref": "#/components/schemas/TrialCondition"
+            },
+            "type": "array",
+            "title": "Inner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "found",
+          "holds",
+          "inner"
+        ],
+        "title": "TrialCondition",
+        "description": "Uma condição conferida: a frase, como a mesa estava e se vale.\n\nNum grupo, ``found`` vem vazio e ``inner`` traz as condições de dentro; ``holds`` já conta o \"não\" da condição."
+      },
+      "TrialKnob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/TrialOption"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "value",
+          "min",
+          "max",
+          "options"
+        ],
+        "title": "TrialKnob",
+        "description": "Um ajuste da situação, com o valor em uso: um número de ``min`` a ``max`` ou, com ``options``, uma escolha."
+      },
+      "TrialOption": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "TrialOption",
+        "description": "Uma opção de um ajuste de escolha."
+      },
+      "TrialOtherRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "changes"
+        ],
+        "title": "TrialOtherRule",
+        "description": "Uma regra que rodou na mesma ação, com o que ela mudou: outra, ou a própria de novo (com outra pessoa)."
+      },
+      "TrialOutcome": {
+        "properties": {
+          "ran": {
+            "type": "string",
+            "enum": [
+              "then",
+              "otherwise",
+              "none"
+            ],
+            "title": "Ran"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/TrialCondition"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/TrialOtherRule"
+            },
+            "type": "array",
+            "title": "Others"
+          },
+          "story": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Story"
+          },
+          "rolled": {
+            "type": "boolean",
+            "title": "Rolled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ran",
+          "conditions",
+          "changes",
+          "others",
+          "story",
+          "rolled"
+        ],
+        "title": "TrialOutcome",
+        "description": "O que a regra fez: rodou o \"então\", o \"senão\" ou nada, com cada condição conferida e o que mudou.\n\n``others`` são as outras regras que rodaram junto, ``story`` os marcos e fatos que vieram depois e ``rolled`` diz que\nhouve dado (outra semente pode dar outro resultado)."
       },
       "TurnAtLeast": {
         "properties": {

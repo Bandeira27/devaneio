@@ -621,3 +621,53 @@ def test_a_rule_on_damage_fires_for_each_one_hurt_by_the_same_effect(world):
     result, _ = run(campaign, rules, moved, len(state.events))
     assert "cicatriz" in result.state.characters["aria"].inventory
     assert "cicatriz" in result.state.characters["zed"].inventory
+
+
+# --- o rastro (para o editor explicar uma regra) ------------------------------------------
+
+
+def test_the_trace_is_off_by_default_and_changes_nothing_when_on(world):
+    campaign, rules, state = world(rule("medo", {"event": "move"}, raise_()))
+    moved = go(campaign, state, "floresta")
+    since = len(state.events)
+    plain = apply_rules(moved, campaign, rules, since=since, budget=RuleBudget())
+    traced = apply_rules(moved, campaign, rules, since=since, budget=RuleBudget(), trace=True)
+    assert plain.attempts == ()
+    assert traced.state == plain.state
+    assert traced.budget == plain.budget
+
+
+def test_the_trace_tells_what_each_rule_that_heard_the_event_did(world):
+    never = {"kind": "turn_at_least", "turn": 9}
+    backup = {**rule("reserva", {"event": "move"}, raise_(), when=[never])}
+    backup["otherwise"] = [raise_(by="2")]
+    campaign, rules, state = world(
+        rule("medo", {"event": "move"}, raise_()),
+        rule("tarde", {"event": "move"}, raise_(), when=[never]),
+        backup,
+        rule("surda", {"event": "damage"}, raise_()),
+    )
+    moved = go(campaign, state, "floresta")
+    run_ = apply_rules(
+        moved, campaign, rules, since=len(state.events), budget=RuleBudget(), trace=True
+    )
+    assert [(a.rule_id, a.ran) for a in run_.attempts] == [
+        ("medo", "then"),
+        ("tarde", "none"),
+        ("reserva", "otherwise"),
+    ]
+    first, late, _ = run_.attempts
+    assert stress(first.before, "aria") == 0
+    assert stress(late.before, "aria") == 1
+    texts = [e.text for e in run_.state.events[first.first_event : first.end_event]]
+    assert texts == ["Estresse de Aria: 0 → 1 (+1)", "Estresse de Zed: 0 → 1 (+1)"]
+    assert late.first_event == late.end_event
+
+
+def test_the_trace_includes_the_event_that_stopped_the_cascade(world):
+    campaign, rules, state = world(rule("medo", {"event": "move"}, raise_()))
+    moved = go(campaign, state, "floresta")
+    spent = RuleBudget(steps=MAX_STEPS)
+    run_ = apply_rules(moved, campaign, rules, since=len(state.events), budget=spent, trace=True)
+    (attempt,) = run_.attempts
+    assert run_.state.events[attempt.end_event - 1].kind == "rule_limit"

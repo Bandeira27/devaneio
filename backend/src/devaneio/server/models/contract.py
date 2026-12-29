@@ -42,6 +42,8 @@ from .editor import (
     HostAccess,
     NpcLifeRequest,
     PreviewView,
+    RuleTrialRequest,
+    RuleTrialView,
     SaveRequest,
     SystemInfo,
     ValidateRequest,
@@ -111,6 +113,7 @@ class ApiRequests(StrictModel):
     inventory_edit: InventoryEdit
     editor_validate: ValidateRequest
     editor_npc_life: NpcLifeRequest
+    editor_rule_trial: RuleTrialRequest
     editor_generate: GenerateRequest
     editor_save: SaveRequest
     editor_llm_settings: LlmSettingsUpdate
@@ -161,6 +164,7 @@ class ApiResponses(StrictModel):
     editor_draft: CampaignDraft
     editor_systems: list[SystemInfo]
     editor_preview: PreviewView
+    editor_rule_trial: RuleTrialView
     editor_llm_settings: LlmSettingsView
     editor_llm_test: LlmTestResult
     account_started: AccountStarted

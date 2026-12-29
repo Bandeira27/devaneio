@@ -54,6 +54,7 @@ export interface ApiResponses {
   editor_draft: CampaignDraft;
   editor_systems: SystemInfo[];
   editor_preview: PreviewView;
+  editor_rule_trial: RuleTrialView;
   editor_llm_settings: LlmSettingsView;
   editor_llm_test: LlmTestResult;
   account_started: AccountStarted;
@@ -1684,6 +1685,69 @@ export interface PreviewView {
   copilot_chars: number;
   copilot_limit: number;
   rules: RulePhrase[];
+}
+/**
+ * O teste de uma regra: o gatilho em frase, os ajustes, o evento que aconteceu e o resultado.
+ *
+ * Quando o evento não pode acontecer, ``problem`` diz por quê e ``event`` e ``outcome`` são ``null``.
+ */
+export interface RuleTrialView {
+  trigger: string;
+  knobs: TrialKnob[];
+  event: string | null;
+  problem: string | null;
+  outcome: TrialOutcome | null;
+}
+/**
+ * Um ajuste da situação, com o valor em uso: um número de ``min`` a ``max`` ou, com ``options``, uma escolha.
+ */
+export interface TrialKnob {
+  id: string;
+  label: string;
+  value: number | string;
+  min: number | null;
+  max: number | null;
+  options: TrialOption[];
+}
+/**
+ * Uma opção de um ajuste de escolha.
+ */
+export interface TrialOption {
+  value: string;
+  label: string;
+}
+/**
+ * O que a regra fez: rodou o "então", o "senão" ou nada, com cada condição conferida e o que mudou.
+ *
+ * ``others`` são as outras regras que rodaram junto, ``story`` os marcos e fatos que vieram depois e ``rolled`` diz que
+ * houve dado (outra semente pode dar outro resultado).
+ */
+export interface TrialOutcome {
+  ran: "then" | "otherwise" | "none";
+  conditions: TrialCondition[];
+  changes: string[];
+  others: TrialOtherRule[];
+  story: string[];
+  rolled: boolean;
+}
+/**
+ * Uma condição conferida: a frase, como a mesa estava e se vale.
+ *
+ * Num grupo, ``found`` vem vazio e ``inner`` traz as condições de dentro; ``holds`` já conta o "não" da condição.
+ */
+export interface TrialCondition {
+  text: string;
+  found: string;
+  holds: boolean;
+  inner: TrialCondition[];
+}
+/**
+ * Uma regra que rodou na mesma ação, com o que ela mudou: outra, ou a própria de novo (com outra pessoa).
+ */
+export interface TrialOtherRule {
+  id: string;
+  name: string;
+  changes: string[];
 }
 /**
  * A configuração do LLM como o editor a mostra. Nunca traz a chave.

@@ -5053,6 +5053,60 @@
       "title": "RuleResourceAtMost",
       "type": "object"
     },
+    "RuleTrialView": {
+      "additionalProperties": false,
+      "description": "O teste de uma regra: o gatilho em frase, os ajustes, o evento que aconteceu e o resultado.\n\nQuando o evento não pode acontecer, ``problem`` diz por quê e ``event`` e ``outcome`` são ``null``.",
+      "properties": {
+        "trigger": {
+          "type": "string"
+        },
+        "knobs": {
+          "items": {
+            "$ref": "#/$defs/TrialKnob"
+          },
+          "type": "array"
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrialOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "trigger",
+        "knobs",
+        "event",
+        "problem",
+        "outcome"
+      ],
+      "title": "RuleTrialView",
+      "type": "object"
+    },
     "RulesView": {
       "additionalProperties": false,
       "description": "O sistema de regras como os jogadores precisam dele.\n\nO catálogo para montar as ações da tela e o formulário de personagem. Regra do sistema é\ndado público; ficam de fora só os campos que a tela não usa (``max_hp``, ``rest``,\n``outcomes``, ``dispositions``). ``hostile_below`` é a exceção, só para o anfitrião (o Livro filtra os NPCs\nhostis com ele); o jogador recebe ``None``, porque a visão dele já traz quem é hostil. ``resources`` são os que quem pede pode ver em algum lugar:\nquem monta a visão escolhe (o recurso só do anfitrião não chega a jogador nem pelo nome).\n``events_with_actor`` são os eventos de regra que afetam alguém (\"essa pessoa\"), para o editor só oferecer\n\"essa pessoa\" onde o servidor a aceita.",
@@ -5872,6 +5926,188 @@
       "title": "TopicCheck",
       "type": "object"
     },
+    "TrialCondition": {
+      "additionalProperties": false,
+      "description": "Uma condição conferida: a frase, como a mesa estava e se vale.\n\nNum grupo, ``found`` vem vazio e ``inner`` traz as condições de dentro; ``holds`` já conta o \"não\" da condição.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "found": {
+          "type": "string"
+        },
+        "holds": {
+          "type": "boolean"
+        },
+        "inner": {
+          "items": {
+            "$ref": "#/$defs/TrialCondition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "found",
+        "holds",
+        "inner"
+      ],
+      "title": "TrialCondition",
+      "type": "object"
+    },
+    "TrialKnob": {
+      "additionalProperties": false,
+      "description": "Um ajuste da situação, com o valor em uso: um número de ``min`` a ``max`` ou, com ``options``, uma escolha.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/TrialOption"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "value",
+        "min",
+        "max",
+        "options"
+      ],
+      "title": "TrialKnob",
+      "type": "object"
+    },
+    "TrialOption": {
+      "additionalProperties": false,
+      "description": "Uma opção de um ajuste de escolha.",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "TrialOption",
+      "type": "object"
+    },
+    "TrialOtherRule": {
+      "additionalProperties": false,
+      "description": "Uma regra que rodou na mesma ação, com o que ela mudou: outra, ou a própria de novo (com outra pessoa).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "changes"
+      ],
+      "title": "TrialOtherRule",
+      "type": "object"
+    },
+    "TrialOutcome": {
+      "additionalProperties": false,
+      "description": "O que a regra fez: rodou o \"então\", o \"senão\" ou nada, com cada condição conferida e o que mudou.\n\n``others`` são as outras regras que rodaram junto, ``story`` os marcos e fatos que vieram depois e ``rolled`` diz que\nhouve dado (outra semente pode dar outro resultado).",
+      "properties": {
+        "ran": {
+          "enum": [
+            "then",
+            "otherwise",
+            "none"
+          ],
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/TrialCondition"
+          },
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "others": {
+          "items": {
+            "$ref": "#/$defs/TrialOtherRule"
+          },
+          "type": "array"
+        },
+        "story": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rolled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ran",
+        "conditions",
+        "changes",
+        "others",
+        "story",
+        "rolled"
+      ],
+      "title": "TrialOutcome",
+      "type": "object"
+    },
     "TurnAtLeast": {
       "additionalProperties": false,
       "description": "Vale a partir de um turno.",
@@ -6150,6 +6386,9 @@
     "editor_preview": {
       "$ref": "#/$defs/PreviewView"
     },
+    "editor_rule_trial": {
+      "$ref": "#/$defs/RuleTrialView"
+    },
     "editor_llm_settings": {
       "$ref": "#/$defs/LlmSettingsView"
     },
@@ -6242,6 +6481,7 @@
     "editor_draft",
     "editor_systems",
     "editor_preview",
+    "editor_rule_trial",
     "editor_llm_settings",
     "editor_llm_test",
     "account_started",

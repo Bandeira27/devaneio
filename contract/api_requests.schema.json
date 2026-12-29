@@ -480,6 +480,46 @@
       "title": "RenameRequest",
       "type": "object"
     },
+    "RuleTrialRequest": {
+      "additionalProperties": false,
+      "description": "A regra a testar, com a campanha como o editor a tem agora (JSON cru).\n\n``adjust`` são os ajustes que a pessoa mudou, pelo ``id`` de cada ``TrialKnob``: o que a regra já não consulta é\nignorado e o que passa do limite para nele. ``seed`` é a semente dos dados: a mesma dá o mesmo resultado.",
+      "properties": {
+        "campaign": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "rule_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "adjust": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "maxProperties": 256,
+          "type": "object"
+        },
+        "seed": {
+          "default": 0,
+          "exclusiveMaximum": 9007199254740992,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "campaign",
+        "rule_id"
+      ],
+      "title": "RuleTrialRequest",
+      "type": "object"
+    },
     "SaveCharacterRequest": {
       "additionalProperties": false,
       "description": "Guardar na biblioteca um personagem da conta numa mesa.",
@@ -694,6 +734,9 @@
     "editor_npc_life": {
       "$ref": "#/$defs/NpcLifeRequest"
     },
+    "editor_rule_trial": {
+      "$ref": "#/$defs/RuleTrialRequest"
+    },
     "editor_generate": {
       "$ref": "#/$defs/GenerateRequest"
     },
@@ -755,6 +798,7 @@
     "inventory_edit",
     "editor_validate",
     "editor_npc_life",
+    "editor_rule_trial",
     "editor_generate",
     "editor_save",
     "editor_llm_settings",

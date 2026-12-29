@@ -43,6 +43,16 @@ from .freeform import FreeformResult, LlmUnavailableError, run_freeform
 from .lifecycle import Action, LifecycleError, change_phase, finish_if_over
 from .output import format_output, narrate_batch, status_banner
 from .preview import PreviewContexts, preview_contexts
+from .rule_trial import (
+    CheckedCondition,
+    Knob,
+    KnobOption,
+    OtherRule,
+    RuleTrial,
+    TrialOutcome,
+    UnknownRuleError,
+    try_rule,
+)
 from .session import (
     ContentHashes,
     SaveFile,
@@ -66,6 +76,7 @@ __all__ = [
     "Action",
     "CampaignCheck",
     "ChatClient",
+    "CheckedCondition",
     "CommandError",
     "ContentHashes",
     "CopilotContextTooLarge",
@@ -76,18 +87,24 @@ __all__ = [
     "FreeformResult",
     "GameError",
     "GameOverError",
+    "Knob",
+    "KnobOption",
     "LifecycleError",
     "LlmConfig",
     "LlmError",
     "LlmUnavailableError",
+    "OtherRule",
     "Phase",
     "Player",
     "PreviewContexts",
     "Role",
+    "RuleTrial",
     "SaveFile",
     "Session",
     "TableMeta",
     "TalkProposal",
+    "TrialOutcome",
+    "UnknownRuleError",
     "ask_copilot",
     "build_save",
     "change_phase",
@@ -126,4 +143,5 @@ __all__ = [
     "start_game",
     "status_banner",
     "talk_costs_action",
+    "try_rule",
 ]

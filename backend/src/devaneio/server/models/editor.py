@@ -11,7 +11,9 @@ from devaneio.llm.campaign_draft import MAX_IDEA_CHARS
 from devaneio.schema import AttrId, Campaign, Id, StrictModel
 
 from .campaign import CampaignView
-from .requests import MAX_ATTRIBUTES
+from .requests import MAX_ATTRIBUTES, MAX_SEED
+
+MAX_ADJUSTMENTS = 256
 
 
 class EditorCampaign(StrictModel):
@@ -167,6 +169,85 @@ class PreviewView(StrictModel):
     copilot_chars: int
     copilot_limit: int
     rules: list[RulePhrase]
+
+
+class RuleTrialRequest(StrictModel):
+    """A regra a testar, com a campanha como o editor a tem agora (JSON cru).
+
+    ``adjust`` são os ajustes que a pessoa mudou, pelo ``id`` de cada ``TrialKnob``: o que a regra já não consulta é
+    ignorado e o que passa do limite para nele. ``seed`` é a semente dos dados: a mesma dá o mesmo resultado.
+    """
+
+    campaign: dict[str, Any]
+    rule_id: Id
+    adjust: dict[str, int | str] = Field(default_factory=dict, max_length=MAX_ADJUSTMENTS)
+    seed: int = Field(default=0, ge=0, lt=MAX_SEED)
+
+
+class TrialOption(StrictModel):
+    """Uma opção de um ajuste de escolha."""
+
+    value: str
+    label: str
+
+
+class TrialKnob(StrictModel):
+    """Um ajuste da situação, com o valor em uso: um número de ``min`` a ``max`` ou, com ``options``, uma escolha."""
+
+    id: str
+    label: str
+    value: int | str
+    min: int | None
+    max: int | None
+    options: list[TrialOption]
+
+
+class TrialCondition(StrictModel):
+    """Uma condição conferida: a frase, como a mesa estava e se vale.
+
+    Num grupo, ``found`` vem vazio e ``inner`` traz as condições de dentro; ``holds`` já conta o "não" da condição.
+    """
+
+    text: str
+    found: str
+    holds: bool
+    inner: list[TrialCondition]
+
+
+class TrialOtherRule(StrictModel):
+    """Uma regra que rodou na mesma ação, com o que ela mudou: outra, ou a própria de novo (com outra pessoa)."""
+
+    id: Id
+    name: str
+    changes: list[str]
+
+
+class TrialOutcome(StrictModel):
+    """O que a regra fez: rodou o "então", o "senão" ou nada, com cada condição conferida e o que mudou.
+
+    ``others`` são as outras regras que rodaram junto, ``story`` os marcos e fatos que vieram depois e ``rolled`` diz que
+    houve dado (outra semente pode dar outro resultado).
+    """
+
+    ran: Literal["then", "otherwise", "none"]
+    conditions: list[TrialCondition]
+    changes: list[str]
+    others: list[TrialOtherRule]
+    story: list[str]
+    rolled: bool
+
+
+class RuleTrialView(StrictModel):
+    """O teste de uma regra: o gatilho em frase, os ajustes, o evento que aconteceu e o resultado.
+
+    Quando o evento não pode acontecer, ``problem`` diz por quê e ``event`` e ``outcome`` são ``null``.
+    """
+
+    trigger: str
+    knobs: list[TrialKnob]
+    event: str | None
+    problem: str | None
+    outcome: TrialOutcome | None
 
 
 class EditorTable(StrictModel):
