@@ -1,0 +1,86 @@
+/* O visual das linhas é o do roteiro de verdade (`components/script/script.css`), só no que o protótipo usa. */
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
+  max-width: 52rem;
+}
+
+.lines {
+  margin: 0;
+  padding: var(--dv-space-2) 0;
+  background: var(--dv-surface-1);
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.line--in .phrase {
+  margin-inline-start: 1.75rem;
+}
+
+.number {
+  padding-inline: var(--dv-space-2);
+  color: var(--dv-text-muted);
+  font-size: var(--dv-text-note);
+  line-height: var(--dv-control-height);
+  text-align: end;
+}
+
+.phrase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--dv-space-1);
+  min-height: var(--dv-control-height);
+  margin: 0;
+  padding: var(--dv-space-1) var(--dv-space-3) var(--dv-space-1) 0;
+}
+
+.when {
+  color: var(--dv-amber);
+}
+
+.if {
+  color: var(--dv-info);
+}
+
+.then {
+  color: var(--dv-accent);
+}
+
+.suggest {
+  flex: 1;
+  min-width: 0;
+}
+
+.erase {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: var(--dv-control-height-sm);
+  height: var(--dv-control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dv-text-muted);
+  cursor: pointer;
+}
+
+@media (max-width: 40rem) {
+  .line--in .phrase {
+    margin-inline-start: 1rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .erase {
+    width: var(--dv-touch);
+    height: var(--dv-touch);
+  }
+}
