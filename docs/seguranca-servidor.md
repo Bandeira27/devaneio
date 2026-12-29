@@ -242,8 +242,8 @@ o editor cria ou copia. O corpo do editor tem teto próprio (512 KiB). `create` 
 dois pedidos com o mesmo id não se sobrescrevem; **risco aceito:** uma mesa criada no instante entre a checagem de uso e
 a troca do arquivo de uma campanha passa a reler o arquivo novo. Os
 **rascunhos** (`/editor/drafts`) guardam no banco JSON **não validado**, com os segredos do autor: só saem pelas mesmas guardas,
-nunca viram arquivo, catálogo, mesa nem contexto do LLM, e passam pela validação inteira ao finalizar. O id é gerado aqui
-(`uuid4`), o corpo tem o teto do editor, o guardado para em 1 MiB e há no máximo 50. O backup do banco os leva. Os valores de um
+nunca viram arquivo, catálogo, mesa nem contexto do LLM, e passam pela validação inteira ao finalizar. O id é aleatório, de 32 hexadecimais, gerado pela tela ou
+aqui, o corpo tem o teto do editor, o guardado para em 1 MiB e há no máximo 50. O backup do banco os leva. Os valores de um
 comando do banco nunca saem no erro (`hide_parameters`). **Risco aceito:** salvar confere a campanha inteira para contar os erros, e
 um corpo feito para isso custa segundos, como já custava em `/editor/validate`; só a própria máquina o alcança. A prévia (`POST /editor/preview`) mostra ao autor o contexto do LLM **com** os segredos (`private_notes`, fatos
 ocultos) por desenho, para ele conferir o que vazaria com `--segredos-no-llm`: por isso ela só existe sob as mesmas

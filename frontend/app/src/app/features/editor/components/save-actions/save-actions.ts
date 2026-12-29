@@ -24,32 +24,38 @@ export interface SaveBlocks {
 
 /** A folha "Salvar" do celular: as duas ações, cada uma com o que ela faz. Devolve a escolhida. */
 @Component({
-  selector: 'dv-demo-save-sheet',
+  selector: 'dv-save-sheet',
   imports: [DvButton, DvIcon, DvSheetHead],
   templateUrl: './save-sheet.html',
   styleUrl: './save-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DemoSaveSheet {
+export class SaveSheet {
   /** Vivo: o que bloqueia pode mudar com a folha aberta (a conferência terminou). */
   protected readonly blocks = inject(SHEET_DATA) as Signal<SaveBlocks>;
   protected readonly ref = inject<SheetRef<SaveChoice>>(SheetRef);
 }
 
 /**
- * Protótipo (#199) de salvar no topo do editor. Em tela larga, "Salvar rascunho" e "Finalizar campanha" lado a lado; em tela
- * estreita, onde os dois não cabem na barra do pé, um só botão "Salvar" que abre uma folha com os dois.
+ * Salvar no topo do editor: a situação da campanha num selo e as duas ações, "Salvar rascunho" e "Finalizar campanha". Em tela
+ * estreita, onde as duas não cabem na barra do pé, um só botão "Salvar" que abre uma folha com elas, cada uma explicada. Um
+ * motivo em `blocks` bloqueia a ação e fica ligado ao botão; `busy` é finalizar em andamento.
  */
 @Component({
-  selector: 'dv-demo-save-actions',
+  selector: 'dv-save-actions',
   imports: [DvBadge, DvButton, DvIcon],
   templateUrl: './save-actions.html',
   styleUrl: './save-actions.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DemoSaveActions {
+export class SaveActions {
   readonly errors = input.required<number>();
   readonly dirty = input.required<boolean>();
+  readonly busy = input(false);
+  /** Onde o motivo de não finalizar já está à vista, para não o repetir ao leitor de tela; vazio, ele fica só para ele. */
+  readonly reasonId = input('');
+  /** Só para ler: a situação está na faixa da página. */
+  readonly locked = input(false);
   /** Nunca foi finalizada: sem mudanças, não há situação a dizer. */
   readonly isNew = input(false);
   readonly blocks = input.required<SaveBlocks>();
@@ -61,7 +67,7 @@ export class DemoSaveActions {
   );
 
   protected async choose(): Promise<void> {
-    const choice = await this.sheet.open<SaveChoice>(DemoSaveSheet, {
+    const choice = await this.sheet.open<SaveChoice>(SaveSheet, {
       label: 'Salvar',
       data: this.blocks,
     });

@@ -2,7 +2,7 @@
   <dv-badge tone="danger" icon="danger">{{ errorText() }}</dv-badge>
 } @else if (dirty()) {
   <dv-badge tone="warn" icon="scroll">Rascunho</dv-badge>
-} @else if (!isNew()) {
+} @else if (!isNew() && !locked()) {
   <dv-badge tone="ok" icon="ok">Finalizada</dv-badge>
 }
 <button
@@ -20,13 +20,23 @@
   type="button"
   class="wide"
   [dvBlocked]="blocks().finish !== ''"
-  [attr.aria-describedby]="blocks().finish ? 'sem-finalizar' : null"
+  [dvLoading]="busy()"
+  [attr.aria-describedby]="blocks().finish ? reasonId() || 'sem-finalizar' : null"
   (click)="picked.emit('finish')"
 >
   <dv-icon name="ok" size="sm" />Finalizar campanha
 </button>
-<button dvButton="primary" type="button" class="narrow" aria-haspopup="dialog" (click)="choose()">
+<button
+  dvButton="primary"
+  type="button"
+  class="narrow"
+  [dvLoading]="busy()"
+  aria-haspopup="dialog"
+  (click)="choose()"
+>
   <dv-icon name="save" size="sm" />Salvar<dv-icon name="up" size="sm" />
 </button>
 <span id="sem-rascunho" class="dv-visually-hidden">{{ blocks().draft }}</span>
-<span id="sem-finalizar" class="dv-visually-hidden">{{ blocks().finish }}</span>
+@if (!reasonId()) {
+  <span id="sem-finalizar" class="dv-visually-hidden">{{ blocks().finish }}</span>
+}

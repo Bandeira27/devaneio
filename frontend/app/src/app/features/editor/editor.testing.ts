@@ -6,6 +6,7 @@ import type {
   EditorTable,
   LlmSettingsView,
   RulesView,
+  SavedDraft,
   ValidationIssue,
   ValidationReport,
 } from '@contract/api_responses';
@@ -77,6 +78,8 @@ export async function open(
   url: string,
   options: {
     campaign?: Campaign;
+    /** Os rascunhos no servidor (nenhum, se faltar). */
+    drafts?: SavedDraft[];
     list?: typeof LIST;
     report?: ValidationReport | 'fail';
     tables?: EditorTable[];
@@ -96,6 +99,15 @@ export async function open(
   // ... e só então abre o roteiro, que carrega os sistemas e as campanhas do editor.
   http.expectOne('/editor/systems').flush(SYSTEMS);
   http.expectOne('/editor/campaigns').flush(options.list ?? LIST);
+  await settle();
+  // Uma campanha que se pode finalizar abre no rascunho dela, se há um.
+  for (const request of http.match('/editor/drafts')) {
+    request.flush(options.drafts?.map((one) => one.draft) ?? []);
+  }
+  await settle();
+  for (const request of http.match((r) => r.url.startsWith('/editor/drafts/'))) {
+    request.flush(options.drafts?.find((one) => request.request.url.endsWith(one.draft.id)) ?? {});
+  }
   await settle();
   if (options.campaign !== undefined) {
     http.expectOne(`/editor/campaigns/${options.campaign.id}`).flush(options.campaign);

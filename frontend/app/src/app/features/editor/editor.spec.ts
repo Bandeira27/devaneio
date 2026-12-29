@@ -1,6 +1,6 @@
 import type { Campaign, EditorTable, ValidationReport } from '@contract/api_responses';
 import { hostCampaign } from '../../testing/fixtures';
-import { byRole, okNotices, sheetButton } from '../../testing/query';
+import { byRole, okNotices } from '../../testing/query';
 import { semanticProblems } from '../../testing/semantics';
 import { LIST, OK, finding, issue, open, sleep } from './editor.testing';
 
@@ -15,7 +15,7 @@ describe('Editor de campanhas: edição', () => {
       await open('/c/nova/roteiro');
     expect(root().querySelector('h1')?.textContent).toContain('Nova campanha');
     expect(validations[0]?.id).toBe('nova-campanha');
-    const create = button('Criar campanha') as HTMLButtonElement;
+    const create = button('Finalizar campanha') as HTMLButtonElement;
     expect(create.getAttribute('aria-disabled')).toBeNull();
     create.click();
     await settle();
@@ -36,7 +36,7 @@ describe('Editor de campanhas: edição', () => {
     expect(validations[0]?.title).toBe('Original (cópia)');
   });
 
-  it('os erros do servidor aparecem na lista, no campo e bloqueiam gravar com o motivo', async () => {
+  it('os erros do servidor aparecem na lista, no campo e bloqueiam finalizar com o motivo', async () => {
     const report: ValidationReport = {
       rules: [],
       cycles: [],
@@ -50,7 +50,7 @@ describe('Editor de campanhas: edição', () => {
     };
     const { root, text, button, type, answer } = await open('/c/nova/roteiro', { report });
     expect(text()).not.toContain('2 erros'); // numa campanha nova ainda intocada o que falta não é "erro"
-    expect(button('Criar campanha')?.getAttribute('aria-disabled')).toBe('true');
+    expect(button('Finalizar campanha')?.getAttribute('aria-disabled')).toBe('true');
     expect(text()).toContain('Preencha a campanha');
     await type('dv-campaign-form input[type="text"]', 'Minha aventura'); // a primeira edição mostra os erros
     await answer();
@@ -60,9 +60,9 @@ describe('Editor de campanhas: edição', () => {
     expect(root().querySelector('[role="alert"]')?.textContent).toContain(
       "'title' precisa ser um texto",
     );
-    const create = button('Criar campanha') as HTMLButtonElement;
+    const create = button('Finalizar campanha') as HTMLButtonElement;
     expect(create.getAttribute('aria-disabled')).toBe('true');
-    expect(text()).toContain('Corrija os 2 erros antes de salvar.');
+    expect(text()).toContain('Corrija os 2 erros antes de finalizar.');
     expect(root().querySelector(`#${create.getAttribute('aria-describedby')}`)).not.toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('Editor de campanhas: edição', () => {
     await type('dv-campaign-form input[type="text"]', 'Minha aventura');
     await answer();
     expect(validations.at(-1)?.title).toBe('Minha aventura');
-    expect(root().querySelector('dv-badge')?.textContent).toContain('Não gravado');
+    expect(root().querySelector('dv-badge')?.textContent).toContain('Rascunho');
   });
 
   it('um local novo ganha o id do nome e as referências acompanham', async () => {
@@ -86,16 +86,18 @@ describe('Editor de campanhas: edição', () => {
     expect([last?.name, last?.id]).toEqual(['Vila Velha', 'vila-velha']);
   });
 
-  it('campanha que já tem mesa mostra a faixa de só leitura e bloqueia gravar; editar uma cópia a torna nova', async () => {
+  it('campanha que já tem mesa mostra a faixa de só leitura e bloqueia finalizar; editar uma cópia a torna nova', async () => {
     const { text, button, root, settle, http, answer, validations } = await open(
       '/c/com-mesa/roteiro',
       {
         campaign: { ...hostCampaign, id: 'com-mesa', title: 'Com mesa' },
       },
     );
-    expect(text()).toContain('não pode ser regravada');
+    expect(text()).toContain('não pode mais mudar');
     expect(text()).toContain('Só leitura');
-    expect((button('Gravar') as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
+    expect((button('Finalizar campanha') as HTMLButtonElement).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
     (button('Editar uma cópia') as HTMLButtonElement).click();
     await settle();
     http.expectOne('/editor/campaigns').flush(LIST);
@@ -104,27 +106,8 @@ describe('Editor de campanhas: edição', () => {
     expect(validations.at(-1)?.id).toBe('com-mesa-copia');
     expect(root().querySelector('h1')?.textContent).toContain('Com mesa (cópia)');
     expect(document.querySelector('[data-toast-id]')?.textContent).toContain('Agora é uma cópia'); // avisa por toast, passageiro
-    expect(text()).toContain('escolha o título e grave'); // e a instrução fica fixa na página
+    expect(text()).toContain('confira o título antes de finalizar'); // e a instrução fica fixa na página
     expect(okNotices(root())).toHaveLength(0);
-  });
-
-  it('sair com alterações não gravadas pede confirmação, e "Voltar" fica onde está', async () => {
-    const { type, harness, router } = await open('/c/nova/roteiro');
-    await type('dv-campaign-form input[type="text"]', 'Mudei');
-    const leaving = router.navigateByUrl('/');
-    // A navegação espera a resposta do guarda: `settle` (whenStable) esperaria junto, então só cedemos o turno.
-    for (
-      let tries = 0;
-      tries < 50 && !document.body.textContent?.includes('Descartar alterações?');
-      tries++
-    ) {
-      await sleep();
-      harness.detectChanges();
-    }
-    expect(document.body.textContent).toContain('Descartar alterações?');
-    sheetButton('Voltar')?.click();
-    expect(await leaving).toBe(false);
-    expect(router.url).toBe('/c/nova/roteiro');
   });
 
   it('falha ao conferir não é erro da campanha: diz que não conseguiu e dá "Conferir de novo"', async () => {
@@ -135,11 +118,11 @@ describe('Editor de campanhas: edição', () => {
     expect(text()).toContain('tente conferir de novo');
     (button('Conferir de novo') as HTMLButtonElement).click();
     await answer(OK);
-    expect(text()).toContain('Sem erros');
+    expect(button('Finalizar campanha')?.getAttribute('aria-disabled')).toBeNull();
     expect(text()).not.toContain('Não consegui conferir');
   });
 
-  it('uma resposta velha da conferência não libera gravar enquanto a nova não chega', async () => {
+  it('uma resposta velha da conferência não libera finalizar enquanto a nova não chega', async () => {
     const { http, type, button, settle, text } = await open('/c/nova/roteiro');
     await type('dv-campaign-form input[type="text"]', 'A');
     await sleep();
@@ -148,14 +131,14 @@ describe('Editor de campanhas: edição', () => {
     expect(first.cancelled).toBe(true); // a campanha já mudou: a resposta dela não interessa mais
     await settle();
     expect(text()).toContain('Conferindo a campanha…');
-    expect((button('Criar campanha') as HTMLButtonElement).getAttribute('aria-disabled')).toBe(
+    expect((button('Finalizar campanha') as HTMLButtonElement).getAttribute('aria-disabled')).toBe(
       'true',
     );
     await sleep();
     http.expectOne('/editor/validate').flush(OK);
     await settle();
     expect(
-      (button('Criar campanha') as HTMLButtonElement).getAttribute('aria-disabled'),
+      (button('Finalizar campanha') as HTMLButtonElement).getAttribute('aria-disabled'),
     ).toBeNull();
   });
 
@@ -178,10 +161,10 @@ describe('Editor de campanhas: edição', () => {
     );
   });
 
-  it('gravar a partir de uma seção volta para a mesma seção', async () => {
+  it('finalizar a partir de uma seção volta para a mesma seção', async () => {
     const { http, click, button, settle, answer, router } = await open('/c/nova/roteiro');
     await click('a[href="/c/nova/roteiro/locais"]');
-    (button('Criar campanha') as HTMLButtonElement).click();
+    (button('Finalizar campanha') as HTMLButtonElement).click();
     await settle();
     http
       .expectOne('/editor/campaigns')
@@ -191,9 +174,9 @@ describe('Editor de campanhas: edição', () => {
     expect(router.url).toBe('/c/nova-campanha/roteiro/locais');
   });
 
-  it('editar enquanto grava deixa "Não gravado" (o que veio depois ainda não foi gravado)', async () => {
+  it('editar enquanto finaliza deixa "Rascunho" (o que veio depois ainda não foi finalizado)', async () => {
     const { http, button, settle, root, answer, harness } = await open('/c/nova/roteiro');
-    (button('Criar campanha') as HTMLButtonElement).click();
+    (button('Finalizar campanha') as HTMLButtonElement).click();
     await settle();
     const post = http.expectOne('/editor/campaigns');
     // Com o POST no ar, `settle` (whenStable) esperaria por ele: edita direto e só roda a detecção.
@@ -204,8 +187,8 @@ describe('Editor de campanhas: edição', () => {
     post.flush({ id: 'nova-campanha', title: 'N', writable: true, version: 'v1' });
     await settle();
     await answer();
-    expect(root().textContent).toContain('Não gravado');
-    expect(root().textContent).not.toContain('Gravado');
+    expect(root().textContent).toContain('Rascunho');
+    expect(root().textContent).not.toContain('Finalizada');
   });
 
   it('"Editar uma cópia" com falha de rede mostra o erro e não vira cópia', async () => {
@@ -677,7 +660,7 @@ const LOCKED = { ...hostCampaign, id: 'com-mesa', title: 'Com mesa' };
 describe('Editor de campanhas: mesas que travam a campanha', () => {
   it('a faixa conta as mesas, sem listá-las nem mostrar ids, e aponta para a página Mesas', async () => {
     const { text, root } = await open('/c/com-mesa/roteiro', { campaign: LOCKED, tables: [TABLE] });
-    expect(text()).toContain('1 mesa usa esta campanha, por isso ela não pode ser regravada.');
+    expect(text()).toContain('1 mesa usa esta campanha, por isso ela não pode mais mudar.');
     const link = byRole(root(), 'link', /Ver a mesa/);
     expect(link?.getAttribute('href')).toBe('/c/com-mesa/mesas');
     expect(link?.parentElement?.parentElement?.querySelector('li')).toBeNull(); // a faixa não lista as mesas
@@ -703,15 +686,15 @@ describe('Editor de campanhas: mesas que travam a campanha', () => {
     expect(text()).not.toContain('Assumir como anfitrião');
   });
 
-  it('travada, o motivo fica só no Gravar e o selo "Sem erros" não aparece', async () => {
+  it('travada, o motivo fica só no Finalizar e nenhum selo diz que está finalizada', async () => {
     const { text, button, root } = await open('/c/com-mesa/roteiro', {
       campaign: LOCKED,
       tables: [TABLE],
     });
-    const save = button('Gravar') as HTMLButtonElement;
+    const save = button('Finalizar campanha') as HTMLButtonElement;
     expect(
       root().querySelector(`#${save.getAttribute('aria-describedby')}`)?.textContent,
-    ).toContain('Edite uma cópia para poder gravar.');
-    expect(text()).not.toContain('Sem erros');
+    ).toContain('Edite uma cópia para poder finalizar.');
+    expect(text()).not.toContain('Finalizada');
   });
 });

@@ -39,6 +39,25 @@ def _changed() -> ApiFailure:
     return ApiFailure(409, "draft_changed", "o rascunho mudou em outra aba")
 
 
+def _store(
+    row: CampaignDraftRow,
+    data: dict[str, Any],
+    content: str,
+    errors: int,
+    now: float,
+    *,
+    revision: int,
+) -> CampaignDraftRow:
+    """Guarda por cima da ``revision`` que a tela conhece; repetir o mesmo salvamento não muda nada."""
+    if row.content == content and row.revision in (revision, revision + 1):
+        return row
+    if row.revision != revision:
+        raise _changed()
+    row.title, row.content, row.errors = _title(data), content, errors
+    row.revision, row.updated_at = revision + 1, now
+    return row
+
+
 def _title(data: dict[str, Any]) -> str:
     """O título para a lista: uma linha curta, ou vazio se o rascunho ainda não tem um texto ali."""
     title = data.get("title")
@@ -105,9 +124,18 @@ class CampaignDrafts:
         raise ApiFailure(409, "draft_unreadable", "não foi possível ler esse rascunho")
 
     def create(
-        self, data: dict[str, Any], *, campaign_id: str | None, base_version: str | None
+        self,
+        data: dict[str, Any],
+        *,
+        campaign_id: str | None,
+        base_version: str | None,
+        draft_id: str | None = None,
     ) -> DraftSummary:
-        """Começa um rascunho: de uma campanha finalizada (``campaign_id`` e a versão de que partiu) ou de uma nova."""
+        """Começa um rascunho: de uma campanha finalizada (``campaign_id`` e a versão de que partiu) ou de uma nova.
+
+        Com ``draft_id``, escolhido pela tela, repetir a criação cuja resposta se perdeu não faz um segundo rascunho: guarda por
+        cima do primeiro, se ninguém o salvou desde então (senão ``409 draft_changed``).
+        """
         if campaign_id is not None and self._catalog.path(campaign_id) is None:
             raise ApiFailure(404, "not_found", "campanha desconhecida")
         content, errors = _encode(data), self._count_errors(data)
@@ -115,6 +143,9 @@ class CampaignDrafts:
         used, now = self._storage.campaigns_in_use(), self._storage.wall_time()
 
         def write(session: Session) -> CampaignDraftRow:
+            repeated = session.get(CampaignDraftRow, draft_id) if draft_id is not None else None
+            if repeated is not None:
+                return _store(repeated, data, content, errors, now, revision=1)
             if campaign_id is not None and session.scalar(
                 select(CampaignDraftRow.id).where(CampaignDraftRow.campaign_id == campaign_id)
             ):
@@ -125,7 +156,7 @@ class CampaignDrafts:
                     409, "draft_limit", f"já há {MAX_DRAFTS} rascunhos; apague algum para continuar"
                 )
             row = CampaignDraftRow(
-                id=uuid.uuid4().hex,
+                id=draft_id or uuid.uuid4().hex,
                 campaign_id=campaign_id,
                 base_version=base_version,
                 title=_title(data),
@@ -150,22 +181,25 @@ class CampaignDrafts:
         used, now = self._storage.campaigns_in_use(), self._storage.wall_time()
 
         def write(session: Session) -> CampaignDraftRow:
-            row = self._find(session, draft_id)
-            if row.revision == revision + 1 and row.content == content:
-                return row
-            if row.revision != revision:
-                raise _changed()
-            row.title, row.content, row.errors = _title(data), content, errors
-            row.revision, row.updated_at = revision + 1, now
+            row = _store(
+                self._find(session, draft_id), data, content, errors, now, revision=revision
+            )
+            identifier = data.get("id")
+            if isinstance(identifier, str) and identifier != row.campaign_id:
+                # Virou cópia de uma campanha travada: não é mais um rascunho dela.
+                row.campaign_id = row.base_version = None
             return row
 
         return self._summary(self._db.write(write), used)
 
-    def delete(self, draft_id: str) -> DraftDeleted:
-        """Apaga de vez."""
+    def delete(self, draft_id: str, *, revision: int | None = None) -> DraftDeleted:
+        """Apaga de vez. Com ``revision``, só o que a tela viu: ``409 draft_changed`` se outra aba salvou depois."""
 
         def write(session: Session) -> None:
-            session.delete(self._find(session, draft_id))
+            row = self._find(session, draft_id)
+            if revision is not None and row.revision != revision:
+                raise _changed()
+            session.delete(row)
 
         self._db.write(write)
         return DraftDeleted(id=draft_id)

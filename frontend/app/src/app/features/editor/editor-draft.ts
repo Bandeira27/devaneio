@@ -58,8 +58,8 @@ export function describeDraft(campaign: Campaign): string {
 
 /**
  * "Começar de um texto": o estado de pedir ao mestre de IA um rascunho de campanha, vizinho do `EditorStore`. O texto
- * da ideia mora aqui, então sobrevive a erro, a cancelar e a voltar ao formulário. O rascunho nunca é gravado: abre no
- * roteiro como campanha nova, que o autor revisa e grava como qualquer outra.
+ * da ideia mora aqui, então sobrevive a erro, a cancelar e a voltar ao formulário. O que a IA montou abre no
+ * roteiro como campanha nova, que se salva como rascunho e o autor revisa e finaliza como qualquer outra.
  */
 @Injectable()
 export class EditorDraft {
@@ -147,7 +147,7 @@ export class EditorDraft {
         label: 'Descartar o rascunho',
         data: {
           title: 'Descartar o rascunho?',
-          text: 'O rascunho não foi gravado. Se voltar ao texto, ele se perde; o seu texto continua aqui.',
+          text: 'Se voltar ao texto, o que a IA montou e você mudou se perde; o seu texto continua aqui.',
           action: 'Descartar',
         },
       });

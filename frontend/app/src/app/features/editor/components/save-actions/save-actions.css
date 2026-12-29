@@ -21,3 +21,9 @@ dv-badge {
     display: inline-flex;
   }
 }
+
+@media (max-width: 26rem) {
+  .narrow dv-icon:first-child {
+    display: none;
+  }
+}

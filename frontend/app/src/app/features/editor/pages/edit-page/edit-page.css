@@ -24,6 +24,25 @@
   min-width: 0;
 }
 
+/* A linha guarda o lugar dela: aparecer e sumir não empurra a página. */
+.top__draft {
+  min-height: 1lh;
+  margin: 0;
+}
+
+/* As duas versões ficam nas pontas: errar o toque perde uma delas. */
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--dv-space-3);
+  margin-top: var(--dv-space-2);
+}
+
+.versions > :last-child {
+  margin-inline-start: auto;
+}
+
 .top__status {
   min-height: var(--dv-touch); /* o selo troca sem a barra mudar de altura */
 }
@@ -111,6 +130,11 @@
     padding-bottom: calc(var(--dv-touch) + var(--dv-space-8));
   }
 
+  /* Sem nada a dizer, não toma espaço: a situação, a Prévia e Salvar cabem numa linha só. */
+  .top__status:not(:has(*)) {
+    display: none;
+  }
+
   .top__actions {
     position: fixed;
     inset-inline: 0;
@@ -172,5 +196,16 @@
     position: sticky;
     top: var(--desk-top);
     align-self: start;
+  }
+}
+
+/* Celular comum: sem os ícones que só repetem o texto, a situação, a Prévia e Salvar cabem numa linha. */
+@media (max-width: 26rem) {
+  .top__actions {
+    column-gap: var(--dv-space-2);
+  }
+
+  .top__actions > a dv-icon {
+    display: none;
   }
 }

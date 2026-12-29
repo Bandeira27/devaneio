@@ -9,7 +9,7 @@ import { PreviewSection } from './sections/preview-section';
 import { RulesSection } from './sections/rules-section';
 import { SheetSection } from './sections/sheet-section';
 
-/** Sair da edição com alterações não gravadas pede confirmação. */
+/** Sair da edição salva o rascunho antes, e só pede confirmação se não deu. */
 const leave: CanDeactivateFn<EditorPage> = (page) => page.canLeave();
 
 /** Cada tipo do Mundo tem a página do grupo (`npcs`) e a de cada item, pela posição (`npcs/2`). */

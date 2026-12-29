@@ -536,3 +536,60 @@ def test_of_two_tabs_finishing_at_the_same_time_the_second_is_warned(editor, fol
     second[0].join(WAIT)
     assert second[0].outcome == "campaign_overtaken"
     assert editor.get_campaign(ID).title == "Aba 1"
+
+
+# --- o que a tela pede para não apagar nem duplicar trabalho ---------------------------------
+
+
+def test_deleting_what_one_tab_saw_spares_what_another_saved(editor, folder):
+    draft = draft_of(editor, folder)
+    editor.drafts.save(draft.id, campaign(folder, title="Aba 2"), revision=draft.revision)
+    refused(409, "draft_changed", lambda: editor.drafts.delete(draft.id, revision=draft.revision))
+    assert editor.drafts.read(draft.id).campaign["title"] == "Aba 2"
+    editor.drafts.delete(draft.id, revision=2)
+    assert editor.drafts.list() == []
+
+
+def test_a_draft_that_became_a_copy_leaves_the_campaign_it_came_from(editor, folder):
+    draft = draft_of(editor, folder)
+    play(editor)
+    copied = campaign(folder, id="copia", title="Cópia")
+    saved = editor.drafts.save(draft.id, copied, revision=draft.revision)
+    assert (saved.campaign_id, saved.base_version, saved.state) == (None, None, "ready")
+    assert draft_of(editor, folder).campaign_id == ID  # a campanha pode ter outro rascunho
+
+
+def test_an_unreadable_identifier_does_not_take_the_draft_from_its_campaign(editor, folder):
+    draft = draft_of(editor, folder)
+    saved = editor.drafts.save(draft.id, {"title": "Sem id"}, revision=draft.revision)
+    assert saved.campaign_id == ID
+
+
+NEW_ID = "0123456789abcdef" * 2
+
+
+def test_repeating_a_creation_whose_answer_was_lost_does_not_make_a_second_draft(editor):
+    def create(title):
+        return editor.drafts.create(
+            {"title": title}, campaign_id=None, base_version=None, draft_id=NEW_ID
+        )
+
+    first = create("Ideia")
+    assert first.id == NEW_ID
+    assert create("Ideia") == first
+    again = create("Ideia, com mais")  # a pessoa continuou a escrever antes de tentar de novo
+    assert (again.id, again.revision) == (NEW_ID, 2)
+    assert [d.title for d in editor.drafts.list()] == ["Ideia, com mais"]
+
+
+def test_a_repeated_creation_does_not_undo_what_was_saved_since(editor):
+    editor.drafts.create({}, campaign_id=None, base_version=None, draft_id=NEW_ID)
+    editor.drafts.save(NEW_ID, {"title": "Aba 2"}, revision=1)
+    refused(
+        409,
+        "draft_changed",
+        lambda: editor.drafts.create(
+            {"title": "Aba 1"}, campaign_id=None, base_version=None, draft_id=NEW_ID
+        ),
+    )
+    assert editor.drafts.list()[0].title == "Aba 2"

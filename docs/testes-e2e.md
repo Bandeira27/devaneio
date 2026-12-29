@@ -38,13 +38,14 @@ roda o tipo (`typecheck:e2e`) e os testes; sem Chrome, em CI é erro e, fora del
 | `barra-lateral.e2e.ts` | A barra recolhe e lembra a escolha, a gaveta do celular, e o painel do anfitrião que flutua sem mexer na mesa |
 | `folha.e2e.ts`         | No celular, fechar a folha do pé roda a animação de saída                                                     |
 |                        | No celular a conversa é uma folha: abre sem focar o campo, envia e fecha com Esc                              |
-| `editor.e2e.ts`        | Monta local, NPC, fato e marco com condição sem sair do Mundo, grava e reabre igual                           |
-| `editor.e2e.ts`        | Monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igual                                      |
-|                        | No mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, grava e reabre                      |
+| `editor.e2e.ts`        | Monta local, NPC, fato e marco com condição sem sair do Mundo, finaliza e reabre igual                        |
+| `editor.e2e.ts`        | Monta uma regra e uma ação só pelo teclado, desfaz, finaliza e reabre igual                                   |
+|                        | No mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, finaliza e reabre                   |
 |                        | Escolher um cartão do mapa não faz a página pular; no celular, ela vai à ficha                                |
-|                        | Monta uma regra que testa, com "se falhar" e "senão", grava, reabre e a vê acontecer na mesa                  |
-|                        | Abrir uma campanha gravada não a muda                                                                         |
-|                        | No celular, uma coluna por vez e Gravar ao alcance                                                            |
+|                        | Monta e testa uma regra com "se falhar" e "senão", finaliza, reabre e a vê acontecer na mesa                  |
+|                        | Abrir uma campanha finalizada não a muda                                                                      |
+|                        | No celular, uma coluna por vez e Salvar ao alcance                                                            |
+|                        | Para no meio com um erro, recarrega, continua o rascunho pela tela inicial, finaliza e apaga outro            |
 |                        | Trocar de aba ou de item não mostra a chave nem vira a página                                                 |
 
 ## Escrevendo um teste novo

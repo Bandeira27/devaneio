@@ -14,7 +14,7 @@
       } @else {
         <dv-state kind="error">
           {{ store.loadError() }}
-          <button dvStateAction dvButton type="button" (click)="store.load(campaignId(), copia())">
+          <button dvStateAction dvButton type="button" (click)="open()">
             <dv-icon name="retry" size="sm" />Tentar de novo
           </button>
         </dv-state>
@@ -31,28 +31,14 @@
           <div class="top__title">
             <h1 class="dv-title">{{ c.title || 'Campanha sem título' }}</h1>
             @if (store.copying()) {
-              <p class="dv-note">Esta é uma cópia: escolha o título e grave.</p>
-            } @else if (draft.fromDraft()) {
-              <p class="dv-note">Rascunho gerado pela IA</p>
-            } @else if (store.isNew()) {
-              <p class="dv-note">Campanha nova, ainda não gravada</p>
+              <p class="dv-note">Esta é uma cópia: confira o título antes de finalizar.</p>
             }
+            <p class="dv-note top__draft">{{ draftLine() }}</p>
           </div>
           <div class="top__actions">
             <span class="top__status" aria-live="polite">
               @if (checkingSlowly()) {
                 <dv-badge tone="info" [pending]="true">Conferindo…</dv-badge>
-              }
-              @if (store.errors().length > 0) {
-                <dv-badge tone="danger" icon="danger">
-                  {{ store.errors().length === 1 ? '1 erro' : store.errors().length + ' erros' }}
-                </dv-badge>
-              } @else if (store.dirty()) {
-                <dv-badge tone="warn" icon="warn">Não gravado</dv-badge>
-              } @else if (store.justSaved()) {
-                <dv-badge tone="ok" icon="ok">Gravado</dv-badge>
-              } @else if (store.report()?.ok && (store.isNew() || store.writable())) {
-                <dv-badge tone="ok" icon="ok">Sem erros</dv-badge>
               }
             </span>
             @if (desk.atPreview()) {
@@ -64,22 +50,42 @@
                 <dv-icon name="eye" size="sm" />Prévia
               </a>
             }
-            <button
-              dvButton="primary"
-              type="button"
-              [dvBlocked]="store.saveBlock() !== ''"
-              [dvLoading]="store.saving()"
-              [attr.aria-describedby]="reason().text ? 'save-reason' : null"
-              (click)="store.save()"
-            >
-              <dv-icon name="save" size="sm" />{{ store.isNew() ? 'Criar campanha' : 'Gravar' }}
-            </button>
+            <dv-save-actions
+              [errors]="store.errors().length"
+              [dirty]="store.dirty()"
+              [isNew]="store.isNew()"
+              [locked]="store.locked()"
+              [busy]="autosave.finishing()"
+              [reasonId]="reason().visible && reason().text ? 'save-reason' : ''"
+              [blocks]="blocks()"
+              (picked)="pick($event)"
+            />
           </div>
         </header>
-        @if (reason().text) {
-          <p id="save-reason" class="dv-note" [class.dv-visually-hidden]="!reason().visible">
-            {{ reason().text }}
-          </p>
+        @if (reason().visible && reason().text) {
+          <p id="save-reason" class="dv-note">{{ reason().text }}</p>
+        }
+        @if (autosave.problem(); as problem) {
+          <dv-notice kind="warn">
+            @if (problem.kind === 'conflict') {
+              Este rascunho foi salvo em outra aba depois que você o abriu aqui. Escolha qual versão
+              fica; a outra se perde. {{ problem.message }}
+              <div class="versions">
+                <button dvButton dvSize="sm" type="button" (click)="settle('theirs')">
+                  <dv-icon name="retry" size="sm" />Abrir a da outra aba
+                </button>
+                <button dvButton dvSize="sm" type="button" (click)="settle('mine')">
+                  <dv-icon name="save" size="sm" />Ficar com esta
+                </button>
+              </div>
+            } @else {
+              Não consegui salvar o rascunho: {{ problem.message }} O que você escreveu continua
+              nesta página: não a feche antes de tentar de novo.
+              <button dvButton dvSize="sm" type="button" (click)="settle('retry')">
+                <dv-icon name="retry" size="sm" />Tentar de novo
+              </button>
+            }
+          </dv-notice>
         }
         @if (store.saveError()) {
           <dv-notice kind="error" dismissible (dismissed)="store.saveError.set('')">
@@ -90,8 +96,8 @@
         @if (store.isNew() && draft.fromDraft()) {
           <p class="dv-note">
             Rascunho gerado pela IA a partir do seu texto, que veio com {{ draft.summary() }}. Os
-            segredos foram para as notas privadas e para fatos ocultos. Revise as seções e grave
-            quando estiver pronto: nada foi gravado ainda.
+            segredos foram para as notas privadas e para fatos ocultos. Revise as seções e finalize
+            quando estiver pronta.
           </p>
           <div>
             <button dvButton dvSize="sm" type="button" (click)="draft.backToText()">
@@ -103,7 +109,8 @@
             <h2 id="comecar-titulo" class="dv-section">Começar de um texto</h2>
             @if (draft.available()) {
               <p class="dv-note">
-                Cole uma história ou ideia. A IA monta um rascunho, e você revisa antes de gravar.
+                Cole uma história ou ideia. A IA monta um rascunho, e você revisa antes de
+                finalizar.
               </p>
               <div>
                 <button dvButton="primary" type="button" data-draft-start (click)="draft.open()">
@@ -147,7 +154,7 @@
 
         @if (store.errors().length > 0) {
           <dv-notice kind="error">
-            A campanha tem problemas que impedem de gravar:
+            A campanha tem problemas que impedem de finalizar:
             <ul class="editor__problems">
               @for (line of store.errorLines(); track $index) {
                 <li>

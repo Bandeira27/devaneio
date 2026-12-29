@@ -78,10 +78,12 @@ class SaveRequest(StrictModel):
 class DraftCreate(StrictModel):
     """Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).
 
-    Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.
+    Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la. ``id`` é
+    escolhido pela tela (32 hexadecimais), para repetir um pedido cuja resposta se perdeu não criar dois rascunhos.
     """
 
     campaign: dict[str, Any]
+    id: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")] | None = None
     campaign_id: Id | None = None
     base_version: Annotated[str, StringConstraints(max_length=64)] | None = None
 

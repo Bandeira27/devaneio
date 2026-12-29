@@ -46,6 +46,12 @@
           </button>
         </dv-state>
       } @else {
+        @if (store.editorAvailable()) {
+          <dv-draft-list />
+          @if (store.drafts().length > 0) {
+            <h2 class="dv-section">Campanhas</h2>
+          }
+        }
         <ul class="cards">
           @for (card of store.cards(); track card.id; let i = $index) {
             <li class="cards__item" [style.--i]="i">

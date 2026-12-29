@@ -1,14 +1,18 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import type { SaveRequest } from '@contract/api_requests';
 import type { Campaign, EditorCampaign } from '@contract/api_responses';
 import { ApiClient } from '@core/api/api-client';
-import { messageOf } from '@core/api/api-failure';
+import { ApiFailure, messageOf } from '@core/api/api-failure';
 import { CampaignCatalog } from '@core/catalog/campaign-catalog';
 import { CreatedCampaign } from '@core/catalog/created-campaign';
 
+/** Como terminou: finalizada, a campanha já é outra, o rascunho já é outro, ou uma falha com a mensagem em `error`. */
+export type SaveOutcome = 'done' | 'overtaken' | 'changed' | 'failed';
+
 /**
- * Gravar a campanha do editor no servidor: cria ou regrava, avisa o catálogo e, na primeira gravação, troca o `nova` do
+ * Finalizar a campanha do editor no servidor: cria ou regrava, avisa o catálogo e, na primeira gravação, troca o `nova` do
  * endereço pelo id verdadeiro sem recomeçar a tela. Não conhece o estado da edição: quem chama diz o que gravar e aplica
  * o resultado (`onSaved`), que roda antes da navegação para o estado já estar em dia quando o endereço mudar.
  */
@@ -30,28 +34,39 @@ export class EditorSave {
     return this.navigating;
   }
 
-  /** Grava (cria se `savedId` é `null`, senão regrava); devolve `true` se terminou sem falha. */
+  /**
+   * Finaliza (cria se `savedId` é `null`, senão regrava). `from` diz de que versão e de que rascunho a tela partiu. As recusas por
+   * outra aba (`overtaken`, `changed`) não viram `error`: quem chama pergunta o que fazer.
+   */
   async save(
     campaign: Campaign,
     savedId: string | null,
+    from: Omit<SaveRequest, 'campaign'>,
     onSaved: (result: EditorCampaign) => void,
-  ): Promise<boolean> {
+  ): Promise<SaveOutcome> {
     this.saving.set(true);
     this.error.set('');
     try {
       const result =
         savedId === null
-          ? await firstValueFrom(this.api.editorCreate(campaign))
-          : await firstValueFrom(this.api.editorUpdate(savedId, campaign));
+          ? await firstValueFrom(this.api.editorCreate(campaign, from.draft ?? null))
+          : await firstValueFrom(this.api.editorUpdate(savedId, campaign, from));
       void this.catalog.load(); // o catálogo de campanhas (título, novidade) acompanha o que foi gravado
       onSaved(result);
       if (savedId === null) {
         await this.followToCreated(result.id);
       }
-      return true;
+      return 'done';
     } catch (error) {
+      const code = error instanceof ApiFailure ? error.code : '';
+      if (code === 'campaign_overtaken') {
+        return 'overtaken';
+      }
+      if (code === 'draft_changed') {
+        return 'changed';
+      }
       this.error.set(messageOf(error));
-      return false;
+      return 'failed';
     } finally {
       this.saving.set(false);
     }

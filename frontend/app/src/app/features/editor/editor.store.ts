@@ -8,8 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import type { DraftRef } from '@contract/api_requests';
 import type {
   Campaign,
+  DraftSummary,
   EditorCampaign,
   PreviewView,
   Resource,
@@ -50,10 +52,8 @@ import { addAction } from '@shared/game/action-edit';
 import { addRule, reactingTo, type Choices } from '@shared/game/rule-edit';
 import { vocabulary, type RuleVocabulary } from './components/rule-vocabulary';
 import type { LoadState } from '@shared/game/load-state';
-import { ConfirmSheet } from '@shared/ui/confirm/confirm-sheet';
-import { Sheet } from '@shared/ui/sheet/sheet';
 import { Toasts } from '@shared/ui/toast/toasts';
-import { EditorSave } from './editor-save';
+import { EditorSave, type SaveOutcome } from './editor-save';
 import { SECTIONS, type ListName } from './editor-sections';
 import { EditorTables } from './editor-tables';
 import { RequestSequence } from './request-sequence';
@@ -79,7 +79,6 @@ const key = (kind: ItemKind, id: string): string => `${kind}:${id}`;
 @Injectable()
 export class EditorStore {
   private readonly api = inject(ApiClient);
-  private readonly sheet = inject(Sheet);
   private readonly toasts = inject(Toasts);
   private readonly tables = inject(EditorTables);
   private readonly saver = inject(EditorSave);
@@ -92,6 +91,10 @@ export class EditorStore {
   readonly savedId = signal<string | null>(null);
   /** A campanha pode ser regravada? Falso quando alguma mesa a usa. */
   readonly writable = signal(true);
+  /** A versão finalizada de que esta edição partiu: o servidor avisa se outra aba a trocou. Vazia numa campanha nova. */
+  readonly baseVersion = signal('');
+  /** O rascunho aberto, como estava no servidor ao abrir; quem o salva dali em diante é o `EditorAutosave`. */
+  readonly openedDraft = signal<DraftSummary | null>(null);
   readonly systems = signal<SystemInfo[]>([]);
   readonly rules = signal<RulesView | null>(null);
   readonly report = signal<ValidationReport | null>(null);
@@ -151,10 +154,10 @@ export class EditorStore {
   /** Por que não dá para salvar agora (texto), ou `''` se dá. */
   readonly saveBlock = computed(() => {
     if (this.saving()) {
-      return 'Gravando…';
+      return 'Finalizando…';
     }
     if (this.locked()) {
-      return 'Edite uma cópia para poder gravar.';
+      return 'Edite uma cópia para poder finalizar.';
     }
     if (this.checkError() !== '') {
       return 'Não consegui conferir a campanha agora: tente conferir de novo.';
@@ -163,13 +166,13 @@ export class EditorStore {
       return 'Conferindo a campanha…';
     }
     if (this.pristine() && (this.report()?.errors.length ?? 0) > 0) {
-      return 'Preencha a campanha para poder gravá-la.';
+      return 'Preencha a campanha para poder finalizá-la.';
     }
     if (this.errors().length > 0) {
-      return `Corrija ${this.errors().length === 1 ? 'o erro' : 'os ' + this.errors().length + ' erros'} antes de salvar.`;
+      return `Corrija ${this.errors().length === 1 ? 'o erro' : 'os ' + this.errors().length + ' erros'} antes de finalizar.`;
     }
     if (!this.isNew() && !this.dirty()) {
-      return this.justSaved() ? 'Gravada.' : 'Nada mudou desde a última gravação.';
+      return this.justSaved() ? 'Campanha finalizada.' : 'Nada mudou desde que ela foi finalizada.';
     }
     return '';
   });
@@ -178,8 +181,11 @@ export class EditorStore {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  /** Abre uma campanha da pasta, uma em branco (`nova`) ou uma cópia (`nova` com `copyOf`). */
-  async load(campaignId: string, copyOf = ''): Promise<void> {
+  /**
+   * Abre uma campanha da pasta, uma em branco (`nova`), uma cópia (`nova` com `copyOf`) ou um rascunho (`draftId`). Uma campanha
+   * que tem rascunho abre nele, sem perguntar; se ela ganhou mesa, só pela lista de rascunhos, que o abre como cópia.
+   */
+  async load(campaignId: string, copyOf = '', draftId = ''): Promise<void> {
     this.state.set('loading');
     this.loadError.set('');
     try {
@@ -188,11 +194,17 @@ export class EditorStore {
         firstValueFrom(this.api.editorCampaigns()),
       ]);
       this.systems.set(systems);
-      if (campaignId === NEW_CAMPAIGN) {
+      const draft = draftId || (await this.draftOf(campaignId, list));
+      if (draft !== '') {
+        await this.openDraft(draft, list);
+      } else if (campaignId === NEW_CAMPAIGN) {
         await this.openNew(copyOf, list);
       } else {
+        // A lista já veio: se a campanha mudar no meio, a versão fica velha e o servidor só avisa a mais.
+        const listed = list.find((c) => c.id === campaignId);
         const campaign = await firstValueFrom(this.api.editorCampaign(campaignId));
-        this.start(campaign, campaignId, list.find((c) => c.id === campaignId)?.writable ?? true);
+        this.start(campaign, campaignId, listed?.writable ?? true);
+        this.baseVersion.set(listed?.version ?? '');
       }
       await this.loadRules();
       await this.tables.load(this.savedId(), this.writable());
@@ -200,17 +212,49 @@ export class EditorStore {
       this.scheduleValidation(0);
     } catch (error) {
       this.unavailable.set(
-        error instanceof ApiFailure && error.status === 404 && campaignId === NEW_CAMPAIGN,
+        error instanceof ApiFailure &&
+          error.status === 404 &&
+          error.code !== 'draft_not_found' &&
+          campaignId === NEW_CAMPAIGN,
       );
       this.loadError.set(messageOf(error));
       this.state.set('failed');
     }
   }
 
+  /** O rascunho de uma campanha que ainda se pode finalizar, ou `''`. */
+  private async draftOf(campaignId: string, list: EditorCampaign[]): Promise<string> {
+    if (campaignId === NEW_CAMPAIGN || list.find((c) => c.id === campaignId)?.writable === false) {
+      return '';
+    }
+    const drafts = await firstValueFrom(this.api.editorDrafts());
+    return drafts.find((draft) => draft.campaign_id === campaignId)?.id ?? '';
+  }
+
+  private async openDraft(id: string, list: EditorCampaign[]): Promise<void> {
+    const { draft, campaign } = await firstValueFrom(this.api.editorDraft(id));
+    // O servidor guarda o rascunho sem conferir: o que faltar (um campo que nasceu depois dele) vale o de uma campanha em branco.
+    const whole = { ...emptyCampaign('nova-campanha', ''), ...campaign } as Campaign;
+    // Salvo depois de virar cópia, ele já tem outro identificador.
+    const copy = draft.state === 'locked' && whole.id === draft.campaign_id;
+    const taken = list.map((c) => c.id);
+    this.start(
+      copy
+        ? { ...whole, id: uniqueId(`${whole.id}-copia`, taken), title: copyTitle(whole.title) }
+        : whole,
+      draft.state === 'ready' || draft.state === 'overtaken' ? draft.campaign_id : null,
+      true,
+    );
+    this.savedText.set(''); // é um rascunho: há o que finalizar, mesmo que seja igual à campanha
+    this.baseVersion.set(this.savedId() === null ? '' : (draft.base_version ?? ''));
+    this.openedDraft.set(draft);
+    this.copying.set(copy);
+  }
+
   /** Abre um rascunho gerado pela IA como campanha nova ainda não gravada: o roteiro o confere e o autor revisa. */
   adoptDraft(campaign: Campaign): void {
     this.start(campaign, null, true);
-    this.savedText.set(''); // nada foi gravado: sair pede confirmação, como qualquer campanha nova com edições
+    this.savedText.set(''); // nada foi finalizado: há o que salvar, como em qualquer campanha nova com edições
     this.scheduleValidation(0);
   }
 
@@ -245,9 +289,15 @@ export class EditorStore {
     this.writable.set(writable);
     this.report.set(null);
     this.checkError.set('');
+    this.saveError.set('');
+    this.removed.set(null); // desfazer uma remoção traria de volta a campanha de antes
+    this.justSaved.set(false);
+    this.pristine.set(false);
     this.preview.set(null);
     this.previewError.set('');
     this.copying.set(false);
+    this.baseVersion.set('');
+    this.openedDraft.set(null);
     this.previews.invalidate(); // uma prévia pedida para a campanha anterior não vale mais
     this.previewing.set(false);
     this.autoCampaignId.set(false);
@@ -702,14 +752,15 @@ export class EditorStore {
     return found?.message ?? '';
   }
 
-  // --- gravar ---------------------------------------------------------------------
+  // --- finalizar ---------------------------------------------------------------------
 
-  /** Prepara a gravação como cópia: id novo, e a campanha passa a ser nova. */
+  /** Prepara a campanha para ser finalizada como cópia: id novo, e a campanha passa a ser nova. */
   async startCopy(): Promise<boolean> {
     this.saveError.set('');
     try {
       const taken = (await firstValueFrom(this.api.editorCampaigns())).map((c) => c.id);
       this.savedId.set(null);
+      this.baseVersion.set('');
       this.writable.set(true);
       this.update((c) => ({
         ...c,
@@ -725,34 +776,33 @@ export class EditorStore {
     }
   }
 
-  /** Grava a campanha (se nada impede) e põe o estado da edição em dia com o que o servidor devolveu. */
-  async save(): Promise<boolean> {
+  /**
+   * Finaliza a campanha (se nada impede) e põe o estado da edição em dia com o que o servidor devolveu. `draft` é o rascunho que
+   * deixa de existir; com `replaceNewer`, substitui o que outra aba finalizou depois.
+   */
+  async save(draft: DraftRef | null = null, replaceNewer = false): Promise<SaveOutcome> {
     const campaign = this.campaign();
     if (campaign === null || this.saveBlock() !== '') {
-      return false;
+      return 'failed';
     }
-    return this.saver.save(campaign, this.savedId(), (result) => {
+    const from = {
+      draft,
+      base_version: this.baseVersion() || null,
+      replace_newer: replaceNewer,
+    };
+    return this.saver.save(campaign, this.savedId(), from, (result) => {
       this.savedId.set(result.id);
       this.writable.set(result.writable);
+      this.baseVersion.set(result.version);
+      this.copying.set(false);
       this.savedText.set(JSON.stringify(campaign));
-      this.justSaved.set(this.campaign() === campaign); // se o autor editou durante a gravação, ainda há o que gravar
+      this.justSaved.set(this.campaign() === campaign); // se o autor editou enquanto finalizava, ainda há o que salvar
     });
   }
 
-  /** Pode sair da tela? Com alterações não gravadas, pergunta antes de descartar. */
-  async canLeave(): Promise<boolean> {
-    if (!this.dirty() || this.saver.navigatingAfterSave) {
-      return true;
-    }
-    const ok = await this.sheet.open<boolean>(ConfirmSheet, {
-      label: 'Descartar alterações',
-      data: {
-        title: 'Descartar alterações?',
-        text: 'A campanha tem alterações que não foram gravadas. Se sair agora, elas se perdem.',
-        action: 'Descartar',
-      },
-    });
-    return ok === true;
+  /** A navegação em curso é a que acompanha a campanha recém-finalizada para o endereço dela. */
+  get navigatingAfterSave(): boolean {
+    return this.saver.navigatingAfterSave;
   }
 }
 

@@ -24,17 +24,17 @@ autoria e uma prévia do que o jogador e o LLM veem. Um formato só: o editor l�
 - **Abrir sem argumentos.** `./devaneio` (ou `devaneio` / `python -m devaneio.server`), dentro do projeto, usa `campaigns/`, `mesas/` e o build do app
   (se existir) e abre o navegador em `localhost`; `--sem-navegador` não abre.
 - **Nova campanha ou cópia.** As mesas guardam o caminho da campanha e a relêem ao carregar, então o editor nunca
-  sobrescreve uma campanha que já tem mesa (`409`, "salve uma cópia"). Campanha sem mesa pode ser regravada.
+  sobrescreve uma campanha que já tem mesa (`409`, "finalize uma cópia"). Campanha sem mesa pode ser finalizada de novo.
 - **Campanha travada: faixa de estado, não aviso** (2026-12-01, rule 13). Com mesa ativa, o Roteiro mostra, junto ao
-  título, o selo "Só leitura", uma frase com a contagem ("4 mesas usam esta campanha, por isso ela não pode ser
-  regravada.") e duas ações em ordem fixa: **"Editar uma cópia"** (destaque, o caminho principal) e **"Ver as 4 mesas"**
+  título, o selo "Só leitura", uma frase com a contagem ("4 mesas usam esta campanha, por isso ela não pode mais
+  mudar.") e duas ações em ordem fixa: **"Editar uma cópia"** (destaque, o caminho principal) e **"Ver as 4 mesas"**
   (leva à página Mesas). É estado permanente, então é texto junto do que explica (pergunta 5), de tamanho fixo: não lista
   mesas. Descartado: `dv-notice` warn de uma linha (continua sendo aviso para um estado que aparece em toda visita, e é
   ignorado); a lista de mesas dentro do aviso (cresce com os dados, e as ações ora ao lado ora abaixo do texto). Arquivar,
   abrir e assumir como anfitrião vivem só na página Mesas; o Roteiro relê se a campanha está travada ao abrir. "Editar
-  uma cópia" não grava nada: a campanha aberta vira nova na mesma tela (id `-copia`, título "(cópia)") e só "Criar
-  campanha" a grava. Com a campanha travada, o motivo do "Gravar" bloqueado diz só a saída ("Edite uma cópia para poder
-  gravar."), e o selo "Sem erros" não aparece.
+  uma cópia" não grava nada: a campanha aberta vira nova na mesma tela (id `-copia`, título "(cópia)") e só "Finalizar
+  campanha" a grava. Com a campanha travada, o motivo do "Finalizar" bloqueado diz só a saída ("Edite uma cópia para poder
+  finalizar."), e nenhum selo de situação aparece.
 - **Escopo completo** da campanha: título e premissa, locais, NPCs, facções, marcos e fatos, com as condições (`at_location`,
   `npc_down`, `beat_done`, `turn_at_least`, `check_passed`) escolhidas em listas guiadas.
 - **O servidor valida; o app só mostra.** `POST /editor/validate` devolve os erros em português (estrutura traduzida,
@@ -64,7 +64,7 @@ O servidor só faz I/O: a conferência da campanha (`game.check_campaign_data`) 
 | `POST /editor/drafts` `{campaign, campaign_id, base_version}`                 | começa um rascunho; aceita campanha com erros. `409 draft_exists` ou `draft_limit`                                                       |
 | `GET /editor/drafts/{id}`                                                     | `{draft, campaign}`: o rascunho inteiro, como foi salvo                                                                                  |
 | `PUT /editor/drafts/{id}` `{campaign, revision}`                              | salva por cima; `409 draft_changed` se outra aba salvou no meio                                                                          |
-| `DELETE /editor/drafts/{id}`                                                  | apaga de vez                                                                                                                             |
+| `DELETE /editor/drafts/{id}?revision=`                                        | apaga de vez                                                                                                                             |
 | `POST /editor/generate` `{idea}`                                              | `{campaign, report, repaired}`: rascunho feito pelo LLM (ver "Gerar campanha por texto"); não grava                                      |
 | `GET /editor/campaigns/{id}/tables`                                           | `[{table_id, phase, host_name, players, updated_at}]`: as mesas que usam a campanha, sem segredo                                         |
 | `DELETE /editor/tables/{id}`                                                  | **arquiva** a mesa: sai do jogo, da lista e da trava da campanha, e acorda quem espera (`{table_id}`)                                    |
@@ -211,9 +211,22 @@ O mestre salva o que está escrevendo, mesmo com erros, e finaliza quando estive
   arquivo; se a campanha foi finalizada de novo depois, `409 campaign_overtaken` até vir `replace_newer`. A conferência não depende
   de o rascunho ainda existir: a segunda aba a finalizar também é avisada. Na lista, o estado é `overtaken`. Não há junção de
   versões.
-- **Campanha que ganhou mesa** (`locked`): o rascunho continua, mas só vira uma cópia.
+- **Campanha que ganhou mesa** (`locked`): o rascunho continua, mas só vira uma cópia. Salvo com outro identificador, ele deixa de
+  ser dela e passa a ser o de uma campanha nova.
 - **Duas abas:** cada salvamento leva a `revision` que a aba conhece. A aba atrasada recebe `409` em vez de apagar o que a outra
-  salvou. Repetir um salvamento cuja resposta se perdeu não conta como outra aba.
+  salvou. Repetir um salvamento cuja resposta se perdeu não conta como outra aba: a tela
+  escolhe o id do rascunho novo e, num `409`, confere antes se o que está guardado é o que ela mesma mandou. Apagar um rascunho
+  que ficou sem uso também leva a revisão.
+- **Na tela.** O editor tem "Salvar rascunho" e "Finalizar campanha"; em tela estreita, um botão "Salvar" que abre uma folha com
+  os dois (`components/save-actions/`). O rascunho também se salva sozinho 2 segundos depois da última mudança, e ao sair da
+  página (`editor-autosave.ts`): só se pergunta algo se não deu para salvar. Os salvamentos nunca se cruzam. Se outra aba salvou
+  no meio, a pessoa escolhe qual versão fica.
+- **A lista** (`features/home/components/draft-list/`) mora na tela inicial, antes das campanhas, com Continuar e Apagar; mostra três
+  e os outros sob demanda. Só apagar pede confirmação.
+- **"Finalizar", não "gravar".** A tela usa uma palavra para cada coisa: salvar é o rascunho, finalizar é a campanha que as
+  mesas jogam. A API manteve os nomes dela.
+- **Recarregar volta ao mesmo rascunho.** Uma campanha nova não tem endereço próprio, então o dela passa a dizer o rascunho aberto
+  (`/c/nova/roteiro?rascunho=<id>`, em `draft-address.ts`). "Nova campanha" continua abrindo em branco.
 - **Descartado:** guardar no navegador (some ao limpar os dados ou trocar de navegador) e gravar arquivos `.rascunho` na pasta
   de campanhas (o catálogo e as cópias da pasta teriam de aprender a ignorá-los).
 
@@ -310,7 +323,7 @@ e leva à Configuração, em vez de sumir. O estado vive em `features/editor/edi
 2. **Falha**: o erro vem em português e o texto continua. `draft_invalid` lista os problemas que o servidor devolveu.
    O erro lista no máximo cinco problemas (o resto vira "E mais N problemas"). Sair da tela no meio da geração solta o
    pedido.
-3. **Rascunho aberto no roteiro**: é uma campanha nova ainda não gravada (sair pede confirmação, como qualquer edição); o
+3. **Rascunho aberto no roteiro**: é uma campanha nova, que se salva como rascunho como qualquer outra; o
    aviso diz o que veio (locais, conexões, NPCs...) e que os segredos foram para as notas privadas e para fatos ocultos.
    **Voltar ao texto** pede confirmação, descarta o rascunho e devolve o texto escrito.
 

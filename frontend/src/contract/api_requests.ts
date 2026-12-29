@@ -217,12 +217,14 @@ export interface DraftRef {
 /**
  * Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).
  *
- * Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.
+ * Sem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la. ``id`` é
+ * escolhido pela tela (32 hexadecimais), para repetir um pedido cuja resposta se perdeu não criar dois rascunhos.
  */
 export interface DraftCreate {
   campaign: {
     [k: string]: unknown;
   };
+  id?: string | null;
   campaign_id?: string | null;
   base_version?: string | null;
 }

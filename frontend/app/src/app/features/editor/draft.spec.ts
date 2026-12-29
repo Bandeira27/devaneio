@@ -73,7 +73,7 @@ describe('Editor de campanhas: começar de um texto (#50)', () => {
     expect(text()).toContain(`${IDEA.length.toLocaleString('pt-BR')} de 4.000 caracteres`);
   });
 
-  it('gerar manda o texto, espera à vista e abre o rascunho no roteiro sem gravar', async () => {
+  it('gerar manda o texto, espera à vista e abre o rascunho no roteiro sem finalizar', async () => {
     const { http, text, root, button, type, settle, answer, validations } = await openText();
     await type('dv-draft-text textarea', IDEA);
     button('Gerar rascunho')?.click();
@@ -94,11 +94,11 @@ describe('Editor de campanhas: começar de um texto (#50)', () => {
       root().querySelector<HTMLInputElement>('dv-campaign-form input[type="text"]')?.value,
     ).toBe('O Farol Apagado');
     expect(text()).toContain('Rascunho gerado pela IA');
-    expect(text()).toContain('nada foi gravado ainda');
+    expect(text()).toContain('finalize quando estiver pronta');
     expect(text()).toContain('O NPC Velho Anselmo não está em nenhum local.');
     expect(validations.at(-1)?.title).toBe('O Farol Apagado'); // o roteiro confere o rascunho como qualquer edição
-    http.expectNone('/editor/campaigns'); // nada é gravado
-    expect(button('Criar campanha')).toBeDefined();
+    http.expectNone('/editor/campaigns'); // nada é finalizado
+    expect(button('Finalizar campanha')).toBeDefined();
   });
 
   it('erro do modelo lista os problemas, mantém o texto e deixa tentar de novo', async () => {

@@ -13,7 +13,9 @@ import type {
   ConversationView,
   EditorCampaign,
   PreviewView,
+  DraftSummary,
   RuleTrialView,
+  SavedDraft,
   EditorTable,
   SystemInfo,
   ValidationReport,
@@ -80,6 +82,10 @@ export interface FakeServer {
   npcLife?: 'formula' | 'error' | { max_hp: number | null };
   /** O que testar uma regra responde: o resultado, `slow` (nunca termina) ou `error`. */
   ruleTrial?: RuleTrialView | 'slow' | 'error';
+  /** Os rascunhos de campanha guardados, com o que cada um traz; `error` é o servidor que não os lista. */
+  drafts?: SavedDraft[] | 'error';
+  /** Salvar um rascunho: dá certo (o padrão), falha, ou esbarra em outra aba. */
+  draftSave?: 'error' | 'conflict';
   /** O que a conferência do editor responde (sem erros e sem avisos, se faltar). */
   report?: ValidationReport;
   /** As mesas de cada campanha que o servidor tem (o que só quem hospeda a máquina vê), pelo id da campanha. */
@@ -109,6 +115,51 @@ function saved(body: unknown): Observable<HttpEvent<unknown>> {
   });
 }
 
+/** As rotas dos rascunhos: a lista, um inteiro, salvar (com a hora de agora) e apagar. Nada fica guardado. */
+function draftRoute(
+  server: FakeServer,
+  url: string,
+  method: string,
+  body: unknown,
+): Observable<HttpEvent<unknown>> {
+  if (server.drafts === 'error') {
+    return fail(500, 'O servidor não respondeu direito.');
+  }
+  const drafts = server.drafts ?? [];
+  const id = url.split('/')[3];
+  const found = drafts.find((one) => one.draft.id === id);
+  if (method === 'GET') {
+    return id === undefined
+      ? reply(drafts.map((one) => one.draft))
+      : found
+        ? reply(found)
+        : fail(404, 'Esse rascunho não existe mais.', 'draft_not_found');
+  }
+  if (method === 'DELETE') {
+    return reply({ id });
+  }
+  if (server.draftSave) {
+    return server.draftSave === 'conflict'
+      ? fail(409, 'O rascunho mudou em outra aba.', 'draft_changed')
+      : fail(503, 'O servidor não respondeu.');
+  }
+  const { campaign, campaign_id, revision } = body as {
+    campaign: Campaign;
+    campaign_id?: string;
+    revision?: number;
+  };
+  return reply<DraftSummary>({
+    id: id ?? 'rascunho-novo',
+    campaign_id: found?.draft.campaign_id ?? campaign_id ?? null,
+    base_version: null,
+    title: campaign.title,
+    errors: 0,
+    state: 'ready',
+    revision: (revision ?? 0) + 1,
+    updated_at: Date.now() / 1000,
+  });
+}
+
 /** As rotas do editor que as telas da campanha leem: só existem quando o servidor atende o editor (a máquina dele). */
 function editorRoute(
   server: FakeServer,
@@ -124,6 +175,9 @@ function editorRoute(
   }
   if (url === '/editor/campaigns') {
     return method === 'POST' ? saved(body) : reply(server.editorCampaigns ?? []);
+  }
+  if (url === '/editor/drafts' || url.startsWith('/editor/drafts/')) {
+    return draftRoute(server, url, method, body);
   }
   if (url === '/editor/systems') {
     return reply(server.systems ?? [{ id: 'default', name: 'Devaneio Básico' }]);

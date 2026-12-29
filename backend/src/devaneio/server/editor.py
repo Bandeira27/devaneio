@@ -333,14 +333,14 @@ class EditorService:
         campaign, _ = self._valid(data)
         if campaign.id != campaign_id:
             raise ApiFailure(
-                409, "campaign_id_changed", "o id de uma campanha não muda: salve uma cópia"
+                409, "campaign_id_changed", "o id de uma campanha não muda: finalize uma cópia"
             )
         with self._write_lock:
             if self.catalog.relative(path) in self.storage.campaigns_in_use():
                 raise ApiFailure(
                     409,
                     "campaign_in_use",
-                    "esta campanha já tem mesa e é relida por ela: salve uma cópia com outro id",
+                    "esta campanha já tem mesa e é relida por ela: finalize uma cópia com outro id",
                 )
             if (
                 base_version is not None
@@ -376,7 +376,7 @@ class EditorService:
             raise ApiFailure(
                 422,
                 "campaign_invalid",
-                f"a campanha tem {len(report.errors)} erro(s); corrija antes de salvar",
+                f"a campanha tem {len(report.errors)} erro(s); corrija antes de finalizar",
             )
         return campaign, rules
 

@@ -30,6 +30,16 @@ export function whenText(time: number, now: number, exact: boolean): string {
   return exact ? dateTimeOf(time) : whenOf(time, now);
 }
 
+/** A hora de algo que se salva muitas vezes: "às 12:23", "ontem, às 22:14" ou, mais longe, o dia e a hora. */
+export function clockOf(time: number, now: number): string {
+  const day = whenOf(time, now);
+  if (day !== 'hoje' && day !== 'ontem') {
+    return `em ${dateTimeOf(time)}`;
+  }
+  const hour = new Date(time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return day === 'hoje' ? `às ${hour}` : `ontem, às ${hour}`;
+}
+
 function startOfDay(time: number): number {
   const date = new Date(time);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

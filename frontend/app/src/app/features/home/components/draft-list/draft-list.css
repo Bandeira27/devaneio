@@ -1,0 +1,12 @@
+section {
+  display: grid;
+  gap: var(--dv-space-3);
+}
+
+h2 {
+  margin: 0;
+}
+
+.more {
+  justify-self: start;
+}

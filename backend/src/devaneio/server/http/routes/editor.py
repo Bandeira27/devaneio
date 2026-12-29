@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
+from fastapi import Query
+
 from devaneio.schema import Campaign
 
 from ...editor import MAX_EDITOR_BODY
@@ -33,7 +37,7 @@ from ...models import (
     ValidateRequest,
     ValidationReport,
 )
-from .common import CampaignId, DraftId, Editor, Settings, SystemId, TableId, fails, router
+from .common import CampaignId, DraftId, Editor, Index, Settings, SystemId, TableId, fails, router
 from .failures import (
     BAD_BODY,
     EDITOR_CAMPAIGNS,
@@ -144,7 +148,11 @@ def editor_drafts(editor: Editor) -> list[DraftSummary]:
         BAD_BODY,
         NOT_LOCAL,
         NO_CAMPAIGN,
-        Failure(409, "`draft_exists` (a campanha já tem um) ou `draft_limit` (rascunhos demais)"),
+        Failure(
+            409,
+            "`draft_exists` (a campanha já tem um), `draft_limit` (rascunhos demais) ou `draft_changed` (esse `id` "
+            "já foi salvo de novo)",
+        ),
         UNSTORABLE,
     ),
 )
@@ -154,7 +162,10 @@ def editor_draft_create(body: DraftCreate, editor: Editor) -> DraftSummary:
     A campanha pode ter erros. O rascunho não aparece no catálogo nem chega às mesas.
     """
     return editor.drafts.create(
-        body.campaign, campaign_id=body.campaign_id, base_version=body.base_version
+        body.campaign,
+        campaign_id=body.campaign_id,
+        base_version=body.base_version,
+        draft_id=body.id,
     )
 
 
@@ -185,14 +196,25 @@ def editor_draft_save(draft_id: DraftId, body: DraftSave, editor: Editor) -> Dra
 
 
 @editors.delete(
-    "/editor/drafts/{draft_id}", tags=[EDITOR_DRAFTS], responses=fails(NOT_LOCAL, NO_DRAFT)
+    "/editor/drafts/{draft_id}",
+    tags=[EDITOR_DRAFTS],
+    responses=fails(
+        Failure(400, "`bad_request`: `revision` inválida"),
+        NOT_LOCAL,
+        NO_DRAFT,
+        Failure(409, "`draft_changed`: outra aba o salvou depois de `revision`"),
+    ),
 )
-def editor_draft_delete(draft_id: DraftId, editor: Editor) -> DraftDeleted:
+def editor_draft_delete(
+    draft_id: DraftId,
+    editor: Editor,
+    revision: Annotated[Index | None, Query(description="só apaga se for a última")] = None,
+) -> DraftDeleted:
     """Apaga um rascunho.
 
-    Definitivo: não há como desfazer. A campanha finalizada, se há uma, continua como está.
+    Definitivo: não há como desfazer. Com `revision`, só apaga o que a tela viu. A campanha finalizada, se há uma, continua como está.
     """
-    return editor.drafts.delete(draft_id)
+    return editor.drafts.delete(draft_id, revision=revision)
 
 
 @editors.post("/editor/validate", tags=[EDITOR_CAMPAIGNS], responses=fails(BAD_BODY, NOT_LOCAL))

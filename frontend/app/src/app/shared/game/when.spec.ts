@@ -1,4 +1,4 @@
-import { whenOf } from './when';
+import { clockOf, whenOf } from './when';
 
 const NOW = new Date(2026, 10, 16, 15, 0).getTime();
 const ago = (days: number, hour = 9): number => new Date(2026, 10, 16 - days, hour).getTime();
@@ -17,5 +17,13 @@ describe('whenOf', () => {
 
   it('depois de uma semana mostra a data', () => {
     expect(whenOf(ago(10), NOW)).toMatch(/6/);
+  });
+});
+
+describe('clockOf', () => {
+  it('diz a hora hoje e ontem, e o dia quando é mais longe', () => {
+    expect(clockOf(ago(0, 9), NOW)).toBe('às 09:00');
+    expect(clockOf(ago(1, 22), NOW)).toBe('ontem, às 22:00');
+    expect(clockOf(ago(3), NOW)).toMatch(/^em 13 de nov\.?, 09:00$/);
   });
 });

@@ -1183,8 +1183,17 @@ def test_a_draft_goes_from_the_first_save_to_the_finished_campaign(api, folder):
     assert api.call("GET", "/editor/drafts") == (200, [])
 
 
+@pytest.mark.parametrize("draft_id", ["../x", "A" * 32, "abc", 1])
+def test_the_id_a_screen_gives_a_draft_has_one_shape(api, draft_id):
+    status, _ = api.call("POST", "/editor/drafts", {"campaign": {}, "id": draft_id})
+    assert status == 400
+
+
 def test_a_draft_is_deleted_by_the_route(api):
     _, draft = api.call("POST", "/editor/drafts", {"campaign": {}})
+    path = f"/editor/drafts/{draft['id']}"
+    assert api.call("DELETE", f"{path}?revision=7")[0] == 409
+    assert api.call("DELETE", f"{path}?revision=x")[0] == 400
     assert api.call("DELETE", f"/editor/drafts/{draft['id']}")[0] == 200
     assert api.call("GET", "/editor/drafts") == (200, [])
 

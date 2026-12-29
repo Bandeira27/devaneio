@@ -65,13 +65,17 @@ export class CampaignCatalog {
 
   private async fetch(): Promise<void> {
     this.busy.set(true);
-    void this.probeEditor();
     if (this.state() !== 'ready') {
       this.state.set('loading');
     }
     this.loadError.set('');
     try {
-      this.campaigns.set(await firstValueFrom(this.api.campaigns()));
+      // As duas perguntas juntas: o que só o editor oferece não pode aparecer depois e empurrar a lista.
+      const [campaigns] = await Promise.all([
+        firstValueFrom(this.api.campaigns()),
+        this.probeEditor(),
+      ]);
+      this.campaigns.set(campaigns);
       this.state.set('ready');
     } catch (error) {
       this.loadError.set(messageOf(error));

@@ -143,11 +143,23 @@
     },
     "DraftCreate": {
       "additionalProperties": false,
-      "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la.",
+      "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la. ``id`` é\nescolhido pela tela (32 hexadecimais), para repetir um pedido cuja resposta se perdeu não criar dois rascunhos.",
       "properties": {
         "campaign": {
           "additionalProperties": true,
           "type": "object"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "campaign_id": {
           "anyOf": [

@@ -32,7 +32,10 @@ import type {
   MyTable,
   RecoveryCode,
   RulesView,
+  DraftDeleted,
+  DraftSummary,
   PreviewView,
+  SavedDraft,
   RuleTrialView,
   SessionView,
   SignupPolicy,
@@ -68,7 +71,9 @@ import type {
   JoinRequest,
   LifecycleRequest,
   GenerateRequest,
+  DraftRef,
   RuleTrialRequest,
+  SaveRequest,
   LlmSettingsUpdate,
   SayRequest,
   SheetEdit,
@@ -379,15 +384,57 @@ export class ApiClient {
     return this.http.post<CampaignDraft>('/editor/generate', body);
   }
 
-  /** Grava uma campanha nova; o servidor a valida de novo e só grava sem erro. */
-  editorCreate(campaign: Campaign): Observable<EditorCampaign> {
-    return this.http.post<EditorCampaign>('/editor/campaigns', { campaign });
+  /** Finaliza uma campanha nova; o servidor a valida de novo e só grava sem erro. O rascunho de que ela veio some. */
+  editorCreate(campaign: Campaign, draft: DraftRef | null): Observable<EditorCampaign> {
+    return this.http.post<EditorCampaign>('/editor/campaigns', { campaign, draft });
   }
 
-  /** Regrava uma campanha que nenhuma mesa usa. */
-  editorUpdate(id: string, campaign: Campaign): Observable<EditorCampaign> {
+  /** Finaliza de novo uma campanha que nenhuma mesa usa. `from` diz de que versão e de que rascunho ela veio. */
+  editorUpdate(
+    id: string,
+    campaign: Campaign,
+    from: Omit<SaveRequest, 'campaign'>,
+  ): Observable<EditorCampaign> {
     return this.http.put<EditorCampaign>(`/editor/campaigns/${encodeURIComponent(id)}`, {
       campaign,
+      ...from,
+    });
+  }
+
+  /** Os rascunhos de campanha guardados no servidor, o mais recente primeiro. */
+  editorDrafts(): Observable<DraftSummary[]> {
+    return this.http.get<DraftSummary[]>('/editor/drafts');
+  }
+
+  /** Um rascunho inteiro, para continuar. */
+  editorDraft(id: string): Observable<SavedDraft> {
+    return this.http.get<SavedDraft>(`/editor/drafts/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Começa um rascunho; `from` é a campanha finalizada que ele muda, ou `null` se é uma nova. O `id` é escolhido aqui: repetir o
+   * pedido cuja resposta se perdeu não cria um segundo.
+   */
+  editorCreateDraft(
+    id: string,
+    campaign: Campaign,
+    from: { campaign_id: string; base_version: string } | null,
+  ): Observable<DraftSummary> {
+    return this.http.post<DraftSummary>('/editor/drafts', { id, campaign, ...from });
+  }
+
+  /** Salva o rascunho por cima da `revision` que esta aba conhece. */
+  editorSaveDraft(id: string, campaign: Campaign, revision: number): Observable<DraftSummary> {
+    return this.http.put<DraftSummary>(`/editor/drafts/${encodeURIComponent(id)}`, {
+      campaign,
+      revision,
+    });
+  }
+
+  /** Apaga um rascunho de vez; com `revision`, só se ninguém o salvou depois dela. */
+  editorDeleteDraft(id: string, revision?: number): Observable<DraftDeleted> {
+    return this.http.delete<DraftDeleted>(`/editor/drafts/${encodeURIComponent(id)}`, {
+      params: revision === undefined ? {} : { revision },
     });
   }
 

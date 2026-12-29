@@ -97,7 +97,7 @@ describe('Editor de campanhas: ações', () => {
         ],
       }),
     });
-    expect(section().textContent).toContain('Antes de gravar, resolva');
+    expect(section().textContent).toContain('Antes de finalizar, resolva');
     expect(section().textContent).toContain('não pode ser proposta pelo mestre de IA');
     const step = byRole(section(), 'button', 'Linha 2, dentro da 1')?.closest('li');
     expect(step?.textContent).toContain('habilidade não existe');

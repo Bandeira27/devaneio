@@ -533,12 +533,13 @@ describe('Editor de campanhas: regras', () => {
     expect(labels().some((l) => l?.startsWith('Resultado'))).toBe(false);
   });
 
-  it('a cada mudança, o motivo de não gravar fica como estava enquanto confere', async () => {
+  it('a cada mudança, o motivo de não finalizar fica como estava enquanto confere', async () => {
     const { section, root, settle, answer } = await openRules({
       rule: true,
       report: report({ ok: false, errors: [issue('rules.0', 'algo errado')] }),
     });
-    const reason = () => root().querySelector('#save-reason');
+    const reason = () =>
+      Array.from(root().querySelectorAll('header + p')).find((p) => p.textContent !== '');
     expect(reason()?.textContent).toContain('Corrija o erro');
     const amount = section().querySelector('dv-blank-field input') as HTMLInputElement;
     amount.value = '6';

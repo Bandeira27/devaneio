@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** O editor com o servidor de verdade: montar uma cena inteira sem sair do Mundo, gravar e reabrir. */
+/** O editor com o servidor de verdade: montar uma cena inteira sem sair do Mundo, finalizar e reabrir. */
 
 const index = (page: Page) => page.getByRole('navigation', { name: 'Índice da campanha' });
 const links = (page: Page) => page.getByRole('complementary', { name: 'Ligações do item' });
@@ -16,7 +16,7 @@ async function createLinked(page: Page, one: string, name: string): Promise<void
   await expect(links(page).getByRole('link', { name })).toBeVisible();
 }
 
-test('monta local, NPC, fato e marco com condição sem sair do Mundo, grava e reabre igual', async ({
+test('monta local, NPC, fato e marco com condição sem sair do Mundo, finaliza e reabre igual', async ({
   page,
 }) => {
   const title = `Cena ${Date.now()}`;
@@ -42,9 +42,9 @@ test('monta local, NPC, fato e marco com condição sem sair do Mundo, grava e r
   await expect(page.getByRole('button', { name: 'Lugar: Moinho' })).toBeVisible();
 
   await expect(page.getByRole('tab', { name: 'Mundo' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('button', { name: 'Criar campanha' }).click();
-  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
-  // Gravar troca o `nova` do endereço pelo id e o marco segue aberto.
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
+  // Finalizar troca o `nova` do endereço pelo id e o marco segue aberto.
   await expect(page).toHaveURL(/\/c\/cena-\d+\/roteiro\/marcos\/0$/);
 
   await page.reload();
@@ -59,7 +59,7 @@ test('monta local, NPC, fato e marco com condição sem sair do Mundo, grava e r
   await expect(links(page).getByRole('link', { name: 'A chegada' })).toBeVisible(); // citado em
 });
 
-test('abrir uma campanha gravada não a muda: não há o que gravar', async ({ page }) => {
+test('abrir uma campanha finalizada não a muda: não há o que finalizar', async ({ page }) => {
   // Uma cópia só deste teste: a original fica só para leitura assim que outro teste cria uma mesa com ela.
   await page.goto('/');
   const id = `copia-${Date.now()}`;
@@ -74,7 +74,7 @@ test('abrir uma campanha gravada não a muda: não há o que gravar', async ({ p
   }, id);
   expect(created).toBe(201);
   await page.goto(`/#/c/${id}/roteiro/npcs/0`);
-  await expect(page.getByText('Sem erros')).toBeVisible();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
   for (const group of ['Locais', 'Marcos', 'Fatos']) {
     await index(page)
       .getByRole('link', { name: new RegExp(`^${group}`) })
@@ -82,14 +82,14 @@ test('abrir uma campanha gravada não a muda: não há o que gravar', async ({ p
     await index(page).locator('.items a').first().click();
     await expect(page.locator('dv-item-page h2')).toBeVisible();
   }
-  await expect(page.getByText('Não gravado')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Gravar' })).toHaveAttribute(
+  await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Finalizar campanha' })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
 });
 
-test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igual', async ({
+test('monta uma regra e uma ação só pelo teclado, desfaz, finaliza e reabre igual', async ({
   page,
 }) => {
   const lines = (name: string) => page.getByRole('list', { name });
@@ -157,8 +157,8 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
   await write('quem usa recupera 2');
   await expect(lines(action)).toContainText('recupera');
 
-  await page.getByRole('button', { name: 'Criar campanha' }).click();
-  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
   await page.reload();
   await expect(lines(action)).toContainText('recupera');
   await index(page)
@@ -167,10 +167,10 @@ test('monta uma regra e uma ação só pelo teclado, desfaz, grava e reabre igua
   await index(page).getByRole('link', { name: 'Vingança' }).click();
   await expect(line(rule, 5)).toBeVisible();
   await expect(lines(rule)).toContainText('estiver caído');
-  await expect(page.getByText('Sem erros')).toBeVisible(); // reabrir não muda nada
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible(); // reabrir não muda nada
 });
 
-test('no celular mostra uma coluna por vez, e gravar fica ao alcance', async ({ page }) => {
+test('no celular mostra uma coluna por vez, e salvar fica ao alcance', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/c/sombra-do-vale/roteiro/npcs');
   await expect(index(page)).toBeVisible();
@@ -178,7 +178,7 @@ test('no celular mostra uma coluna por vez, e gravar fica ao alcance', async ({ 
   await expect(page.locator('dv-npc-form')).toBeVisible();
   await expect(index(page)).toBeHidden();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  await expect(page.getByRole('button', { name: 'Gravar' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Índice' }).click();
   await expect(index(page)).toBeVisible();
   await expect(page.locator('dv-npc-form')).toBeHidden();
@@ -265,12 +265,12 @@ test('no mapa, cria um local, liga com dois cliques, desfaz, liga pelo teclado, 
   await page.keyboard.press('Enter');
   await expect(card('Moinho')).toHaveAccessibleName(/Liga-se a Início/);
 
-  await page.getByRole('button', { name: 'Criar campanha' }).click();
-  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Mapa' }).click();
   await expect(card('Início')).toHaveAccessibleName(/Liga-se a Moinho/);
-  await expect(page.getByText('Não gravado')).toHaveCount(0);
+  await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(0);
 });
 
 test('escolher um cartão do mapa não faz a página pular; no celular, ela vai à ficha', async ({
@@ -367,12 +367,12 @@ test('monta e testa uma regra com "se falhar" e "senão", e ela acontece igual n
   await expect(trial).toContainText('testa Lutar');
   await expect(trial).toContainText('sofre 1 de dano');
 
-  await page.getByRole('button', { name: 'Gravar' }).click();
-  await expect(page.getByText('Gravado', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
   await page.reload();
   await expect(lines).toContainText('testa');
   await expect(lines).toContainText('senão');
-  await expect(page.getByText('Não gravado')).toHaveCount(0);
+  await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(0);
 
   await page.goto(`/#/c/${id}/nova-mesa`);
   await page.getByLabel('Seu nome').fill('Ana');
@@ -395,4 +395,63 @@ test('monta e testa uma regra com "se falhar" e "senão", e ela acontece igual n
   await go('Vila de Pedra Alta');
   await expect(story).toContainText('Mira testa Lutar', { timeout: 20_000 });
   await expect(story).toContainText('Mira sofre 1 de dano', { timeout: 20_000 });
+});
+
+test('para no meio com um erro, continua o rascunho pela tela inicial, finaliza e apaga outro', async ({
+  page,
+}) => {
+  const title = `Rascunho ${Date.now()}`;
+  const drafts = page.getByRole('region', { name: 'Rascunhos' });
+  const row = drafts.getByRole('listitem').filter({ hasText: title });
+
+  await page.goto('/#/c/nova/roteiro');
+  await page.getByLabel('Título').fill(title);
+  await page.getByText('Mais opções').click();
+  await page.getByLabel('Identificador').fill('Não Serve'); // com isto não dá para finalizar
+  await expect(page.getByText('1 erro', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Rascunho salvo às/)).toBeVisible({ timeout: 10_000 }); // sozinho
+
+  // Recarregar volta ao mesmo rascunho, e não a uma campanha em branco.
+  await page.reload();
+  await expect(page.getByLabel('Título')).toHaveValue(title);
+
+  // Sair logo depois de escrever salva antes, sem perguntar.
+  await page.getByLabel('Título').fill(`${title} de novo`);
+  await page.getByRole('link', { name: 'Campanhas' }).first().click();
+  await expect(row).toContainText('de novo');
+  await expect(row).toContainText('Campanha nova');
+  await expect(row).toContainText('1 erro');
+
+  await row.getByRole('link', { name: /^Continuar o rascunho/ }).click();
+  await expect(page.getByLabel('Título')).toHaveValue(`${title} de novo`);
+  await page.getByLabel('Premissa').fill('Um farol que se acende sozinho.');
+  await page.getByLabel('Identificador').fill(`rascunho-${Date.now()}`);
+  await page.getByRole('button', { name: 'Finalizar campanha' }).click();
+  await expect(page.getByText('Finalizada', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/c\/rascunho-\d+\/roteiro$/);
+  await page.getByRole('link', { name: 'Campanhas' }).first().click();
+  await expect(page.getByRole('main').getByRole('link', { name: new RegExp(title) })).toBeVisible();
+  await expect(row).toHaveCount(0); // finalizar apagou o rascunho
+
+  // Mudar a campanha finalizada cria outro rascunho, que ela abre direto; apagá-lo a deixa como estava.
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(title) })
+    .click();
+  await page.getByRole('link', { name: 'Editor', exact: true }).click();
+  await page.getByLabel('Premissa').fill('Mudei de ideia.');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Rascunho salvo.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Premissa')).toHaveValue('Mudei de ideia.');
+  await page.getByRole('link', { name: 'Campanhas' }).first().click();
+  await row.getByRole('button', { name: /^Apagar o rascunho/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+  await expect(row).toHaveCount(0);
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(title) })
+    .click();
+  await page.getByRole('link', { name: 'Editor', exact: true }).click();
+  await expect(page.getByLabel('Premissa')).toHaveValue('Um farol que se acende sozinho.');
 });

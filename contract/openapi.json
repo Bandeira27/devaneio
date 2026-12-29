@@ -3794,7 +3794,7 @@
             }
           },
           "409": {
-            "description": "`draft_exists` (a campanha já tem um) ou `draft_limit` (rascunhos demais)",
+            "description": "`draft_exists` (a campanha já tem um), `draft_limit` (rascunhos demais) ou `draft_changed` (esse `id` já foi salvo de novo)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4108,7 +4108,7 @@
           "Editor: rascunhos"
         ],
         "summary": "Apaga um rascunho",
-        "description": "Definitivo: não há como desfazer. A campanha finalizada, se há uma, continua como está. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
+        "description": "Definitivo: não há como desfazer. Com `revision`, só apaga o que a tela viu. A campanha finalizada, se há uma, continua como está. Só atende a própria máquina (localhost): fora dela, ou com o servidor sem editor, a resposta é 404.",
         "operationId": "editor_draft_delete",
         "parameters": [
           {
@@ -4121,6 +4121,26 @@
               "title": "Draft Id"
             },
             "description": "Id do rascunho."
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMaximum": 1000000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "só apaga se for a última",
+              "title": "Revision"
+            },
+            "description": "só apaga se for a última"
           }
         ],
         "responses": {
@@ -4130,6 +4150,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DraftDeleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: `revision` inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4146,6 +4176,16 @@
           },
           "404": {
             "description": "`not_found`: fora da própria máquina, ou servidor sem editor; `draft_not_found`: rascunho inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`draft_changed`: outra aba o salvou depois de `revision`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10798,6 +10838,18 @@
             "type": "object",
             "title": "Campaign"
           },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "campaign_id": {
             "anyOf": [
               {
@@ -10829,7 +10881,7 @@
           "campaign"
         ],
         "title": "DraftCreate",
-        "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la."
+        "description": "Um rascunho que começa: a campanha como está na tela, com ou sem erros (JSON cru).\n\nSem ``campaign_id``, é o de uma campanha nova. Com ele, ``base_version`` é a ``version`` que a tela tinha ao abri-la. ``id`` é\nescolhido pela tela (32 hexadecimais), para repetir um pedido cuja resposta se perdeu não criar dois rascunhos."
       },
       "DraftDeleted": {
         "properties": {
