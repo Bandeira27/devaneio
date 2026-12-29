@@ -14,8 +14,8 @@ O servidor guarda o que a aplicação gera e muda em **SQLite**, pelo **SQLAlche
   troca de SGBD. O SQL continua por baixo: o ORM o gera.
 - **Modelos do ORM são separados dos Pydantic do contrato**: o ORM guarda, o Pydantic valida; a conversão fica na borda
   do armazenamento, em `server/`. Nada de SQLModel.
-- **Só o servidor conhece o banco**: um contrato do import-linter proíbe `sqlalchemy` e `sqlite3` em `game`, `engine`,
-  `narration`, `llm`, `rules`, `schema`, `rng` e `cli`. O motor segue puro; o CLI segue em arquivo.
+- **Só o servidor conhece o banco**: um contrato do import-linter proíbe `sqlalchemy`, `alembic` e `sqlite3` em `game`,
+  `engine`, `narration`, `llm`, `rules`, `schema`, `rng` e `cli`. O motor segue puro; o CLI segue em arquivo.
 - **Estado da partida é JSON** numa coluna. Os eventos continuam **dentro** de `state.events`, a única fonte: nenhuma
   tabela `events` (duas fontes divergiriam). Reabrir só com medida: o JSON da partida passar de ~1 MB, a gravação inteira
   virar gargalo ou surgir consulta entre mesas. Nesse caso a tabela seria a única fonte (`(table_id, idx)`), o estado

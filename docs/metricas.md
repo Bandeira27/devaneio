@@ -16,6 +16,28 @@ devaneio --porta-metricas 9464 ...
 - Os contadores vivem na memória e zeram quando o servidor reinicia; o consumidor trata isso com `rate()`.
 - A variável de ambiente `DEVANEIO_COMMIT`, se existir, aparece no rótulo `commit` de `devaneio_build_info`.
 
+## Ler com o Prometheus e o Grafana
+
+O Grafana não fala com o Devaneio: quem lê a porta é o Prometheus, e o Grafana consulta o Prometheus. No
+`prometheus.yml`, com o Prometheus na mesma máquina:
+
+```yaml
+scrape_configs:
+  - job_name: devaneio
+    static_configs:
+      - targets: ["127.0.0.1:9464"]
+```
+
+No Grafana, basta ter esse Prometheus como fonte de dados. Duas consultas para começar:
+
+```promql
+# pedidos por segundo, por rota
+sum by (route) (rate(devaneio_http_requests_total[5m]))
+
+# tempo de resposta que 95% dos pedidos não passam, por rota
+histogram_quantile(0.95, sum by (le, route) (rate(devaneio_http_request_duration_seconds_bucket[5m])))
+```
+
 ## O que existe
 
 Prefixo `devaneio_`.
