@@ -49,7 +49,7 @@ O que cabe dentro de um arquivo (uma responsabilidade por módulo) está na [rul
 
 ## Dependências
 
-- Runtime hoje: `pydantic`, `sqlalchemy` e `alembic` (o banco), `fastapi` e `uvicorn` (o HTTP); menos o `pydantic`, só no `server`.
+- Runtime hoje: `pydantic`, `sqlalchemy` e `alembic` (o banco), `fastapi` e `uvicorn` (o HTTP), `prometheus-client` (as métricas); menos o `pydantic`, só no `server`.
   Como mudar o banco: [`docs/desenho-banco.md`](../../docs/desenho-banco.md#migrações).
   O cliente LLM usa a biblioteca padrão por decisão. Nova dependência de runtime
   exige: necessidade que a stdlib não cobre, alternativa considerada, custo de manutenção, e **aprovação do dono**.

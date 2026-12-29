@@ -55,6 +55,20 @@ Sobre o resto:
   rodadas que falharam desde que o servidor subiu.
 - Cada gauge é lido na hora da consulta. Se uma fonte falhar (o banco, por exemplo), só a amostra dela some.
 
+## O texto que sai
+
+O texto é escrito pela biblioteca oficial, a `prometheus-client`. Com o Prometheus 3 e o
+Grafana, nada disto exige ação; importa para quem usa o Prometheus 2 ou processa o texto por conta própria:
+
+- números saem sempre com casa decimal (`2.0`), e os grandes, em notação científica (`1.8e+09`);
+- os rótulos de cada série vêm em ordem alfabética;
+- as faixas inteiras dos histogramas saem como `le="1.0"`, a forma que o Prometheus 3 já grava. No Prometheus 2, que guarda
+  o rótulo como veio, uma consulta que cite `le="1"` precisa virar `le="1.0"`;
+- as séries `_created` da biblioteca ficam desligadas, e as métricas padrão do processo Python não aparecem.
+
+Não defina a variável de ambiente `PROMETHEUS_MULTIPROC_DIR` no servidor: com ela, a biblioteca grava os valores em disco, e
+eles deixam de zerar quando o servidor reinicia.
+
 ## Regras dos rótulos
 
 - `route` é o **padrão** da rota (`/tables/{table_id}`), nunca o caminho real. Arquivos do app e da referência da API

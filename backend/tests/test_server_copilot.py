@@ -13,6 +13,7 @@ from devaneio.server import ApiFailure, Catalog, TableService
 from devaneio.server.metrics import Metrics
 from devaneio.server.models import CommandRequest, CopilotRequest, CreateTableRequest, JoinRequest
 from fakes import FakeLlmServer
+from prometheus_text import value
 
 TOKENS = count(1)
 COPILOT_MARK = "copiloto do anfitrião"
@@ -332,6 +333,6 @@ def test_the_metrics_see_a_copilot_answer_and_an_llm_failure(tmp_path, llm, cloc
     script.status = 500
     assert desk.refused(desk.host).code == "llm_unavailable"
     text = metrics.render()
-    assert """devaneio_llm_requests_total{kind="copilot",result="ok"} 1""" in text
-    assert """devaneio_llm_requests_total{kind="copilot",result="error"} 1""" in text
-    assert """devaneio_llm_request_duration_seconds_count{kind="copilot"} 2""" in text
+    assert value(text, "devaneio_llm_requests_total", kind="copilot", result="ok") == 1
+    assert value(text, "devaneio_llm_requests_total", kind="copilot", result="error") == 1
+    assert value(text, "devaneio_llm_request_duration_seconds_count", kind="copilot") == 2

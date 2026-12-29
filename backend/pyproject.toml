@@ -11,6 +11,8 @@ dependencies = [
     "alembic>=1.20,<2",
     # `starlette` e `anyio`, usados em server/http, vêm com ele: a versão compatível quem escolhe é o FastAPI.
     "fastapi>=0.169,<0.170",
+    # As métricas de `--porta-metricas`; antes da 1.0, a versão menor pode mudar a API.
+    "prometheus-client>=0.27,<0.28",
     "pydantic>=2.5",
     "sqlalchemy>=2.0,<2.2",
     # O protocolo de conexões estende classes do uvicorn: a versão menor fica fixa.
@@ -211,6 +213,22 @@ source_modules = [
     "devaneio.server.models",
 ]
 forbidden_modules = ["fastapi", "starlette", "uvicorn", "anyio"]
+
+# As métricas são de quem hospeda o servidor: o jogo e o CLI não conhecem a biblioteca delas.
+[[tool.importlinter.contracts]]
+name = "Biblioteca de métricas só no servidor"
+type = "forbidden"
+source_modules = [
+    "devaneio.cli",
+    "devaneio.game",
+    "devaneio.engine",
+    "devaneio.narration",
+    "devaneio.llm",
+    "devaneio.rules",
+    "devaneio.schema",
+    "devaneio.rng",
+]
+forbidden_modules = ["prometheus_client"]
 
 # O contrato da API (modelos Pydantic) não depende de como o servidor guarda: nada do ORM nem do banco.
 [[tool.importlinter.contracts]]

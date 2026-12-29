@@ -13,6 +13,7 @@ from devaneio.server.metrics import Metrics
 from devaneio.server.metrics_sources import watch_server
 from devaneio.server.models import CreateTableRequest
 from devaneio.server.passwords import Passwords
+from prometheus_text import names, value
 
 START = 1_800_000_000.0
 DAY = 86400.0
@@ -52,7 +53,7 @@ def service(storage):
 
 
 def text(metrics):
-    return metrics.render().splitlines()
+    return metrics.render()
 
 
 def new_table(service, name="Ana"):
@@ -64,7 +65,7 @@ def test_tables_are_counted_by_state_with_every_state_present(metrics, storage, 
     watch_server(metrics, storage=storage, accounts=accounts)
     found = text(metrics)
     for state in ("lobby", "running", "paused", "ended", "archived"):
-        assert f'devaneio_tables{{state="{state}"}} 0' in found
+        assert value(found, "devaneio_tables", state=state) == 0
 
 
 def test_a_new_table_is_in_the_lobby_and_an_opened_one_is_running(
@@ -75,8 +76,8 @@ def test_a_new_table_is_in_the_lobby_and_an_opened_one_is_running(
     opened = new_table(service, "Bia")
     open_for_play(service, opened)
     found = text(metrics)
-    assert 'devaneio_tables{state="lobby"} 1' in found
-    assert 'devaneio_tables{state="running"} 1' in found
+    assert value(found, "devaneio_tables", state="lobby") == 1
+    assert value(found, "devaneio_tables", state="running") == 1
 
 
 def test_an_archived_table_counts_as_archived_and_not_by_its_phase(
@@ -85,23 +86,21 @@ def test_an_archived_table_counts_as_archived_and_not_by_its_phase(
     watch_server(metrics, storage=storage, accounts=accounts)
     storage.archive(new_table(service))
     found = text(metrics)
-    assert 'devaneio_tables{state="archived"} 1' in found
-    assert 'devaneio_tables{state="lobby"} 0' in found
+    assert value(found, "devaneio_tables", state="archived") == 1
+    assert value(found, "devaneio_tables", state="lobby") == 0
 
 
 def test_accounts_are_counted(metrics, storage, accounts):
     watch_server(metrics, storage=storage, accounts=accounts)
-    assert "devaneio_accounts 0" in text(metrics)
+    assert value(text(metrics), "devaneio_accounts") == 0
     accounts.signup("ana", "Ana", "uma frase longa e boa 1", origin="10.0.0.1", local=True)
-    assert "devaneio_accounts 1" in text(metrics)
+    assert value(text(metrics), "devaneio_accounts") == 1
 
 
 def test_the_database_size_is_the_size_of_the_file(metrics, storage, accounts):
     watch_server(metrics, storage=storage, accounts=accounts)
-    sample = next(
-        line for line in text(metrics) if line.startswith("devaneio_database_size_bytes ")
-    )
-    assert int(sample.split()[1]) >= storage.database.path.stat().st_size > 0
+    size = value(text(metrics), "devaneio_database_size_bytes")
+    assert size >= storage.database.path.stat().st_size > 0
 
 
 def test_without_a_backup_routine_there_are_no_backup_metrics(metrics, storage, accounts):
@@ -116,9 +115,9 @@ def test_the_last_backup_is_a_timestamp_and_none_before_the_first(
     routine = BackupRoutine(storage.database, tmp_path / "copias", clock=clock)
     watch_server(metrics, storage=storage, accounts=accounts, backup=routine)
     name = "devaneio_backup_last_success_timestamp_seconds"
-    assert not any(line.startswith(name) for line in text(metrics))
+    assert name not in names(text(metrics))
     routine.backup_if_due()
-    assert f"{name} {int(START)}" in text(metrics)
+    assert value(text(metrics), name) == START
 
 
 def test_failed_backups_are_counted_and_a_good_one_does_not_reset_the_count(
@@ -133,21 +132,21 @@ def test_failed_backups_are_counted_and_a_good_one_does_not_reset_the_count(
     monkeypatch.setattr(type(storage.database), "backup_to", broken)
     routine.start()
     routine.stop()
-    assert "devaneio_backup_failures_total 1" in text(metrics)
+    assert value(text(metrics), "devaneio_backup_failures_total") == 1
     monkeypatch.undo()
     routine.backup_if_due()
-    assert "devaneio_backup_failures_total 1" in text(metrics)
+    assert value(text(metrics), "devaneio_backup_failures_total") == 1
 
 
 def test_the_remaining_llm_budget_is_a_gauge(metrics, storage, accounts):
     watch_server(metrics, storage=storage, accounts=accounts)
-    assert "devaneio_llm_daily_limit_remaining 5" in text(metrics)
+    assert value(text(metrics), "devaneio_llm_daily_limit_remaining") == 5
     storage.llm_budget.try_spend()
-    assert "devaneio_llm_daily_limit_remaining 4" in text(metrics)
+    assert value(text(metrics), "devaneio_llm_daily_limit_remaining") == 4
 
 
 def test_without_a_ceiling_there_is_no_remaining_sample(metrics, tmp_path):
     free = make_storage(tmp_path / "livre", max_tables=2)
     accounts = AccountService(free.database, clock=Clock(), max_accounts=2)
     watch_server(metrics, storage=free, accounts=accounts)
-    assert not any(line.startswith("devaneio_llm_daily_limit_remaining ") for line in text(metrics))
+    assert "devaneio_llm_daily_limit_remaining" not in names(text(metrics))

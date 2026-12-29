@@ -6,6 +6,7 @@ from conftest import make_storage
 from devaneio.server import ApiFailure
 from devaneio.server.llm_gate import COPILOT, SAY, measured, reserve
 from devaneio.server.metrics import Metrics
+from prometheus_text import names, value
 
 TABLE = "0123456789abcdef"
 
@@ -21,32 +22,32 @@ def storage(tmp_path, metrics):
 
 
 def found(metrics):
-    return metrics.render().splitlines()
+    return metrics.render()
 
 
 def test_a_call_that_returns_is_counted_ok_with_its_duration(storage, metrics):
     with measured(storage, SAY):
         pass
-    assert 'devaneio_llm_requests_total{kind="say",result="ok"} 1' in found(metrics)
-    assert 'devaneio_llm_request_duration_seconds_count{kind="say"} 1' in found(metrics)
+    assert value(found(metrics), "devaneio_llm_requests_total", kind="say", result="ok") == 1
+    assert value(found(metrics), "devaneio_llm_request_duration_seconds_count", kind="say") == 1
 
 
 def test_an_llm_that_fails_is_counted_as_error(storage, metrics):
     with pytest.raises(ApiFailure), measured(storage, COPILOT):
         raise ApiFailure(502, "llm_unavailable", "fora")
-    assert 'devaneio_llm_requests_total{kind="copilot",result="error"} 1' in found(metrics)
+    assert value(found(metrics), "devaneio_llm_requests_total", kind="copilot", result="error") == 1
 
 
 def test_a_refusal_after_the_llm_answered_is_still_ok(storage, metrics):
     with pytest.raises(ApiFailure), measured(storage, SAY):
         raise ApiFailure(422, "command_refused", "não vale")
-    assert 'devaneio_llm_requests_total{kind="say",result="ok"} 1' in found(metrics)
+    assert value(found(metrics), "devaneio_llm_requests_total", kind="say", result="ok") == 1
 
 
 def test_an_unexpected_exception_is_counted_as_error_and_still_raised(storage, metrics):
     with pytest.raises(RuntimeError), measured(storage, SAY):
         raise RuntimeError("bug")
-    assert 'devaneio_llm_requests_total{kind="say",result="error"} 1' in found(metrics)
+    assert value(found(metrics), "devaneio_llm_requests_total", kind="say", result="error") == 1
 
 
 def test_the_gate_refusing_counts_as_limited_without_a_duration(storage, metrics):
@@ -54,8 +55,8 @@ def test_the_gate_refusing_counts_as_limited_without_a_duration(storage, metrics
     storage.leave_slot(TABLE, SAY.kind)
     with pytest.raises(ApiFailure):
         reserve(storage, TABLE, SAY, "p1", 0)  # o teto de 1 por dia já foi gasto
-    assert 'devaneio_llm_requests_total{kind="say",result="limited"} 1' in found(metrics)
-    assert not any("duration_seconds_count" in line for line in found(metrics))
+    assert value(found(metrics), "devaneio_llm_requests_total", kind="say", result="limited") == 1
+    assert "devaneio_llm_request_duration_seconds_count" not in names(found(metrics))
 
 
 def test_storage_without_metrics_works_as_before(tmp_path):

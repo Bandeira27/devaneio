@@ -12,6 +12,7 @@ from devaneio.server import Catalog, TableService
 from devaneio.server.http import make_server
 from devaneio.server.metrics import Metrics
 from devaneio.server.metrics_http import make_metrics_server
+from prometheus_text import value
 
 REAL_TABLE_ID = "mesa-9f3a"
 
@@ -68,7 +69,7 @@ def test_metrics_answers_in_prometheus_text(stack):
     status, headers, body = fetch(port, "/metrics")
     assert status == 200
     assert headers["Content-Type"] == "text/plain; version=0.0.4; charset=utf-8"
-    assert 'devaneio_build_info{version="9.9.9",commit="deadbee"} 1' in body
+    assert value(body, "devaneio_build_info", version="9.9.9", commit="deadbee") == 1
 
 
 def test_the_metrics_listener_serves_nothing_but_get_metrics(stack):
@@ -84,8 +85,13 @@ def test_api_requests_are_counted_by_route_pattern(stack):
     api_port = api.server_address[1]
     assert fetch(api_port, "/health")[0] == 200
     body = fetch(port, "/metrics")[2]
-    assert 'devaneio_http_requests_total{route="/health",method="GET",status_class="2xx"} 1' in body
-    assert 'devaneio_http_request_duration_seconds_count{route="/health"} 1' in body
+    assert (
+        value(
+            body, "devaneio_http_requests_total", route="/health", method="GET", status_class="2xx"
+        )
+        == 1
+    )
+    assert value(body, "devaneio_http_request_duration_seconds_count", route="/health") == 1
 
 
 def test_the_real_path_never_reaches_the_labels(stack):
@@ -100,7 +106,12 @@ def test_a_path_with_no_route_is_counted_as_unknown(stack):
     api, _, port = stack()
     fetch(api.server_address[1], "/caminho/que/ninguem/tem")
     body = fetch(port, "/metrics")[2]
-    assert 'route="unknown",method="GET",status_class="4xx"} 1' in body
+    assert (
+        value(
+            body, "devaneio_http_requests_total", route="unknown", method="GET", status_class="4xx"
+        )
+        == 1
+    )
     assert "caminho" not in body
 
 
@@ -114,8 +125,8 @@ def test_a_rejected_connection_is_counted_and_open_connections_are_tracked(stack
             refused.sendall(b"GET /health HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
             assert refused.recv(64).startswith(b"HTTP/1.1 503")
         body = fetch(port, "/metrics")[2]
-        assert "devaneio_http_connections_rejected_total 1" in body
-        assert "devaneio_http_connections_open 1" in body
+        assert value(body, "devaneio_http_connections_rejected_total") == 1
+        assert value(body, "devaneio_http_connections_open") == 1
     finally:
         holder.close()
 
