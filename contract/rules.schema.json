@@ -165,6 +165,26 @@
       "title": "Attribute",
       "type": "object"
     },
+    "BeatActive": {
+      "additionalProperties": false,
+      "description": "Vale enquanto um marco está em andamento.",
+      "properties": {
+        "kind": {
+          "const": "beat_active",
+          "type": "string"
+        },
+        "beat_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "beat_id"
+      ],
+      "title": "BeatActive",
+      "type": "object"
+    },
     "BeatDone": {
       "additionalProperties": false,
       "description": "Vale quando um marco foi concluído.",
@@ -207,6 +227,26 @@
         "beat_id"
       ],
       "title": "BeatEffect",
+      "type": "object"
+    },
+    "BeatFailed": {
+      "additionalProperties": false,
+      "description": "Vale quando um marco falhou.",
+      "properties": {
+        "kind": {
+          "const": "beat_failed",
+          "type": "string"
+        },
+        "beat_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "beat_id"
+      ],
+      "title": "BeatFailed",
       "type": "object"
     },
     "ChangeDisposition": {
@@ -606,6 +646,26 @@
       "title": "Dispositions",
       "type": "object"
     },
+    "FactRevealed": {
+      "additionalProperties": false,
+      "description": "Vale quando um fato já foi revelado.",
+      "properties": {
+        "kind": {
+          "const": "fact_revealed",
+          "type": "string"
+        },
+        "fact_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "fact_id"
+      ],
+      "title": "FactRevealed",
+      "type": "object"
+    },
     "HealEffect": {
       "additionalProperties": false,
       "description": "Cura de ``amount`` (fórmula; zero ou menos não cura).",
@@ -771,6 +831,26 @@
         "npc_id"
       ],
       "title": "NpcDown",
+      "type": "object"
+    },
+    "NpcHostile": {
+      "additionalProperties": false,
+      "description": "Vale quando um NPC de pé está hostil ao grupo (o limiar é do sistema de regras).\n\nO número do humor é escondido dos jogadores; se o NPC está hostil, eles veem. Por isso só isto se pergunta.",
+      "properties": {
+        "kind": {
+          "const": "npc_hostile",
+          "type": "string"
+        },
+        "npc_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "npc_id"
+      ],
+      "title": "NpcHostile",
       "type": "object"
     },
     "OnBeat": {
@@ -1251,10 +1331,17 @@
                 "all": "#/$defs/RuleAllOf",
                 "any": "#/$defs/RuleAnyOf",
                 "at_location": "#/$defs/AtLocation",
+                "attribute_at_least": "#/$defs/RuleAttributeAtLeast",
+                "attribute_at_most": "#/$defs/RuleAttributeAtMost",
+                "beat_active": "#/$defs/BeatActive",
                 "beat_done": "#/$defs/BeatDone",
+                "beat_failed": "#/$defs/BeatFailed",
+                "carries_item": "#/$defs/RuleCarriesItem",
                 "check_passed": "#/$defs/CheckPassed",
+                "fact_revealed": "#/$defs/FactRevealed",
                 "not": "#/$defs/RuleNot",
                 "npc_down": "#/$defs/NpcDown",
+                "npc_hostile": "#/$defs/NpcHostile",
                 "resource_at_least": "#/$defs/RuleResourceAtLeast",
                 "resource_at_most": "#/$defs/RuleResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
@@ -1269,13 +1356,34 @@
                 "$ref": "#/$defs/NpcDown"
               },
               {
+                "$ref": "#/$defs/NpcHostile"
+              },
+              {
+                "$ref": "#/$defs/BeatActive"
+              },
+              {
                 "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/BeatFailed"
+              },
+              {
+                "$ref": "#/$defs/FactRevealed"
               },
               {
                 "$ref": "#/$defs/TurnAtLeast"
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleCarriesItem"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtMost"
               },
               {
                 "$ref": "#/$defs/RuleResourceAtLeast"
@@ -1437,10 +1545,17 @@
                 "all": "#/$defs/RuleAllOf",
                 "any": "#/$defs/RuleAnyOf",
                 "at_location": "#/$defs/AtLocation",
+                "attribute_at_least": "#/$defs/RuleAttributeAtLeast",
+                "attribute_at_most": "#/$defs/RuleAttributeAtMost",
+                "beat_active": "#/$defs/BeatActive",
                 "beat_done": "#/$defs/BeatDone",
+                "beat_failed": "#/$defs/BeatFailed",
+                "carries_item": "#/$defs/RuleCarriesItem",
                 "check_passed": "#/$defs/CheckPassed",
+                "fact_revealed": "#/$defs/FactRevealed",
                 "not": "#/$defs/RuleNot",
                 "npc_down": "#/$defs/NpcDown",
+                "npc_hostile": "#/$defs/NpcHostile",
                 "resource_at_least": "#/$defs/RuleResourceAtLeast",
                 "resource_at_most": "#/$defs/RuleResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
@@ -1455,13 +1570,34 @@
                 "$ref": "#/$defs/NpcDown"
               },
               {
+                "$ref": "#/$defs/NpcHostile"
+              },
+              {
+                "$ref": "#/$defs/BeatActive"
+              },
+              {
                 "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/BeatFailed"
+              },
+              {
+                "$ref": "#/$defs/FactRevealed"
               },
               {
                 "$ref": "#/$defs/TurnAtLeast"
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleCarriesItem"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtMost"
               },
               {
                 "$ref": "#/$defs/RuleResourceAtLeast"
@@ -1506,10 +1642,17 @@
                 "all": "#/$defs/RuleAllOf",
                 "any": "#/$defs/RuleAnyOf",
                 "at_location": "#/$defs/AtLocation",
+                "attribute_at_least": "#/$defs/RuleAttributeAtLeast",
+                "attribute_at_most": "#/$defs/RuleAttributeAtMost",
+                "beat_active": "#/$defs/BeatActive",
                 "beat_done": "#/$defs/BeatDone",
+                "beat_failed": "#/$defs/BeatFailed",
+                "carries_item": "#/$defs/RuleCarriesItem",
                 "check_passed": "#/$defs/CheckPassed",
+                "fact_revealed": "#/$defs/FactRevealed",
                 "not": "#/$defs/RuleNot",
                 "npc_down": "#/$defs/NpcDown",
+                "npc_hostile": "#/$defs/NpcHostile",
                 "resource_at_least": "#/$defs/RuleResourceAtLeast",
                 "resource_at_most": "#/$defs/RuleResourceAtMost",
                 "turn_at_least": "#/$defs/TurnAtLeast"
@@ -1524,13 +1667,34 @@
                 "$ref": "#/$defs/NpcDown"
               },
               {
+                "$ref": "#/$defs/NpcHostile"
+              },
+              {
+                "$ref": "#/$defs/BeatActive"
+              },
+              {
                 "$ref": "#/$defs/BeatDone"
+              },
+              {
+                "$ref": "#/$defs/BeatFailed"
+              },
+              {
+                "$ref": "#/$defs/FactRevealed"
               },
               {
                 "$ref": "#/$defs/TurnAtLeast"
               },
               {
                 "$ref": "#/$defs/CheckPassed"
+              },
+              {
+                "$ref": "#/$defs/RuleCarriesItem"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtLeast"
+              },
+              {
+                "$ref": "#/$defs/RuleAttributeAtMost"
               },
               {
                 "$ref": "#/$defs/RuleResourceAtLeast"
@@ -1558,6 +1722,103 @@
         "of"
       ],
       "title": "RuleAnyOf",
+      "type": "object"
+    },
+    "RuleAttributeAtLeast": {
+      "additionalProperties": false,
+      "description": "Como ``attribute_at_least``, podendo olhar o ``actor`` do evento.",
+      "properties": {
+        "attribute": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "attribute_at_least",
+          "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "actor"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "value",
+        "kind",
+        "who"
+      ],
+      "title": "RuleAttributeAtLeast",
+      "type": "object"
+    },
+    "RuleAttributeAtMost": {
+      "additionalProperties": false,
+      "description": "Como ``attribute_at_most``, podendo olhar o ``actor`` do evento.",
+      "properties": {
+        "attribute": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "attribute_at_most",
+          "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "actor"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "value",
+        "kind",
+        "who"
+      ],
+      "title": "RuleAttributeAtMost",
+      "type": "object"
+    },
+    "RuleCarriesItem": {
+      "additionalProperties": false,
+      "description": "Como ``carries_item``, podendo olhar o ``actor`` do evento.",
+      "properties": {
+        "kind": {
+          "const": "carries_item",
+          "type": "string"
+        },
+        "who": {
+          "enum": [
+            "any_character",
+            "every_character",
+            "actor"
+          ],
+          "type": "string"
+        },
+        "item": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "who",
+        "item"
+      ],
+      "title": "RuleCarriesItem",
       "type": "object"
     },
     "RuleCheck": {
@@ -1703,10 +1964,17 @@
               "all": "#/$defs/RuleAllOf",
               "any": "#/$defs/RuleAnyOf",
               "at_location": "#/$defs/AtLocation",
+              "attribute_at_least": "#/$defs/RuleAttributeAtLeast",
+              "attribute_at_most": "#/$defs/RuleAttributeAtMost",
+              "beat_active": "#/$defs/BeatActive",
               "beat_done": "#/$defs/BeatDone",
+              "beat_failed": "#/$defs/BeatFailed",
+              "carries_item": "#/$defs/RuleCarriesItem",
               "check_passed": "#/$defs/CheckPassed",
+              "fact_revealed": "#/$defs/FactRevealed",
               "not": "#/$defs/RuleNot",
               "npc_down": "#/$defs/NpcDown",
+              "npc_hostile": "#/$defs/NpcHostile",
               "resource_at_least": "#/$defs/RuleResourceAtLeast",
               "resource_at_most": "#/$defs/RuleResourceAtMost",
               "turn_at_least": "#/$defs/TurnAtLeast"
@@ -1721,13 +1989,34 @@
               "$ref": "#/$defs/NpcDown"
             },
             {
+              "$ref": "#/$defs/NpcHostile"
+            },
+            {
+              "$ref": "#/$defs/BeatActive"
+            },
+            {
               "$ref": "#/$defs/BeatDone"
+            },
+            {
+              "$ref": "#/$defs/BeatFailed"
+            },
+            {
+              "$ref": "#/$defs/FactRevealed"
             },
             {
               "$ref": "#/$defs/TurnAtLeast"
             },
             {
               "$ref": "#/$defs/CheckPassed"
+            },
+            {
+              "$ref": "#/$defs/RuleCarriesItem"
+            },
+            {
+              "$ref": "#/$defs/RuleAttributeAtLeast"
+            },
+            {
+              "$ref": "#/$defs/RuleAttributeAtMost"
             },
             {
               "$ref": "#/$defs/RuleResourceAtLeast"

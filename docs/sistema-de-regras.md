@@ -125,7 +125,8 @@ campanha dele; não cita locais, NPCs, marcos nem fatos) ou na campanha (`rules`
   ver [`desenho-dialogo.md`](desenho-dialogo.md); `topic_id` pede `npc_id`, e `passed` pede um tópico com teste). Filtro ausente aceita qualquer valor.
 - **Actor:** quem o evento afeta (quem testou, recebeu dano ou cura, carrega o recurso ou o item, falou com o NPC). `move`, `turn_end`,
   marcos e fatos não têm actor, e regra sobre eles não usa `who: actor` nem `target: actor`.
-- **Condições (`when`):** as de marcos e fatos, mais `who: actor` nos comparadores de recurso; `any`, `all` e `not`.
+- **Condições (`when`):** as de marcos e fatos, mais `who: actor` nas de recurso, item e atributo (se quem o evento afeta é um NPC,
+  as de item e atributo não valem); `any`, `all` e `not`.
 - **Efeitos (`do`):** `change_resource` (`by`), `set_resource` (`to`), `damage` e `heal` (`amount`),
   `change_disposition` (`by`), `give_item`/`take_item` (`item`), `reveal_fact` (`fact_id`) e
   `activate_beat`/`complete_beat`/`fail_beat` (`beat_id`). O alvo é `actor`, `each_character`, `npc` (com `npc_id`) ou

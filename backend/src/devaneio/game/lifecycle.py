@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Literal
 
-from devaneio.engine import GameStatus, advance_beats, game_status, reveal_facts
+from devaneio.engine import GameStatus, advance_story, game_status
 from devaneio.schema import Event, GameState
 
 from .errors import GameError
@@ -84,8 +84,7 @@ def change_phase(
         update={"events": [*state.events, Event(turn=state.turn, kind=kind, text=text)]}
     )
     if action == "start":
-        state, _ = advance_beats(state, session.campaign)
-        state, _ = reveal_facts(state, session.campaign)
+        state, _ = advance_story(state, session.campaign, session.rules)
     ending = (
         _ending_of(state) if target == "ended" else None
     )  # "ended" não tem saída: só o encerramento o define

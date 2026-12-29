@@ -68,8 +68,8 @@ def settle_state(
         if budget.limited or not (story or ruled):
             break
         before_story = len(state.events)
-        state, beat_texts = advance_beats(state, campaign)
-        state, reveal_texts = reveal_facts(state, campaign)
+        state, beat_texts = advance_beats(state, campaign, rules)
+        state, reveal_texts = reveal_facts(state, campaign, rules)
         texts += [*beat_texts, *reveal_texts]
         told += [*beat_texts, *reveal_texts]
         if len(state.events) == before_story:

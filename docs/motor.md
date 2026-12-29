@@ -65,12 +65,17 @@ Determinístico, sem LLM, em `backend/src/devaneio/engine/director.py`. Ao fim d
 (`pass_turn`) ele: (1) avança marcos cujas condições declaradas na campanha valem;
 (2) faz cada NPC hostil (disposição abaixo de `dispositions.hostile_below`) presente no local
 atacar um personagem de pé, com a habilidade da arma contra `combat.attack_difficulty`;
-(3) avança marcos de novo (um NPC caído pode concluir algo); (4) mede a **tensão** (0 a 1,
+(3) avança marcos de novo (um NPC caído pode concluir algo) e revela fatos, até a história estabilizar (um pode esperar o outro); (4) mede a **tensão** (0 a 1,
 a partir de hp perdido, hostis presentes, caídos e marcos falhos) e registra um evento
 `director`. A tensão é derivada e, por enquanto, só observada: usá-la para ritmo é trabalho
 futuro. O diretor nunca inventa texto; só dispara ações do motor.
 
-Condições disponíveis nos marcos e nos fatos: `at_location`, `npc_down`, `beat_done`, `turn_at_least`,
+Condições disponíveis nos marcos, nos fatos, nos assuntos e nas regras: `at_location`, `npc_down`, `npc_hostile` (o NPC
+está de pé e com a disposição abaixo de `dispositions.hostile_below`; o número não se pergunta, porque os jogadores não o
+veem), `beat_active` / `beat_done` / `beat_failed` (o ponto do marco; um marco não olha a si mesmo), `fact_revealed` (um
+fato não espera a própria revelação), `turn_at_least`, `carries_item` (alguém, ou todos, com o item no inventário: o texto
+exato ou, de uma arma, o id; o jogador edita o próprio inventário, então ele pode pôr ali um item que não ganhou no jogo), `attribute_at_least` / `attribute_at_most` (só de personagens: os atributos de um NPC os
+jogadores não veem),
 `check_passed` (algum personagem passou num teste da habilidade; teste de NPC não conta; com `location_id`,
 só vale o teste feito com o grupo nesse local, que o motor reconstrói pelos eventos `move` do log) e
 `resource_at_least` / `resource_at_most` (o recurso está no valor ou acima / abaixo; `who` escolhe algum personagem,
@@ -78,6 +83,8 @@ todos eles, que só vale com ao menos um, ou um NPC por `npc_id`; só recurso qu
 revelaria o valor). Todas as de uma lista precisam valer; `any` (alguma de `of`), `all` (todas de `of`) e `not` (a de
 `condition` não vale) combinam outras, aninhadas até 16 níveis. As conferências e os avisos de autoria descem nos
 combinadores; dentro de um `not` o aviso de autoria se cala (melhor não avisar que avisar errado).
+Nas regras, o item, o atributo e o recurso podem ser também de quem o evento afeta (`who: actor`); se for um NPC, a condição de
+item ou de atributo não vale.
 Um marco sem `complete_when` só conclui por ação explícita (`marco concluir <id>` no CLI).
 
 A **fase da mesa** (sala de espera, em andamento, pausada, encerrada) não é do motor: vive em `TableMeta` (`game/`), e quem a muda é `game/lifecycle.py`, que só compõe o motor (a abertura da história roda ao iniciar). O desfecho derivado (`game_status`) segue sendo outro eixo.

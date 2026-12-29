@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from devaneio.engine import advance_beats, initial_state, reveal_facts, sync_resources
+from devaneio.engine import advance_story, initial_state, sync_resources
 from devaneio.llm import ChatClient, LlmConfig, OpenAiCompatClient
 from devaneio.narration import NarrationPack, Narrator
 from devaneio.rules import RuleSystem, validate_state_against_rules
@@ -88,8 +88,7 @@ def start_game(campaign_path: Path, seed: int | None = None, *, start: bool = Tr
         seed = random.SystemRandom().getrandbits(53)
     state = initial_state(campaign, rules, seed)
     if start:
-        state, _ = advance_beats(state, campaign)
-        state, _ = reveal_facts(state, campaign)
+        state, _ = advance_story(state, campaign, rules)
     return Session(campaign, rules, state, campaign_path, Narrator(campaign, rules, pack))
 
 

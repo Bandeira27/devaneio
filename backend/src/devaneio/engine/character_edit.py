@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from devaneio.rules import RuleSystem
 from devaneio.schema import Campaign, Character, Event, GameState, text_limit
-from devaneio.schema.rule import MAX_ITEM
+from devaneio.schema.common import MAX_ITEM
 
 from .errors import EngineError
 

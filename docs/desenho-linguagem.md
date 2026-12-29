@@ -312,6 +312,9 @@ Tomadas com o dono em 2026-11-20, ainda sem implementação.
     recurso, e os de atributo ficam em aberto até alguém precisar. O aviso de `npc_down` ficou ainda mais conservador
     que a decisão 8: só sai para a queda obrigatória, fora de `not` e de `any` (num ramo de `any` o local que prende pode
     estar no mesmo ramo).
+    **Tipos que entraram depois** (2026-12-29, #188): fato revelado, item carregado, NPC hostil, marco em andamento, marco que
+    falhou e atributo. O sigilo decidiu a forma de dois deles: do humor de um NPC só se pergunta se ele está hostil, que os
+    jogadores veem, e atributo só de personagem. Descartado: um limite para o número do humor, que o efeito da regra revelaria.
 
 11. **Regras, como entraram na fatia 4** (2026-11-23). Efeitos de item e de disposição ganharam ações próprias no motor
     (`give_item`, `take_item`, `change_disposition`; a disposição é só do anfitrião). As regras veem também os eventos

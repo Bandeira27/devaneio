@@ -10,16 +10,23 @@ from devaneio.engine import EngineError, RuleAttempt, rule_holds
 from devaneio.rules import ExpressionError, Phrases, RuleSystem, all_rules
 from devaneio.schema import (
     AtLocation,
+    BeatActive,
     BeatDone,
+    BeatFailed,
     BeatStatus,
     Campaign,
     CheckPassed,
+    FactRevealed,
     GameState,
     NpcDown,
+    NpcHostile,
     OnTurnEnd,
     Rule,
     RuleAllOf,
     RuleAnyOf,
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
+    RuleCarriesItem,
     RuleCondition,
     RuleNot,
     RuleResourceAtLeast,
@@ -28,12 +35,12 @@ from devaneio.schema import (
 )
 
 from ..commands.settle import Settled, settle_state
-from .dials import SAMPLE, Adjust, Knob
+from .dials import SAMPLE, SAMPLE_ID, Adjust, Knob
 from .situation import build
 from .trigger_event import ImpossibleEventError, fire, holder
 
 _BEAT_STATUS = {
-    BeatStatus.PENDING: "está pendente",
+    BeatStatus.PENDING: "não começou",
     BeatStatus.ACTIVE: "está em andamento",
     BeatStatus.DONE: "está concluído",
     BeatStatus.FAILED: "falhou",
@@ -182,30 +189,50 @@ def _check(say: Phrases, condition: RuleCondition, attempt: RuleAttempt) -> Chec
     grouped = isinstance(bare, (RuleAnyOf, RuleAllOf))
     return CheckedCondition(
         text=text[:1].upper() + text[1:],
-        found="" if grouped else _found(say.campaign, bare, attempt),
-        holds=rule_holds(condition, attempt.before, attempt.actor),
+        found="" if grouped else _found(say.campaign, say.rules, bare, attempt),
+        holds=rule_holds(condition, attempt.before, say.rules, attempt.actor),
         inner=_checked(say, bare.of, attempt) if isinstance(bare, (RuleAnyOf, RuleAllOf)) else (),
     )
 
 
-def _found(campaign: Campaign, condition: RuleCondition, attempt: RuleAttempt) -> str:
+def _found(
+    campaign: Campaign, rules: RuleSystem, condition: RuleCondition, attempt: RuleAttempt
+) -> str:
     """Como a mesa estava quando a regra olhou, no que esta condição pergunta."""
     state = attempt.before
+    holds = rule_holds(condition, state, rules, attempt.actor)
     if isinstance(condition, AtLocation):
         here = state.current_location_id
         return "está em " + next((p.name for p in campaign.locations if p.id == here), here)
     if isinstance(condition, NpcDown):
-        return "está caído" if rule_holds(condition, state, attempt.actor) else "está de pé"
-    if isinstance(condition, BeatDone):
+        return "está caído" if holds else "está de pé"
+    if isinstance(condition, NpcHostile):
+        if state.npcs[condition.npc_id].hp == 0:
+            return "está caído"
+        return "está hostil" if holds else "não está hostil"
+    if isinstance(condition, FactRevealed):
+        return "já foi revelado" if holds else "está oculto"
+    if isinstance(condition, (BeatActive, BeatDone, BeatFailed)):
         return _BEAT_STATUS[state.beats[condition.beat_id]]
     if isinstance(condition, TurnAtLeast):
         return f"está no turno {state.turn}"
     if isinstance(condition, CheckPassed):
-        passed = rule_holds(condition, state, attempt.actor)
-        return "alguém passou" if passed else "ninguém passou"
+        return "alguém passou" if holds else "ninguém passou"
+    if isinstance(condition, RuleCarriesItem):
+        if _of_an_npc(condition.who, attempt):
+            return "NPC não carrega itens"
+        return "alguém carrega" if holds else "ninguém carrega"
+    if isinstance(condition, (RuleAttributeAtLeast, RuleAttributeAtMost)):
+        if _of_an_npc(condition.who, attempt):
+            return "o atributo de um NPC não conta"
+        return f"está em {state.characters[SAMPLE_ID].attributes[condition.attribute]}"
     if isinstance(condition, (RuleResourceAtLeast, RuleResourceAtMost)):
         return _resource_found(condition, attempt)
     return ""
+
+
+def _of_an_npc(who: str, attempt: RuleAttempt) -> bool:
+    return who == "actor" and attempt.actor is not None and attempt.actor[0] == "npc"
 
 
 def _resource_found(

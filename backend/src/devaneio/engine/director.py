@@ -40,7 +40,9 @@ class DirectorResult:
     text: str
 
 
-def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tuple[str, ...]]:
+def advance_beats(
+    state: GameState, campaign: Campaign, rules: RuleSystem
+) -> tuple[GameState, tuple[str, ...]]:
     """Conclui e ativa marcos até a história estabilizar.
 
     Conclui marcos ativos cujo ``complete_when`` (não vazio) vale e ativa pendentes com
@@ -49,8 +51,14 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
     ativar e concluir juntos deixariam a história acabar sem o marco acontecer (o chefe já caído
     antes de o confronto ser liberado, por exemplo).
     """
+    return _advance_beats(state, campaign, rules, activated=set())
+
+
+def _advance_beats(
+    state: GameState, campaign: Campaign, rules: RuleSystem, *, activated: set[str]
+) -> tuple[GameState, tuple[str, ...]]:
+    """``advance_beats``, anotando em ``activated`` os marcos que ativou."""
     texts: list[str] = []
-    activated: set[str] = set()
     changed = True
     while changed:
         changed = False
@@ -60,13 +68,13 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
                 status is BeatStatus.ACTIVE
                 and beat.id not in activated
                 and beat.complete_when
-                and all(holds(c, state) for c in beat.complete_when)
+                and all(holds(c, state, rules) for c in beat.complete_when)
             ):
                 result = complete_beat(state, campaign, beat_id=beat.id)
             elif (
                 status is BeatStatus.PENDING
                 and all(state.beats.get(r) is BeatStatus.DONE for r in beat.requires)
-                and all(holds(c, state) for c in beat.activate_when)
+                and all(holds(c, state, rules) for c in beat.activate_when)
             ):
                 result = activate_beat(state, campaign, beat_id=beat.id)
                 activated.add(beat.id)
@@ -75,6 +83,24 @@ def advance_beats(state: GameState, campaign: Campaign) -> tuple[GameState, tupl
             state, changed = result.state, True
             texts.append(result.text)
     return state, tuple(texts)
+
+
+def advance_story(
+    state: GameState, campaign: Campaign, rules: RuleSystem
+) -> tuple[GameState, tuple[str, ...]]:
+    """Uma passada da história: marcos e fatos até estabilizar, porque um pode esperar o outro.
+
+    Vale o de ``advance_beats``: um marco ativado nesta passada só conclui na seguinte. Termina porque cada
+    volta a mais exige um fato novo revelado, e fato não volta a ser oculto.
+    """
+    texts: list[str] = []
+    activated: set[str] = set()
+    while True:
+        state, beats = _advance_beats(state, campaign, rules, activated=activated)
+        state, facts = reveal_facts(state, campaign, rules)
+        texts += [*beats, *facts]
+        if not facts:
+            return state, tuple(texts)
 
 
 def hostile_reactions(
@@ -175,17 +201,15 @@ def tension(state: GameState, rules: RuleSystem) -> float:
 def direct(state: GameState, campaign: Campaign, rules: RuleSystem) -> DirectorResult:
     """Uma passada do diretor de narrativa.
 
-    Marcos, reações hostis, marcos de novo (quedas de NPC podem concluir algo), revelação de
+    Marcos, reações hostis, marcos de novo (quedas de NPC podem concluir algo) com a revelação de
     fatos, tensão, evento ``director``. Não muda o turno.
     """
     actions: list[str] = []
-    state, texts = advance_beats(state, campaign)
+    state, texts = advance_beats(state, campaign, rules)
     actions += texts
     state, texts = hostile_reactions(state, campaign, rules)
     actions += texts
-    state, texts = advance_beats(state, campaign)
-    actions += texts
-    state, texts = reveal_facts(state, campaign)
+    state, texts = advance_story(state, campaign, rules)
     actions += texts
 
     level = tension(state, rules)

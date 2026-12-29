@@ -37,14 +37,14 @@ def state(campaign, rules):
     return initial_state(campaign, rules, rng_seed=5)
 
 
-def test_a_fact_stays_hidden_until_its_conditions_hold(campaign, state):
+def test_a_fact_stays_hidden_until_its_conditions_hold(campaign, state, rules):
     campaign = campaign_with(campaign, SECRET)
-    same, texts = reveal_facts(state, campaign)
+    same, texts = reveal_facts(state, campaign, rules)
     assert same == state
     assert texts == ()
 
     moved = move(state, campaign, to_location_id="floresta").state
-    revealed, texts = reveal_facts(moved, campaign)
+    revealed, texts = reveal_facts(moved, campaign, rules)
     assert revealed.revealed_facts == {"trilha": moved.turn}
     assert texts == ("Revelado: Há uma trilha oculta.",)
     assert revealed.events[-1].kind == "reveal"
@@ -52,20 +52,20 @@ def test_a_fact_stays_hidden_until_its_conditions_hold(campaign, state):
     assert validate_against_campaign(revealed, campaign) == []
 
 
-def test_revealing_is_idempotent_and_does_not_mutate_the_input(campaign, state):
+def test_revealing_is_idempotent_and_does_not_mutate_the_input(campaign, state, rules):
     campaign = campaign_with(campaign, SECRET)
     moved = move(state, campaign, to_location_id="floresta").state
     before = moved.model_copy(deep=True)
-    once, _ = reveal_facts(moved, campaign)
+    once, _ = reveal_facts(moved, campaign, rules)
     assert moved == before
-    twice, texts = reveal_facts(once, campaign)
+    twice, texts = reveal_facts(once, campaign, rules)
     assert twice == once
     assert texts == ()
 
 
-def test_a_fact_without_conditions_is_never_revealed_by_the_engine(campaign, state):
+def test_a_fact_without_conditions_is_never_revealed_by_the_engine(campaign, state, rules):
     campaign = campaign_with(campaign, HOST_ONLY)
-    same, texts = reveal_facts(state, campaign)
+    same, texts = reveal_facts(state, campaign, rules)
     assert same == state
     assert texts == ()
 
@@ -136,7 +136,7 @@ def test_a_new_game_already_reveals_facts_that_hold_at_the_start(tmp_path, campa
     assert "aqui" in session.state.revealed_facts
 
 
-def test_a_fact_needs_all_its_conditions_not_just_one(campaign, state):
+def test_a_fact_needs_all_its_conditions_not_just_one(campaign, state, rules):
     both = FactDef(
         id="duplo",
         text="Duas chaves.",
@@ -144,20 +144,20 @@ def test_a_fact_needs_all_its_conditions_not_just_one(campaign, state):
     )
     campaign = campaign_with(campaign, both)
     moved = move(state, campaign, to_location_id="floresta").state
-    same, texts = reveal_facts(moved, campaign)
+    same, texts = reveal_facts(moved, campaign, rules)
     assert same == moved
     assert texts == ()
     late = moved.model_copy(update={"turn": 99})
-    revealed, texts = reveal_facts(late, campaign)
+    revealed, texts = reveal_facts(late, campaign, rules)
     assert "duplo" in revealed.revealed_facts
     assert texts == ("Revelado: Duas chaves.",)
 
 
-def test_one_pass_reveals_each_ready_fact_with_its_own_event(campaign, state):
+def test_one_pass_reveals_each_ready_fact_with_its_own_event(campaign, state, rules):
     other = FactDef(id="outro", text="Outra coisa.", reveal_when=AT_FOREST)
     campaign = campaign_with(campaign, SECRET, other, HOST_ONLY)
     moved = move(state, campaign, to_location_id="floresta").state
-    revealed, texts = reveal_facts(moved, campaign)
+    revealed, texts = reveal_facts(moved, campaign, rules)
     assert set(revealed.revealed_facts) == {"trilha", "outro"}
     assert texts == ("Revelado: Há uma trilha oculta.", "Revelado: Outra coisa.")
     ids = [e.data["fact_id"] for e in revealed.events if e.kind == "reveal"]
@@ -178,7 +178,7 @@ def test_a_real_passed_check_reveals_a_check_passed_fact(campaign, rules, state)
             skill_id=skill,
             difficulty_id=rules.difficulties[0].id,
         )
-        revealed, _ = reveal_facts(result.state, campaign)
+        revealed, _ = reveal_facts(result.state, campaign, rules)
         outcomes[result.outcome.value] = "pista" in revealed.revealed_facts
     assert outcomes["success"] is True
     assert outcomes["failure"] is False
@@ -209,7 +209,7 @@ def test_a_command_reveals_a_fact_only_once(session):
     assert len([e for e in session.state.events if e.kind == "reveal"]) == 1
 
 
-def test_a_fact_is_revealed_by_a_combined_condition(campaign, state):
+def test_a_fact_is_revealed_by_a_combined_condition(campaign, state, rules):
     fact = FactDef.model_validate(
         {
             "id": "trilha",
@@ -228,9 +228,9 @@ def test_a_fact_is_revealed_by_a_combined_condition(campaign, state):
     )
     campaign = campaign_with(campaign, fact)
     forest = move(state, campaign, to_location_id="floresta").state
-    _, at_forest = reveal_facts(forest, campaign)
+    _, at_forest = reveal_facts(forest, campaign, rules)
     assert at_forest == ()
     ruins = move(forest, campaign, to_location_id="ruinas").state
-    revealed, texts = reveal_facts(ruins, campaign)
+    revealed, texts = reveal_facts(ruins, campaign, rules)
     assert texts == ("Revelado: Há uma trilha oculta.",)
     assert revealed.events[-1].data == {"fact_id": "trilha"}

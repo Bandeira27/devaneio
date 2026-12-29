@@ -1,6 +1,7 @@
 """A ação ``talk`` do motor: conversa com um NPC por um tópico do autor, com teste opcional."""
 
 import pytest
+from pydantic import TypeAdapter
 
 from devaneio.engine import (
     EngineError,
@@ -15,7 +16,7 @@ from devaneio.engine import (
     talk,
 )
 from devaneio.rules import RuleSystem
-from devaneio.schema import Campaign, GameState
+from devaneio.schema import Campaign, Condition, GameState
 
 SEED = 11
 PERSUADE = {"skill": "persuadir", "difficulty": "normal"}
@@ -304,6 +305,30 @@ def test_open_topics_lists_what_can_be_talked_now(world):
     hostile = change_disposition(state, campaign, npc_id="ferreiro", by=-5).state
     assert [t.id for t in open_topics(hostile, campaign, rules, "ferreiro")] == ["trato"]
     assert open_topics(state, campaign, rules, "sacerdote") == []  # não conversa (e não está aqui)
+
+
+@pytest.mark.parametrize(
+    ("when", "open_it"),
+    [
+        (
+            {"kind": "carries_item", "who": "any_character", "item": "mapa"},
+            lambda state: state.characters["aria"].inventory.append("mapa"),
+        ),
+        (
+            {"kind": "npc_hostile", "npc_id": "sacerdote"},
+            lambda state: setattr(state.npcs["sacerdote"], "disposition", -9),
+        ),
+    ],
+)
+def test_a_topic_opens_when_its_condition_starts_to_hold(world, campaign_data, when, open_it):
+    next(n for n in campaign_data["npcs"] if n["id"] == "sacerdote")["disposition"] = 0
+    campaign, rules, state = world()
+    waits = next(t for t in campaign.npcs[0].talk.topics if t.id == "ruinas")
+    waits.when = TypeAdapter(list[Condition]).validate_python([when])
+    with pytest.raises(EngineError, match="ruinas"):
+        speak((campaign, rules, state), "ruinas")
+    open_it(state)
+    assert speak((campaign, rules, state), "ruinas").state.events[-1].data["topic_id"] == "ruinas"
 
 
 # --- as regras do autor ------------------------------------------------------------------

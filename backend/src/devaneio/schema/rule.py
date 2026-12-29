@@ -8,14 +8,19 @@ dos efeitos são texto, conferido na carga (``rules/validation.py``), como decid
 from collections.abc import Iterator
 from typing import Annotated, Literal, NamedTuple
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, model_validator
 
-from .common import AttrId, Id, StrictModel
+from .common import AttrId, Id, ItemName, StrictModel
 from .condition_types import (
     AtLocation,
+    AttributeBound,
+    BeatActive,
     BeatDone,
+    BeatFailed,
     CheckPassed,
+    FactRevealed,
     NpcDown,
+    NpcHostile,
     ResourceBound,
     TurnAtLeast,
 )
@@ -88,13 +93,6 @@ class OnTalk(StrictModel):
     passed: bool | None = None
 
 
-# Um item é texto curto, sem espaço nas pontas (o inventário guarda o nome já aparado).
-MAX_ITEM = 40
-ItemName = Annotated[
-    str, StringConstraints(min_length=1, max_length=MAX_ITEM, pattern=r"^\S(.*\S)?$")
-]
-
-
 class OnItem(StrictModel):
     """Um personagem ganhou ou perdeu um item."""
 
@@ -143,6 +141,32 @@ class RuleResourceAtMost(ResourceBound):
     who: RuleResourceHolder
 
 
+# De quem é o item ou o atributo que a condição de regra olha. Se quem o evento afeta é um NPC, ela não vale.
+RuleCharacterHolder = Literal["any_character", "every_character", "actor"]
+
+
+class RuleCarriesItem(StrictModel):
+    """Como ``carries_item``, podendo olhar o ``actor`` do evento."""
+
+    kind: Literal["carries_item"]
+    who: RuleCharacterHolder
+    item: ItemName
+
+
+class RuleAttributeAtLeast(AttributeBound):
+    """Como ``attribute_at_least``, podendo olhar o ``actor`` do evento."""
+
+    kind: Literal["attribute_at_least"]
+    who: RuleCharacterHolder
+
+
+class RuleAttributeAtMost(AttributeBound):
+    """Como ``attribute_at_most``, podendo olhar o ``actor`` do evento."""
+
+    kind: Literal["attribute_at_most"]
+    who: RuleCharacterHolder
+
+
 class RuleAnyOf(StrictModel):
     """Vale quando ao menos uma das condições de regra vale."""
 
@@ -167,9 +191,16 @@ class RuleNot(StrictModel):
 RuleCondition = Annotated[
     AtLocation
     | NpcDown
+    | NpcHostile
+    | BeatActive
     | BeatDone
+    | BeatFailed
+    | FactRevealed
     | TurnAtLeast
     | CheckPassed
+    | RuleCarriesItem
+    | RuleAttributeAtLeast
+    | RuleAttributeAtMost
     | RuleResourceAtLeast
     | RuleResourceAtMost
     | RuleAnyOf

@@ -12,6 +12,11 @@ Id = Annotated[str, StringConstraints(pattern=ID_PATTERN)]
 # Atributos e recursos em maiúsculas para não se confundirem com dados (``d6``) nas fórmulas. Os dois
 # dividem o mesmo espaço de nomes: uma fórmula cita ``FOR`` ou ``STRESS`` do mesmo jeito.
 AttrId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*$")]
+# Um item é texto curto, sem espaço nas pontas (o inventário guarda o nome já aparado).
+MAX_ITEM = 40
+ItemName = Annotated[
+    str, StringConstraints(min_length=1, max_length=MAX_ITEM, pattern=r"^\S(.*\S)?$")
+]
 
 
 class StrictModel(BaseModel):

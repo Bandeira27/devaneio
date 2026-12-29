@@ -82,6 +82,18 @@ def test_a_rule_that_waits_for_the_requirements_does_not_warn(campaign_data, rul
     assert findings(campaign_data, rules, pack) == []
 
 
+@pytest.mark.parametrize("kind", ["beat_active", "beat_failed"])
+def test_a_beat_that_already_started_had_its_requirements(campaign_data, rules, pack, kind):
+    started = {"kind": kind, "beat_id": "confronto"}
+    campaign_data["rules"] = [early_rule(when=[started])]
+    assert findings(campaign_data, rules, pack) == []
+    waits = early_rule(when=[{"kind": "not", "condition": started}])
+    campaign_data["rules"] = [{**waits, "otherwise": waits["do"]}]
+    assert (
+        len(findings(campaign_data, rules, pack)) == 1
+    )  # só o "então"; o "senão" sabe que começou
+
+
 def test_a_requirement_inside_any_or_not_does_not_guarantee_the_beat(campaign_data, rules, pack):
     done = {"kind": "beat_done", "beat_id": "pista"}
     campaign_data["rules"] = [early_rule(when=[{"kind": "not", "condition": done}])]
@@ -284,7 +296,14 @@ def test_the_condition_kinds_in_error_paths_come_from_the_schema():
     assert {
         "at_location",
         "npc_down",
+        "npc_hostile",
+        "beat_active",
         "beat_done",
+        "beat_failed",
+        "fact_revealed",
+        "carries_item",
+        "attribute_at_least",
+        "attribute_at_most",
         "turn_at_least",
         "check_passed",
         "resource_at_least",
@@ -390,6 +409,32 @@ def test_npc_down_warning_follows_what_must_hold(campaign_data, rules, pack, con
             "Irmão Vael sem exigir que o grupo esteja em Ruínas do Templo; se ele cair longe do "
             "grupo, o evento revela o nome dele"
         ]
+
+
+def test_a_hostility_the_group_cannot_see_warns(campaign_data, rules, pack):
+    hostile = {"kind": "npc_hostile", "npc_id": "sacerdote"}
+    campaign_data["facts"][1]["reveal_when"] = [hostile]
+    assert findings(campaign_data, rules, pack) == [
+        "aviso: fato 'sacerdote-segredo' (condição para revelar): olha se Irmão Vael está hostil "
+        "sem exigir que o grupo esteja em Ruínas do Templo; se ele mudar de humor longe do grupo, o "
+        "marco ou o fato conta isso a todos"
+    ]
+    campaign_data["facts"][1]["reveal_when"] = [hostile, RUINS]
+    assert findings(campaign_data, rules, pack) == []
+
+
+def test_a_topic_about_the_mood_of_its_own_npc_does_not_warn(campaign_data, rules, pack):
+    topic = {
+        "id": "tregua",
+        "label": "Trégua",
+        "text": "Baixem as armas.",
+        "parley": True,
+        "when": [{"kind": "npc_hostile", "npc_id": "ferreiro"}],
+    }
+    campaign_data["npcs"][0]["talk"] = {"topics": [topic]}
+    assert findings(campaign_data, rules, pack) == []  # só se conversa com quem está presente
+    topic["when"] = [{"kind": "npc_hostile", "npc_id": "sacerdote"}]
+    assert len(findings(campaign_data, rules, pack)) == 1
 
 
 def test_explain_the_errors_of_combined_and_resource_conditions(raw):

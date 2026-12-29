@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from devaneio.rules import RuleSystem
 from devaneio.schema import Campaign, Event, FactDef, GameState
 
 from .conditions import holds
@@ -19,7 +20,9 @@ class RevealResult:
     text: str
 
 
-def reveal_facts(state: GameState, campaign: Campaign) -> tuple[GameState, tuple[str, ...]]:
+def reveal_facts(
+    state: GameState, campaign: Campaign, rules: RuleSystem
+) -> tuple[GameState, tuple[str, ...]]:
     """Revela cada fato ainda oculto cujo ``reveal_when`` (não vazio) vale por inteiro.
 
     Fato sem condições só o anfitrião revela (``reveal_fact``). Um evento ``reveal`` por fato.
@@ -29,7 +32,7 @@ def reveal_facts(state: GameState, campaign: Campaign) -> tuple[GameState, tuple
         if (
             fact.id not in state.revealed_facts
             and fact.reveal_when
-            and all(holds(c, state) for c in fact.reveal_when)
+            and all(holds(c, state, rules) for c in fact.reveal_when)
         ):
             result = _reveal(state, fact)
             state = result.state

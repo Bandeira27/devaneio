@@ -270,3 +270,87 @@ def test_a_saved_game_goes_on_with_the_same_dice(play, tmp_path):
     resumed, _ = run(reopened, "ir floresta")
     assert resumed.state == straight.state
     assert kinds_after(resumed, len(session.state.events)).count("check") == 2
+
+
+# --- marcos, fatos e regras por item, humor, atributo, fato e ponto do marco -----------------
+
+
+def giving(rule_id, on, item, *, target="each_character", when=()):
+    return {
+        "id": rule_id,
+        "name": rule_id,
+        "on": on,
+        "when": list(when),
+        "do": [{"effect": "give_item", "target": target, "item": item}],
+    }
+
+
+def test_a_found_item_unlocks_a_beat_in_the_same_command(play, campaign_data):
+    campaign_data["beats"][1]["activate_when"] = [
+        {"kind": "carries_item", "who": "any_character", "item": "mapa"}
+    ]
+    session = play(giving("achado", {"event": "move", "to_location_id": "floresta"}, "mapa"))
+    assert session.state.beats["pista"] == "pending"
+    before = len(session.state.events)
+    session, _ = run(session, "ir floresta")
+    assert kinds_after(session, before) == ["move", "item_gained", "beat_activated"]
+
+
+def test_a_failed_beat_reveals_a_fact_that_unlocks_another_beat(play, campaign_data):
+    campaign_data["facts"][0]["reveal_when"] = [{"kind": "beat_failed", "beat_id": "chegada"}]
+    campaign_data["beats"][1]["activate_when"] = [
+        {"kind": "fact_revealed", "fact_id": "ferreiro-segredo"}
+    ]
+    session = play()
+    before = len(session.state.events)
+    session, _ = run(session, "marco falhar chegada")
+    assert kinds_after(session, before) == ["beat_failed", "reveal", "beat_activated"]
+    assert session.state.beats["pista"] == "active"
+
+
+def test_a_rule_that_angers_an_npc_reveals_the_fact_that_waits_for_it(play, campaign_data):
+    campaign_data["facts"][0]["reveal_when"] = [{"kind": "npc_hostile", "npc_id": "ferreiro"}]
+    anger = {
+        "id": "ofensa",
+        "name": "Ofensa",
+        "on": {"event": "beat_failed", "beat_id": "chegada"},
+        "do": [{"effect": "change_disposition", "target": "npc", "npc_id": "ferreiro", "by": "-9"}],
+    }
+    session = play(anger)
+    assert session.state.revealed_facts == {}
+    session, _ = run(session, "marco falhar chegada")
+    assert set(session.state.revealed_facts) == {"ferreiro-segredo"}
+
+
+def test_a_strong_character_joining_activates_the_beat_that_waits_for_one(play, campaign_data):
+    campaign_data["beats"][1]["activate_when"] = [
+        {"kind": "attribute_at_least", "who": "any_character", "attribute": "FOR", "value": 3}
+    ]
+    session = play()
+    assert session.state.beats["pista"] == "pending"
+    session, _ = run(session, 'entrar zed "Zed" FOR=3 AGI=1')
+    assert session.state.beats["pista"] == "active"
+
+
+def test_a_rule_on_the_actor_only_fires_for_who_carries_the_item(play):
+    carries = {"kind": "carries_item", "who": "actor", "item": "mapa"}
+    session = play(
+        giving("achado", {"event": "beat_failed"}, "mapa"),
+        giving("rasgado", {"event": "damage"}, "retalho", target="actor", when=[carries]),
+    )
+    session, _ = run(session, "marco falhar chegada", 'entrar zed "Zed"', "ferir zed 1")
+    assert session.state.characters["zed"].inventory == []
+    session, _ = run(session, "ferir aria 1")
+    assert session.state.characters["aria"].inventory == ["mapa", "retalho"]
+    assert session.state.characters["zed"].inventory == []
+
+
+def test_a_beat_that_waits_for_a_fact_of_the_opening_starts_with_the_game(tmp_path, campaign_data):
+    campaign_data["facts"][0]["reveal_when"] = [{"kind": "at_location", "location_id": "vila"}]
+    campaign_data["beats"][0]["activate_when"] = [
+        {"kind": "fact_revealed", "fact_id": "ferreiro-segredo"}
+    ]
+    path = tmp_path / "campanha.json"
+    path.write_text(json.dumps(campaign_data), encoding="utf-8")
+    session = new_game(path, tmp_path / "partida.json", seed=7)
+    assert session.state.beats["chegada"] == "active"

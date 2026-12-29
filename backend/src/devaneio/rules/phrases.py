@@ -21,9 +21,14 @@ from devaneio.schema import (
     AllOf,
     AnyOf,
     AtLocation,
+    AttributeAtLeast,
+    AttributeAtMost,
+    BeatActive,
     BeatDone,
     BeatEffect,
+    BeatFailed,
     Campaign,
+    CarriesItem,
     ChangeDisposition,
     ChangeResource,
     CheckPassed,
@@ -31,12 +36,14 @@ from devaneio.schema import (
     Condition,
     DamageEffect,
     Effect,
+    FactRevealed,
     HealEffect,
     ItemEffect,
     MoveStep,
     Not,
     Npc,
     NpcDown,
+    NpcHostile,
     OnBeat,
     OnCheck,
     OnDamage,
@@ -53,6 +60,9 @@ from devaneio.schema import (
     Rule,
     RuleAllOf,
     RuleAnyOf,
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
+    RuleCarriesItem,
     RuleCheck,
     RuleCondition,
     RuleNot,
@@ -248,6 +258,9 @@ class Phrases:
         if isinstance(condition, TurnAtLeast):
             bound = f"antes do {condition.turn}" if negated else f"{condition.turn} ou mais"
             return f"o turno for {bound}"
+        if isinstance(condition, FactRevealed):
+            verb = "ainda não tiver" if negated else "já tiver"
+            return f"{self._fact(condition.fact_id)} {verb} sido revelado"
         subject, verb, rest = self._clause(condition)
         if negated and subject in _QUANTIFIED:
             subject = _QUANTIFIED[subject]
@@ -278,6 +291,24 @@ class Phrases:
             return "o grupo", "estiver", f"em {self._location(condition.location_id)}"
         if isinstance(condition, NpcDown):
             return self._npc(condition.npc_id), "tiver", "caído"
+        if isinstance(condition, NpcHostile):
+            return self._npc(condition.npc_id), "estiver", "hostil"
+        if isinstance(condition, BeatActive):
+            return f"o marco {self._beat(condition.beat_id)}", "estiver", "em andamento"
+        if isinstance(condition, BeatFailed):
+            return f"o marco {self._beat(condition.beat_id)}", "tiver", "falhado"
+        if isinstance(condition, (CarriesItem, RuleCarriesItem)):
+            holder, _ = self._holder(condition.who, None)
+            verb = "carregarem" if condition.who == "every_character" else "carregar"
+            return holder, verb, self._item(condition.item)
+        if isinstance(
+            condition,
+            (AttributeAtLeast, AttributeAtMost, RuleAttributeAtLeast, RuleAttributeAtMost),
+        ):
+            least = isinstance(condition, (AttributeAtLeast, RuleAttributeAtLeast))
+            holder, verb = self._holder(condition.who, None)
+            bound = "pelo menos" if least else "no máximo"
+            return holder, verb, f"{self._name(condition.attribute)} de {bound} {condition.value}"
         if isinstance(condition, BeatDone):
             return f"o marco {self._beat(condition.beat_id)}", "estiver", "concluído"
         if isinstance(condition, CheckPassed):

@@ -480,9 +480,19 @@ export function defaultCondition(
     case 'at_location':
       return { kind, location_id: campaign.locations[0]?.id ?? '' };
     case 'npc_down':
+    case 'npc_hostile':
       return { kind, npc_id: campaign.npcs[0]?.id ?? '' };
+    case 'beat_active':
     case 'beat_done':
+    case 'beat_failed':
       return { kind, beat_id: campaign.beats.find((b) => b.id !== ownBeatId)?.id ?? '' }; // nunca o próprio marco
+    case 'fact_revealed':
+      return { kind, fact_id: campaign.facts[0]?.id ?? '' };
+    case 'carries_item':
+      return { kind, who: 'any_character', item: campaign.starting_kit[0] ?? '' };
+    case 'attribute_at_least':
+    case 'attribute_at_most':
+      return { kind, who: 'any_character', attribute: '', value: 1 };
     case 'turn_at_least':
       return { kind, turn: 1 };
     case 'check_passed':

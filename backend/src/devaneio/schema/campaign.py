@@ -5,17 +5,26 @@ from typing import Literal
 from pydantic import Field, field_validator
 
 from .action import MAX_ACTIONS, Action
-from .common import Id, StrictModel
+from .common import Id, ItemName, StrictModel
 from .condition_types import (
     MAX_CONDITION_DEPTH,
     AllOf,
     AnyOf,
     AtLocation,
+    AttributeAtLeast,
+    AttributeAtMost,
+    AttributeBound,
+    BeatActive,
     BeatDone,
+    BeatFailed,
+    CarriesItem,
+    CharacterHolder,
     CheckPassed,
     Condition,
+    FactRevealed,
     Not,
     NpcDown,
+    NpcHostile,
     ResourceAtLeast,
     ResourceAtMost,
     ResourceBound,
@@ -23,7 +32,7 @@ from .condition_types import (
     TurnAtLeast,
 )
 from .resources import Resource
-from .rule import MAX_RULES, ItemName, Rule
+from .rule import MAX_RULES, Rule
 from .sheet import MAX_KIT_ITEMS, MAX_SHEET_FIELDS, SheetField
 from .talk import NpcTalk
 
@@ -178,18 +187,27 @@ __all__ = [
     "AllOf",
     "AnyOf",
     "AtLocation",
+    "AttributeAtLeast",
+    "AttributeAtMost",
+    "AttributeBound",
     "Beat",
+    "BeatActive",
     "BeatDone",
+    "BeatFailed",
     "Campaign",
+    "CarriesItem",
+    "CharacterHolder",
     "CheckPassed",
     "Condition",
     "FactDef",
+    "FactRevealed",
     "Faction",
     "Location",
     "LoreEntry",
     "Not",
     "Npc",
     "NpcDown",
+    "NpcHostile",
     "ResourceAtLeast",
     "ResourceAtMost",
     "ResourceBound",

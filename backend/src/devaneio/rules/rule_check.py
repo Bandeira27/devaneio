@@ -15,16 +15,20 @@ from devaneio.schema import (
     EVENTS_WITH_ACTOR,
     MAX_CONDITION_DEPTH,
     AtLocation,
+    BeatActive,
     BeatDone,
     BeatEffect,
+    BeatFailed,
     ChangeDisposition,
     ChangeResource,
     CheckPassed,
     DamageEffect,
     Effect,
+    FactRevealed,
     HealEffect,
     ItemEffect,
     NpcDown,
+    NpcHostile,
     OnBeat,
     OnCheck,
     OnMove,
@@ -34,6 +38,9 @@ from devaneio.schema import (
     Resource,
     RevealFact,
     Rule,
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
+    RuleCarriesItem,
     RuleCheck,
     RuleResourceAtLeast,
     RuleResourceAtMost,
@@ -46,6 +53,14 @@ from devaneio.schema import (
 # Na língua da tela do editor ("essa pessoa" é o alvo que ela oferece).
 _NO_ACTOR = (
     "este gatilho não tem 'essa pessoa' (quem o evento afeta); escolha outro alvo ou outra condição"
+)
+# As condições que perguntam algo de alguém, e por isso podem citar 'essa pessoa'.
+_OF_SOMEONE = (
+    RuleResourceAtLeast,
+    RuleResourceAtMost,
+    RuleCarriesItem,
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
 )
 _TARGETED = (ChangeResource, SetResource, DamageEffect, HealEffect, ChangeDisposition, ItemEffect)
 
@@ -75,6 +90,7 @@ class Known:
     resources: Mapping[str, Resource]
     world: World | None
     difficulties: frozenset[str] = frozenset()
+    attributes: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -155,15 +171,19 @@ def _one(rule: Rule, where: str, known: Known) -> list[tuple[str | None, str]]:
         elif isinstance(cond, CheckPassed):
             cite.skill(cond.skill_id)
             cite.location(cond.location_id)
-        elif isinstance(cond, NpcDown):
+        elif isinstance(cond, (NpcDown, NpcHostile)):
             cite.npc(cond.npc_id)
-        elif isinstance(cond, BeatDone):
+        elif isinstance(cond, (BeatActive, BeatDone, BeatFailed)):
             cite.beat(cond.beat_id)
+        elif isinstance(cond, FactRevealed):
+            cite.fact(cond.fact_id)
+        elif isinstance(cond, (RuleAttributeAtLeast, RuleAttributeAtMost)):
+            cite.attribute(cond.attribute)
         elif isinstance(cond, (RuleResourceAtLeast, RuleResourceAtMost)):
             cite.public_resource(cond.resource, "na condição")
             cite.npc(cond.npc_id)
-            if cond.who == "actor" and not has_actor:
-                errors.append(f"{where}: {_NO_ACTOR}")
+        if isinstance(cond, _OF_SOMEONE) and cond.who == "actor" and not has_actor:
+            errors.append(f"{where}: {_NO_ACTOR}")
 
     if rule.otherwise and not rule.when:
         errors.append(
@@ -272,6 +292,11 @@ class Citations:
         """A dificuldade existe no sistema."""
         if wanted not in self.known.difficulties:
             self.errors.append(f"{self.where}: dificuldade '{wanted}' não existe")
+
+    def attribute(self, wanted: str) -> None:
+        """O atributo existe no sistema."""
+        if wanted not in self.known.attributes:
+            self.errors.append(f"{self.where}: atributo '{wanted}' não existe")
 
     def resource(self, wanted: str) -> None:
         """O recurso existe (do sistema ou da campanha)."""

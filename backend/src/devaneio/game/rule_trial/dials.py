@@ -12,29 +12,47 @@ from dataclasses import dataclass
 from devaneio.engine import starting_location
 from devaneio.rules import RuleSystem, declared_resources
 from devaneio.schema import (
+    AttributeAtLeast,
+    AttributeAtMost,
+    BeatActive,
     BeatDone,
+    BeatFailed,
     BeatStatus,
     Campaign,
+    CarriesItem,
     CheckPassed,
     Condition,
     Event,
+    FactRevealed,
     GameState,
     NpcDown,
+    NpcHostile,
+    OnItem,
+    OnReveal,
     OnTurnEnd,
     ResourceAtLeast,
     ResourceAtMost,
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
+    RuleCarriesItem,
     RuleCondition,
     RuleResourceAtLeast,
     RuleResourceAtMost,
     TurnAtLeast,
 )
 
-from .trigger_event import Actor, Plan, check_event, holder, resource_range, settled_beats
+from .trigger_event import Actor, Plan, check_event, holder, resource_range, settled_beats, topic_of
 
 SAMPLE_ID = "exemplo"
 SAMPLE_NAME = "Personagem de exemplo"
 SAMPLE: Actor = ("character", SAMPLE_ID)
 _YES, _NO = "yes", "no"
+_POINTS = {
+    BeatStatus.PENDING: "Não começou",
+    BeatStatus.ACTIVE: "Em andamento",
+    BeatStatus.DONE: "Concluído",
+    BeatStatus.FAILED: "Falhou",
+}
 _TURNS = 20  # até onde o turno se ajusta, no mínimo
 
 KnobValue = int | str
@@ -42,6 +60,13 @@ KnobValue = int | str
 AnyCondition = RuleCondition | Condition
 ResourceCondition = RuleResourceAtLeast | RuleResourceAtMost | ResourceAtLeast | ResourceAtMost
 RESOURCE_CONDITIONS = (RuleResourceAtLeast, RuleResourceAtMost, ResourceAtLeast, ResourceAtMost)
+AttributeCondition = RuleAttributeAtLeast | RuleAttributeAtMost | AttributeAtLeast | AttributeAtMost
+ATTRIBUTE_CONDITIONS = (
+    RuleAttributeAtLeast,
+    RuleAttributeAtMost,
+    AttributeAtLeast,
+    AttributeAtMost,
+)
 Adjust = Mapping[str, KnobValue]
 
 
@@ -69,12 +94,14 @@ class Knob:
 class Dial:
     """Um ajuste e como o valor dele entra no estado (``put`` muda o estado que recebe).
 
-    ``past`` marca o que já tinha acontecido: entra só com a situação de volta a antes do evento.
+    ``past`` marca o que já tinha acontecido: entra só com a situação de volta a antes do evento. ``last``, o que a história
+    da campanha pode mudar sozinha (marcos e fatos): entra de novo depois dela, para valer o que se escolheu.
     """
 
     knob: Knob
     put: Callable[[GameState], None]
     past: bool = False
+    last: bool = False
 
 
 def choice(knob: Knob, adjust: Adjust) -> Knob:
@@ -104,8 +131,16 @@ class DialMaker:
         """O ajuste da condição, ou ``None`` se não há o que escolher (o local é da situação inteira)."""
         if isinstance(condition, NpcDown):
             return self._npc(condition.npc_id)
-        if isinstance(condition, BeatDone):
+        if isinstance(condition, NpcHostile):
+            return self._mood(condition.npc_id)
+        if isinstance(condition, (BeatActive, BeatDone, BeatFailed)):
             return self._beat(condition.beat_id)
+        if isinstance(condition, FactRevealed):
+            return self._fact(condition.fact_id)
+        if isinstance(condition, (CarriesItem, RuleCarriesItem)):
+            return self._item(condition)
+        if isinstance(condition, ATTRIBUTE_CONDITIONS):
+            return self._attribute(condition)
         if isinstance(condition, TurnAtLeast):
             return self._turn()
         if isinstance(condition, CheckPassed):
@@ -139,17 +174,91 @@ class DialMaker:
         if beat_id in settled_beats(self.campaign, self.event):
             return None  # o próprio evento decide
         title = next((b.title for b in self.campaign.beats if b.id == beat_id), beat_id)
-        done = self.state.beats.get(beat_id) is BeatStatus.DONE
-        names = ("Não concluído", "Concluído")
-        knob = self._yes_no(f"beat_done:{beat_id}", f"Marco: {title}", names, start=done)
+        points = options([(point.value, name) for point, name in _POINTS.items()])
+        start = self.state.beats[beat_id].value
+        knob = choice(
+            Knob(f"beat:{beat_id}", f"Marco: {title}", start, options=points), self.adjust
+        )
+
+        def put(state: GameState) -> None:
+            state.beats[beat_id] = BeatStatus(str(knob.value))
+
+        return Dial(knob, put, last=True)
+
+    def _mood(self, npc_id: str) -> Dial | None:
+        topic = topic_of(self.campaign, self.event)
+        if topic is not None and not topic.parley and npc_id == self.event.target_id:
+            return None  # quem está hostil não conversa sobre isso
+        limit = self.rules.dispositions.hostile_below
+        knob = self._yes_no(
+            f"npc_hostile:{npc_id}",
+            f"Humor de {self._npc_name(npc_id)}",
+            ("Não hostil", "Hostil"),
+            start=self.state.npcs[npc_id].disposition < limit,
+        )
+
+        def put(state: GameState) -> None:
+            npc = state.npcs[npc_id]
+            if knob.value == _YES:
+                npc.disposition = min(npc.disposition, limit - 1)
+            else:
+                npc.disposition = max(npc.disposition, limit)
+
+        return Dial(knob, put)
+
+    def _fact(self, fact_id: str) -> Dial | None:
+        if isinstance(self.event.trigger, OnReveal) and fact_id == self.event.target_id:
+            return None  # o próprio evento o revela
+        text = next((f.text for f in self.campaign.facts if f.id == fact_id), fact_id)
+        known = fact_id in self.state.revealed_facts
+        knob = self._yes_no(f"fact:{fact_id}", f"Fato: {text}", ("Oculto", "Revelado"), start=known)
 
         def put(state: GameState) -> None:
             if knob.value == _YES:
-                state.beats[beat_id] = BeatStatus.DONE
-            elif state.beats[beat_id] is BeatStatus.DONE:
-                state.beats[beat_id] = BeatStatus.ACTIVE
+                state.revealed_facts.setdefault(fact_id, state.turn)
+            else:
+                state.revealed_facts.pop(fact_id, None)
+
+        return Dial(knob, put, last=True)
+
+    def _item(self, condition: CarriesItem | RuleCarriesItem) -> Dial | None:
+        item, trigger = condition.item, self.event.trigger
+        if isinstance(trigger, OnItem) and trigger.event == "item_gained" and trigger.item == item:
+            return None  # o próprio evento o entrega
+        if self._asks_an_npc(condition.who):
+            return None
+        name = next((w.name for w in self.rules.weapons if w.id == item), item)
+        carries = item in self.state.characters[SAMPLE_ID].inventory
+        names = ("O personagem não carrega", "O personagem carrega")
+        knob = self._yes_no(f"item:{item}", name, names, start=carries)
+
+        def put(state: GameState) -> None:
+            bag = state.characters[SAMPLE_ID].inventory
+            if knob.value == _NO:
+                bag[:] = [other for other in bag if other != item]
+            elif item not in bag:
+                bag.append(item)
 
         return Dial(knob, put)
+
+    def _attribute(self, condition: AttributeCondition) -> Dial | None:
+        attribute = next((a for a in self.rules.attributes if a.id == condition.attribute), None)
+        if attribute is None or self._asks_an_npc(condition.who):
+            return None
+        start = self.state.characters[SAMPLE_ID].attributes[attribute.id]
+        label = f"{attribute.name} do personagem"
+        knob = self._number(
+            Knob(f"attribute:{attribute.id}", label, start, min=attribute.min, max=attribute.max)
+        )
+
+        def put(state: GameState) -> None:
+            state.characters[SAMPLE_ID].attributes[attribute.id] = int(knob.value)
+
+        return Dial(knob, put)
+
+    def _asks_an_npc(self, who: str) -> bool:
+        """A condição é de quem o evento afeta, e desta vez é um NPC: ela não vale, e não há o que ajustar."""
+        return who == "actor" and self.event.actor[0] == "npc"
 
     def _turn(self) -> Dial:
         low = 1 if isinstance(self.event.trigger, OnTurnEnd) else 0

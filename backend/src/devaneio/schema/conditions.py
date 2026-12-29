@@ -16,12 +16,14 @@ from .rule import RuleAllOf, RuleAnyOf, RuleCondition, RuleNot
 
 @dataclass(frozen=True)
 class ConditionList:
-    """Uma lista de condições da campanha: onde está e, se for de um marco, qual."""
+    """Uma lista de condições da campanha: onde está e, se for de um marco, de um fato ou da conversa de um NPC, qual."""
 
     where: str  # "marco 'x', activate_when"
     conditions: list[Condition]
     beat_id: str | None = None
     label: str = ""  # a mesma lista na língua do editor, para os avisos ao autor
+    fact_id: str | None = None
+    npc_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ def condition_lists(campaign: Campaign) -> list[ConditionList]:
             fact.reveal_when,
             None,
             f"fato '{fact.id}' (condição para revelar)",
+            fact.id,
         )
         for fact in campaign.facts
     ]
@@ -66,6 +69,7 @@ def condition_lists(campaign: Campaign) -> list[ConditionList]:
             topic.when,
             None,
             f"npc '{npc.id}', assunto “{topic.label}” (condição para aparecer)",
+            npc_id=npc.id,
         )
         for npc in campaign.npcs
         if npc.talk is not None

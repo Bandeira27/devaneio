@@ -173,6 +173,10 @@ def stage(state: GameState, campaign: Campaign, rules: RuleSystem, plan: Plan) -
         if topic is not None and not topic.parley:
             speaker = state.npcs[npc.id]
             speaker.disposition = max(speaker.disposition, rules.dispositions.hostile_below)
+    if isinstance(plan.trigger, OnItem) and plan.trigger.event == "item_lost":
+        bag = state.characters[plan.actor[1]].inventory
+        if plan.trigger.item in bag:
+            bag.remove(plan.trigger.item)
     if plan.resource is not None:
         values = holder(state, plan.actor).resources
         low, high = resource_range(plan.resource, plan.step)

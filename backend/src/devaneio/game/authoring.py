@@ -7,7 +7,7 @@ como o autor espera; ``aviso`` é um risco que ele pode aceitar de olhos abertos
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, get_args
@@ -18,13 +18,17 @@ from devaneio.narration import NarrationPack, lint_pack
 from devaneio.rules import Issue, ItemRef, RuleSystem, campaign_issues
 from devaneio.schema import (
     AtLocation,
+    Beat,
+    BeatActive,
     BeatDone,
     BeatEffect,
+    BeatFailed,
     Campaign,
     CampaignIntegrityError,
     CheckPassed,
     Condition,
     NpcDown,
+    NpcHostile,
     OnBeat,
     ResourceAtLeast,
     ResourceAtMost,
@@ -66,7 +70,9 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
     npc_names = {n.id: n.name for n in campaign.npcs}
     place_names = {x.id: x.name for x in campaign.locations}
 
-    def conditions_of(where: str, conditions: Sequence[Condition]) -> None:
+    def conditions_of(
+        where: str, conditions: Sequence[Condition], speaker: str | None = None
+    ) -> None:
         # Só o local obrigatório (lista de cima ou dentro de ``all``) prende o gatilho a ele.
         pinned = {
             v.condition.location_id
@@ -87,7 +93,8 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
             # ramo de ``any`` o local que prende pode estar no mesmo ramo; melhor calar que avisar errado.
             elif visit.required and (npc_id := _watched_npc(cond)) is not None:
                 where_npc = start.get(npc_id)
-                if where_npc not in (None, *pinned):
+                # Só se conversa com quem está presente: do próprio NPC, o assunto não conta nada de longe.
+                if npc_id != speaker and where_npc not in (None, *pinned):
                     findings.append(
                         Finding(
                             "aviso",
@@ -101,7 +108,7 @@ def check_content(campaign: Campaign, rules: RuleSystem, pack: NarrationPack) ->
                     )
 
     for found in condition_lists(campaign):
-        conditions_of(found.label or found.where, found.conditions)
+        conditions_of(found.label or found.where, found.conditions, found.npc_id)
 
     findings += _early_beat_findings(campaign)
     findings += _kit_findings(campaign, rules)
@@ -116,17 +123,18 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
     """Avisa da regra que mexe num marco sem esperar o que ele exige: o efeito pode ser pulado.
 
     O motor só conclui ou faz falhar um marco ativo, e só ativa um com os exigidos concluídos; um efeito que
-    vem antes é pulado e a regra não dispara de novo para o mesmo evento. Só uma condição "um marco estiver
-    concluído" que valha sempre (fora de ``any`` e de ``not``) garante a espera. A regra que dispara no
+    vem antes é pulado e a regra não dispara de novo para o mesmo evento. Só uma condição sobre o ponto de um
+    marco (``_done_by``) que valha sempre (fora de ``any`` e de ``not``) garante a espera. A regra que dispara no
     próprio marco não avisa.
     """
     beats = {b.id: b for b in campaign.beats}
     found: list[Finding] = []
     for rule in campaign.rules:
         waited = {
-            v.condition.beat_id
+            done
             for v in walk_conditions(rule.when)
-            if v.required and isinstance(v.condition, BeatDone)
+            if v.required
+            for done in _done_by(v.condition, beats)
         }
         for path, _, _, effect in walk_effects(rule):
             beat = beats.get(effect.beat_id) if isinstance(effect, BeatEffect) else None
@@ -135,7 +143,7 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
             if isinstance(rule.on, OnBeat) and rule.on.beat_id == beat.id:
                 continue
             other = path.startswith("otherwise")
-            sure = _sure_in_otherwise(rule) if other else waited
+            sure = _sure_in_otherwise(rule, beats) if other else waited
             missing = [beats[r].title for r in beat.requires if r not in sure and r in beats]
             if not missing:
                 continue
@@ -157,12 +165,19 @@ def _early_beat_findings(campaign: Campaign) -> list[Finding]:
     return found
 
 
-def _sure_in_otherwise(rule: Rule) -> set[str]:
-    """Os marcos que o "senão" sabe concluídos: só o de uma condição única "não estiver concluído"."""
-    only = rule.when[0] if len(rule.when) == 1 else None
-    if isinstance(only, RuleNot) and isinstance(only.condition, BeatDone):
-        return {only.condition.beat_id}
+def _done_by(condition: Condition | RuleCondition, beats: Mapping[str, Beat]) -> set[str]:
+    """Os marcos concluídos com certeza quando a condição vale: o dela e, de um que já começou, os exigidos."""
+    if isinstance(condition, BeatDone):
+        return {condition.beat_id}
+    if isinstance(condition, (BeatActive, BeatFailed)) and condition.beat_id in beats:
+        return set(beats[condition.beat_id].requires)
     return set()
+
+
+def _sure_in_otherwise(rule: Rule, beats: Mapping[str, Beat]) -> set[str]:
+    """Os marcos que o "senão" sabe concluídos: só os de uma condição única, negada."""
+    only = rule.when[0] if len(rule.when) == 1 else None
+    return _done_by(only.condition, beats) if isinstance(only, RuleNot) else set()
 
 
 def _kit_findings(campaign: Campaign, rules: RuleSystem) -> list[Finding]:
@@ -184,8 +199,8 @@ def _kit_findings(campaign: Campaign, rules: RuleSystem) -> list[Finding]:
 
 
 def _watched_npc(condition: Condition | RuleCondition) -> str | None:
-    """O NPC cuja mudança dispara a condição: a queda dele ou um recurso dele."""
-    if isinstance(condition, NpcDown):
+    """O NPC cuja mudança dispara a condição: a queda, o humor ou um recurso dele."""
+    if isinstance(condition, (NpcDown, NpcHostile)):
         return condition.npc_id
     resource_kinds = (ResourceAtLeast, ResourceAtMost, RuleResourceAtLeast, RuleResourceAtMost)
     if isinstance(condition, resource_kinds) and condition.who == "npc":
@@ -201,6 +216,11 @@ def _out_of_sight_text(
         return (
             f"{where}: depende da queda de {npc} sem exigir que o grupo esteja em "
             f"{location}; se ele cair longe do grupo, o evento revela o nome dele"
+        )
+    if isinstance(condition, NpcHostile):
+        return (
+            f"{where}: olha se {npc} está hostil sem exigir que o grupo esteja em {location}; "
+            "se ele mudar de humor longe do grupo, o marco ou o fato conta isso a todos"
         )
     return (
         f"{where}: olha um recurso de {npc} sem exigir que o grupo esteja em {location}; "

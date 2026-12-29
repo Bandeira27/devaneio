@@ -79,8 +79,8 @@ def open_for_play(service, table_id):
     """Põe a mesa em andamento como ela nascia antes da sala de espera: com a abertura e sem o evento de início."""
     with service.storage.lock(table_id):
         session = service.load_session(table_id)
-        state, _ = advance_beats(session.state, session.campaign)
-        state, _ = reveal_facts(state, session.campaign)
+        state, _ = advance_beats(session.state, session.campaign, session.rules)
+        state, _ = reveal_facts(state, session.campaign, session.rules)
         table = session.table.model_copy(update={"phase": "running"})
         service._records.save(table_id, replace(session, state=state, table=table))
 

@@ -3,6 +3,7 @@ import pytest
 from devaneio.engine import (
     add_character,
     advance_beats,
+    advance_story,
     apply_damage,
     direct,
     holds,
@@ -52,87 +53,87 @@ def with_check(state, *, skill="persuadir", outcome="success", actor_kind="chara
     return new
 
 
-def test_check_passed_needs_a_character_success_in_that_skill(state):
+def test_check_passed_needs_a_character_success_in_that_skill(state, rules):
     cond = CheckPassed(kind="check_passed", skill_id="persuadir")
-    assert not holds(cond, state)
-    assert holds(cond, with_check(state))
-    assert holds(cond, with_check(state, outcome="critical_success"))
-    assert not holds(cond, with_check(state, outcome="failure"))
-    assert not holds(cond, with_check(state, outcome="critical_failure"))
-    assert not holds(cond, with_check(state, skill="lutar"))
-    assert not holds(cond, with_check(state, actor_kind="npc"))
+    assert not holds(cond, state, rules)
+    assert holds(cond, with_check(state), rules)
+    assert holds(cond, with_check(state, outcome="critical_success"), rules)
+    assert not holds(cond, with_check(state, outcome="failure"), rules)
+    assert not holds(cond, with_check(state, outcome="critical_failure"), rules)
+    assert not holds(cond, with_check(state, skill="lutar"), rules)
+    assert not holds(cond, with_check(state, actor_kind="npc"), rules)
 
 
-def test_check_passed_with_a_location_only_counts_checks_made_there(state, campaign):
+def test_check_passed_with_a_location_only_counts_checks_made_there(state, campaign, rules):
     in_ruins = CheckPassed(kind="check_passed", skill_id="investigar", location_id="ruinas")
     # Um sucesso na vila não vale para as ruínas, mesmo com o grupo lá depois.
     village = with_check(state, skill="investigar")
-    assert not holds(in_ruins, village)
+    assert not holds(in_ruins, village, rules)
     arrived = at(village, campaign, "floresta", "ruinas")
-    assert not holds(in_ruins, arrived)
+    assert not holds(in_ruins, arrived, rules)
     # Só o teste feito com o grupo nas ruínas conta.
-    assert holds(in_ruins, with_check(arrived, skill="investigar"))
+    assert holds(in_ruins, with_check(arrived, skill="investigar"), rules)
     # Sair das ruínas depois não desfaz o teste já passado.
     left = at(with_check(arrived, skill="investigar"), campaign, "floresta")
-    assert holds(in_ruins, left)
+    assert holds(in_ruins, left, rules)
     # Falha, outra habilidade e teste de NPC nas ruínas não contam.
-    assert not holds(in_ruins, with_check(arrived, skill="investigar", outcome="failure"))
-    assert not holds(in_ruins, with_check(arrived, skill="lutar"))
-    assert not holds(in_ruins, with_check(arrived, skill="investigar", actor_kind="npc"))
+    assert not holds(in_ruins, with_check(arrived, skill="investigar", outcome="failure"), rules)
+    assert not holds(in_ruins, with_check(arrived, skill="lutar"), rules)
+    assert not holds(in_ruins, with_check(arrived, skill="investigar", actor_kind="npc"), rules)
 
 
-def test_check_passed_with_a_location_on_a_group_that_never_moved(state):
+def test_check_passed_with_a_location_on_a_group_that_never_moved(state, rules):
     here = CheckPassed(kind="check_passed", skill_id="persuadir", location_id="vila")
     elsewhere = CheckPassed(kind="check_passed", skill_id="persuadir", location_id="ruinas")
     passed = with_check(state)
-    assert holds(here, passed)
-    assert not holds(elsewhere, passed)
+    assert holds(here, passed, rules)
+    assert not holds(elsewhere, passed, rules)
 
 
-def test_conditions(state, campaign):
-    assert holds(AtLocation(kind="at_location", location_id="vila"), state)
-    assert not holds(AtLocation(kind="at_location", location_id="ruinas"), state)
-    assert not holds(NpcDown(kind="npc_down", npc_id="ferreiro"), state)
+def test_conditions(state, campaign, rules):
+    assert holds(AtLocation(kind="at_location", location_id="vila"), state, rules)
+    assert not holds(AtLocation(kind="at_location", location_id="ruinas"), state, rules)
+    assert not holds(NpcDown(kind="npc_down", npc_id="ferreiro"), state, rules)
     down = apply_damage(
         state, campaign, target_kind="npc", target_id="ferreiro", amount=99, source="x"
     ).state
-    assert holds(NpcDown(kind="npc_down", npc_id="ferreiro"), down)
-    assert not holds(NpcDown(kind="npc_down", npc_id="fantasma"), state)
-    assert not holds(BeatDone(kind="beat_done", beat_id="chegada"), state)
-    assert holds(TurnAtLeast(kind="turn_at_least", turn=0), state)
-    assert not holds(TurnAtLeast(kind="turn_at_least", turn=1), state)
+    assert holds(NpcDown(kind="npc_down", npc_id="ferreiro"), down, rules)
+    assert not holds(NpcDown(kind="npc_down", npc_id="fantasma"), state, rules)
+    assert not holds(BeatDone(kind="beat_done", beat_id="chegada"), state, rules)
+    assert holds(TurnAtLeast(kind="turn_at_least", turn=0), state, rules)
+    assert not holds(TurnAtLeast(kind="turn_at_least", turn=1), state, rules)
 
 
 # --- marcos --------------------------------------------------------------------
 
 
-def test_advance_activates_root_beat_only(state, campaign):
-    after, texts = advance_beats(state, campaign)
+def test_advance_activates_root_beat_only(state, campaign, rules):
+    after, texts = advance_beats(state, campaign, rules)
     assert texts == ("Marco ativado: Chegada à vila.",)
     assert after.beats == {
         "chegada": BeatStatus.ACTIVE,
         "pista": BeatStatus.PENDING,
         "confronto": BeatStatus.PENDING,
     }
-    again, texts2 = advance_beats(after, campaign)
+    again, texts2 = advance_beats(after, campaign, rules)
     assert texts2 == ()
     assert again == after
 
 
-def test_beats_follow_the_journey(state, campaign):
-    s, _ = advance_beats(state, campaign)
-    s, texts = advance_beats(at(s, campaign, "floresta"), campaign)
+def test_beats_follow_the_journey(state, campaign, rules):
+    s, _ = advance_beats(state, campaign, rules)
+    s, texts = advance_beats(at(s, campaign, "floresta"), campaign, rules)
     assert texts == ()  # chegada exige estar na vila e vencer a conversa
-    s, texts = advance_beats(at(s, campaign, "vila"), campaign)
+    s, texts = advance_beats(at(s, campaign, "vila"), campaign, rules)
     assert texts == ()  # na vila, mas sem a conversa vencida
-    s, texts = advance_beats(with_check(s, skill="persuadir"), campaign)
+    s, texts = advance_beats(with_check(s, skill="persuadir"), campaign, rules)
     assert texts == ("Marco concluído: Chegada à vila.",)  # pista exige ruínas
-    s, texts = advance_beats(at(s, campaign, "floresta", "ruinas"), campaign)
+    s, texts = advance_beats(at(s, campaign, "floresta", "ruinas"), campaign, rules)
     assert texts == ("Marco ativado: A pista nas ruínas.",)
     assert s.beats["confronto"] is BeatStatus.PENDING  # exige pista concluída
-    s, texts = advance_beats(s, campaign)
+    s, texts = advance_beats(s, campaign, rules)
     assert texts == ()  # nas ruínas, mas sem a investigação vencida
-    s, texts = advance_beats(with_check(s, skill="investigar"), campaign)
+    s, texts = advance_beats(with_check(s, skill="investigar"), campaign, rules)
     assert texts == (
         "Marco concluído: A pista nas ruínas.",
         "Marco ativado: Confronto com o culto.",  # liberado na mesma passada
@@ -140,27 +141,27 @@ def test_beats_follow_the_journey(state, campaign):
     s = apply_damage(
         s, campaign, target_kind="npc", target_id="sacerdote", amount=99, source="x"
     ).state
-    s, texts = advance_beats(s, campaign)
+    s, texts = advance_beats(s, campaign, rules)
     assert texts == ("Marco concluído: Confronto com o culto.",)
     assert set(s.beats.values()) == {BeatStatus.DONE}
 
 
-def test_a_beat_that_was_just_activated_is_concluded_only_in_the_next_pass(state, campaign):
+def test_a_beat_that_was_just_activated_is_concluded_only_in_the_next_pass(state, campaign, rules):
     # O Vael cai antes da investigação: quando a pista é concluída o confronto já "valeria", mas
     # ativar e concluir no mesmo passo faria a vitória sair sem o confronto acontecer.
-    s, _ = advance_beats(state, campaign)
+    s, _ = advance_beats(state, campaign, rules)
     s = apply_damage(
         s, campaign, target_kind="npc", target_id="sacerdote", amount=99, source="x"
     ).state
-    s, _ = advance_beats(with_check(s, skill="persuadir"), campaign)
-    s, _ = advance_beats(at(s, campaign, "floresta", "ruinas"), campaign)
-    s, texts = advance_beats(with_check(s, skill="investigar"), campaign)
+    s, _ = advance_beats(with_check(s, skill="persuadir"), campaign, rules)
+    s, _ = advance_beats(at(s, campaign, "floresta", "ruinas"), campaign, rules)
+    s, texts = advance_beats(with_check(s, skill="investigar"), campaign, rules)
     assert texts == (
         "Marco concluído: A pista nas ruínas.",
         "Marco ativado: Confronto com o culto.",
     )
     assert s.beats["confronto"] is BeatStatus.ACTIVE
-    s, texts = advance_beats(s, campaign)
+    s, texts = advance_beats(s, campaign, rules)
     assert texts == ("Marco concluído: Confronto com o culto.",)
     assert set(s.beats.values()) == {BeatStatus.DONE}
 
@@ -194,7 +195,7 @@ def test_the_director_event_counts_the_living_hostiles_in_sight(state, campaign,
 
 def test_hostile_priest_attacks_at_the_ruins(state, campaign, rules):
     s = at(state, campaign, "floresta", "ruinas")
-    s, _ = advance_beats(s, campaign)
+    s, _ = advance_beats(s, campaign, rules)
     rng = Rng(SEED, draws=s.rng_draws)
     rng.roll(1)  # sorteio do alvo (um só alvo, ainda assim um sorteio)
     predicted = npc_check(
@@ -293,10 +294,10 @@ def test_a_beat_activates_by_a_combined_resource_condition(campaign_data, rules)
     state = add_character(
         initial_state(campaign, rules, 1), campaign, rules, character_id="aria", name="Aria"
     ).state
-    waiting, _ = advance_beats(state, campaign)
+    waiting, _ = advance_beats(state, campaign, rules)
     assert waiting.beats["chegada"] is BeatStatus.PENDING
     state.characters["aria"].resources["FE"] = 3
-    active, _ = advance_beats(state, campaign)
+    active, _ = advance_beats(state, campaign, rules)
     assert active.beats["chegada"] is BeatStatus.ACTIVE
 
 
@@ -305,7 +306,38 @@ def test_a_beat_completes_when_a_negated_condition_holds(campaign_data, rules):
         {"kind": "not", "condition": {"kind": "at_location", "location_id": "vila"}}
     ]
     campaign = Campaign.model_validate(campaign_data)
-    active, _ = advance_beats(initial_state(campaign, rules, SEED), campaign)
+    active, _ = advance_beats(initial_state(campaign, rules, SEED), campaign, rules)
     assert active.beats["chegada"] is BeatStatus.ACTIVE
-    done, _ = advance_beats(at(active, campaign, "floresta"), campaign)
+    done, _ = advance_beats(at(active, campaign, "floresta"), campaign, rules)
     assert done.beats["chegada"] is BeatStatus.DONE
+
+
+# --- marcos e fatos que esperam uns pelos outros ------------------------------------------------
+
+
+def linked(campaign_data) -> Campaign:
+    """A chegada espera o segredo de Bram, que se revela na vila; o de Vael espera a chegada."""
+    known = {"kind": "fact_revealed", "fact_id": "ferreiro-segredo"}
+    campaign_data["beats"][0].update(
+        activate_when=[known], complete_when=[{"kind": "at_location", "location_id": "vila"}]
+    )
+    village = {"kind": "at_location", "location_id": "vila"}
+    campaign_data["facts"][0]["reveal_when"] = [village]
+    campaign_data["facts"][1]["reveal_when"] = [{"kind": "beat_active", "beat_id": "chegada"}]
+    return Campaign.model_validate(campaign_data)
+
+
+def test_beats_and_facts_that_wait_for_each_other_move_together(campaign_data, rules):
+    campaign = linked(campaign_data)
+    told, _ = advance_story(initial_state(campaign, rules, SEED), campaign, rules)
+    assert set(told.revealed_facts) == {"ferreiro-segredo", "sacerdote-segredo"}
+    # Um marco não começa e termina na mesma passada, nem com um fato no meio.
+    assert told.beats["chegada"] is BeatStatus.ACTIVE
+    assert [e.kind for e in told.events] == ["reveal", "beat_activated", "reveal"]
+
+
+def test_the_end_of_the_turn_moves_the_beat_that_waited_for_a_fact(campaign_data, rules):
+    campaign = linked(campaign_data)
+    result = direct(initial_state(campaign, rules, SEED), campaign, rules)
+    assert result.state.beats["chegada"] is BeatStatus.ACTIVE
+    assert result.state.events[-1].kind == "director"

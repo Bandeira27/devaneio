@@ -8914,13 +8914,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -8944,10 +8965,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -8985,13 +9013,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -9015,10 +9064,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -9173,6 +9229,78 @@
         "title": "AtLocation",
         "description": "Vale quando o grupo está num local."
       },
+      "AttributeAtLeast": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
+            "title": "Attribute"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attribute_at_least",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character"
+            ],
+            "title": "Who"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "value",
+          "kind",
+          "who"
+        ],
+        "title": "AttributeAtLeast",
+        "description": "Vale quando o atributo de quem ``who`` aponta é ``value`` ou mais."
+      },
+      "AttributeAtMost": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
+            "title": "Attribute"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attribute_at_most",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character"
+            ],
+            "title": "Who"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "value",
+          "kind",
+          "who"
+        ],
+        "title": "AttributeAtMost",
+        "description": "Vale quando o atributo de quem ``who`` aponta é ``value`` ou menos."
+      },
       "AttributeInfo": {
         "properties": {
           "id": {
@@ -9288,13 +9416,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -9318,10 +9467,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -9342,13 +9498,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -9372,10 +9549,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -9408,6 +9592,28 @@
         ],
         "title": "Beat",
         "description": "Marco da trama. ``requires`` lista marcos que precisam estar concluídos antes.\n\n``activate_when``: condições para passar de pendente a ativo (além dos requisitos);\nvazia, ativa assim que os requisitos estiverem concluídos.\n``complete_when``: condições para concluir automaticamente; vazia, só conclui por ação\nexplícita (o mestre/jogador decide)."
+      },
+      "BeatActive": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "beat_active",
+            "title": "Kind"
+          },
+          "beat_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Beat Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "beat_id"
+        ],
+        "title": "BeatActive",
+        "description": "Vale enquanto um marco está em andamento."
       },
       "BeatDone": {
         "properties": {
@@ -9456,6 +9662,28 @@
         ],
         "title": "BeatEffect",
         "description": "Ativa, conclui ou faz falhar um marco."
+      },
+      "BeatFailed": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "beat_failed",
+            "title": "Kind"
+          },
+          "beat_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Beat Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "beat_id"
+        ],
+        "title": "BeatFailed",
+        "description": "Vale quando um marco falhou."
       },
       "BeatInfo": {
         "properties": {
@@ -9890,6 +10118,39 @@
         ],
         "title": "CampaignView",
         "description": "A campanha como um jogador comum a vê.\n\nSó o que o ``olhar`` do CLI mostra (título, premissa, local atual com saídas, NPCs ali,\nmarcos que já começaram e fatos já revelados). Fatos ocultos, ``private_notes``, facções,\ncondições dos marcos, atributos, disposição, armas e a localização dos outros NPCs ficam com\no anfitrião, que recebe a ``Campaign`` inteira."
+      },
+      "CarriesItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "carries_item",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character"
+            ],
+            "title": "Who"
+          },
+          "item": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Item"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "who",
+          "item"
+        ],
+        "title": "CarriesItem",
+        "description": "Vale quando quem ``who`` aponta tem o item no inventário (o texto exato; de uma arma, o id)."
       },
       "ChangeDisposition": {
         "properties": {
@@ -11449,13 +11710,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -11479,10 +11761,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -11538,6 +11827,28 @@
         ],
         "title": "FactInfo",
         "description": "Um fato já revelado."
+      },
+      "FactRevealed": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "fact_revealed",
+            "title": "Kind"
+          },
+          "fact_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Fact Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "fact_id"
+        ],
+        "title": "FactRevealed",
+        "description": "Vale quando um fato já foi revelado."
       },
       "Faction": {
         "properties": {
@@ -12816,13 +13127,34 @@
                 "$ref": "#/components/schemas/NpcDown"
               },
               {
+                "$ref": "#/components/schemas/NpcHostile"
+              },
+              {
+                "$ref": "#/components/schemas/BeatActive"
+              },
+              {
                 "$ref": "#/components/schemas/BeatDone"
+              },
+              {
+                "$ref": "#/components/schemas/BeatFailed"
+              },
+              {
+                "$ref": "#/components/schemas/FactRevealed"
               },
               {
                 "$ref": "#/components/schemas/TurnAtLeast"
               },
               {
                 "$ref": "#/components/schemas/CheckPassed"
+              },
+              {
+                "$ref": "#/components/schemas/CarriesItem"
+              },
+              {
+                "$ref": "#/components/schemas/AttributeAtLeast"
+              },
+              {
+                "$ref": "#/components/schemas/AttributeAtMost"
               },
               {
                 "$ref": "#/components/schemas/ResourceAtLeast"
@@ -12847,10 +13179,17 @@
                 "all": "#/components/schemas/AllOf",
                 "any": "#/components/schemas/AnyOf",
                 "at_location": "#/components/schemas/AtLocation",
+                "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                "beat_active": "#/components/schemas/BeatActive",
                 "beat_done": "#/components/schemas/BeatDone",
+                "beat_failed": "#/components/schemas/BeatFailed",
+                "carries_item": "#/components/schemas/CarriesItem",
                 "check_passed": "#/components/schemas/CheckPassed",
+                "fact_revealed": "#/components/schemas/FactRevealed",
                 "not": "#/components/schemas/Not",
                 "npc_down": "#/components/schemas/NpcDown",
+                "npc_hostile": "#/components/schemas/NpcHostile",
                 "resource_at_least": "#/components/schemas/ResourceAtLeast",
                 "resource_at_most": "#/components/schemas/ResourceAtMost",
                 "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -13004,6 +13343,28 @@
         ],
         "title": "NpcDown",
         "description": "Vale quando um NPC caiu."
+      },
+      "NpcHostile": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "npc_hostile",
+            "title": "Kind"
+          },
+          "npc_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Npc Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "npc_id"
+        ],
+        "title": "NpcHostile",
+        "description": "Vale quando um NPC de pé está hostil ao grupo (o limiar é do sistema de regras).\n\nO número do humor é escondido dos jogadores; se o NPC está hostil, eles veem. Por isso só isto se pergunta."
       },
       "NpcInfo": {
         "properties": {
@@ -14068,13 +14429,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleCarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/RuleResourceAtLeast"
@@ -14098,10 +14480,17 @@
                   "all": "#/components/schemas/RuleAllOf",
                   "any": "#/components/schemas/RuleAnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/RuleAttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/RuleAttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/RuleCarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/RuleNot",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/RuleResourceAtLeast",
                   "resource_at_most": "#/components/schemas/RuleResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -14262,13 +14651,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleCarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/RuleResourceAtLeast"
@@ -14292,10 +14702,17 @@
                   "all": "#/components/schemas/RuleAllOf",
                   "any": "#/components/schemas/RuleAnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/RuleAttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/RuleAttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/RuleCarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/RuleNot",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/RuleResourceAtLeast",
                   "resource_at_most": "#/components/schemas/RuleResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -14333,13 +14750,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleCarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleAttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/RuleResourceAtLeast"
@@ -14363,10 +14801,17 @@
                   "all": "#/components/schemas/RuleAllOf",
                   "any": "#/components/schemas/RuleAnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/RuleAttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/RuleAttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/RuleCarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/RuleNot",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/RuleResourceAtLeast",
                   "resource_at_most": "#/components/schemas/RuleResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -14386,6 +14831,114 @@
         ],
         "title": "RuleAnyOf",
         "description": "Vale quando ao menos uma das condições de regra vale."
+      },
+      "RuleAttributeAtLeast": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
+            "title": "Attribute"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attribute_at_least",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character",
+              "actor"
+            ],
+            "title": "Who"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "value",
+          "kind",
+          "who"
+        ],
+        "title": "RuleAttributeAtLeast",
+        "description": "Como ``attribute_at_least``, podendo olhar o ``actor`` do evento."
+      },
+      "RuleAttributeAtMost": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
+            "title": "Attribute"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "const": "attribute_at_most",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character",
+              "actor"
+            ],
+            "title": "Who"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "value",
+          "kind",
+          "who"
+        ],
+        "title": "RuleAttributeAtMost",
+        "description": "Como ``attribute_at_most``, podendo olhar o ``actor`` do evento."
+      },
+      "RuleCarriesItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "carries_item",
+            "title": "Kind"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "any_character",
+              "every_character",
+              "actor"
+            ],
+            "title": "Who"
+          },
+          "item": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Item"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "who",
+          "item"
+        ],
+        "title": "RuleCarriesItem",
+        "description": "Como ``carries_item``, podendo olhar o ``actor`` do evento."
       },
       "RuleCheck": {
         "properties": {
@@ -14564,13 +15117,34 @@
                 "$ref": "#/components/schemas/NpcDown"
               },
               {
+                "$ref": "#/components/schemas/NpcHostile"
+              },
+              {
+                "$ref": "#/components/schemas/BeatActive"
+              },
+              {
                 "$ref": "#/components/schemas/BeatDone"
+              },
+              {
+                "$ref": "#/components/schemas/BeatFailed"
+              },
+              {
+                "$ref": "#/components/schemas/FactRevealed"
               },
               {
                 "$ref": "#/components/schemas/TurnAtLeast"
               },
               {
                 "$ref": "#/components/schemas/CheckPassed"
+              },
+              {
+                "$ref": "#/components/schemas/RuleCarriesItem"
+              },
+              {
+                "$ref": "#/components/schemas/RuleAttributeAtLeast"
+              },
+              {
+                "$ref": "#/components/schemas/RuleAttributeAtMost"
               },
               {
                 "$ref": "#/components/schemas/RuleResourceAtLeast"
@@ -14595,10 +15169,17 @@
                 "all": "#/components/schemas/RuleAllOf",
                 "any": "#/components/schemas/RuleAnyOf",
                 "at_location": "#/components/schemas/AtLocation",
+                "attribute_at_least": "#/components/schemas/RuleAttributeAtLeast",
+                "attribute_at_most": "#/components/schemas/RuleAttributeAtMost",
+                "beat_active": "#/components/schemas/BeatActive",
                 "beat_done": "#/components/schemas/BeatDone",
+                "beat_failed": "#/components/schemas/BeatFailed",
+                "carries_item": "#/components/schemas/RuleCarriesItem",
                 "check_passed": "#/components/schemas/CheckPassed",
+                "fact_revealed": "#/components/schemas/FactRevealed",
                 "not": "#/components/schemas/RuleNot",
                 "npc_down": "#/components/schemas/NpcDown",
+                "npc_hostile": "#/components/schemas/NpcHostile",
                 "resource_at_least": "#/components/schemas/RuleResourceAtLeast",
                 "resource_at_most": "#/components/schemas/RuleResourceAtMost",
                 "turn_at_least": "#/components/schemas/TurnAtLeast"
@@ -15863,13 +16444,34 @@
                   "$ref": "#/components/schemas/NpcDown"
                 },
                 {
+                  "$ref": "#/components/schemas/NpcHostile"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatActive"
+                },
+                {
                   "$ref": "#/components/schemas/BeatDone"
+                },
+                {
+                  "$ref": "#/components/schemas/BeatFailed"
+                },
+                {
+                  "$ref": "#/components/schemas/FactRevealed"
                 },
                 {
                   "$ref": "#/components/schemas/TurnAtLeast"
                 },
                 {
                   "$ref": "#/components/schemas/CheckPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarriesItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtLeast"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributeAtMost"
                 },
                 {
                   "$ref": "#/components/schemas/ResourceAtLeast"
@@ -15893,10 +16495,17 @@
                   "all": "#/components/schemas/AllOf",
                   "any": "#/components/schemas/AnyOf",
                   "at_location": "#/components/schemas/AtLocation",
+                  "attribute_at_least": "#/components/schemas/AttributeAtLeast",
+                  "attribute_at_most": "#/components/schemas/AttributeAtMost",
+                  "beat_active": "#/components/schemas/BeatActive",
                   "beat_done": "#/components/schemas/BeatDone",
+                  "beat_failed": "#/components/schemas/BeatFailed",
+                  "carries_item": "#/components/schemas/CarriesItem",
                   "check_passed": "#/components/schemas/CheckPassed",
+                  "fact_revealed": "#/components/schemas/FactRevealed",
                   "not": "#/components/schemas/Not",
                   "npc_down": "#/components/schemas/NpcDown",
+                  "npc_hostile": "#/components/schemas/NpcHostile",
                   "resource_at_least": "#/components/schemas/ResourceAtLeast",
                   "resource_at_most": "#/components/schemas/ResourceAtMost",
                   "turn_at_least": "#/components/schemas/TurnAtLeast"

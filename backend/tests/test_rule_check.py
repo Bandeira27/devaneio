@@ -87,6 +87,59 @@ def test_campaign_rules_must_cite_what_exists(campaign_data, rules_data):
     ]
 
 
+def test_the_new_condition_kinds_must_cite_what_exists(campaign_data, rules_data):
+    broken = rule(
+        when=[
+            {"kind": "fact_revealed", "fact_id": "nada"},
+            {"kind": "npc_hostile", "npc_id": "ninguem"},
+            {"kind": "beat_active", "beat_id": "nenhum"},
+            {"kind": "beat_failed", "beat_id": "outro"},
+            {"kind": "attribute_at_least", "who": "any_character", "attribute": "SOR", "value": 1},
+        ]
+    )
+    assert campaign_errors(campaign_data, rules_data, broken) == [
+        "regra 'r' (campanha): fato 'nada' não existe",
+        "regra 'r' (campanha): npc 'ninguem' não existe",
+        "regra 'r' (campanha): marco 'nenhum' não existe",
+        "regra 'r' (campanha): marco 'outro' não existe",
+        "regra 'r' (campanha): atributo 'SOR' não existe",
+    ]
+
+
+def test_a_system_rule_asks_items_and_attributes(rules_data):
+    asks = rule(
+        when=[
+            {"kind": "carries_item", "who": "any_character", "item": "adaga"},
+            {"kind": "attribute_at_most", "who": "every_character", "attribute": "FOR", "value": 2},
+        ]
+    )
+    assert system_errors(rules_data, asks) == []
+
+
+@pytest.mark.parametrize(
+    "asks",
+    [
+        {"kind": "carries_item", "who": "actor", "item": "Corda"},
+        {"kind": "attribute_at_least", "who": "actor", "attribute": "FOR", "value": 1},
+    ],
+)
+def test_items_and_attributes_of_the_actor_need_an_event_with_one(campaign_data, rules_data, asks):
+    (error,) = campaign_errors(campaign_data, rules_data, rule(when=[asks]))
+    assert "este gatilho não tem 'essa pessoa'" in error
+    fine = rule(on={"event": "damage"}, when=[asks])
+    assert campaign_errors(campaign_data, rules_data, fine) == []
+
+
+def test_beats_facts_and_topics_only_cite_attributes_of_the_system(campaign_data, rules_data):
+    wanted = {"kind": "attribute_at_least", "who": "any_character", "attribute": "SOR", "value": 1}
+    campaign_data["beats"][0]["activate_when"] = [{"kind": "not", "condition": wanted}]
+    assert campaign_errors(campaign_data, rules_data) == [
+        "marco 'chegada', activate_when: atributo 'SOR' não existe"
+    ]
+    wanted["attribute"] = "FOR"
+    assert campaign_errors(campaign_data, rules_data) == []
+
+
 @pytest.mark.parametrize("event", ["move", "turn_end", "beat_done", "reveal"])
 def test_actor_only_where_the_event_has_one(campaign_data, rules_data, event):
     uses_actor = rule(

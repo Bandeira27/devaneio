@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
-from devaneio.engine import advance_beats, initial_state, reveal_facts
+from devaneio.engine import advance_story, initial_state
 from devaneio.rng import Rng
 from devaneio.rules import RuleSystem, declared_resources, evaluate, parse
 from devaneio.schema import (
@@ -96,9 +96,9 @@ def build(campaign: Campaign, rules: RuleSystem, rule: Rule, adjust: Adjust) -> 
     for dial in dials.values():
         if dial.past:
             dial.put(state)
-    state = _told(state, campaign)
-    for knob_id, dial in dials.items():
-        if knob_id.startswith("beat_done:"):  # a história pode tê-lo concluído: vale o ajuste
+    state = _told(state, campaign, rules)
+    for dial in dials.values():
+        if dial.last:
             dial.put(state)
     prepare(state, campaign, event)
     asked_first = [knob for knob in (who, where, way) if knob is not None]
@@ -164,15 +164,14 @@ def _opening(campaign: Campaign, rules: RuleSystem) -> GameState:
         resources=resources,
         inventory=list(campaign.starting_kit),
     )
-    return _told(initial_state(campaign, rules, SETUP_SEED, [sample]), campaign)
+    return _told(initial_state(campaign, rules, SETUP_SEED, [sample]), campaign, rules)
 
 
-def _told(state: GameState, campaign: Campaign) -> GameState:
+def _told(state: GameState, campaign: Campaign, rules: RuleSystem) -> GameState:
     """Os marcos e fatos que esta situação já teria provocado, para não parecerem obra da regra."""
     while True:
         before = len(state.events)
-        state, _ = advance_beats(state, campaign)
-        state, _ = reveal_facts(state, campaign)
+        state, _ = advance_story(state, campaign, rules)
         if len(state.events) == before:
             return state
 
@@ -190,7 +189,7 @@ def _leaves(conditions: Sequence[AnyCondition]) -> Iterator[AnyCondition]:
 
 def _cares_who(rule: Rule, asked: Sequence[AnyCondition]) -> bool:
     """A regra cita quem o evento afeta, numa condição ou num efeito fora dos ramos de um teste de cada personagem."""
-    if any(isinstance(c, RESOURCE_CONDITIONS) and c.who == "actor" for c in asked):
+    if any(getattr(c, "who", None) == "actor" for c in asked):
         return True
     return any(
         getattr(placed.effect, "target", None) == "actor" and placed.tester != "each_character"

@@ -110,6 +110,32 @@ CONDITIONS = [
         },
         "Bram tiver Estresse de pelo menos 1",
     ),
+    ({"kind": "npc_hostile", "npc_id": "ferreiro"}, "Bram estiver hostil"),
+    (
+        {"kind": "beat_active", "beat_id": "chegada"},
+        "o marco «Chegada à vila» estiver em andamento",
+    ),
+    ({"kind": "beat_failed", "beat_id": "chegada"}, "o marco «Chegada à vila» tiver falhado"),
+    (
+        {"kind": "fact_revealed", "fact_id": "sacerdote-segredo"},
+        "o fato «Irmão Vael é o líder do culto.» já tiver sido revelado",
+    ),
+    (
+        {"kind": "carries_item", "who": "any_character", "item": "Corda"},
+        "algum personagem carregar Corda",
+    ),
+    (
+        {"kind": "carries_item", "who": "every_character", "item": "adaga"},
+        "todos os personagens carregarem Adaga",
+    ),
+    (
+        {"kind": "attribute_at_least", "who": "any_character", "attribute": "FOR", "value": 3},
+        "algum personagem tiver Força de pelo menos 3",
+    ),
+    (
+        {"kind": "attribute_at_most", "who": "every_character", "attribute": "FOR", "value": 2},
+        "todos os personagens tiverem Força de no máximo 2",
+    ),
     (
         {
             "kind": "any",
@@ -165,6 +191,22 @@ def test_a_rule_condition_on_the_actor_says_that_person(phrases):
     assert (
         phrases.condition(TypeAdapter(RuleCondition).validate_python(actor))
         == "essa pessoa tiver Estresse de pelo menos 10"
+    )
+    carries = {"kind": "carries_item", "who": "actor", "item": "Corda"}
+    assert (
+        phrases.condition(TypeAdapter(RuleCondition).validate_python(carries))
+        == "essa pessoa carregar Corda"
+    )
+
+
+def test_a_hidden_fact_does_not_leak_through_a_condition(campaign_data, rules_data):
+    hidden = Phrases(
+        Campaign.model_validate(campaign_data), RuleSystem.model_validate(rules_data), False
+    )
+    condition = {"kind": "fact_revealed", "fact_id": "sacerdote-segredo"}
+    assert (
+        hidden.condition(TypeAdapter(Condition).validate_python(condition))
+        == "um fato oculto já tiver sido revelado"
     )
 
 
@@ -570,6 +612,28 @@ def test_a_rule_with_no_conditions_and_several_effects_joins_them_with_commas(ph
                 "value": 1,
             },
             "Bram não tiver Estresse de pelo menos 1",
+        ),
+        (
+            {"kind": "carries_item", "who": "any_character", "item": "Corda"},
+            "nenhum personagem carregar Corda",
+        ),
+        (
+            {
+                "kind": "attribute_at_least",
+                "who": "every_character",
+                "attribute": "FOR",
+                "value": 3,
+            },
+            "nem todos os personagens tiverem Força de pelo menos 3",
+        ),
+        ({"kind": "npc_hostile", "npc_id": "ferreiro"}, "Bram não estiver hostil"),
+        (
+            {"kind": "beat_failed", "beat_id": "chegada"},
+            "o marco «Chegada à vila» não tiver falhado",
+        ),
+        (
+            {"kind": "fact_revealed", "fact_id": "sacerdote-segredo"},
+            "o fato «Irmão Vael é o líder do culto.» ainda não tiver sido revelado",
         ),
     ],
 )

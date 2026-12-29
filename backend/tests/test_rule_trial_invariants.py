@@ -12,7 +12,21 @@ BEATS = ("chegada", "pista", "confronto")
 SKILLS = ("investigar", "persuadir")
 WITH_ACTOR = ("check", "damage", "heal", "resource_changed", "item_gained", "item_lost", "talk")
 EVENTS = (*WITH_ACTOR, "move", "turn_end", "beat_activated", "beat_done", "beat_failed", "reveal")
-SIMPLE = ("at_location", "npc_down", "beat_done", "turn_at_least", "check_passed", "resource")
+FACTS = ("ferreiro-segredo", "sacerdote-segredo")
+ITEMS = ("adaga", "mapa")
+POINTS = {"beat_active": "active", "beat_done": "done", "beat_failed": "failed"}
+SIMPLE = (
+    "at_location",
+    "npc_down",
+    "npc_hostile",
+    *POINTS,
+    "fact_revealed",
+    "carries_item",
+    "attribute",
+    "turn_at_least",
+    "check_passed",
+    "resource",
+)
 
 
 class Maker:
@@ -66,10 +80,18 @@ class Maker:
         kind = self.pick(SIMPLE)
         if kind == "resource":
             return self.resource(actor)
+        who = self.pick(("any_character", "every_character", *(["actor"] if actor else [])))
+        if kind == "attribute":
+            bound = self.pick(("attribute_at_least", "attribute_at_most"))
+            return {"kind": bound, "who": who, "attribute": "FOR", "value": self.upto(5)}
+        if kind in POINTS:
+            return {"kind": kind, "beat_id": self.pick(BEATS)}
         fields = {
             "at_location": {"location_id": self.pick(PLACES)},
             "npc_down": {"npc_id": self.pick(NPCS)},
-            "beat_done": {"beat_id": self.pick(BEATS)},
+            "npc_hostile": {"npc_id": self.pick(NPCS)},
+            "fact_revealed": {"fact_id": self.pick(FACTS)},
+            "carries_item": {"who": who, "item": self.pick(ITEMS)},
             "turn_at_least": {"turn": self.upto(8)},
             "check_passed": {
                 "skill_id": self.pick(SKILLS),
@@ -144,9 +166,27 @@ def promised(condition, rule, knobs):
         return knobs["turn"] >= condition["turn"]
     if kind == "npc_down":
         return knobs[f"npc_down:{condition['npc_id']}"] == "yes"
-    if kind == "beat_done":
-        said = knobs.get(f"beat_done:{condition['beat_id']}")
+    if kind in POINTS:
+        said = knobs.get(f"beat:{condition['beat_id']}")
+        return said and said == POINTS[kind]
+    if kind == "fact_revealed":
+        said = knobs.get(f"fact:{condition['fact_id']}")
         return said and said == "yes"
+    if kind == "npc_hostile":
+        if knobs.get(f"npc_down:{condition['npc_id']}") == "yes":
+            return False
+        if rule["on"]["event"] == "damage":
+            return None  # o golpe do evento pode derrubá-lo
+        said = knobs.get(f"npc_hostile:{condition['npc_id']}")
+        return said and said == "yes"
+    if kind in ("carries_item", "attribute_at_least", "attribute_at_most"):
+        if condition["who"] == "actor" and knobs.get("actor", "character") != "character":
+            return False
+        if kind == "carries_item":
+            return knobs[f"item:{condition['item']}"] == "yes"
+        value = knobs[f"attribute:{condition['attribute']}"]
+        at_least = kind == "attribute_at_least"
+        return value >= condition["value"] if at_least else value <= condition["value"]
     if kind == "check_passed":
         return promised_check(condition, rule, knobs)
     who = f"npc:{condition['npc_id']}" if condition["who"] == "npc" else "character"

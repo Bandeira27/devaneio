@@ -304,8 +304,8 @@ def test_the_turn_and_the_beats_are_adjusted(attempt):
     done = {"kind": "beat_done", "beat_id": "pista"}
     tarde = rule("tarde", TO_WOODS, when=[late, done])
     early = attempt(tarde)
-    assert [c.found for c in early.outcome.conditions] == ["está no turno 0", "está pendente"]
-    trial = attempt(tarde, adjust={"turn": 5, "beat_done:pista": "yes"})
+    assert [c.found for c in early.outcome.conditions] == ["está no turno 0", "não começou"]
+    trial = attempt(tarde, adjust={"turn": 5, "beat:pista": "done"})
     assert trial.outcome.ran == "then"
     assert [c.found for c in trial.outcome.conditions] == ["está no turno 5", "está concluído"]
 
@@ -348,7 +348,7 @@ def test_a_beat_the_opening_or_the_story_finished_can_be_set_back(attempt):
     done = {"kind": "beat_done", "beat_id": "chegada"}
     trial = attempt(
         rule("volta", TO_WOODS, when=[done]),
-        adjust={"beat_done:chegada": "no"},
+        adjust={"beat:chegada": "active"},
         change=lambda data: data["beats"][0].update(
             complete_when=[{"kind": "at_location", "location_id": "vila"}]
         ),
@@ -491,7 +491,7 @@ def test_a_beat_with_the_id_of_the_revealed_fact_is_still_adjusted(attempt):
             {"event": "reveal", "fact_id": "pista"},
             when=[{"kind": "beat_done", "beat_id": "pista"}],
         ),
-        adjust={"beat_done:pista": "yes"},
+        adjust={"beat:pista": "done"},
         change=lambda data: data["facts"][0].update(id="pista"),
     )
     assert trial.outcome.ran == "then"
@@ -604,3 +604,189 @@ def test_a_rule_that_only_runs_later_in_the_cascade_is_told_by_that_run(attempt)
     assert trial.outcome.ran == "then"
     assert trial.outcome.conditions[0].found == "está em 2"
     assert trial.outcome.changes == ("Estresse de Personagem de exemplo: 2 → 3 (+1)",)
+
+
+# --- fato, item, humor, o ponto do marco e atributo ------------------------------------------
+
+HOSTILE = {"kind": "npc_hostile", "npc_id": "ferreiro"}
+KNOWN = {"kind": "fact_revealed", "fact_id": "ferreiro-segredo"}
+ROPE = {"kind": "carries_item", "who": "any_character", "item": "Corda"}
+STRONG = {"kind": "attribute_at_least", "who": "any_character", "attribute": "FOR", "value": 3}
+
+
+def labels(asked):
+    return asked.label, [o.label for o in asked.options]
+
+
+@pytest.mark.parametrize(
+    ("condition", "knob_id", "shown", "found"),
+    [
+        (
+            HOSTILE,
+            "npc_hostile:ferreiro",
+            ("Humor de Bram", ["Não hostil", "Hostil"]),
+            ("não está hostil", "yes", "está hostil"),
+        ),
+        (
+            KNOWN,
+            "fact:ferreiro-segredo",
+            ("Fato: Bram conhece o caminho secreto para o altar.", ["Oculto", "Revelado"]),
+            ("está oculto", "yes", "já foi revelado"),
+        ),
+        (
+            ROPE,
+            "item:Corda",
+            ("Corda", ["O personagem não carrega", "O personagem carrega"]),
+            ("ninguém carrega", "yes", "alguém carrega"),
+        ),
+        (
+            {"kind": "beat_failed", "beat_id": "pista"},
+            "beat:pista",
+            (
+                "Marco: A pista nas ruínas",
+                ["Não começou", "Em andamento", "Concluído", "Falhou"],
+            ),
+            ("não começou", "failed", "falhou"),
+        ),
+    ],
+)
+def test_each_new_condition_has_its_choice(attempt, condition, knob_id, shown, found):
+    before, value, after = found
+    asks = rule("olha", TO_WOODS, when=[condition])
+    first = attempt(asks)
+    assert labels(knob(first, knob_id)) == shown
+    assert first.outcome.ran == "none"
+    assert first.outcome.conditions[0].found == before
+    trial = attempt(asks, adjust={knob_id: value})
+    assert trial.outcome.ran == "then"
+    assert trial.outcome.conditions[0].found == after
+
+
+def test_an_attribute_is_adjusted_within_the_limits_of_the_system(attempt, rules):
+    force = next(a for a in rules.attributes if a.id == "FOR")
+    asks = rule("forte", TO_WOODS, when=[STRONG])
+    asked = knob(attempt(asks), "attribute:FOR")
+    assert (asked.label, asked.value, asked.min, asked.max) == (
+        "Força do personagem",
+        force.default,
+        force.min,
+        force.max,
+    )
+    trial = attempt(asks, adjust={"attribute:FOR": 3})
+    assert trial.outcome.ran == "then"
+    assert trial.outcome.conditions[0].found == "está em 3"
+
+
+def test_what_the_campaign_starts_with_is_the_starting_value(attempt):
+    def change(data):
+        data["npcs"][0]["disposition"] = -9
+        data["starting_kit"] = ["Corda"]
+
+    trial = attempt(rule("ja", TO_WOODS, when=[HOSTILE, ROPE]), change=change)
+    assert [k.value for k in trial.knobs] == ["yes", "yes"]
+    assert trial.outcome.ran == "then"
+    adjust = {"npc_hostile:ferreiro": "no", "item:Corda": "no"}
+    calm = attempt(rule("ja", TO_WOODS, when=[HOSTILE, ROPE]), change=change, adjust=adjust)
+    assert [c.holds for c in calm.outcome.conditions] == [False, False]
+
+
+def test_a_weapon_appears_by_its_name(attempt):
+    dagger = {**ROPE, "item": "adaga"}
+    assert knob(attempt(rule("arma", TO_WOODS, when=[dagger])), "item:adaga").label == "Adaga"
+
+
+def test_a_fact_the_story_would_reveal_can_stay_hidden(attempt):
+    trial = attempt(
+        rule("oculto", TO_WOODS, when=[{"kind": "not", "condition": KNOWN}]),
+        adjust={"fact:ferreiro-segredo": "no"},
+        change=lambda data: data["facts"][0].update(
+            reveal_when=[{"kind": "at_location", "location_id": "vila"}]
+        ),
+    )
+    assert trial.outcome.ran == "then"
+    assert trial.outcome.conditions[0].found == "está oculto"
+
+
+@pytest.mark.parametrize(
+    ("trigger", "condition"),
+    [
+        ({"event": "reveal", "fact_id": "ferreiro-segredo"}, KNOWN),
+        ({"event": "item_gained", "item": "Corda"}, ROPE),
+        (
+            {"event": "beat_activated", "beat_id": "pista"},
+            {"kind": "beat_active", "beat_id": "pista"},
+        ),
+        ({"event": "beat_failed", "beat_id": "pista"}, {"kind": "beat_failed", "beat_id": "pista"}),
+    ],
+)
+def test_what_the_event_itself_decides_is_not_adjusted(attempt, trigger, condition):
+    trial = attempt(rule("efeito", trigger, when=[condition]))
+    assert trial.knobs == ()
+    assert trial.outcome.ran == "then"
+
+
+@pytest.mark.parametrize(("value", "ran"), [("no", "none"), ("yes", "then")])
+def test_losing_an_item_leaves_what_was_chosen(attempt, value, ran):
+    lost = rule("sem-corda", {"event": "item_lost", "item": "Corda"}, when=[ROPE])
+    assert attempt(lost, adjust={"item:Corda": value}).outcome.ran == ran
+
+
+def test_losing_the_only_one_starts_without_it(attempt):
+    lost = rule("sem-corda", {"event": "item_lost", "item": "Corda"}, when=[ROPE])
+    one = attempt(lost, change=lambda data: data.update(starting_kit=["Corda"]))
+    assert knob(one, "item:Corda").value == "no"
+    two = attempt(lost, change=lambda data: data.update(starting_kit=["Corda", "Corda"]))
+    assert knob(two, "item:Corda").value == "yes"
+
+
+def test_a_calm_talk_never_has_a_hostile_speaker(attempt):
+    topic = {"id": "oficio", "label": "O ofício", "text": "Trabalho o ferro."}
+    talks = {"event": "talk", "npc_id": "ferreiro", "topic_id": "oficio"}
+
+    def change(data, **extra):
+        data["npcs"][0]["talk"] = {"topics": [{**topic, **extra}]}
+
+    calm = attempt(rule("papo", talks, when=[HOSTILE]), change=change)
+    assert calm.knobs == ()
+    assert calm.outcome.ran == "none"
+    truce = attempt(
+        rule("papo", talks, when=[HOSTILE]),
+        change=lambda data: change(data, parley=True),
+        adjust={"npc_hostile:ferreiro": "yes"},
+    )
+    assert truce.outcome.ran == "then"
+
+
+@pytest.mark.parametrize(
+    ("condition", "found"),
+    [
+        ({**ROPE, "who": "actor"}, "NPC não carrega itens"),
+        ({**STRONG, "who": "actor"}, "o atributo de um NPC não conta"),
+    ],
+)
+def test_items_and_attributes_ask_who_the_event_affects(attempt, condition, found):
+    hit = rule("golpe", {"event": "damage"}, when=[condition])
+    assert knob(attempt(hit), "actor").value == "character"
+    trial = attempt(hit, adjust={"actor": "npc:ferreiro"})
+    assert [k.id for k in trial.knobs] == ["actor"]
+    assert trial.outcome.ran == "none"
+    assert trial.outcome.conditions[0].found == found
+
+
+@pytest.mark.parametrize(
+    ("condition", "knob_id", "value"),
+    [
+        (KNOWN, "fact:ferreiro-segredo", "yes"),
+        ({"kind": "beat_failed", "beat_id": "pista"}, "beat:pista", "failed"),
+        (ROPE, "item:Corda", "yes"),
+    ],
+)
+def test_a_topic_that_waits_for_a_new_condition_is_opened_by_its_choice(
+    attempt, condition, knob_id, value
+):
+    talks = rule("conversa", TALK)
+    closed = attempt(talks, change=with_topic(when=[condition]))
+    assert closed.outcome is None
+    assert "não está aberto" in closed.problem
+    opened = attempt(talks, change=with_topic(when=[condition]), adjust={knob_id: value})
+    assert opened.outcome.ran == "then"

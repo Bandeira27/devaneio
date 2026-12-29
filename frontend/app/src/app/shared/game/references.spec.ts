@@ -3,9 +3,12 @@ import { hostCampaign } from '../../testing/fixtures';
 import { addResource, formulaName, freeId, removeItem, renameId, resource } from './campaign-edit';
 import {
   changesResource,
+  renameInCondition,
   renameInFormula,
   renameInRule,
   resourceUsage,
+  type ItemKind,
+  type RuleCondition,
   type Usage,
 } from './references';
 
@@ -432,5 +435,26 @@ describe('referências entre itens', () => {
     expect(uses({ ...campaign, rules: [other] }).map((u) => u.exposes)).toEqual([true]);
     const swapped = renameInRule(other, { kind: 'resource', from: 'ESTRESSE', to: 'TENSAO' });
     expect(JSON.stringify(swapped.otherwise)).not.toContain('ESTRESSE');
+  });
+});
+
+describe('renomear um item citado por uma condição', () => {
+  it.each<[ItemKind, RuleCondition, RuleCondition]>([
+    ['npc', { kind: 'npc_hostile', npc_id: 'a' }, { kind: 'npc_hostile', npc_id: 'b' }],
+    ['beat', { kind: 'beat_active', beat_id: 'a' }, { kind: 'beat_active', beat_id: 'b' }],
+    ['beat', { kind: 'beat_failed', beat_id: 'a' }, { kind: 'beat_failed', beat_id: 'b' }],
+    ['fact', { kind: 'fact_revealed', fact_id: 'a' }, { kind: 'fact_revealed', fact_id: 'b' }],
+  ])('%s: a condição acompanha o id novo, também negada', (kind, before, after) => {
+    const rename = { kind, from: 'a', to: 'b' };
+    expect(renameInCondition({ kind: 'not', condition: before } as RuleCondition, rename)).toEqual({
+      kind: 'not',
+      condition: after,
+    });
+    expect(renameInCondition(before, { ...rename, from: 'outro' })).toEqual(before);
+  });
+
+  it('um item do inventário não é um item da campanha: nada o renomeia', () => {
+    const rope: RuleCondition = { kind: 'carries_item', who: 'any_character', item: 'a' };
+    expect(renameInCondition(rope, { kind: 'fact', from: 'a', to: 'b' })).toEqual(rope);
   });
 });

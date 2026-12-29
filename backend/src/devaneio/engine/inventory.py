@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from devaneio.schema import Event, GameState
-from devaneio.schema.rule import MAX_ITEM
+from devaneio.schema.common import MAX_ITEM
 
 from .errors import EngineError
 

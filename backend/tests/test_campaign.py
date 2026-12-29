@@ -135,6 +135,12 @@ def test_load_campaign_raises_with_full_error_list(campaign_data):
         ({"kind": "npc_down", "npc_id": "ninguem"}, "npc 'ninguem' não existe"),
         ({"kind": "beat_done", "beat_id": "nada"}, "marco 'nada' não existe"),
         ({"kind": "beat_done", "beat_id": "pista"}, "depende da própria conclusão"),
+        ({"kind": "beat_active", "beat_id": "nada"}, "marco 'nada' não existe"),
+        ({"kind": "beat_failed", "beat_id": "nada"}, "marco 'nada' não existe"),
+        ({"kind": "beat_active", "beat_id": "pista"}, "um marco não pode olhar a si mesmo"),
+        ({"kind": "beat_failed", "beat_id": "pista"}, "um marco não pode olhar a si mesmo"),
+        ({"kind": "npc_hostile", "npc_id": "ninguem"}, "npc 'ninguem' não existe"),
+        ({"kind": "fact_revealed", "fact_id": "nada"}, "fato 'nada' não existe"),
     ],
 )
 def test_condition_references_are_checked(campaign_data, cond, fragment):
@@ -155,6 +161,16 @@ def test_fact_reveal_conditions_are_checked_like_beats(campaign_data):
     campaign_data["facts"][0]["reveal_when"] = [{"kind": "npc_down", "npc_id": "ninguem"}]
     errors = errors_of(campaign_data)
     assert errors == ["fato 'ferreiro-segredo', reveal_when: npc 'ninguem' não existe"]
+
+
+def test_a_fact_cannot_wait_for_its_own_revelation(campaign_data):
+    own = {"kind": "fact_revealed", "fact_id": "ferreiro-segredo"}
+    campaign_data["facts"][0]["reveal_when"] = [{"kind": "not", "condition": own}]
+    assert errors_of(campaign_data) == [
+        "fato 'ferreiro-segredo', reveal_when: depende da própria revelação"
+    ]
+    campaign_data["facts"][0]["reveal_when"] = [{**own, "fact_id": "sacerdote-segredo"}]
+    assert errors_of(campaign_data) == []
 
 
 def test_unknown_condition_kind_is_a_structural_error(campaign_data):

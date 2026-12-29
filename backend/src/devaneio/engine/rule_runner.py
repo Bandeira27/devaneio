@@ -143,7 +143,7 @@ def apply_rules(
             actor = _actor(event)
             if (origin, rule.id, actor) in fired:
                 continue
-            holds = all(rule_holds(c, state, actor) for c in rule.when)
+            holds = all(rule_holds(c, state, rules, actor) for c in rule.when)
             if not holds and not rule.otherwise:
                 if trace:
                     end = len(state.events)

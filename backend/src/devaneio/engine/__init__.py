@@ -11,6 +11,7 @@ from .damage import INCAPACITATED_SUFFIX, DamageResult, TargetKind, apply_damage
 from .director import (
     DirectorResult,
     advance_beats,
+    advance_story,
     direct,
     hostile_reactions,
     pass_turn,
@@ -68,6 +69,7 @@ __all__ = [
     "activate_beat",
     "add_character",
     "advance_beats",
+    "advance_story",
     "apply_damage",
     "apply_rules",
     "change_disposition",

@@ -187,7 +187,7 @@ def _closed_reason(state: GameState, rules: RuleSystem, npc_id: str, topic: Topi
         return f"tópico '{topic.id}' já foi conversado"
     if _failed_this_turn(state, npc_id, topic.id):
         return f"tópico '{topic.id}' falhou neste turno; tente de novo no próximo"
-    if not all(holds(condition, state) for condition in topic.when):
+    if not all(holds(condition, state, rules) for condition in topic.when):
         return _unavailable(state, rules, npc_id, topic.id)
     return None
 

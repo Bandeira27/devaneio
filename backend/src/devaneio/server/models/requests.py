@@ -15,7 +15,7 @@ from devaneio.schema import (
     Id,
     StrictModel,
 )
-from devaneio.schema.rule import MAX_ITEM
+from devaneio.schema.common import MAX_ITEM
 
 MAX_NAME = 40
 MAX_ATTRIBUTES = 30  # o mesmo teto de argumentos do `entrar`

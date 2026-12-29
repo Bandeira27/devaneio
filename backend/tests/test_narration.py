@@ -55,15 +55,15 @@ def narrator(campaign, rules, pack):
 @pytest.fixture
 def played(campaign, rules):
     """Uma partida curta com um evento de cada tipo."""
-    s, _ = advance_beats(initial_state(campaign, rules, 8), campaign)
+    s, _ = advance_beats(initial_state(campaign, rules, 8), campaign, rules)
     s = add_character(
         s, campaign, rules, character_id="aria", name="Aria", attributes={"FOR": 3, "AGI": 1}
     ).state
-    s, _ = advance_beats(move(s, campaign, to_location_id="floresta").state, campaign)
+    s, _ = advance_beats(move(s, campaign, to_location_id="floresta").state, campaign, rules)
     # chegada exige vila + persuadir: aqui o marco é concluído à mão, para gerar o beat_done
     s = complete_beat(s, campaign, beat_id="chegada").state
-    s, _ = advance_beats(s, campaign)
-    s, _ = advance_beats(move(s, campaign, to_location_id="ruinas").state, campaign)
+    s, _ = advance_beats(s, campaign, rules)
+    s, _ = advance_beats(move(s, campaign, to_location_id="ruinas").state, campaign, rules)
     s = resolve_check(
         s, rules, character_id="aria", skill_id="investigar", difficulty_id="normal"
     ).state

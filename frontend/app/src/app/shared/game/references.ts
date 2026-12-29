@@ -62,8 +62,11 @@ function renamed(c: AnyCondition, r: Rename): AnyCondition {
     case 'check_passed':
       return { ...c, location_id: swapNullable(r, 'location', c.location_id) };
     case 'npc_down':
+    case 'npc_hostile':
       return { ...c, npc_id: swap(r, 'npc', c.npc_id) };
+    case 'beat_active':
     case 'beat_done':
+    case 'beat_failed':
       return { ...c, beat_id: swap(r, 'beat', c.beat_id) };
     case 'resource_at_least':
     case 'resource_at_most':
@@ -72,7 +75,12 @@ function renamed(c: AnyCondition, r: Rename): AnyCondition {
         npc_id: swapNullable(r, 'npc', c.npc_id),
         resource: swap(r, 'resource', c.resource),
       };
+    case 'fact_revealed':
+      return { ...c, fact_id: swap(r, 'fact', c.fact_id) };
     case 'turn_at_least':
+    case 'carries_item':
+    case 'attribute_at_least':
+    case 'attribute_at_most':
       return c;
     case 'any':
     case 'all':

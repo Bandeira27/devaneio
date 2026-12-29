@@ -9,6 +9,8 @@ from typing import Any, NamedTuple, Protocol
 
 from devaneio.schema import (
     Action,
+    AttributeAtLeast,
+    AttributeAtMost,
     Campaign,
     CheckStep,
     GameState,
@@ -111,6 +113,17 @@ def _condition_resource_errors(campaign: Campaign, resources: dict[str, Resource
     return errors
 
 
+def _condition_attribute_errors(campaign: Campaign, known: set[str]) -> list[str]:
+    """Condição de marco, fato ou assunto só cita atributo que o sistema tem."""
+    return [
+        f"{found.where}: atributo '{visit.condition.attribute}' não existe"
+        for found in condition_lists(campaign)
+        for visit in walk_conditions(found.conditions)
+        if isinstance(visit.condition, (AttributeAtLeast, AttributeAtMost))
+        and visit.condition.attribute not in known
+    ]
+
+
 def iter_formulas(rules: RuleSystem, campaign: Campaign | None = None) -> Iterator[tuple[str, str]]:
     """As fórmulas do sistema, ou, com ``campaign``, as da campanha: ``(lugar, texto)``.
 
@@ -195,6 +208,7 @@ def _known(rules: RuleSystem, resources: list[Resource], world: World | None) ->
     return Known(
         skills=frozenset(s.id for s in rules.skills),
         difficulties=frozenset(d.id for d in rules.difficulties),
+        attributes=frozenset(a.id for a in rules.attributes),
         resources={r.id: r for r in resources},
         world=world,
     )
@@ -280,6 +294,7 @@ def campaign_issues(campaign: Campaign, rules: RuleSystem) -> list[Issue]:
     )
     resources = {r.id: r for r in declared_resources(rules, campaign)}
     errors += _condition_resource_errors(campaign, resources)
+    errors += _condition_attribute_errors(campaign, {a.id for a in rules.attributes})
     errors += _duplicates("rules", (x.id for x in campaign.rules))
     errors += _collisions(
         "rules", (x.id for x in campaign.rules), {x.id for x in rules.rules}, "uma regra do sistema"

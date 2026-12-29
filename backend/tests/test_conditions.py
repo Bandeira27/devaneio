@@ -1,11 +1,12 @@
 """``holds``: as condições combinadas e as de recurso, lidas só do estado."""
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from devaneio.engine import add_character, apply_damage, holds, initial_state
 from devaneio.engine.conditions import rule_holds
 from devaneio.schema import (
+    BeatStatus,
     Campaign,
     Condition,
     GameState,
@@ -62,8 +63,8 @@ def state(empty, campaign, rules) -> GameState:
         ),
     ],
 )
-def test_combinators(state, data, expected):
-    assert holds(cond(data), state) is expected
+def test_combinators(state, data, expected, rules):
+    assert holds(cond(data), state, rules) is expected
 
 
 @pytest.mark.parametrize(
@@ -78,8 +79,11 @@ def test_combinators(state, data, expected):
         ({"who": "npc", "npc_id": "sacerdote", "value": 1}, True),  # default
     ],
 )
-def test_resource_at_least(state, data, expected):
-    assert holds(cond({"kind": "resource_at_least", "resource": "FE", **data}), state) is expected
+def test_resource_at_least(state, data, expected, rules):
+    assert (
+        holds(cond({"kind": "resource_at_least", "resource": "FE", **data}), state, rules)
+        is expected
+    )
 
 
 @pytest.mark.parametrize(
@@ -93,33 +97,38 @@ def test_resource_at_least(state, data, expected):
         ({"who": "npc", "npc_id": "ferreiro", "value": 3}, False),
     ],
 )
-def test_resource_at_most(state, data, expected):
-    assert holds(cond({"kind": "resource_at_most", "resource": "FE", **data}), state) is expected
+def test_resource_at_most(state, data, expected, rules):
+    assert (
+        holds(cond({"kind": "resource_at_most", "resource": "FE", **data}), state, rules)
+        is expected
+    )
 
 
-def test_no_character_condition_holds_at_an_empty_table(empty):
+def test_no_character_condition_holds_at_an_empty_table(empty, rules):
     assert not holds(
         cond({"kind": "resource_at_most", "who": "every_character", "resource": "FE", "value": 5}),
         empty,
+        rules,
     )
     assert not holds(
         cond({"kind": "resource_at_least", "who": "any_character", "resource": "FE", "value": 0}),
         empty,
+        rules,
     )
 
 
-def test_a_resource_nobody_carries_does_not_hold(state):
+def test_a_resource_nobody_carries_does_not_hold(state, rules):
     unknown = ResourceAtLeast(
         kind="resource_at_least", who="npc", npc_id="ferreiro", resource="X", value=0
     )
-    assert not holds(unknown, state)
+    assert not holds(unknown, state, rules)
     gone = ResourceAtLeast(
         kind="resource_at_least", who="npc", npc_id="ninguem", resource="FE", value=0
     )
-    assert not holds(gone, state)
+    assert not holds(gone, state, rules)
 
 
-def test_a_fallen_npc_still_has_its_resource(state, campaign):
+def test_a_fallen_npc_still_has_its_resource(state, campaign, rules):
     down = apply_damage(
         state, campaign, target_kind="npc", target_id="ferreiro", amount=99, source="x"
     ).state
@@ -134,12 +143,13 @@ def test_a_fallen_npc_still_has_its_resource(state, campaign):
             }
         ),
         down,
+        rules,
     )
 
 
-def test_holds_does_not_touch_the_state(state):
+def test_holds_does_not_touch_the_state(state, rules):
     before = state.model_copy(deep=True)
-    holds(cond({"kind": "not", "condition": {"kind": "any", "of": [HERE]}}), state)
+    holds(cond({"kind": "not", "condition": {"kind": "any", "of": [HERE]}}), state, rules)
     assert state == before
 
 
@@ -206,5 +216,148 @@ def fe(who: str, value: int, kind: str = "resource_at_least", **extra) -> dict:
         ({"kind": "not", "condition": fe("actor", 3)}, ("character", "zed"), False),
     ],
 )
-def test_rule_holds_resolves_actor_and_combinators(state, data, actor, expected):
-    assert rule_holds(RULE_CONDITION.validate_python(data), state, actor) is expected
+def test_rule_holds_resolves_actor_and_combinators(state, data, actor, expected, rules):
+    assert rule_holds(RULE_CONDITION.validate_python(data), state, rules, actor) is expected
+
+
+# --- fato, item, humor, o ponto do marco e atributo ------------------------------------------
+
+
+def revealed(fact_id: str) -> dict:
+    return {"kind": "fact_revealed", "fact_id": fact_id}
+
+
+def test_fact_revealed_holds_only_for_a_fact_already_public(state, rules):
+    state.revealed_facts["ferreiro-segredo"] = 0
+    assert holds(cond(revealed("ferreiro-segredo")), state, rules)
+    assert not holds(cond(revealed("sacerdote-segredo")), state, rules)
+
+
+@pytest.mark.parametrize(
+    ("disposition", "expected"),
+    [(-3, True), (-2, False), (5, False)],  # o sistema diz: abaixo de -2, ataca
+)
+def test_npc_hostile_follows_the_threshold_of_the_system(state, rules, disposition, expected):
+    state.npcs["ferreiro"].disposition = disposition
+    hostile = cond({"kind": "npc_hostile", "npc_id": "ferreiro"})
+    assert holds(hostile, state, rules) is expected
+
+
+def test_a_fallen_or_unknown_npc_is_not_hostile(state, campaign, rules):
+    hostile = cond({"kind": "npc_hostile", "npc_id": "sacerdote"})
+    assert holds(hostile, state, rules)
+    down = apply_damage(
+        state, campaign, target_kind="npc", target_id="sacerdote", amount=99, source="x"
+    ).state
+    assert not holds(hostile, down, rules)
+    assert not holds(cond({"kind": "npc_hostile", "npc_id": "ninguem"}), state, rules)
+
+
+@pytest.mark.parametrize(
+    ("status", "kind"),
+    [
+        (BeatStatus.PENDING, None),
+        (BeatStatus.ACTIVE, "beat_active"),
+        (BeatStatus.DONE, "beat_done"),
+        (BeatStatus.FAILED, "beat_failed"),
+    ],
+)
+def test_each_point_of_a_beat_has_its_own_condition(state, rules, status, kind):
+    state.beats["pista"] = status
+    holding = [
+        k
+        for k in ("beat_active", "beat_done", "beat_failed")
+        if holds(cond({"kind": k, "beat_id": "pista"}), state, rules)
+    ]
+    assert holding == ([kind] if kind else [])
+
+
+@pytest.mark.parametrize(
+    ("bags", "someone", "everyone"),
+    [
+        ({"aria": ["Corda"], "zed": []}, True, False),
+        ({"aria": ["Corda"], "zed": ["adaga", "Corda"]}, True, True),
+        ({"aria": ["corda"], "zed": []}, False, False),  # o inventário guarda o texto exato
+    ],
+)
+def test_carries_item(state, rules, bags, someone, everyone):
+    for who, items in bags.items():
+        state.characters[who].inventory = items
+    rope = {"kind": "carries_item", "item": "Corda"}
+    assert holds(cond({**rope, "who": "any_character"}), state, rules) is someone
+    assert holds(cond({**rope, "who": "every_character"}), state, rules) is everyone
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({"kind": "attribute_at_least", "who": "any_character", "value": 3}, True),
+        ({"kind": "attribute_at_least", "who": "any_character", "value": 4}, False),
+        ({"kind": "attribute_at_least", "who": "every_character", "value": 1}, True),
+        ({"kind": "attribute_at_least", "who": "every_character", "value": 2}, False),
+        ({"kind": "attribute_at_most", "who": "any_character", "value": 1}, True),
+        ({"kind": "attribute_at_most", "who": "any_character", "value": 0}, False),
+        ({"kind": "attribute_at_most", "who": "every_character", "value": 3}, True),
+        ({"kind": "attribute_at_most", "who": "every_character", "value": 2}, False),
+    ],
+)
+def test_attribute_bounds(state, rules, data, expected):
+    state.characters["aria"].attributes["FOR"] = 1
+    state.characters["zed"].attributes["FOR"] = 3
+    assert holds(cond({"attribute": "FOR", **data}), state, rules) is expected
+
+
+def test_an_attribute_nobody_has_does_not_hold(state, rules):
+    unknown = {"kind": "attribute_at_least", "who": "any_character", "attribute": "X", "value": 0}
+    assert not holds(cond(unknown), state, rules)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"kind": "carries_item", "who": "every_character", "item": "Corda"},
+        {"kind": "attribute_at_most", "who": "every_character", "attribute": "FOR", "value": 9},
+    ],
+)
+def test_every_character_does_not_hold_at_an_empty_table(empty, rules, data):
+    assert not holds(cond(data), empty, rules)
+
+
+@pytest.mark.parametrize("kind", ["carries_item", "attribute_at_least"])
+@pytest.mark.parametrize("who", ["npc", "actor"])
+def test_beats_and_facts_only_ask_items_and_attributes_of_characters(kind, who):
+    fields = {"item": "Corda"} if kind == "carries_item" else {"attribute": "FOR", "value": 1}
+    with pytest.raises(ValidationError, match="who"):
+        cond({"kind": kind, "who": who, **fields})
+
+
+@pytest.mark.parametrize(
+    ("actor", "expected"),
+    [
+        (("character", "zed"), True),
+        (("character", "aria"), False),
+        (("character", "ninguem"), False),
+        # NPC não tem inventário, e os atributos dele os jogadores não veem.
+        (("npc", "ferreiro"), False),
+        (None, False),
+    ],
+)
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"kind": "carries_item", "who": "actor", "item": "Corda"},
+        {"kind": "attribute_at_least", "who": "actor", "attribute": "FOR", "value": 3},
+    ],
+)
+def test_items_and_attributes_of_the_actor(state, rules, data, actor, expected):
+    state.characters["zed"].inventory = ["Corda"]
+    state.characters["zed"].attributes["FOR"] = 3
+    state.characters["aria"].attributes["FOR"] = 1
+    state.npcs["ferreiro"].attributes["FOR"] = 5
+    assert rule_holds(RULE_CONDITION.validate_python(data), state, rules, actor) is expected
+
+
+def test_a_rule_asks_items_and_attributes_of_the_group_like_a_beat(state, rules):
+    state.characters["zed"].inventory = ["Corda"]
+    rope = {"kind": "carries_item", "who": "any_character", "item": "Corda"}
+    assert rule_holds(RULE_CONDITION.validate_python(rope), state, rules, None)

@@ -130,9 +130,16 @@ export interface Rule {
   when?: (
     | AtLocation
     | NpcDown
+    | NpcHostile
+    | BeatActive
     | BeatDone
+    | BeatFailed
+    | FactRevealed
     | TurnAtLeast
     | CheckPassed
+    | RuleCarriesItem
+    | RuleAttributeAtLeast
+    | RuleAttributeAtMost
     | RuleResourceAtLeast
     | RuleResourceAtMost
     | RuleAnyOf
@@ -267,11 +274,41 @@ export interface NpcDown {
   npc_id: string;
 }
 /**
+ * Vale quando um NPC de pé está hostil ao grupo (o limiar é do sistema de regras).
+ *
+ * O número do humor é escondido dos jogadores; se o NPC está hostil, eles veem. Por isso só isto se pergunta.
+ */
+export interface NpcHostile {
+  kind: "npc_hostile";
+  npc_id: string;
+}
+/**
+ * Vale enquanto um marco está em andamento.
+ */
+export interface BeatActive {
+  kind: "beat_active";
+  beat_id: string;
+}
+/**
  * Vale quando um marco foi concluído.
  */
 export interface BeatDone {
   kind: "beat_done";
   beat_id: string;
+}
+/**
+ * Vale quando um marco falhou.
+ */
+export interface BeatFailed {
+  kind: "beat_failed";
+  beat_id: string;
+}
+/**
+ * Vale quando um fato já foi revelado.
+ */
+export interface FactRevealed {
+  kind: "fact_revealed";
+  fact_id: string;
 }
 /**
  * Vale a partir de um turno.
@@ -290,6 +327,32 @@ export interface CheckPassed {
   kind: "check_passed";
   skill_id: string;
   location_id?: string | null;
+}
+/**
+ * Como ``carries_item``, podendo olhar o ``actor`` do evento.
+ */
+export interface RuleCarriesItem {
+  kind: "carries_item";
+  who: "any_character" | "every_character" | "actor";
+  item: string;
+}
+/**
+ * Como ``attribute_at_least``, podendo olhar o ``actor`` do evento.
+ */
+export interface RuleAttributeAtLeast {
+  attribute: string;
+  value: number;
+  kind: "attribute_at_least";
+  who: "any_character" | "every_character" | "actor";
+}
+/**
+ * Como ``attribute_at_most``, podendo olhar o ``actor`` do evento.
+ */
+export interface RuleAttributeAtMost {
+  attribute: string;
+  value: number;
+  kind: "attribute_at_most";
+  who: "any_character" | "every_character" | "actor";
 }
 /**
  * Como ``resource_at_least``, podendo olhar o ``actor`` do evento.
@@ -329,9 +392,16 @@ export interface RuleAnyOf {
     (
       | AtLocation
       | NpcDown
+      | NpcHostile
+      | BeatActive
       | BeatDone
+      | BeatFailed
+      | FactRevealed
       | TurnAtLeast
       | CheckPassed
+      | RuleCarriesItem
+      | RuleAttributeAtLeast
+      | RuleAttributeAtMost
       | RuleResourceAtLeast
       | RuleResourceAtMost
       | RuleAnyOf
@@ -341,9 +411,16 @@ export interface RuleAnyOf {
     ...(
       | AtLocation
       | NpcDown
+      | NpcHostile
+      | BeatActive
       | BeatDone
+      | BeatFailed
+      | FactRevealed
       | TurnAtLeast
       | CheckPassed
+      | RuleCarriesItem
+      | RuleAttributeAtLeast
+      | RuleAttributeAtMost
       | RuleResourceAtLeast
       | RuleResourceAtMost
       | RuleAnyOf
@@ -364,9 +441,16 @@ export interface RuleAllOf {
     (
       | AtLocation
       | NpcDown
+      | NpcHostile
+      | BeatActive
       | BeatDone
+      | BeatFailed
+      | FactRevealed
       | TurnAtLeast
       | CheckPassed
+      | RuleCarriesItem
+      | RuleAttributeAtLeast
+      | RuleAttributeAtMost
       | RuleResourceAtLeast
       | RuleResourceAtMost
       | RuleAnyOf
@@ -376,9 +460,16 @@ export interface RuleAllOf {
     ...(
       | AtLocation
       | NpcDown
+      | NpcHostile
+      | BeatActive
       | BeatDone
+      | BeatFailed
+      | FactRevealed
       | TurnAtLeast
       | CheckPassed
+      | RuleCarriesItem
+      | RuleAttributeAtLeast
+      | RuleAttributeAtMost
       | RuleResourceAtLeast
       | RuleResourceAtMost
       | RuleAnyOf
@@ -395,9 +486,16 @@ export interface RuleNot {
   condition:
     | AtLocation
     | NpcDown
+    | NpcHostile
+    | BeatActive
     | BeatDone
+    | BeatFailed
+    | FactRevealed
     | TurnAtLeast
     | CheckPassed
+    | RuleCarriesItem
+    | RuleAttributeAtLeast
+    | RuleAttributeAtMost
     | RuleResourceAtLeast
     | RuleResourceAtMost
     | RuleAnyOf
