@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.test {
+  display: grid;
+  gap: var(--dv-space-6);
+}
+
+.part,
+.group {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--dv-space-3);
+  min-width: 0;
+}
+
+.group {
+  gap: var(--dv-space-2);
+}
+
+.part > dv-stepper,
+.part > dv-select,
+.part > dv-state,
+.group,
+ul {
+  width: 100%;
+}
+
+h3,
+h4,
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  display: grid;
+  gap: var(--dv-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.when {
+  color: var(--dv-amber);
+}
+
+.verdict {
+  display: grid;
+  justify-items: start;
+  gap: var(--dv-space-1);
+}
+
+.condition {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--dv-space-2);
+}
+
+.inner {
+  margin-top: var(--dv-space-2);
+}
+
+.condition > dv-icon {
+  margin-top: var(--dv-space-1);
+  color: var(--dv-ok);
+}
+
+.condition--failed > dv-icon {
+  color: var(--dv-warn);
+}
+
+.found {
+  display: block;
+  color: var(--dv-text-muted);
+  font-size: var(--dv-text-note);
+}
+
+.changes li {
+  padding-inline-start: var(--dv-space-3);
+  border-inline-start: var(--dv-border-width-strong) solid var(--dv-bronze);
+  overflow-wrap: anywhere;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-2);
+  min-height: var(--dv-touch);
+  color: var(--dv-text);
+}
+
+@container (min-width: 40rem) {
+  .test {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}

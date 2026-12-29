@@ -1,0 +1,20 @@
+/* A mesma coluna da página de uma regra no app. */
+:host {
+  --dv-measure-table: 52rem;
+
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-4);
+  min-width: 0;
+  max-width: var(--dv-measure-table);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2);
+}
+
+.tools__remove {
+  margin-inline-start: auto;
+}
