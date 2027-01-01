@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20,<2",
     # `starlette` e `anyio`, usados em server/http, vêm com ele: a versão compatível quem escolhe é o FastAPI.
-    "fastapi>=0.169,<0.170",
+    "fastapi>=0.169,<0.171",
     # As métricas de `--porta-metricas`; antes da 1.0, a versão menor pode mudar a API.
     "prometheus-client>=0.27,<0.28",
     "pydantic>=2.5",
